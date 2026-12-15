@@ -17,7 +17,6 @@ export function renderBoard(m, game) {
   $('#gamename').textContent = drill ? drill.name : game.name;
   $('#gamerace').textContent = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
   { const t = game.target(st); $('#gametarget').textContent = /[.!?]$/.test(t) ? t : t + '.'; }
-  $('#gamespecs').textContent = `${m.table.cfg.name} pockets · ${m.cloth.name}`;
   st.players.forEach((p, i) => {
     const e = $('#p' + i), pts = $('#pts' + i); if (!e) return;
     e.hidden = pts.hidden = !!drill && i === 1;   // a drill has one player

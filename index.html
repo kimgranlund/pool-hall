@@ -233,18 +233,15 @@ a{color:var(--cream)}
 @media(max-width:600px){#scoreline .gm{display:none}#scoreline{column-gap:6px}#scoreline .pl{gap:4px}#scoreline .mid{gap:6px}#pts1::before{content:"–";margin-right:6px;color:var(--mute);font-weight:600}}   /* a phone: the names, details and scores need the row; the game name is in Settings */
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* rules text under the table: status, a pending choice, push out, the hint. A fixed height, so the table never resizes as it changes */
+/* rules text under the table: the status line, a pending choice, push out (the hint is for screen readers). A fixed height, so the table never resizes as it changes */
 .info{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px;height:var(--info-h);overflow-y:auto;scrollbar-width:none;text-align:center}
-#status{min-height:1.45em;color:var(--cream);font-size:var(--text-m);line-height:1.45;margin:0;max-width:80ch}
+#status{flex-shrink:0;min-height:1.45em;color:var(--cream);font-size:var(--text-m);line-height:1.45;margin:0;max-width:80ch}
 #choice{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #choice:empty{display:none}
 #choice button{border-color:var(--cream);min-height:36px}
 #push{min-height:36px}
 #push.armed{background:var(--armed-face);border-color:var(--gold)}
-#gamespecs{display:none}   /* the pockets and cloth are in Settings */
-/* the hint (target ball, what to do next) is not shown (Kim, 2026-12-15: "we don't need the text") but stays for screen readers */
-#hint{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#hint,#gamespecs{margin:0;color:var(--mute);font-size:var(--text-s);line-height:1.45;max-width:90ch}
+#hint{margin:0}   /* the target ball and what to do next: for screen readers only (Kim, 2026-12-15: "we don't need the text") */
 #thinking{margin:0;color:var(--cream);font-size:var(--text-m);animation:think 1.2s ease-in-out infinite alternate}
 @keyframes think{from{opacity:.45}to{opacity:1}}
 /* the toolbar: icon buttons in three groups (view | look and replay | rack and history) */
@@ -266,7 +263,6 @@ button.ic svg .solid{fill:currentColor;stroke:none}
 .toolbar button.ic:focus-visible::after{opacity:1}
 @media(hover:hover){.toolbar button.ic:hover::after{opacity:1}}
 /* while a choice or Push out shows, the buttons take the hint's room (the status line already says what to do) */
-.info:has(#choice:not(:empty),#push:not([hidden])) :is(#hint,#gamespecs){display:none}
 .toolbar .grp:first-child button.ic:first-child::after{left:0;translate:0 0}.toolbar .grp:last-child button.ic:last-child::after{left:auto;right:0;translate:0 0}
 .writeup-link{font-size:var(--text-m);color:var(--mute);text-align:center}
 /* spin, cue angle and power stay out of sight until asked for: the spin button pins them, holding the stroke key shows the
@@ -350,10 +346,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:var(--text-m);margin:8px 0 0}
 .keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0;color:var(--mute)}
 /* short screens (a phone on its side): drop the lines a player can do without */
+/* a narrow column wraps a long status (a scratch, a foul) to two lines: room for both lines and the choice buttons */
+@media(max-width:1000px){.game{--info-h:92px}}
 @media(max-height:520px) and (orientation:landscape){
  /* the toolbar runs down the left column, so the table keeps the height */
  .game{grid-template-columns:auto minmax(0,1fr) minmax(108px,124px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar center right" "bar info right";padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));column-gap:10px;row-gap:4px}
- .left,.writeup-link,#tipv,.endstats,#gametarget,#gamespecs{display:none}
+ .left,.writeup-link,#tipv,.endstats{display:none}
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window keeps every pixel of table (the view still centres it in spare room) */
  .toolbar,.toolbar .grp{flex-direction:column}.toolbar{align-self:center;justify-self:start}
  .toolbar .grp+.grp{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--edge);padding-top:2px;margin-top:1px}
@@ -368,7 +366,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   padding:8px 8px max(8px,env(safe-area-inset-bottom))}
  .left{display:none}
  .game{--info-h:64px;--lift:0px}   /* one column: the shot controls and toolbar stack below, and an upright phone needs all its height */
- #gametarget,#gamespecs{display:none}
  .right{flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible}
  #shot{width:132px}.powrow{flex:0 0 auto;width:auto;min-height:0;padding:0}#power{max-height:none;flex:1;min-height:110px}
  #replay{width:110px;margin:0;align-content:center}
@@ -499,8 +496,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
  <p id="status" role="status"></p>
  <div id="choice"></div>
  <button id="push" hidden aria-pressed="false">Push out</button>
- <p id="hint"><span id="gametarget"></span> <span id="hinttext"></span></p>
- <p id="gamespecs"></p>
+ <p id="hint" class="vh"><span id="gametarget"></span> <span id="hinttext"></span></p>
  <p id="thinking" hidden>Thinking…</p>
 </div>
 <!-- icon toolbar: every button is named by its aria-label, which the tooltip prints on hover and keyboard focus -->
