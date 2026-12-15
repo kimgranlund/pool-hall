@@ -41,9 +41,9 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     // contrast: names, details, scores and enabled icons at 4.5:1 or more against the page, for both players
     for (const c of await contrastIn(page)) assert.ok(c.ratio >= 4.5, `${c.who} contrast ${c.ratio.toFixed(2)}:1`);
     // the shooter is marked by a dot and by text for a screen reader, not by brightness alone
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#p0 .nm'), '::before').backgroundColor !== 'rgba(0, 0, 0, 0)'), true, 'a dot marks the shooter');
-    assert.equal(await page.locator('#p0 .turnsr').textContent(), ' (to shoot)');
-    assert.equal(await page.locator('#p1 .turnsr').textContent(), '');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#p0'), '::before').backgroundColor !== getComputedStyle(document.querySelector('#p1'), '::before').backgroundColor), true, 'a dot marks the shooter');
+    assert.equal(await page.locator('#p0 .turnsr').textContent(), ' (to shoot), score 0');
+    assert.equal(await page.locator('#p1 .turnsr').textContent(), ', score 0');
 
     // the shot controls: hidden; the stroke key shows the power bar; power loaded by key keeps it; the spin button pins both
     assert.equal(await page.locator('#power').isVisible(), false);
@@ -54,10 +54,15 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.equal(await page.locator('#power').isVisible(), false);
     await page.locator('#table').focus(); await page.keyboard.press('r'); await page.waitForTimeout(100);
     assert.equal(await page.locator('#power').isVisible(), true, 'power loaded by key shows the bar');
-    await page.keyboard.press('f'); await page.keyboard.press('f'); await page.keyboard.press('f'); await page.waitForTimeout(100);
+    for (let i = 0; i < 20 && await page.evaluate(() => window.__pool.controller.power().fraction) > 0; i++) await page.keyboard.press('f');
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#power').isVisible(), false, 'no power loaded: the bar hides again');
+    const tableBox = () => page.evaluate(() => { const r = document.querySelector('#table').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
+    const before = await tableBox();
     await page.click('#spinbtn');
     assert.equal(await page.locator('#spinbtn').getAttribute('aria-pressed'), 'true');
     assert.ok(await page.locator('#pad').isVisible() && await page.locator('#power').isVisible(), 'the spin button shows spin and power');
+    assert.equal(await tableBox(), before, 'the table does not move or resize when they show');
     await page.click('#spinbtn');
     assert.equal(await page.locator('#pad').isVisible(), false, 'and hides them again');
 
@@ -74,11 +79,28 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.ok(await phone.locator('#pad').isVisible() && await phone.locator('#power').isVisible(), 'touch: spin and power show');
     assert.equal(await phone.locator('#spinbtn').getAttribute('aria-pressed'), 'true');
     const sizes = await phone.evaluate(() => [...document.querySelectorAll('.toolbar button')].map(b => b.getBoundingClientRect()));
-    for (const r of sizes) { assert.ok(r.height >= 44 && r.width >= 32, `touch target ${r.width}×${r.height}`); assert.ok(r.left >= 0 && r.right <= 390, 'inside the screen'); }
+    // 44 px tall; ten buttons share 390 px, so about 36 px wide (WCAG 2.5.8 asks 24)
+    for (const r of sizes) { assert.ok(r.height >= 44 && r.width >= 35, `touch target ${r.width}×${r.height}`); assert.ok(r.left >= 0 && r.right <= 390, 'inside the screen'); }
     for (const c of await contrastIn(phone)) assert.ok(c.ratio >= 4.5, `phone: ${c.who} contrast ${c.ratio.toFixed(2)}:1`);
     // the score line sits under the turned table, inside the screen, and shows both names whole
-    const names = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .nm')].map(e => ({ cut: e.scrollWidth > e.clientWidth + 1, r: e.getBoundingClientRect().right })));
+    const names = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .nm')].map(e => ({ cut: e.scrollWidth > e.clientWidth, r: e.getBoundingClientRect().right })));
     for (const n of names) assert.ok(!n.cut && n.r <= 390, `phone: a name is cut or off screen: ${JSON.stringify(n)}`);
+    const dets = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.scrollWidth - e.clientWidth));
+    for (const d of dets) assert.equal(d, 0, 'phone: each player\'s detail (racks, group, fouls) shows whole');
+    const pBox = () => phone.evaluate(() => { const r = document.querySelector('#table').getBoundingClientRect(); return [r.width, r.height].map(Math.round).join(); });
+    const pb = await pBox(); await phone.click('#spinbtn'); await phone.waitForTimeout(100);
+    assert.equal(await phone.locator('#pad').isVisible(), false, 'touch: the spin button hides them');
+    assert.equal(await pBox(), pb, 'touch: the table keeps its size when they hide');
     await ctx.close();
+
+    // a phone on its side: the toolbar runs down the left, the status line shows whole inside the rules text, the table keeps most of the height
+    const side = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    const land = await side.newPage();
+    await openTable(land, srv.url);
+    const lay = await land.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(); return { st: R('#status'), info: R('.info'), bar: R('.toolbar'), table: R('#table') }; });
+    assert.ok(lay.st.top >= lay.info.top && lay.st.bottom <= lay.info.bottom, `landscape: status inside the rules text ${lay.st.top}..${lay.st.bottom} vs ${lay.info.top}..${lay.info.bottom}`);
+    assert.ok(lay.bar.right < lay.table.left && lay.bar.height > lay.bar.width, 'landscape: the toolbar stands left of the table');
+    assert.ok(lay.table.height >= 0.7*390, `landscape: the table keeps the height: ${lay.table.height}`);
+    await side.close();
   } finally { await browser.close(); await srv.close(); }
 });

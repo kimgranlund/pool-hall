@@ -1,4 +1,4 @@
-// Pure input rules, shared by the table, the keyboard and the side panels, and tested without a DOM:
+// Pure input rules, shared by the table, the keyboard and the shot controls, and tested without a DOM:
 // which tool the held modifiers select, the one-tenth fine factor, step sizes and angle wrapping.
 
 /** @typedef {import('../contracts').ToolState} ToolState */

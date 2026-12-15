@@ -18,14 +18,13 @@ export function renderBoard(m, game) {
   $('#gamerace').textContent = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
   $('#gametarget').textContent = game.target(st) + '.';
   $('#gamespecs').textContent = `${m.table.cfg.name} pockets · ${m.cloth.name}`;
-  $('#scoreline').title = `${game.target(st)} · ${m.table.cfg.name} pockets · ${m.cloth.name}`;
   st.players.forEach((p, i) => {
     const e = $('#p' + i), pts = $('#pts' + i); if (!e) return;
     e.hidden = pts.hidden = !!drill && i === 1;   // a drill has one player
     const turn = st.turn === i && st.winner == null;
     e.classList.toggle('turn', turn); e.classList.toggle('won', st.winner === i);
     /** @type {HTMLElement} */ (e.querySelector('.nm')).textContent = p.name;
-    /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = turn ? ' (to shoot)' : st.winner === i ? ' (won)' : '';
+    /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}, score ${game.points(p)}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
     pts.textContent = String(game.points(p));
     /** @type {HTMLElement} */ (e.querySelector('.det')).textContent = game.scoreLine(p, st, m.table)
       + (p.fouls ? ` · ${p.fouls} foul${p.fouls > 1 ? 's' : ''}` : '')

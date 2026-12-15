@@ -26,7 +26,7 @@ export const isPlayer = () => root.hasAttribute('data-player');
 export function setPlayer(on) {
   root.toggleAttribute('data-player', on);
   const b = $('#fullbtn');
-  if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Leave full screen' : 'Full screen'); b.title = on ? 'Leave full screen (\\)' : 'Full screen (\\)'; }
+  if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${on ? 'Leave full screen' : 'Full screen'} (${PLAYER_KEYS.join(' ')})`); }
   if (on) {
     if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => { /* refused: player mode alone */ });
     scrollTo(0, 0);

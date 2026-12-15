@@ -1,4 +1,4 @@
-// Input: binds the table, the keyboard and the side panels to the controller. The held modifier
+// Input: binds the table, the keyboard, the shot controls and the toolbar to the controller. The held modifier
 // keys live here once, so the table, the keys and the view's on-table mini controls agree on
 // what a drag does right now.
 

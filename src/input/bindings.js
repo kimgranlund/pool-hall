@@ -38,7 +38,7 @@ const FRACTION = /** @type {Record<number, string>} */ ({ 0.25: '¼', 0.5: '½',
 /** @type {readonly Binding[]} */
 export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'pointer', dt: 'Drag on the table', help: 'Aim: the cue points at the pointer once you drag, and follows it. A click alone leaves the aim where it is. Close to the cue ball the aim turns no faster than it does a hand\'s width away, so it never jumps', legend: { k: 'aim', text: 'Drag: aim' } },
-  { ctx: 'pointer', dt: '{shift} + drag', help: 'Fine: one tenth of the pointer\'s movement, for every drag: aim, spin, cue angle, power and the side controls', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
+  { ctx: 'pointer', dt: '{shift} + drag', help: 'Fine: one tenth of the pointer\'s movement, for every drag: aim, spin, cue angle, power and the spin and power controls', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
   { ctx: 'note', dt: 'Hold {alt}', help: 'Show the cue ball face and cue angle beside the cue ball' },
   { ctx: 'pointer', dt: '{alt} + drag', help: 'Spin: where the tip meets the ball', legend: { k: 'spin', text: '{alt} spin' } },
   { ctx: 'pointer', dt: '{alt} + {stroke} + drag', help: 'Cue angle: drag up to raise the butt', legend: { k: 'angle', text: '{alt}+{stroke} cue angle' } },
