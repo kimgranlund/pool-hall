@@ -1,5 +1,5 @@
 // The chrome round the table. Under it: the score line (players, scores, game), status, pending choice, push out,
-// hint, the toolbar's restart / undo / redo, and the end-of-rack card over the table. Right: the spin control (tip and the tilt and dial of the cue angle), power. Also keeps the settings
+// hint, the toolbar's restart / undo / redo, and the end-of-rack card over the table. The shot controls: the spin control (tip and the tilt and dial of the cue angle), power. Also keeps the settings
 // dialog's pickers in step with the model (undo can change game, pockets and cloth). Writes text
 // and attributes only; input owns the handlers.
 
@@ -16,7 +16,7 @@ export function renderBoard(m, game) {
   const st = m.match, drill = st.drill;
   $('#gamename').textContent = drill ? drill.name : game.name;
   $('#gamerace').textContent = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
-  $('#gametarget').textContent = game.target(st) + '.';
+  { const t = game.target(st); $('#gametarget').textContent = /[.!?]$/.test(t) ? t : t + '.'; }
   $('#gamespecs').textContent = `${m.table.cfg.name} pockets · ${m.cloth.name}`;
   st.players.forEach((p, i) => {
     const e = $('#p' + i), pts = $('#pts' + i); if (!e) return;

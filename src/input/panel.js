@@ -1,4 +1,4 @@
-// The panels beside the table and the settings dialog, turned into controller and view commands.
+// The shot controls, the toolbar's rack and history buttons, the rules text's choices and the settings dialog, turned into controller and view commands.
 // The toolbar and settings: settings, undo / redo, restart or next rack, choice buttons, push out.
 // The shot controls: the spin control (the ball seen down the cue, with the angle dial on its rim; a two-finger swipe
 // on it also sets the angle) and the power bar under it (a drag down loads power and its release shoots; a click does nothing). Each slider follows the

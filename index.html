@@ -177,7 +177,7 @@ a{color:var(--cream)}
 .left,.right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:none}
 .left{justify-content:flex-end}
 .left>*,.right>*{flex-shrink:0}
-.center{position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow:clip;overflow-clip-margin:12px}   /* the cue butt never crosses into the panels */
+.center{position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow:clip;overflow-clip-margin:12px}   /* the cue butt never crosses into the side columns */
 #tablewrap{position:relative;display:grid;place-items:center;min-height:0;min-width:0}
 /* turned on its side (the view sets data-rot when that gives a bigger table): the drop shadow still falls down the screen */
 .table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}
@@ -230,7 +230,7 @@ a{color:var(--cream)}
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* rules text under the table: status, a pending choice, push out, the hint. A fixed height, so the table never resizes as it changes */
-.info{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px;height:84px;overflow-y:auto;scrollbar-width:none;text-align:center}
+.info{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px;height:104px;overflow-y:auto;scrollbar-width:none;text-align:center}
 #status{min-height:1.45em;color:var(--cream);font-size:var(--text-m);line-height:1.45;margin:0;max-width:80ch}
 #choice{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #choice:empty{display:none}
@@ -258,12 +258,14 @@ button.ic svg .solid{fill:currentColor;stroke:none}
  background:var(--glass-legend);border:1px solid var(--edge);color:var(--ink);font:600 var(--text-s)/1.2 var(--font-ui);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
 .toolbar button.ic:focus-visible::after{opacity:1}
 @media(hover:hover){.toolbar button.ic:hover::after{opacity:1}}
+/* while a choice or Push out shows, the buttons take the hint's room (the status line already says what to do) */
+.info:has(#choice:not(:empty),#push:not([hidden])) :is(#hint,#gamespecs){display:none}
 .toolbar .grp:first-child button.ic:first-child::after{left:0;translate:0 0}.toolbar .grp:last-child button.ic:last-child::after{left:auto;right:0;translate:0 0}
 .writeup-link{font-size:var(--text-m);color:var(--mute);text-align:center}
 /* spin, cue angle and power stay out of sight until asked for: the spin button pins them, holding the stroke key shows the
    power bar, and so does power loaded by key. On a touch screen (no modifier keys) they always show. */
 .game:not([data-shot=open]) :is(#shot,.powrow){visibility:hidden}
-.game:not([data-shot=open]):has(#table[data-tool=power]) .powrow,.game:not([data-shot=open]) .powrow:has(#power[data-loaded]){visibility:visible}
+.game:not([data-shot=open]):has(#table[data-tool=power]) .powrow,.game:not([data-shot=open]) .powrow:has(#power[data-loaded]),.game:not([data-shot=open]) .powrow:focus-within{visibility:visible}
 #replay:not([data-active]){visibility:hidden}
 @media(hover:none) and (pointer:coarse){
  .game:not([data-shot=closed]) :is(#shot,.powrow){visibility:visible}
@@ -344,11 +346,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  /* the toolbar runs down the left column, so the table keeps the height */
  .game{grid-template-columns:auto minmax(0,1fr) minmax(108px,124px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar center right" "bar info right";padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));column-gap:10px;row-gap:4px}
  .left,.writeup-link,#tipv,.endstats,#gametarget,#gamespecs{display:none}
- .info{height:48px}
+ .info{height:60px}   /* status and one row of 36 px buttons */
  .toolbar,.toolbar .grp{flex-direction:column}.toolbar{align-self:center;justify-self:start}
  .toolbar .grp+.grp{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--edge);padding-top:2px;margin-top:1px}
  .toolbar button.ic{width:40px;min-height:34px}
- .toolbar button.ic::after{left:calc(100% + 8px);bottom:auto;top:50%;translate:0 -50%}
+ .toolbar button.ic::after,.toolbar .grp:first-child button.ic:first-child::after,.toolbar .grp:last-child button.ic:last-child::after{left:calc(100% + 8px);right:auto;bottom:auto;top:50%;translate:0 -50%}
  .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay .rates button{min-height:28px}
 }
 /* upright phones and narrow tablets: the table (turned on its side by the view) on top with the score line under it, then

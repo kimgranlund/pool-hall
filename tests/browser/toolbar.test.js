@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { openTable } from './ui.js';
+import { openTable, pickGame } from './ui.js';
 
 /** WCAG relative luminance contrast of two computed CSS colours (rgb() or rgba() over an opaque one). */
 const contrastIn = page => page.evaluate(() => {
@@ -102,5 +102,30 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.ok(lay.bar.right < lay.table.left && lay.bar.height > lay.bar.width, 'landscape: the toolbar stands left of the table');
     assert.ok(lay.table.height >= 0.7*390, `landscape: the table keeps the height: ${lay.table.height}`);
     await side.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+// A choice in the rules text (one-pocket opens by asking each player to choose a pocket): its buttons and the status
+// line show whole, inside the rules text and the screen, at every size; the hint gives way to them.
+test('rules text: a choice shows whole on desktop, an upright phone and a phone on its side', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w, h, touch] of [[1280, 800, false], [390, 844, true], [844, 390, true], [1000, 480, false]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+      const page = await ctx.newPage();
+      await openTable(page, srv.url);
+      await pickGame(page, 'onepocket');
+      await page.waitForSelector('#choice button');
+      const r = await page.evaluate(() => {
+        const R = e => { const b = e.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
+        return { info: R(document.querySelector('.info')), parts: [...document.querySelectorAll('#status, #choice button')].map(R), hint: getComputedStyle(document.querySelector('#hint')).display };
+      });
+      for (const p of r.parts) {
+        assert.ok(p.t >= r.info.t - 0.5 && p.b <= r.info.b + 0.5, `${w}×${h}: ${JSON.stringify(p)} inside the rules text ${JSON.stringify(r.info)}`);
+        assert.ok(p.b <= h && p.r <= w && p.l >= 0, `${w}×${h}: inside the screen`);
+      }
+      assert.equal(r.hint, 'none', `${w}×${h}: the hint gives way to the choice`);
+      await ctx.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });
