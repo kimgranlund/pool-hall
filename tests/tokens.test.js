@@ -137,3 +137,26 @@ test('audit reports unused tokens, unknown var() names, fallbacks and unlisted r
   const m = clone(); m.material.selectors.push('.gone');
   assert.match(findings({ m }), /no rule in index\.html has selector \.gone/);
 });
+
+// The text and corner groups are scales, not a list of every size in use: fixed steps sit far enough apart to read
+// as different sizes, so a near-duplicate (13.5px beside 14px) has to pick a step instead of joining the list.
+const SCALE_GAP = /** @type {const} */ ({ text: 1.08, corner: 1.25 });
+/** @param {typeof manifest} m @returns {string[]} */
+function scaleGaps(m) {
+  /** @type {string[]} */ const out = [];
+  for (const [group, gap] of Object.entries(SCALE_GAP)) {
+    const steps = m.tokens.filter(t => t.group === group && /^\d+(\.\d+)?px$/.test(t.value)).map(t => ({ name: t.name, px: parseFloat(t.value) }))
+      .filter(s => s.name !== '--radius-pill').sort((a, b) => a.px - b.px);
+    for (let i = 1; i < steps.length; i++) if (steps[i].px / steps[i - 1].px < gap)
+      out.push(`${group} scale: ${steps[i - 1].name} (${steps[i - 1].px}px) and ${steps[i].name} (${steps[i].px}px) are closer than ${Math.round((gap - 1) * 100)}%; use one step`);
+  }
+  return out;
+}
+
+test('the text and corner scales have no near-duplicate steps', () => {
+  assert.deepEqual(scaleGaps(manifest), []);
+  const m = clone(); m.tokens.push({ name: '--text-near', group: 'text', value: '13.5px', role: 'x' });
+  assert.match(scaleGaps(m).join('\n'), /--text-near \(13\.5px\) and --text-m \(14px\) are closer than 8%/);
+  const c = clone(); c.tokens.push({ name: '--radius-near', group: 'corner', value: '18px', role: 'x' });
+  assert.match(scaleGaps(c).join('\n'), /--radius-m \(16px\) and --radius-near \(18px\)/);
+});
