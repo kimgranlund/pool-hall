@@ -25,6 +25,8 @@ tools/figures.js     every engine figure the write-up quotes, computed
 tools/ai-bench.js    computer against computer, headless: node tools/ai-bench.js nine 4 pro strong 4
 tools/perf-break.js  frame cost of a break under phone emulation, per CSS variant: node tools/perf-break.js base,cv 3
 tools/perf-paints.js which elements repaint during a break
+tools/start-check.sh fresh checkout: npm ci, Chromium launch, npm run verify
+.claude/              rules (css-motion.md) and skills (verify, profile-break) for agents; CLAUDE.md loads AGENTS.md
 ```
 
 Imports run one way: rules may import physics, app may import both, and view and input import no
@@ -34,7 +36,7 @@ other layer at runtime (they take what they need from the controller); main.js w
 ## Commands
 
 ```
-npm install            TypeScript (type check only) and Playwright (browser tests)
+npm ci                 TypeScript (type check only) and Playwright (browser tests)
 npm run check          tsc --checkJs, strict, over src/
 npm test               headless checks (physics, golden runs, pockets, rules, controller, boundaries)
 npm run test:browser   a break in every game, every table control and key, the spin control, the end-of-rack card, and the stale-call regression
