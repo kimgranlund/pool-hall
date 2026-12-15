@@ -25,6 +25,16 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await openTable(page, srv.url);
+    // the cue is not cut off at the table's column: at the break its butt runs out over the empty side column to the
+    // window edge, and the page still does not scroll sideways (Kim, 2026-12-15: "the table is being cropped")
+    const crop = await page.evaluate(() => {
+      const col = document.querySelector('.center').getBoundingClientRect(), cue = document.querySelector('.cue').getBoundingClientRect();
+      const y = cue.top + cue.height/2, pe = document.createElement('style');
+      pe.textContent = '.cue,.cue *{pointer-events:auto!important}'; document.head.append(pe);   // the cue ignores the pointer; let the hit test find it
+      const hit = document.elementsFromPoint(Math.max(2, col.left - 40), y).find(e => e.closest('.cue')); pe.remove();   // under the empty side column
+      return { cueLeft: cue.left, colLeft: col.left, hit: !!hit?.closest('.cue'), wide: document.documentElement.scrollWidth - innerWidth };
+    });
+    assert.ok(crop.cueLeft < crop.colLeft - 40 && crop.hit && crop.wide === 0, `cue crop ${JSON.stringify(crop)}`);
     const buttons = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].map(b => {
       const r = b.getBoundingClientRect(); return { id: b.id, name: b.getAttribute('aria-label') ?? '', w: r.width, h: r.height };
     }));

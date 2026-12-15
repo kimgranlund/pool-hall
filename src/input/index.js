@@ -17,7 +17,7 @@ import { helpHtml, legendHtml } from './bindings.js';
  * @typedef {object} Shared
  * @property {boolean} mac
  * @property {{ stroke: string, alt: string }} names   key names as this platform prints them
- * @property {() => boolean} callHeld
+ * @property {() => { call: boolean, angle: boolean }} held   the held letters: C calls, V sets the cue angle
  * @property {(m: Mods) => void} setMods
  * @property {() => ToolState} tool
  */
@@ -29,7 +29,7 @@ export function bindInput(tableEl, c, view, nav) {
   /** @type {Shared} */
   const sh = {
     mac, names: mac ? { stroke: 'Cmd', alt: 'Option' } : { stroke: 'Ctrl', alt: 'Alt' },
-    callHeld: () => false,
+    held: () => ({ call: false, angle: false }),
     setMods(m) {
       const t = toolOf(m);
       if (t.tool !== tool.tool || t.fine !== tool.fine) { tool = t; view.setTool(t); }

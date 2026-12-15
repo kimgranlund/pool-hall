@@ -361,9 +361,9 @@ export type ShotReply = { job: number; chunk: ShotChunk } | { job: number; error
 
 /**
  * What a drag on the table does right now, from the held modifiers (input decides, view shows it):
- * aim (no modifier), spin (Option/Alt), angle (Option+Cmd, Alt+Ctrl elsewhere: cue elevation), power
+ * aim (no modifier), spin (Cmd+Shift, Ctrl+Shift elsewhere), angle (V held: cue elevation), power
  * (Cmd on a Mac, Ctrl elsewhere: load a stroke), call (C held: click a ball to call it). `fine` is
- * Shift with any drag tool: one tenth of the pointer's movement.
+ * Shift with aim or angle (and Shift pressed during a stroke drag): one tenth of the pointer's movement.
  */
 /** The aim preview: the cue ball's and the first object ball's paths for the stroke as set now, sampled every
  *  10 ms of simulated time, in table metres (app/preview.js). */

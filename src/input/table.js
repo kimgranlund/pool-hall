@@ -3,8 +3,9 @@
 //   drag: aim (once the pointer has moved DRAG_PX, the cue points at it and follows, turning at most AIM_CAP
 //         per pixel near the cue ball; a click alone leaves the aim where it was)
 //         Shift: one tenth, turning from the current aim; the refinement stays when Shift is let go
-//   Option/Alt drag: tip offset (english, follow, draw)     Option+Cmd (Alt+Ctrl) drag: cue elevation
-//   Cmd (Mac) / Ctrl drag back: load power, release to shoot     Shift with any of them: one tenth
+//   Cmd+Shift (Ctrl+Shift) drag: tip offset (english, follow, draw)     V held + drag: cue elevation (Shift: a tenth)
+//   Cmd (Mac) / Ctrl drag back: load power, release to shoot (Shift pressed during the drag: a tenth)
+//   Option/Alt is never used: in Claude's artifact viewer it opens commenting
 //   C + click a ball: call it     click a pocket mark: call it
 //   press the cue ball with ball in hand: place it
 
@@ -30,7 +31,7 @@ export function bindTable(tableEl, c, view, sh) {
   tableEl.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     const m = c.model();
-    sh.setMods(modsOf(e, sh.mac, sh.callHeld()));
+    sh.setMods(modsOf(e, sh.mac, sh.held()));
     if (m.mode !== 'aim') return;
     const { tool, fine } = sh.tool();
     const pm = /** @type {HTMLElement} */ (e.target).closest('.pmark');
@@ -48,7 +49,7 @@ export function bindTable(tableEl, c, view, sh) {
   });
 
   tableEl.addEventListener('pointermove', e => {
-    sh.setMods(modsOf(e, sh.mac, sh.callHeld()));
+    sh.setMods(modsOf(e, sh.mac, sh.held()));
     const m = c.model();
     if (!drag) {
       const p = world(e);
@@ -78,7 +79,7 @@ export function bindTable(tableEl, c, view, sh) {
         const p = world(e); c.setPull(c.pull() + pullDelta(c.aimDir(), drag.at, p, fine)); drag.at = p; break;
       }
       case 'spin': {
-        const s = m.stroke, f = fine ? FINE : 1; c.setTip(s.a + (e.clientX - drag.px)/SPIN_PX*f, s.b - (e.clientY - drag.py)/SPIN_PX*f);
+        const s = m.stroke, f = 1; c.setTip(s.a + (e.clientX - drag.px)/SPIN_PX*f, s.b - (e.clientY - drag.py)/SPIN_PX*f);
         drag.px = e.clientX; drag.py = e.clientY; break;
       }
       case 'angle': c.setElevation(c.elevation() - (e.clientY - drag.py)/ELEV_PX*(fine ? FINE : 1)); drag.px = e.clientX; drag.py = e.clientY; break;

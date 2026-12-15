@@ -172,7 +172,7 @@ export function renderOverlay(o, M, m, LAMPS, opts) {
 }
 
 /**
- * The pod: spin face and cue angle (Option), power (Cmd/Ctrl), a fine badge (Shift). It sits square
+ * The pod: spin face and cue angle (Cmd+Shift or V), power (Cmd/Ctrl), a fine badge (Shift). It sits square
  * to the aim on whichever side overhangs the table least, so it never covers the aim line or the cue.
  * @param {Overlay} o @param {Mapping} M @param {Model} m @param {ToolState} t
  * @param {{ V: number, launch: number, fraction: number }} power @param {HTMLElement} table  the table element; its size is read only while the pod shows

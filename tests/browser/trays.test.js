@@ -71,9 +71,9 @@ test('trays: under the table at phone, tablet and desktop sizes, flat or turned 
       }, seat);
       const at = `${w}x${h}${g.rot ? ' turned' : ''}`;
       assert.equal(g.rot, turned, `${w}x${h}: the table is ${turned ? 'turned' : 'flat'}`);
-      // a faint metal tray: lines drawn as inset shadows, no wooden or bronze fill
+      // no tray drawn at all: no fill and no rail lines, just the balls in a row (Kim, 2026-12-15: "remove the ball trays lines")
       assert.equal(g.look.bg, 'none', `${at}: the gully has no fill`);
-      assert.match(g.look.shadow, /inset/, `${at}: the gully's rods are inset lines`);
+      assert.equal(g.look.shadow, 'none', `${at}: the gully has no rail lines`);
       for (const k of /** @type {const} */ (['g0', 'g1'])) {
         const gap = g[k].t - g.table.b;
         assert.ok(gap >= 18 && gap <= 26, `${at}: ${k} sits just under the table (gap ${gap.toFixed(1)} px)`);

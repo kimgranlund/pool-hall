@@ -8,7 +8,9 @@ import { BINDINGS, SHOT_KEYS, keyOf, replayKey } from './bindings.js';
 
 /** @typedef {import('./bindings.js').ShotAction} ShotAction */
 const MOD_ROW = /** @type {Extract<import('./bindings.js').Binding, { ctx: 'mod' }>} */ (BINDINGS.find(b => b.ctx === 'mod'));
-const CALL_KEY = /** @type {Extract<import('./bindings.js').Binding, { ctx: 'hold' }>} */ (BINDINGS.find(b => b.ctx === 'hold')).keys[0];
+/** @param {string} k the held letter whose legend names this tool */
+const holdKey = k => /** @type {Extract<import('./bindings.js').Binding, { ctx: 'hold' }>} */ (BINDINGS.find(b => b.ctx === 'hold' && b.legend.k === k)).keys[0];
+const CALL_KEY = holdKey('call'), ANGLE_KEY = holdKey('angle');
 const CANCEL_KEYS = BINDINGS.flatMap(b => b.ctx === 'cancel' ? b.keys : []);
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -17,8 +19,8 @@ const CANCEL_KEYS = BINDINGS.flatMap(b => b.ctx === 'cancel' ? b.keys : []);
 
 /** @param {Controller} c @param {InputView} view @param {Shared} sh */
 export function bindKeys(c, view, sh) {
-  let callDown = false;
-  sh.callHeld = () => callDown;
+  let callDown = false, angleDown = false;
+  sh.held = () => ({ call: callDown, angle: angleDown });
   /** Move the cue ball by a screen direction: on a turned table screen up is +x and screen right is -y. @param {number} sx @param {number} sy screen right, screen up */
   const moveCue = (sx, sy, /** @type {number} */ f) => {
     const [dx, dy] = screenToWorldStep(sx, sy, view.rotated());
@@ -58,9 +60,8 @@ export function bindKeys(c, view, sh) {
   };
 
   window.addEventListener('keydown', e => {
-    if (keyOf(e.key) === CALL_KEY && !e.metaKey && !e.ctrlKey && !e.altKey && forGame(e)) callDown = true;
-    sh.setMods(modsOf(e, sh.mac, callDown));
-    if (e.key === 'Alt' && forGame(e)) e.preventDefault();   // keeps Firefox and Windows from focusing a menu bar
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && forGame(e)) { if (keyOf(e.key) === CALL_KEY) callDown = true; if (keyOf(e.key) === ANGLE_KEY) angleDown = true; }
+    sh.setMods(modsOf(e, sh.mac, sh.held()));
     if (!forGame(e)) return;
     const mod = sh.mac ? e.metaKey : e.ctrlKey, k = keyOf(e.key), f = e.shiftKey ? FINE : 1;
     const ma = mod ? MOD_ROW.keys[k] : undefined;
@@ -88,7 +89,8 @@ export function bindKeys(c, view, sh) {
   });
   window.addEventListener('keyup', e => {
     if (keyOf(e.key) === CALL_KEY) callDown = false;
-    sh.setMods(modsOf(e, sh.mac, callDown));
+    if (keyOf(e.key) === ANGLE_KEY) angleDown = false;
+    sh.setMods(modsOf(e, sh.mac, sh.held()));
   });
-  window.addEventListener('blur', () => { callDown = false; sh.setMods({ shift: false, alt: false, stroke: false, call: false }); });
+  window.addEventListener('blur', () => { callDown = angleDown = false; sh.setMods({ shift: false, stroke: false, call: false, angle: false }); });
 }

@@ -1,5 +1,5 @@
-// The on-table controls Kim specified: plain drag aims, Shift drags at one tenth, Option shows the
-// mini controls and drags spin (Shift: a tenth), Option+Cmd/Ctrl drags the cue angle, Cmd/Ctrl drags a stroke that
+// The on-table controls Kim specified: plain drag aims, Shift drags at one tenth, Cmd/Ctrl+Shift shows the
+// mini controls and drags spin, V held drags the cue angle (Shift: a tenth), Option does nothing, Cmd/Ctrl drags a stroke that
 // shoots on release (Esc cancels), C+click calls a ball; plus keys, undo/redo, settings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,33 +41,39 @@ test('table controls and keys', async () => {
     const phi1 = (await model(page)).stroke.phi;
     assert.ok(Math.abs((phi1 - phi0) - th/10) < 0.002, `fine turn ${(phi1 - phi0).toFixed(4)} vs ${(th/10).toFixed(4)}`);
 
-    // Option held: the pod shows the face and the cue angle, the legend lights spin
+    // Ctrl+Shift held (Cmd+Shift on a Mac): the pod shows the face and the cue angle, the legend lights spin
     await page.mouse.move(cue.x + 150, cue.y + 120);
-    await page.keyboard.down('Alt');
+    await page.keyboard.down('Control'); await page.keyboard.down('Shift');
     await page.mouse.move(cue.x + 151, cue.y + 120);
     assert.equal(await page.locator('#table').getAttribute('data-tool'), 'spin');
     assert.ok(await page.locator('.pod .face').isVisible() && await page.locator('.pod .side').isVisible(), 'pod shows face and angle');
-    // Option drag right and up: right english and follow
-    await page.mouse.down(); await page.mouse.move(cue.x + 175, cue.y + 100, { steps: 5 }); await page.mouse.up();
+    // Ctrl+Shift drag right and up: right english and follow, at full rate, and no stroke loads
+    await page.mouse.down(); await page.mouse.move(cue.x + 175, cue.y + 100, { steps: 5 });
+    assert.equal((await model(page)).mode, 'adjust', 'a spin drag adjusts the tip and loads no stroke');
+    await page.mouse.up();
     let s = (await model(page)).stroke;
-    assert.ok(s.a > 0.2 && s.b > 0.15, `tip ${s.a.toFixed(2)}, ${s.b.toFixed(2)}`);
-    // Option+Shift drag: spin at a tenth (Shift is fine everywhere), not the cue angle
-    await page.keyboard.down('Shift');
-    await page.mouse.move(cue.x + 150, cue.y + 120);
-    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'spin');
-    { const a0 = (await model(page)).stroke.a;
-      await page.mouse.down(); await page.mouse.move(cue.x + 190, cue.y + 120, { steps: 5 }); await page.mouse.up();
-      const s1 = await model(page);
-      assert.ok(Math.abs(s1.stroke.a - a0 - 40/80*0.1) < 0.005 && s1.stroke.theta === 0, `fine spin: Δa ${(s1.stroke.a - a0).toFixed(4)}, angle ${s1.stroke.theta}`); }
-    await page.keyboard.up('Shift');
-    // Option+Ctrl drag up: raise the cue
-    await page.keyboard.down('Control');
+    assert.ok(s.a > 0.2 && s.b > 0.15 && s.theta === 0, `tip ${s.a.toFixed(2)}, ${s.b.toFixed(2)}, angle ${s.theta}`);
+    await page.keyboard.up('Shift'); await page.keyboard.up('Control');
+    // Option (Alt) does nothing: Claude's artifact viewer opens commenting with it
+    await page.keyboard.down('Alt'); await page.mouse.move(cue.x + 150, cue.y + 121);
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'aim', 'Alt picks no tool');
+    await page.keyboard.up('Alt');
+    // V held, drag up: raise the cue
+    await page.keyboard.down('v');
     await page.mouse.move(cue.x + 150, cue.y + 120);
     assert.equal(await page.locator('#table').getAttribute('data-tool'), 'angle');
+    assert.ok(await page.locator('.pod .side').isVisible(), 'pod shows the cue angle');
     await page.mouse.down(); await page.mouse.move(cue.x + 150, cue.y + 60, { steps: 5 }); await page.mouse.up();
-    await page.keyboard.up('Control'); await page.keyboard.up('Alt');
+    // V+Shift drag up: a tenth as far
+    await page.keyboard.down('Shift');
+    { const t0 = (await model(page)).stroke.theta;
+      await page.mouse.down(); await page.mouse.move(cue.x + 150, cue.y + 0, { steps: 5 }); await page.mouse.up();
+      const d = ((await model(page)).stroke.theta - t0)*180/Math.PI;
+      assert.ok(Math.abs(d - 1.5) < 0.1, `fine cue angle step ${d.toFixed(2)}°`); }
+    await page.keyboard.up('Shift'); await page.keyboard.up('v');
     s = (await model(page)).stroke;
-    assert.ok(Math.abs(s.theta*180/Math.PI - 15) < 0.5, `elevation ${(s.theta*180/Math.PI).toFixed(1)}°`);
+    assert.ok(Math.abs(s.theta*180/Math.PI - 16.5) < 0.5, `elevation ${(s.theta*180/Math.PI).toFixed(1)}°`);
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'aim', 'letting go of V ends the angle tool');
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.pod')).display === 'none', null, { timeout: 500 });   // next frame
 
     // Ctrl drag back loads power without moving the aim; Esc cancels and release then does nothing

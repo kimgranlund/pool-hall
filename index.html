@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pool Hall</title>
-<meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to aim (Shift for one-tenth fine aim), Option-drag for english, Option+Cmd-drag for cue angle, Cmd-drag back to stroke; settings in a dialog, full-screen player mode, slow-motion replay.">
+<meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag back to stroke; settings in a dialog, full-screen player mode, slow-motion replay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
@@ -172,12 +172,13 @@ a{color:var(--cream)}
 /* game screen: the table in the middle, the score line along the trays under it, one line of rules text, one toolbar.
    The side columns keep their width whether or not a control shows in them, so the table never resizes when one appears. */
 .game{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) minmax(0,150px);grid-template-rows:minmax(0,1fr) auto auto;
- grid-template-areas:"left center right" "left info right" "left bar right";column-gap:clamp(10px,1.4vw,20px);row-gap:6px;height:100vh;height:100dvh;padding:clamp(8px,1.4vw,18px)}
+ grid-template-areas:"left center right" "left info right" "left bar right";column-gap:clamp(10px,1.4vw,20px);row-gap:6px;height:100vh;height:100dvh;padding:clamp(8px,1.4vw,18px);overflow-x:clip}
 .left{grid-area:left}.center{grid-area:center}.right{grid-area:right}.info{grid-area:info}.toolbar{grid-area:bar}
 .left,.right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:none}
 .left{justify-content:flex-end}
 .left>*,.right>*{flex-shrink:0}
-.center{position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow:clip;overflow-clip-margin:12px}   /* the cue butt never crosses into the side columns */
+.center{position:relative;z-index:0;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow-x:visible;overflow-y:clip;overflow-clip-margin:12px}   /* the cue butt may run out over the side columns (under their controls) to the window edge, but not down over the text */
+.left,.right,.toolbar{position:relative;z-index:1}
 #tablewrap{position:relative;display:grid;place-items:center;min-height:0;min-width:0}
 /* turned on its side (the view sets data-rot when that gives a bigger table): the drop shadow still falls down the screen */
 .table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}
@@ -426,9 +427,6 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 .tray{position:absolute;display:grid;gap:3px;justify-items:start}.tray[data-seat="1"]{justify-items:end}
 .tray .who{font-size:var(--text-xs);line-height:14px;letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--amber)}
 .gully{position:relative;height:calc(var(--r)*2 + 4px);overflow:hidden}
-/* the tray: two thin metal rods along it, bent round the far end and open at the inner end; drawn as inset lines, so the balls' slots do not move */
-.tray[data-seat="0"] .gully{border-radius:calc(var(--r) + 2px) 0 0 calc(var(--r) + 2px);box-shadow:inset 0 1px rgba(214,220,226,.30),inset 0 -1px rgba(214,220,226,.18),inset 1px 0 rgba(214,220,226,.24)}
-.tray[data-seat="1"] .gully{border-radius:0 calc(var(--r) + 2px) calc(var(--r) + 2px) 0;box-shadow:inset 0 1px rgba(214,220,226,.30),inset 0 -1px rgba(214,220,226,.18),inset -1px 0 rgba(214,220,226,.24)}
 .gully .ball{position:absolute;left:2px;top:2px}
   #table:focus { outline: none; }
   #table:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }

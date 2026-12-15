@@ -2,7 +2,8 @@
 // which tool the held modifiers select, the one-tenth fine factor, step sizes and angle wrapping.
 
 /** @typedef {import('../contracts').ToolState} ToolState */
-/** @typedef {{ shift: boolean, alt: boolean, stroke: boolean, call: boolean }} Mods */
+/** Held keys: Shift, the stroke key (Cmd on a Mac, Ctrl elsewhere), and the two held letters, C (call) and V (cue angle).
+ *  Option/Alt is not used: in Claude's artifact viewer it opens commenting. @typedef {{ shift: boolean, stroke: boolean, call: boolean, angle: boolean }} Mods */
 
 /** Shift scales every pointer drag and key step to this fraction. */
 export const FINE = 0.1;
@@ -22,20 +23,21 @@ export const DRAG_PX = 4;
 /** How long the cloth stays shown after a swipe on the spin control ends, ms. */
 export const SWIPE_LINGER = 900;
 
-/** No modifiers: aim. Option: spin. Option+Cmd/Ctrl: cue angle. Cmd/Ctrl: power. C: call a ball.
- *  Shift is always fine (a tenth), whatever else is held. @param {Mods} m @returns {ToolState} */
+/** No modifiers: aim (Shift: fine). Cmd/Ctrl+Shift: spin. Cmd/Ctrl: power (Shift pressed during the drag makes it fine).
+ *  V held: cue angle (Shift: fine). C held: call a ball. @param {Mods} m @returns {ToolState} */
 export function toolOf(m) {
   if (m.call) return { tool: 'call', fine: false };
-  if (m.alt) return { tool: m.stroke ? 'angle' : 'spin', fine: m.shift };
-  if (m.stroke) return { tool: 'power', fine: m.shift };
+  if (m.angle) return { tool: 'angle', fine: m.shift };
+  if (m.stroke) return m.shift ? { tool: 'spin', fine: false } : { tool: 'power', fine: false };
   return { tool: 'aim', fine: m.shift };
 }
 
 /** A Mac takes Cmd for the stroke; elsewhere Ctrl (the Windows key belongs to the system, and Ctrl-click on a Mac opens a context menu). @param {{ platform?: string, userAgent?: string }} nav */
 export const isMac = nav => /Mac|iPhone|iPad/.test(nav.platform || nav.userAgent || '');
 
-/** Modifier state from any keyboard or pointer event. @param {{ shiftKey: boolean, altKey: boolean, metaKey: boolean, ctrlKey: boolean }} e @param {boolean} mac @param {boolean} call */
-export const modsOf = (e, mac, call) => ({ shift: e.shiftKey, alt: e.altKey, stroke: mac ? e.metaKey : e.ctrlKey, call });
+/** Modifier state from any keyboard or pointer event, with the held letters.
+ *  @param {{ shiftKey: boolean, metaKey: boolean, ctrlKey: boolean }} e @param {boolean} mac @param {{ call: boolean, angle: boolean }} held */
+export const modsOf = (e, mac, held) => ({ shift: e.shiftKey, stroke: mac ? e.metaKey : e.ctrlKey, call: held.call, angle: held.angle });
 
 /** Signed smallest difference between two angles. @param {number} d */
 export const wrap = d => Math.atan2(Math.sin(d), Math.cos(d));
@@ -97,8 +99,11 @@ export const screenToWorldStep = (sx, sy, turned) => turned ? [sy, -sx] : [sx, s
  * @param {[number, number]} from @param {[number, number]} to @param {boolean} fine
  */
 export function pullDelta(aimDir, from, to, fine) {
-  return -((to[0] - from[0])*aimDir[0] + (to[1] - from[1])*aimDir[1])*(fine ? FINE : 1);
+  return -((to[0] - from[0])*aimDir[0] + (to[1] - from[1])*aimDir[1])*PULL_GAIN*(fine ? FINE : 1);
 }
+
+/** Pull length per metre of pointer travel along the cue: 2, so full power takes half the drag it took at 1 (Kim, 2026-12-15). */
+export const PULL_GAIN = 2;
 
 /** Replay rates, slowest first; [ and ] step through them. */
 export const REPLAY_RATES = Object.freeze([0.25, 0.5, 1]);
