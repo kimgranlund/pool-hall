@@ -36,7 +36,9 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     // the tooltip prints the name on keyboard focus too, not only on mouse hover
     await page.focus('#settingsbtn'); await page.keyboard.press('Tab'); await page.waitForTimeout(250);   // reached by Tab: focus-visible
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#fullbtn'), '::after').content), '"Full screen (\\\\)"');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#fullbtn'), '::after').opacity), '1', 'the tooltip shows on focus');
+    // the fade-in may still be running on a slow runner: wait for it to finish, and fail if it never does
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#fullbtn'), '::after').opacity === '1', null, { timeout: 2000 })
+      .catch(() => assert.fail('the tooltip shows on focus'));
 
     // contrast: names, details, scores and enabled icons at 4.5:1 or more against the page, for both players
     for (const c of await contrastIn(page)) assert.ok(c.ratio >= 4.5, `${c.who} contrast ${c.ratio.toFixed(2)}:1`);
