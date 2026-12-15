@@ -167,7 +167,7 @@ for (const game of Object.keys(RU.GAMES)) {
   check('foul kind: the message is rendered from the kind', () => [g.st.msg.startsWith(`Foul: ${FOUL_TEXT['wrong-first']} (lowest is the 1)`), g.st.msg]);
 }
 
-// a ball off the table (issue 009): the cue ball off is a scratch; an object ball off is a foul and comes back on the
+// a ball off the table (issue #10): the cue ball off is a scratch; an object ball off is a foul and comes back on the
 // foot spot before the game rules look, so a jumped 9 never wins
 { const rec = RU.shotRecord([{ type: 'ball', t: 0.1, ids: [0, 1] }, { type: 'off', t: 0.3, ids: [9] }, { type: 'off', t: 0.4, ids: [0] }], fresh('nine').st, { ball: null, pocket: null, push: false, lowestBefore: 1, legalBefore: [1] });
   check('jumped: the record lists the object ball off the table, and the cue ball off is a scratch', () => [rec.scratch && JSON.stringify(rec.jumped) === '[9]', JSON.stringify(rec)]);

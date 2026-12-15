@@ -13,6 +13,6 @@ Use it for any change to CSS, `src/view/` or the frame loop, and follow `.claude
 3. To see which elements repaint: `node tools/perf-paints.js`, optionally with extra CSS as the argument to test a
    variant without editing files (for example `'.lightmap{display:none}'`).
 4. Headless Chromium composites in software: compositor numbers are relative fill cost, not a phone GPU's time. Say so
-   when reporting, and name real-device profiling (docs/issues/003-phone-break.md) as the open check.
+   when reporting, and name real-device profiling (GitHub issue #4, phone break) as the open check.
 5. A visual change must look the same: screenshot before and after with a seeded `Math.random` (the rack is random)
    and diff the images.
