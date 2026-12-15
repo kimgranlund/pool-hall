@@ -13,11 +13,15 @@ Read this first, then only the file the task needs. README.md has the layout and
 | A number the write-up quotes | `tools/figures.js` | `node tools/doc-figures.js` |
 | Which layer may import which | README.md, Layout | `tests/boundaries.test.js` |
 | How the physics and rules work, and how sure we are of each claim | `doc.html` | `npm run verify` |
+| A colour, font, corner radius, font size or shadow of the page chrome (design tokens) | `tokens.json`, declared in the `:root` rule of `index.html` | `tests/tokens.test.js`; `node tools/style-diff.js <before> <after>` for a change meant to look the same |
 | How to animate and render the table without wasted layout, paint or compositing (CSS, `src/view/`) | `.claude/rules/css-motion.md` | `tests/css-motion.test.js` |
 
 Rules for changes:
 
 - Use the vocabulary's preferred label in new UI text, comments and docs. A new term enters `vocabulary.json` with evidence (where it is used) in the same change. A code identifier named in a concept's evidence as `path#identifier` must still exist, or the check fails.
+- New chrome CSS uses a token from `tokens.json` (`var(--name)`) for colours, fonts, corner radii and font sizes. A new
+  token goes into `tokens.json` and the `:root` rule together; a rule that draws the table itself (wood, cloth, metal,
+  balls) may keep literal values only if its selector is listed under `material`.
 - A new foul is a new `FoulKind` member plus its `FOUL_TEXT` entry plus a case in the foul taxonomy block of `tests/rules.test.js`.
 - `npm run verify` runs every check above. Run it before calling work done.
 
