@@ -161,7 +161,7 @@ a{color:var(--cream)}
 .table[data-rot] .pod{rotate:90deg}
 #tablewrap>*{grid-area:1/1}
 /* end of a rack or match: a card over the table, shown once the balls stop; hide it to look at the table */
-#endcard{position:relative;z-index:30;width:min(400px,92%);padding:22px 24px 20px;border-radius:22px;background:rgba(18,22,27,.94);border:1px solid #3a434c;
+#endcard{position:relative;z-index:30;width:min(400px,92%);max-height:100%;overflow-y:auto;padding:22px 24px 20px;border-radius:22px;background:rgba(18,22,27,.94);border:1px solid #3a434c;
  box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center;backdrop-filter:blur(6px);animation:endin .35s .45s both}
 @keyframes endin{from{opacity:0;transform:translateY(10px) scale(.98)}}
 #endcard .kick{margin:0;font:600 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -309,6 +309,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  #shot{width:132px}.powrow{flex:0 0 auto;width:auto;min-height:0;padding:0}#power{max-height:none;flex:1;min-height:110px}
  #replay{width:110px;margin:0;align-content:center}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
+ /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
+ #endcard{padding:14px 14px 12px}#endtitle{font-size:22px}.endscore{margin:8px 0 0}.endscore .s b{font-size:30px}.endstats{margin:8px 0 6px;font-size:12px;line-height:1.35}.endcap{margin:0 0 10px}
+ .endacts button{min-height:38px}
 }
 /* player mode: the game alone, nothing below it */
 [data-player] body{overflow:hidden}
