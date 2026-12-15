@@ -6,6 +6,7 @@ import * as RU from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
 import { advance } from '../src/physics/events.js';
 import { SAMPLE_EVERY } from '../src/physics/shot.js';
+import { matrix } from './rail-matrix.js';
 
 const P = PP.DEFAULT_PARAMS, { R, L, W } = P;
 const run = (w, maxT = 40) => { let n = 0; while (PP.anyMoving(w) && n < maxT/PP.H) { PP.step(w); n++; } return n; };
@@ -87,6 +88,21 @@ function rebound(v, rolling) { const w = solo(L - R - 0.005, W/2), b = w.balls[0
 export function obliqueEn(th, v, rolling) { const t = th*Math.PI/180, w = solo(L - R - 0.005, W/2), b = w.balls[0]; b.vx = v*Math.cos(t); b.vy = v*Math.sin(t);
   if (rolling) { b.wy = b.vx/R; b.wx = -b.vy/R; }
   const vn = b.vx; while (!w.events.some(e => e.type === 'cushion')) PP.step(w); for (let i = 0; i < 4; i++) PP.step(w); return -b.vx/vn; }
+/** A slow rolling ball straight into the rail: the share of its speed it keeps once it rolls away again. */
+function rollBack() { const w = solo(1.2, 0.3), b = w.balls[0]; b.vy = -0.66; b.wx = 0.66/R; PP.resolveCushion(P, b, 0, 1);
+  let n = 0; while (PP.motionState(P, b) === 'sliding' && n++ < 4000) PP.step(w); return b.vy/0.66; }
+/** OpenBilliards' angled-rail matrix read as its footage was (tools/rail-matrix.js): per-cell figures and the rms z over all 12. */
+function railMatrix() {
+  const rows = matrix(P), out = /** @type {Record<string, string>} */ ({});
+  let za = 0, zs = 0;
+  for (const { block, eng, m, r } of rows) { if (!r) throw new Error(`rail matrix ${block} ${eng}: no rail hit`);
+    out[`rm-${block}-${eng}-th`] = f1(r.fit.th); out[`rm-${block}-${eng}-sp`] = f2(r.fit.ratio);
+    za += ((r.fit.th - m[2])/m[3])**2; zs += ((r.fit.ratio - m[4])/m[5])**2; }
+  const th = (/** @type {string} */ b, /** @type {string} */ e) => /** @type {any} */ (rows.find(x => x.block === b && x.eng === e)).r.fit.th;
+  for (const sp of ['slow', 'fast']) out[`rm-rev30-${sp}`] = f1(th(`30-${sp}`, 'none') - th(`30-${sp}`, 'rev'));
+  out['rm-z-angle'] = f1(Math.sqrt(za/rows.length)); out['rm-z-speed'] = f1(Math.sqrt(zs/rows.length));
+  return out;
+}
 /** Peak height of a centre-ball jump, mm (bottom above the cloth). @param {number} th @param {number} V */
 function jumpPeak(th, V) { const b = PP.makeBall(0, 0.5, 0.635); PP.strike(P, b, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V }); return b.vz*b.vz/(2*P.g)*1000; }
 /** OpenBilliards' measured oblique cells (9 ft Diamond, no english): incidence, speed at the rail, measured normal restitution, its sd. */
@@ -140,6 +156,7 @@ export function figures() {
     'jump-45-4': f0(jumpPeak(45, 4)), 'jump-30-5': f0(jumpPeak(30, 5)),
     'rail-roll-ratio': f2(headOn(true)), 'stun-residual': f3(stunResidual()),
     'masse-m': f2(masse()), 'english-rebound': (englishRebound()).toFixed(0),
+    'roll-back': f2(rollBack()), ...railMatrix(),
     'rev-45': f1(english45(1)), 'none-45': f1(english45(0)), 'run-45': f1(english45(-1)),
   };
 }

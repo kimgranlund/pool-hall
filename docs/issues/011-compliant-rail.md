@@ -21,6 +21,6 @@ old fan was already too narrow (58 of 88 aims hit before the rail change, 81 wit
 
 After the Fable review: past 50° the tangential speed and spins share less of the loss, none at 90°, because scaling
 everything cost a grazing ball 37–40% of its speed in one touch (test: a 1° graze at 2 m/s keeps ≥ 0.95).
-Open: slow oblique rebounds really keep their tangential speed and come off about 5° wider than they go in, 8–10° wider
+Open (taken up in issue 014): slow oblique rebounds really keep their tangential speed and come off about 5° wider than they go in, 8–10° wider
 than ours, but fitting that sends Alciatore's slow 2-to-1 bank far long (1.56 against 1.26). With english the measured
 loss follows spin (reverse deader, running livelier); ours does not.

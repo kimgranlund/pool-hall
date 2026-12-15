@@ -202,7 +202,7 @@ export function resolveCushion(P, b, nInx, nIny) {
   //   rail keeps its speed along it (scaling it all cost a 2 m/s graze 37-40% of its speed in one touch). The fade is
   //   a choice, not a fit.
   // A slow ball also leaves the rubber nearer a natural roll away from the rail than the rigid model says
-  // (cushRoll): the soft rubber turns the forward roll it brought in, so less of the rebound is skidded off on the
+  // (cushRoll): the soft rubber turns the forward roll it brought in, so less of the rebound is lost sliding on the
   // cloth afterwards. It fades out with cushionE's speed ramp, so fast banks and kicks keep Mathavan's spin.
   const inc = Math.atan2(Math.abs(Vx), Vin);
   const fN = cushionE(P, Vin)/P.eCushM*obliqueF, fT = 1 - (1 - obliqueF)*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
