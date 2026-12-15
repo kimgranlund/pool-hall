@@ -13,7 +13,7 @@ const write = process.argv.includes('--write');
 /** Checks per test file, counted from the node --test TAP output. */
 function counts() {
   /** @type {Record<string, number>} */ const out = {};
-  for (const f of ['physics', 'golden', 'pockets', 'rules', 'controller', 'input', 'shot', 'boundaries']) {
+  for (const f of ['physics', 'golden', 'pockets', 'rules', 'match', 'controller', 'input', 'shot', 'boundaries']) {
     const tap = execFileSync(process.execPath, ['--test', '--test-reporter=tap', `tests/${f}.test.js`], { cwd: root, encoding: 'utf8' });
     const fail = tap.match(/^not ok \d+/gm);
     if (fail) throw new Error(`tests/${f}.test.js has ${fail.length} failing checks; fix them before documenting counts`);

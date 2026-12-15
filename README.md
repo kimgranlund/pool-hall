@@ -40,8 +40,8 @@ other layer at runtime (they take what they need from the controller); main.js w
 ```
 npm ci                 TypeScript (type check only) and Playwright (browser tests)
 npm run check          tsc --checkJs, strict, over src/
-npm test               headless checks (physics, golden runs, pockets, rules, controller, boundaries, design tokens)
-npm run test:browser   a break in every game, every table control and key, the spin control, the end-of-rack card, and the stale-call regression
+npm test               headless checks (physics, golden runs, pockets, rules, match, controller, boundaries, design tokens)
+npm run test:browser   a break in every game, every table control and key, the spin control, the end-of-rack card and a race won, a drill set, and the stale-call regression
 npm run docs           recompute the figures and check counts in doc.html
 npm run verify         check + test + fail if doc.html, vocabulary.json or AGENTS.md disagrees with the code
 ```

@@ -175,9 +175,19 @@ export function bindPanel(c, view, sh) {
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // a click on the backdrop
   $('#undo').addEventListener('click', () => { if (c.undo()) view.clearTrace(); });
   $('#redo').addEventListener('click', () => { if (c.redo()) view.clearTrace(); });
-  const startGame = () => { c.newGame(/** @type {GameKey} */ ($('#game').value), +$('#goal').value); view.clearTrace(); };
+  /** The Game picker holds a game key, or drill:<key> for a drill. The last match game is kept for Play a match. */
+  let lastMatchGame = /** @type {GameKey} */ ('nine');
+  /** @param {string} v @param {number} [race] */
+  const startPicked = (v, race) => {
+    if (v.startsWith('drill:')) {
+      const was = c.model().match.game; if (was !== 'drill') lastMatchGame = was;
+      const k = v.slice('drill:'.length); if (k !== 'stop' && k !== 'cut' && k !== 'lineup') throw new Error(`unknown drill ${k}`);
+      c.newGame('drill', undefined, { drill: k });
+    } else { lastMatchGame = /** @type {GameKey} */ (v); c.newGame(lastMatchGame, +$('#goal').value, { race }); }
+    view.clearTrace();
+  };
   $('#restart').addEventListener('click', () => {
-    if (c.model().match.winner != null) c.nextRack(); else c.newGame(c.model().match.game, c.model().match.goal);
+    if (c.model().match.winner != null) c.nextRack(); else c.restart();
     view.clearTrace();
   });
   $('#push').addEventListener('click', () => c.togglePush());
@@ -186,7 +196,10 @@ export function bindPanel(c, view, sh) {
   const wrap2 = $('#tablewrap');
   $('#endnext').addEventListener('click', () => { c.nextRack(); view.clearTrace(); });
   $('#endundo').addEventListener('click', () => { if (c.undo()) view.clearTrace(); });
-  $('#endnew').addEventListener('click', () => { const st = c.model().match; c.newGame(st.game, st.goal); view.clearTrace(); });
+  $('#endnew').addEventListener('click', () => {
+    if (c.model().match.drill) startPicked(lastMatchGame); else c.restart();
+    view.clearTrace();
+  });
   $('#endchange').addEventListener('click', () => { dlg.showModal(); $('#game').focus(); });
   $('#endhide').addEventListener('click', () => { wrap2.classList.add('endmin'); $('#endshow').focus(); });
   $('#endshow').addEventListener('click', () => { wrap2.classList.remove('endmin'); $('#endnext').focus(); });
@@ -194,8 +207,14 @@ export function bindPanel(c, view, sh) {
   $('#choice').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b && b.dataset.choice) c.choose(/** @type {ChoiceId} */ (b.dataset.choice)); });
 
   // ---- settings
-  $('#game').addEventListener('change', startGame);
-  $('#goal').addEventListener('change', startGame);
+  // a new game starts at its own race (the picker then follows the model); a new race or goal restarts this game with it
+  $('#game').addEventListener('change', () => startPicked($('#game').value));
+  $('#goal').addEventListener('change', () => { const st = c.model().match; c.newGame(st.game, +$('#goal').value, { race: st.race }); view.clearTrace(); });
+  $('#race').addEventListener('change', () => {
+    const st = c.model().match, race = +$('#race').value;
+    c.newGame(st.game, st.goal, { race }); view.clearTrace();
+    view.status(race ? `New match: first to ${race}.` : 'New match: open play.');
+  });
   $('#pockets').addEventListener('change', e => c.setPockets(/** @type {PocketKey} */ (/** @type {HTMLSelectElement} */ (e.target).value)));
   $('#cueoz').addEventListener('change', e => { const oz = Number(/** @type {HTMLSelectElement} */ (e.target).value); c.setCueWeight(oz); const P = c.model().params;
     view.status(`${oz} oz cue: a centre hit sends the ball off at ${((1 + P.eTip)/(1 + P.m/P.cueM)).toFixed(3)} × the cue speed.`); });
