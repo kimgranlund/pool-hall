@@ -118,9 +118,11 @@ function cut(rolling, speed, cutDeg = 30) {
   check('rail: rolling arrivals at 0.48-0.85 m/s come off at the measured 0.645 +- 0.04', () => [roll.every(e => Math.abs(e - 0.645) <= 0.04), roll.map(e => e.toFixed(3)).join(' ')]);
   check('rail: sliding arrivals at 2.5-3.2 m/s come off at the measured 0.784 +- 0.06', () => [slide.every(e => Math.abs(e - 0.784) <= 0.06), slide.map(e => e.toFixed(3)).join(' ')]);
   check('rail (control): with one restitution for all speeds the slow rolling rebound misses the measurement', () => [rollFlat.every(e => e - 0.645 > 0.1), rollFlat.map(e => e.toFixed(3)).join(' ')]);
-  const ang = (/** @type {any} */ Pm) => { const b = PP.makeBall(0, 1, P.R), a = 30*Math.PI/180, v = 0.7; b.vx = v*Math.sin(a); b.vy = -v*Math.cos(a); b.wx = -b.vy/P.R; b.wy = b.vx/P.R;
-    PP.resolveCushion(Pm, b, 0, 1); return Math.atan2(b.vx, b.vy); };
-  check('rail: the slow-speed loss leaves the rebound angle as it was', () => [Math.abs(ang(P) - ang(flat)) < 1e-12, `${(ang(P)*180/Math.PI).toFixed(2)}°`]); }
+  // issue 014: the slow loss is a normal-restitution loss, so a slow rolling ball keeps its speed along the rail as a fast one
+  // does (OpenBilliards' slow 30 deg cell: 0.64 of the tangential speed, read off the rolling path; 0.45 before)
+  const tan = (/** @type {any} */ Pm) => { const b = PP.makeBall(0, 1, P.R), a = 30*Math.PI/180, v = 0.7; b.vx = v*Math.sin(a); b.vy = -v*Math.cos(a); b.wx = -b.vy/P.R; b.wy = b.vx/P.R;
+    PP.resolveCushion(Pm, b, 0, 1); return b.vx/(v*Math.sin(a)); };
+  check('rail: the slow-speed loss leaves the speed along the rail as a fast hit has it', () => [Math.abs(tan(P) - tan(flat)) < 1e-12 && tan(P) > 0.55, tan(P).toFixed(3)]); }
 // jump shots: an elevated cue drives the ball into the slate, which throws it up at eSlate*jumpKeep times the downward
 // speed on the stroke (eSlate alone on a later landing; Alciatore: ball-table restitution 0.5-0.7); in the air it passes over a ball it would otherwise hit
 { const shot = (/** @type {any} */ Pm, th) => { const c = PP.makeBall(0, 0.5, 0.635), o = PP.makeBall(1, 0.75, 0.635), w = PP.createWorld({ params: Pm, balls: [c, o] });
@@ -203,7 +205,8 @@ for (const [a, want] of [[0.5/3, 1], [1/3, 2]]) {
   const fast = bank(35, 3, false), slow = bank(12.4, 1, true);
   check('fast stun bank comes off short (TP B.27 path tan ratio 0.83 +- 0.06)', () => [Math.abs(fast[1] - 0.83) <= 0.06, fast[1].toFixed(2)]);
   check('slow rolling bank comes off long (2-to-1 system, 1.26 +- 0.1)', () => [Math.abs(slow[1] - 1.26) <= 0.1, slow[1].toFixed(2)]);
-  check('cushion friction shortens the immediate rebound angle', () => [fast[0] < 0.9 && slow[0] < 0.9, `${fast[0].toFixed(2)}, ${slow[0].toFixed(2)}`]); }
+  // the slow rolling one only just: its slow loss is in the normal rebound (issue 014), which lengthens it (TP 6.3)
+  check('cushion friction shortens the immediate rebound angle', () => [fast[0] < 0.9 && slow[0] < 1, `${fast[0].toFixed(2)}, ${slow[0].toFixed(2)}`]); }
 // last: the cushion energy guard was never needed anywhere above
 { const clamps = directClamps + worlds.reduce((s, w) => s + w.stats.cushionClamps, 0);
   check('cushion: energy guard never needed', () => [clamps === 0, `clamps=${clamps} over ${worlds.length} worlds`]); }
@@ -290,3 +293,21 @@ check('params are immutable; withCloth returns a new value', () => {
   check('rail: a rolling ball grazing the rail at 1° and 2 m/s keeps at least 0.95 of its speed, and at 5° within 0.03 of the rigid rail', () => [kept(1, 2) >= 0.95 && kept(5, 2) >= rigidKept(5) - 0.03, `${kept(1, 2).toFixed(3)} at 1°, ${kept(5, 2).toFixed(3)} at 5° (rigid ${rigidKept(5).toFixed(3)})`]);
   check('rail (control): a 45° hit at the same speed still loses the compliant-rail share', () => [kept(45, 2) < 0.85, kept(45, 2).toFixed(3)]);
   check('rail: a head-on hit is untouched by the oblique factor', () => [PP.resolveCushion && (() => { const h = (/** @type {any} */ Pm) => { const x = PP.makeBall(0, 1, 0.5); x.vy = -1; PP.resolveCushion(Pm, x, 0, 1); return x.vy; }; return h(P) === h(rigid); })(), '']); }
+// issue 014: OpenBilliards' angled-rail matrix, read as its footage was read (a quadratic fit to 0.05-0.7 s of the track
+// after the rail, tools/rail-matrix.js). Its slow cells are the rolling path after the rail, not the instant at the rubber.
+{ const { matrix } = await import('../tools/rail-matrix.js');
+  const z = (/** @type {any} */ Pm) => { const rows = matrix(Pm), rms = (/** @type {(r: any) => number} */ f) => Math.sqrt(rows.reduce((s, r) => s + f(r)**2, 0)/rows.length);
+    const at = (/** @type {string} */ b, /** @type {string} */ e) => /** @type {any} */ (rows.find(r => r.block === b && r.eng === e)).r.fit;
+    return { angle: rms(r => (r.r.fit.th - r.m[2])/r.m[3]), ratio: rms(r => (r.r.fit.ratio - r.m[4])/r.m[5]),
+      rev30: [at('30-slow', 'rev').th - at('30-slow', 'none').th, at('30-fast', 'rev').th - at('30-fast', 'none').th] }; };
+  const now = z(P), stiff = z({ ...P, cushRoll: 0 }), late = z({ ...P, muCushSlip0: 2 });
+  check('rail matrix: all 12 cells, rebound angle within 1.5 sd and speed ratio within 2.5 sd (rms)', () => [now.angle <= 1.5 && now.ratio <= 2.5, `angle ${now.angle.toFixed(2)}, speed ${now.ratio.toFixed(2)}`]);
+  check('rail matrix (control): without the slow roll pickup the speed after the rail misses by more', () => [stiff.ratio > now.ratio + 0.5, `speed ${stiff.ratio.toFixed(2)}`]);
+  check('rail matrix: reverse english at 30° comes off at least 3° narrower than none, slow and fast (measured 8-10°)', () => [now.rev30.every(d => d <= -3), now.rev30.map(d => d.toFixed(1)).join(', ')]);
+  check('rail matrix (control): with the grip starting at slip ratio 2 it does not', () => [late.rev30.every(d => d > -2), late.rev30.map(d => d.toFixed(1)).join(', ')]);
+  // a slow rolling ball straight into the rail comes back near rolling (OpenBilliards: "the cushion returns the ball
+  // essentially rolling", 0.645-0.67 of its speed); the rigid model left it skidding and it settled at 0.42
+  const back = (/** @type {any} */ Pm) => { const w = PP.createWorld({ params: Pm, balls: [PP.makeBall(0, 1.2, 0.3)] }), b = w.balls[0]; b.vy = -0.66; b.wx = 0.66/P.R;
+    PP.resolveCushion(Pm, b, 0, 1); let n = 0; while (PP.motionState(Pm, b) === 'sliding' && n++ < 4000) PP.step(w); return b.vy/0.66; };
+  check('rail: a slow rolling ball keeps at least 0.5 of its speed once it rolls away from the rail', () => [back(P) >= 0.5, back(P).toFixed(3)]);
+  check('rail (control): without the slow roll pickup it keeps under 0.45', () => [back({ ...P, cushRoll: 0 }) < 0.45, back({ ...P, cushRoll: 0 }).toFixed(3)]); }

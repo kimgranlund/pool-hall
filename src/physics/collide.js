@@ -194,16 +194,22 @@ export function resolveCushion(P, b, nInx, nIny) {
     if (W + dW > Wt) { update((Wt - W)/(v*ct)); break; }
     update(dP); W += dW;
   }
-  // The measured rail loses more than Mathavan's rigid model in two ways: slow approaches come off deader
-  // (cushionE) and oblique hits keep less of their normal rebound (cushionOblique). Up to 50 deg from the normal,
-  // where OpenBilliards' oblique cells stop, both scale every velocity and spin alike, so rebound angles and
-  // spin ratios stay Mathavan's: scaling the normal part alone widened Alciatore's TP B.27 stun bank (0.96
-  // against 0.83) and his 2-to-1 rolling bank (1.56 against 1.26). Past 50 deg the tangential velocity and the
-  // spins share less of the loss, none at 90 deg, so a ball grazing a rail keeps its speed along it (scaling it
-  // all cost a 2 m/s graze 37-40% of its speed in one touch). The fade is a choice, not a fit.
-  const fN = cushionE(P, Vin)/P.eCushM*obliqueF;
-  const inc = Math.atan2(Math.abs(Vx), Vin), fT = 1 - (1 - fN)*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
-  [b.vx, b.vy] = rot(Vx*fT, Vy*fN, cp, -sp); [b.wx, b.wy] = rot(wx*fN, wy*fT, cp, -sp); b.wz = wz*fT;
+  // The measured rail loses more than Mathavan's rigid model, in two ways (issues 011 and 014):
+  // - Slow approaches come off deader (cushionE). Only the normal rebound takes that loss: OpenBilliards' slow
+  //   oblique cells keep 0.64-0.68 of their speed along the rail, as fast ones do.
+  // - Oblique hits keep less (cushionOblique), the normal and tangential parts alike up to 50 deg, where the data
+  //   stops; past it the tangential motion and the spins share less of the loss, none at 90 deg, so a ball grazing a
+  //   rail keeps its speed along it (scaling it all cost a 2 m/s graze 37-40% of its speed in one touch). The fade is
+  //   a choice, not a fit.
+  // A slow ball also leaves the rubber nearer a natural roll away from the rail than the rigid model says
+  // (cushRoll): the soft rubber turns the forward roll it brought in, so less of the rebound is skidded off on the
+  // cloth afterwards. It fades out with cushionE's speed ramp, so fast banks and kicks keep Mathavan's spin.
+  const inc = Math.atan2(Math.abs(Vx), Vin);
+  const fN = cushionE(P, Vin)/P.eCushM*obliqueF, fT = 1 - (1 - obliqueF)*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
+  Vx *= fT; Vy *= fN; wx *= fN; wy *= fT; wz *= fT;
+  const roll = P.cushRoll*(1 - smooth((Vin - P.eCushV0)/(P.eCushV1 - P.eCushV0)));
+  wx -= roll*(Vy + wx*R)/R;                               // toward wx = -Vy/R: rolling straight out
+  [b.vx, b.vy] = rot(Vx, Vy, cp, -sp); [b.wx, b.wy] = rot(wx, wy, cp, -sp); b.wz = wz;
   // guard: a rigid impact cannot create energy
   const E1 = keOf(P, b);
   if (E1 > E0*(1 + 1e-9)) { const f = Math.sqrt(E0/E1); b.vx *= f; b.vy *= f; b.wx *= f; b.wy *= f; b.wz *= f; return true; }

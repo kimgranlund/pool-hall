@@ -1,7 +1,7 @@
 // Bit-for-bit lock on the physics: every scenario must reproduce tests/fixtures/physics-golden.json
 // exactly. It was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
 // re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js
-// (last: grazing rail hits keep their speed). Each scenario is pinned twice: the stepper, the reference, and the
+// (last: issue 014, slow rails return the ball nearer rolling and keep their speed along the rail; reverse english grips from a lower slip). Each scenario is pinned twice: the stepper, the reference, and the
 // event solver in 2 ms calls, which the game plays.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

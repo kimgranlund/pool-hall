@@ -62,9 +62,10 @@ export const DEFAULT_PARAMS = Object.freeze({
   eCushV1: 1.45,        // m/s
   eCushOblique: 0.84,   // compliant rail: an oblique hit keeps this fraction of the normal rebound a head-on hit would (OpenBilliards' 9 ft anchor, 30 and 50 deg, slow and fast, no english: fitted over the four cells, measured/rigid-engine 0.80-0.89 over rolling and sliding arrivals); the tangential motion shares it up to 50 deg and less past it, none at a graze
   cushObliqueDeg: 30,   // incidence (from the normal) at which the full oblique loss applies; it rises smoothly from 0 at head-on. Measurements exist only at 0, 30 and 50, so the ramp below 30 is a choice
+  cushRoll: 0.6,        // share of a slow ball's skid on the cloth along the rail normal that the rail takes out as it leaves (toward rolling straight out), full at and below eCushV0, none at and above eCushV1. Fitted to OpenBilliards' 9 ft anchor read as the footage was (tools/rail-matrix.js: slow rolling balls keep 0.56-0.69 of their speed off the rail) within the 2-to-1 bank system (1.26 +- 0.1); 1 would fit the anchor's slow cells better but sends the 2-to-1 bank short (1.03)
   muCushM: 0.14,        // Mathavan 2010: ball-cushion sliding friction (at zero slip)
   muCushSlip: 0.25,     // rise of rail friction per unit of (slip along the nose / approach speed) above muCushSlip0
-  muCushSlip0: 2,       // ratio of slip along the nose to approach speed below which rail friction stays muCushM
+  muCushSlip0: 1.4,     // ratio of slip along the nose to approach speed below which rail friction stays muCushM. 1.4 lets reverse english at 30 deg grip (OpenBilliards' anchor: 3-10 deg narrower than no english, where 2 left it 0-1 deg); a rolling ball with no english reaches it from about 48 deg
   muCushMax: 0.6,       // cap on rail friction
   muSlateM: 0.2,        // ball-slate sliding friction during the impact (= muS)
   cushH: 0.635 * 2 * R, // cushion nose height (WPA: 63.5% of ball diameter)
