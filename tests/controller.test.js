@@ -187,7 +187,7 @@ import { simplifyPath } from '../src/view/overlay.js';
   check('trays: a new game empties both trays', () => [JSON.stringify(c.model().trays) === '[[],[]]', JSON.stringify(c.model().trays)]);
 }
 
-{ // keyboard calls (issue 007): B and O cycle the called ball by number and the called pocket around the table
+{ // keyboard calls (issue #8): B and O cycle the called ball by number and the called pocket around the table
   const c = createController({ game: 'straight', seed: 2 });
   const ids = c.model().balls.filter(b => b.id && b.on).map(b => b.id).sort((a, b) => a - b);
   c.cycleCall('ball', 1); const first = c.model().picks.ball; c.cycleCall('ball', 1); const second = c.model().picks.ball; c.cycleCall('ball', -1); c.cycleCall('ball', -1); const back = c.model().picks.ball; c.cycleCall('ball', -1);
@@ -203,7 +203,7 @@ import { simplifyPath } from '../src/view/overlay.js';
   w.restore({ ...ws, match: { ...ws.match, choice: /** @type {any} */ ({ kind: 'test' }) } });
   check('keyboard call: nothing is called while an option is pending', () => [w.cycleCall('ball', 1) === 'busy' && w.model().picks.ball == null, '']);
 }
-{ // keyboard placement (issue 007): with ball in hand the cue ball moves by the step, never onto another ball
+{ // keyboard placement (issue #8): with ball in hand the cue ball moves by the step, never onto another ball
   const c = createController({ game: 'nine', seed: 2 }), s = c.snapshot();
   c.restore({ ...s, match: { ...s.match, inHand: 'none', brk: false } });
   check('keyboard place: without ball in hand nothing moves', () => [c.nudgeCue(0.01, 0) === 'no-hand', '']);

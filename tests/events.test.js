@@ -36,8 +36,8 @@ check('events: a chattering pair runs out in good time, with the same balls on t
   return [ms < 1000 && gap < 0.03, `${ms.toFixed(0)} ms, largest end gap ${(gap*1000).toFixed(3)} mm`];
 });
 
-// the next-event memo (issue 012) only skips searches: 2 ms calls with it and without it must match bit for bit,
-// including when a ball is struck or moved between calls (Fable review of 012: dropping the snapshot check passed every other test)
+// the next-event memo (issue #13) only skips searches: 2 ms calls with it and without it must match bit for bit,
+// including when a ball is struck or moved between calls (Fable review of #13: dropping the snapshot check passed every other test)
 { const { forget } = await import('../src/physics/events.js'), { seeded } = await import('../src/rng.js');
   const keys = /** @type {(keyof typeof PP.POCKETS)[]} */ (Object.keys(PP.POCKETS));
   /** @param {number} seed @param {boolean} memo @param {(w: any, n: number) => void} [poke] */

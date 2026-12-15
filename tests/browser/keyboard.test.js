@@ -1,4 +1,4 @@
-// Keyboard-only play (issue 007): call a ball and a pocket, load power and shoot, then place the cue ball with
+// Keyboard-only play (issue #8): call a ball and a pocket, load power and shoot, then place the cue ball with
 // ball in hand, all without a pointer event; and the help list and legend are the generated ones.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

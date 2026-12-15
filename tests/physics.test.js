@@ -138,7 +138,7 @@ function cut(rolling, speed, cutDeg = 30) {
   { const b = PP.makeBall(0, 1, 0.6), w = PP.createWorld({ balls: [b] }); b.z = 1e-6; b.vz = -0.01; b.vx = 2; PP.step(w);   // lands at once, slip 2 m/s
     check('jump: a ball that lands sliding is still sliding after that step (it was snapped to rolling)', () => [PP.motionState(P, b) === 'sliding', PP.motionState(P, b)]); }
   check('jump: a slate bounce never adds energy', () => [PP.keOf(P, b2) <= e0 + 1e-12, `${PP.keOf(P, b2).toFixed(4)} <= ${e0.toFixed(4)} J`]); }
-// a playing cue is still on the ball while the slate throws it back up (issue 010): the struck ball keeps jumpKeep of
+// a playing cue is still on the ball while the slate throws it back up (issue #11): the struck ball keeps jumpKeep of
 // a free rebound, a landing later bounces at the full eSlate. jumpKeep is unmeasured; these pin how it is applied
 { const P1 = { ...P, jumpKeep: 1 }, at = (/** @type {any} */ Pm) => { const b = PP.makeBall(0, 0.5, 0.635); PP.strike(Pm, b, { phi: 0, theta: 45*Math.PI/180, a: 0, b: 0, V: 4 }); return b; };
   const kept = at(P), free = at(P1);
@@ -240,7 +240,7 @@ check('params are immutable; withCloth returns a new value', () => {
   check('guide throw: the prediction matches the shot exactly', () => [Math.abs(p.objDir[0] - o2.vx/s) < 1e-12 && Math.abs(p.objDir[1] - o2.vy/s) < 1e-12, `${p.objDir} vs ${[o2.vx/s, o2.vy/s]}`]);
   check('guide throw: no contact when the cue ball misses', () => [PP.predictContact(P2, tbl, cue, obj, { phi: Math.PI/2, theta: 0, a: 0, b: 0, V: 1 }) === null]);
   check('guide throw: refuses a zero cue speed', () => { try { PP.predictContact(P2, tbl, cue, obj, { phi: 0, theta: 0, a: 0, b: 0, V: 0 }); return [false]; } catch { return [true]; } }); }
-// in the air over the rails (issue 009): a ball whose bottom is above the cushion nose passes over it and leaves the
+// in the air over the rails (issue #10): a ball whose bottom is above the cushion nose passes over it and leaves the
 // table ('off'); one below the nose rebounds as on the cloth; both solvers agree
 { const fly = (/** @type {any} */ Pm, th, V, ev) => { const c = PP.makeBall(0, 2.3, 0.6), w = PP.createWorld({ params: Pm, balls: [c] });
     PP.strike(Pm, c, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V });
@@ -274,7 +274,7 @@ check('params are immutable; withCloth returns a new value', () => {
     }
     check('air: stepper, event solver in steps and event solver in one call agree on every jump shot (on, pot or off, and when)', () => [bad.length === 0 && tally.off > 5 && tally.pot > 0 && tally.on > 5, `${JSON.stringify(tally)} ${bad.join(', ')}`]); }
 }
-// compliant rail (issue 011): oblique hits come off with the normal ratio OpenBilliards measured at 30° and 50°
+// compliant rail (issue #12): oblique hits come off with the normal ratio OpenBilliards measured at 30° and 50°
 { const { obliqueEn, OBLIQUE } = await import('../tools/figures.js');
   for (const [th, v, me, sd, band] of OBLIQUE) {
     const roll = obliqueEn(th, v, true), slide = obliqueEn(th, v, false);
@@ -282,7 +282,7 @@ check('params are immutable; withCloth returns a new value', () => {
   }
   const rigid = { ...P, eCushOblique: 1 }, b = (/** @type {any} */ Pm) => { const x = PP.makeBall(0, 1, 0.5); x.vx = 0.8*Math.sin(0.55); x.vy = -0.8*Math.cos(0.55); PP.resolveCushion(Pm, x, 0, 1); return x; };
   check('rail (control): with a rigid rail the 30° slow ratio is outside the measured band', () => [obliqueEn.length === 3 && Math.abs(-b(rigid).vy/(0.8*Math.cos(0.55)) - 0.53) > 0.04, (b(rigid).vy/(0.8*Math.cos(0.55))).toFixed(3)]);
-  // a graze keeps its speed along the rail (Fable review of 011: scaling everything cost a 2 m/s graze 37-40% in one touch)
+  // a graze keeps its speed along the rail (Fable review of #12: scaling everything cost a 2 m/s graze 37-40% in one touch)
   const kept = (/** @type {number} */ deg, /** @type {number} */ v) => { const x = PP.makeBall(0, 1, 0.5), t = deg*Math.PI/180;
     x.vx = v*Math.cos(t); x.vy = -v*Math.sin(t); x.wx = x.vy/P.R; x.wy = -x.vx/P.R; PP.resolveCushion(P, x, 0, 1); return Math.hypot(x.vx, x.vy)/v; };
   const rigidKept = (/** @type {number} */ deg) => { const x = PP.makeBall(0, 1, 0.5), t = deg*Math.PI/180, Pr = { ...P, eCushOblique: 1, eCushSlow: P.eCushM };

@@ -34,7 +34,7 @@ check('replay: [ and ] step the rate and stop at the ends', () => { const r = (k
 check('replay: arrows scrub 0.25 s, clamped to the shot', () => { const f = k => /** @type {any} */ (replayKey(k, run, 1)).fraction; return [f('ArrowRight') === 1.25/4 && f('ArrowLeft') === 0.75/4 && /** @type {any} */ (replayKey('ArrowLeft', { ...run, t: 0.1 }, 1)).fraction === 0, '']; });
 check('replay: other shot keys are blocked while it runs, and pass through when it does not', () => [replayKey('r', run, 1)?.do === 'block' && replayKey('Enter', run, 1)?.do === 'block' && replayKey('r', idle, 1) === null && replayKey(' ', idle, 1) === null && replayKey('ArrowLeft', idle, 1) === null, '']);
 
-// Steadier aim near the cue ball (issue 006): a plain drag turns at most AIM_CAP per screen pixel.
+// Steadier aim near the cue ball (issue #7): a plain drag turns at most AIM_CAP per screen pixel.
 {
   const { aimFollow, aimFine, snapsOnArm, screenToWorldStep, AIM_CAP, AIM_SNAP } = await import('../src/input/gestures.js');
   const PX = 1/350;   // metres per screen pixel on a desktop-sized table (assumed; the cap itself is in pixels)
