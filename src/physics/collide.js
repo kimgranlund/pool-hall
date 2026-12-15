@@ -194,7 +194,7 @@ export function resolveCushion(P, b, nInx, nIny) {
     if (W + dW > Wt) { update((Wt - W)/(v*ct)); break; }
     update(dP); W += dW;
   }
-  // The measured rail loses more than Mathavan's rigid model, in two ways (issues 011 and 014):
+  // The measured rail loses more than Mathavan's rigid model, in two ways (issues #12 and #15):
   // - Slow approaches come off deader (cushionE). Only the normal rebound takes that loss: OpenBilliards' slow
   //   oblique cells keep 0.64-0.68 of their speed along the rail, as fast ones do.
   // - Oblique hits keep less (cushionOblique), the normal and tangential parts alike up to 50 deg, where the data

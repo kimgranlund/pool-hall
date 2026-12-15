@@ -118,7 +118,7 @@ function cut(rolling, speed, cutDeg = 30) {
   check('rail: rolling arrivals at 0.48-0.85 m/s come off at the measured 0.645 +- 0.04', () => [roll.every(e => Math.abs(e - 0.645) <= 0.04), roll.map(e => e.toFixed(3)).join(' ')]);
   check('rail: sliding arrivals at 2.5-3.2 m/s come off at the measured 0.784 +- 0.06', () => [slide.every(e => Math.abs(e - 0.784) <= 0.06), slide.map(e => e.toFixed(3)).join(' ')]);
   check('rail (control): with one restitution for all speeds the slow rolling rebound misses the measurement', () => [rollFlat.every(e => e - 0.645 > 0.1), rollFlat.map(e => e.toFixed(3)).join(' ')]);
-  // issue 014: the slow loss is a normal-restitution loss, so a slow rolling ball keeps its speed along the rail as a fast one
+  // issue #15: the slow loss is a normal-restitution loss, so a slow rolling ball keeps its speed along the rail as a fast one
   // does (OpenBilliards' slow 30 deg cell: 0.64 of the tangential speed, read off the rolling path; 0.45 before)
   const tan = (/** @type {any} */ Pm) => { const b = PP.makeBall(0, 1, P.R), a = 30*Math.PI/180, v = 0.7; b.vx = v*Math.sin(a); b.vy = -v*Math.cos(a); b.wx = -b.vy/P.R; b.wy = b.vx/P.R;
     PP.resolveCushion(Pm, b, 0, 1); return b.vx/(v*Math.sin(a)); };
@@ -140,7 +140,7 @@ function cut(rolling, speed, cutDeg = 30) {
   { const b = PP.makeBall(0, 1, 0.6), w = PP.createWorld({ balls: [b] }); b.z = 1e-6; b.vz = -0.01; b.vx = 2; PP.step(w);   // lands at once, slip 2 m/s
     check('jump: a ball that lands sliding is still sliding after that step (it was snapped to rolling)', () => [PP.motionState(P, b) === 'sliding', PP.motionState(P, b)]); }
   check('jump: a slate bounce never adds energy', () => [PP.keOf(P, b2) <= e0 + 1e-12, `${PP.keOf(P, b2).toFixed(4)} <= ${e0.toFixed(4)} J`]); }
-// a playing cue is still on the ball while the slate throws it back up (issue 010): the struck ball keeps jumpKeep of
+// a playing cue is still on the ball while the slate throws it back up (issue #11): the struck ball keeps jumpKeep of
 // a free rebound, a landing later bounces at the full eSlate. jumpKeep is unmeasured; these pin how it is applied
 { const P1 = { ...P, jumpKeep: 1 }, at = (/** @type {any} */ Pm) => { const b = PP.makeBall(0, 0.5, 0.635); PP.strike(Pm, b, { phi: 0, theta: 45*Math.PI/180, a: 0, b: 0, V: 4 }); return b; };
   const kept = at(P), free = at(P1);
@@ -205,7 +205,7 @@ for (const [a, want] of [[0.5/3, 1], [1/3, 2]]) {
   const fast = bank(35, 3, false), slow = bank(12.4, 1, true);
   check('fast stun bank comes off short (TP B.27 path tan ratio 0.83 +- 0.06)', () => [Math.abs(fast[1] - 0.83) <= 0.06, fast[1].toFixed(2)]);
   check('slow rolling bank comes off long (2-to-1 system, 1.26 +- 0.1)', () => [Math.abs(slow[1] - 1.26) <= 0.1, slow[1].toFixed(2)]);
-  // the slow rolling one only just: its slow loss is in the normal rebound (issue 014), which lengthens it (TP 6.3)
+  // the slow rolling one only just: its slow loss is in the normal rebound (issue #15), which lengthens it (TP 6.3)
   check('cushion friction shortens the immediate rebound angle', () => [fast[0] < 0.9 && slow[0] < 1, `${fast[0].toFixed(2)}, ${slow[0].toFixed(2)}`]); }
 // last: the cushion energy guard was never needed anywhere above
 { const clamps = directClamps + worlds.reduce((s, w) => s + w.stats.cushionClamps, 0);
@@ -243,7 +243,7 @@ check('params are immutable; withCloth returns a new value', () => {
   check('guide throw: the prediction matches the shot exactly', () => [Math.abs(p.objDir[0] - o2.vx/s) < 1e-12 && Math.abs(p.objDir[1] - o2.vy/s) < 1e-12, `${p.objDir} vs ${[o2.vx/s, o2.vy/s]}`]);
   check('guide throw: no contact when the cue ball misses', () => [PP.predictContact(P2, tbl, cue, obj, { phi: Math.PI/2, theta: 0, a: 0, b: 0, V: 1 }) === null]);
   check('guide throw: refuses a zero cue speed', () => { try { PP.predictContact(P2, tbl, cue, obj, { phi: 0, theta: 0, a: 0, b: 0, V: 0 }); return [false]; } catch { return [true]; } }); }
-// in the air over the rails (issue 009): a ball whose bottom is above the cushion nose passes over it and leaves the
+// in the air over the rails (issue #10): a ball whose bottom is above the cushion nose passes over it and leaves the
 // table ('off'); one below the nose rebounds as on the cloth; both solvers agree
 { const fly = (/** @type {any} */ Pm, th, V, ev) => { const c = PP.makeBall(0, 2.3, 0.6), w = PP.createWorld({ params: Pm, balls: [c] });
     PP.strike(Pm, c, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V });
@@ -277,7 +277,7 @@ check('params are immutable; withCloth returns a new value', () => {
     }
     check('air: stepper, event solver in steps and event solver in one call agree on every jump shot (on, pot or off, and when)', () => [bad.length === 0 && tally.off > 5 && tally.pot > 0 && tally.on > 5, `${JSON.stringify(tally)} ${bad.join(', ')}`]); }
 }
-// compliant rail (issue 011): oblique hits come off with the normal ratio OpenBilliards measured at 30° and 50°
+// compliant rail (issue #12): oblique hits come off with the normal ratio OpenBilliards measured at 30° and 50°
 { const { obliqueEn, OBLIQUE } = await import('../tools/figures.js');
   for (const [th, v, me, sd, band] of OBLIQUE) {
     const roll = obliqueEn(th, v, true), slide = obliqueEn(th, v, false);
@@ -285,7 +285,7 @@ check('params are immutable; withCloth returns a new value', () => {
   }
   const rigid = { ...P, eCushOblique: 1 }, b = (/** @type {any} */ Pm) => { const x = PP.makeBall(0, 1, 0.5); x.vx = 0.8*Math.sin(0.55); x.vy = -0.8*Math.cos(0.55); PP.resolveCushion(Pm, x, 0, 1); return x; };
   check('rail (control): with a rigid rail the 30° slow ratio is outside the measured band', () => [obliqueEn.length === 3 && Math.abs(-b(rigid).vy/(0.8*Math.cos(0.55)) - 0.53) > 0.04, (b(rigid).vy/(0.8*Math.cos(0.55))).toFixed(3)]);
-  // a graze keeps its speed along the rail (Fable review of 011: scaling everything cost a 2 m/s graze 37-40% in one touch)
+  // a graze keeps its speed along the rail (Fable review of #12: scaling everything cost a 2 m/s graze 37-40% in one touch)
   const kept = (/** @type {number} */ deg, /** @type {number} */ v) => { const x = PP.makeBall(0, 1, 0.5), t = deg*Math.PI/180;
     x.vx = v*Math.cos(t); x.vy = -v*Math.sin(t); x.wx = x.vy/P.R; x.wy = -x.vx/P.R; PP.resolveCushion(P, x, 0, 1); return Math.hypot(x.vx, x.vy)/v; };
   const rigidKept = (/** @type {number} */ deg) => { const x = PP.makeBall(0, 1, 0.5), t = deg*Math.PI/180, Pr = { ...P, eCushOblique: 1, eCushSlow: P.eCushM };
@@ -293,7 +293,7 @@ check('params are immutable; withCloth returns a new value', () => {
   check('rail: a rolling ball grazing the rail at 1° and 2 m/s keeps at least 0.95 of its speed, and at 5° within 0.03 of the rigid rail', () => [kept(1, 2) >= 0.95 && kept(5, 2) >= rigidKept(5) - 0.03, `${kept(1, 2).toFixed(3)} at 1°, ${kept(5, 2).toFixed(3)} at 5° (rigid ${rigidKept(5).toFixed(3)})`]);
   check('rail (control): a 45° hit at the same speed still loses the compliant-rail share', () => [kept(45, 2) < 0.85, kept(45, 2).toFixed(3)]);
   check('rail: a head-on hit is untouched by the oblique factor', () => [PP.resolveCushion && (() => { const h = (/** @type {any} */ Pm) => { const x = PP.makeBall(0, 1, 0.5); x.vy = -1; PP.resolveCushion(Pm, x, 0, 1); return x.vy; }; return h(P) === h(rigid); })(), '']); }
-// issue 014: OpenBilliards' angled-rail matrix, read as its footage was read (a quadratic fit to 0.05-0.7 s of the track
+// issue #15: OpenBilliards' angled-rail matrix, read as its footage was read (a quadratic fit to 0.05-0.7 s of the track
 // after the rail, tools/rail-matrix.js). Its slow cells are the rolling path after the rail, not the instant at the rubber.
 { const { matrix } = await import('../tools/rail-matrix.js');
   const z = (/** @type {any} */ Pm) => { const rows = matrix(Pm), rms = (/** @type {(r: any) => number} */ f) => Math.sqrt(rows.reduce((s, r) => s + f(r)**2, 0)/rows.length);
