@@ -73,7 +73,7 @@ test('race to N: the card counts the race and shows the match stats; winning the
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await openTable(page, srv.url); await page.waitForSelector('.ball[data-id="0"]');
-    assert.match(await page.locator('#gametarget').innerText(), /race to 5/, 'the panel says the race');
+    assert.equal(await page.locator('#gamerace').innerText(), 'race to 5', 'the score line says the race');
     await page.click('#settingsbtn');
     assert.equal(await page.locator('#race').inputValue(), '5', 'the settings show the race');
     await page.selectOption('#race', '3'); await page.click('#closesettings'); await frame(page);
@@ -98,7 +98,7 @@ test('race to N: the card counts the race and shows the match stats; winning the
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the match');
     assert.match(await page.locator('#endscore').innerText(), /3[\s\S]*Player 1[\s\S]*0[\s\S]*Player 2/);
     assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
-    assert.equal(await page.locator('#restart').innerText(), 'Rematch');
+    assert.equal(await page.locator('#restart').getAttribute('aria-label'), 'Rematch');
     await page.keyboard.press('Enter'); await frame(page);
     m = await page.evaluate(() => { const st = window.__pool.model().match; return { race: st.race, racks: st.players.map(p => p.racks), pots: st.players[0].stats.pots, winner: st.winner }; });
     assert.deepEqual(m, { race: 3, racks: [0, 0], pots: 0, winner: null }, 'a rematch is the same race from 0–0');

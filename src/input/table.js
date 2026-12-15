@@ -35,7 +35,7 @@ export function bindTable(tableEl, c, view, sh) {
     const { tool, fine } = sh.tool();
     const pm = /** @type {HTMLElement} */ (e.target).closest('.pmark');
     if (pm instanceof HTMLElement && tool === 'aim' && !fine) { c.callPocket(Number(pm.dataset.pocket)); return; }
-    if (m.match.choice) { view.status('Choose an option in the left panel first.'); return; }
+    if (m.match.choice) { view.status('Choose an option under the table first.'); return; }
     const p = world(e);
     e.preventDefault();
     if (tool === 'call') { c.callBallAt(p[0], p[1]); return; }

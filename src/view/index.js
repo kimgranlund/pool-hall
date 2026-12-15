@@ -25,7 +25,7 @@ const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray. */
 const TRAY_GAP = 6, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
 
-/** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null }} els */
+/** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
   const root = els.table;
   const trays = els.trays ? createTrays(els.trays) : null;
@@ -74,6 +74,8 @@ export function createView(els) {
     const extra = trays ? TRAY_GAP + TRAY_LABEL + thick : 0;
     const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + TRAY_GAP;
     trayLayout = { len: across/2 - 4, r: rT, at: [{ x: left, y }, { x: left + across/2 + 4, y }] };
+    // the score line runs along the trays' label row, across the table's width
+    if (els.score) { const sc = els.score.style; sc.left = left + 'px'; sc.top = y + 'px'; sc.width = across + 'px'; sc.display = trays ? '' : 'none'; }
     rot = f.rot; root.toggleAttribute('data-rot', rot);
     // flat: the grid centres the table, moved up by half the trays' room; turned: a quarter turn anticlockwise about
     // the top left, moved back into view and placed at the same top

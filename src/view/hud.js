@@ -1,5 +1,5 @@
-// The panels beside the table. Left: game, players and scores, status, pending choice, push out,
-// hint, undo / redo / restart, and the end-of-rack card over the table. Right: the spin control (tip and the tilt and dial of the cue angle), power. Also keeps the settings
+// The chrome round the table. Under it: the score line (players, scores, game), status, pending choice, push out,
+// hint, the toolbar's restart / undo / redo, and the end-of-rack card over the table. The shot controls: the spin control (tip and the tilt and dial of the cue angle), power. Also keeps the settings
 // dialog's pickers in step with the model (undo can change game, pockets and cloth). Writes text
 // and attributes only; input owns the handlers.
 
@@ -15,14 +15,17 @@ const $ = sel => /** @type {HTMLElement} */ (document.querySelector(sel));
 export function renderBoard(m, game) {
   const st = m.match, drill = st.drill;
   $('#gamename').textContent = drill ? drill.name : game.name;
-  $('#gametarget').textContent = game.target(st) + (drill ? '' : st.race === 0 ? ' · open play' : st.race > 1 ? ` · race to ${st.race}` : '');
+  $('#gamerace').textContent = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
+  { const t = game.target(st); $('#gametarget').textContent = /[.!?]$/.test(t) ? t : t + '.'; }
   $('#gamespecs').textContent = `${m.table.cfg.name} pockets · ${m.cloth.name}`;
   st.players.forEach((p, i) => {
-    const e = $('#p' + i); if (!e) return;
-    e.hidden = !!drill && i === 1;   // a drill has one player
-    e.classList.toggle('turn', st.turn === i && st.winner == null); e.classList.toggle('won', st.winner === i);
+    const e = $('#p' + i), pts = $('#pts' + i); if (!e) return;
+    e.hidden = pts.hidden = !!drill && i === 1;   // a drill has one player
+    const turn = st.turn === i && st.winner == null;
+    e.classList.toggle('turn', turn); e.classList.toggle('won', st.winner === i);
     /** @type {HTMLElement} */ (e.querySelector('.nm')).textContent = p.name;
-    /** @type {HTMLElement} */ (e.querySelector('.pts')).textContent = String(game.points(p));
+    /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}, score ${game.points(p)}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
+    pts.textContent = String(game.points(p));
     /** @type {HTMLElement} */ (e.querySelector('.det')).textContent = game.scoreLine(p, st, m.table)
       + (p.fouls ? ` · ${p.fouls} foul${p.fouls > 1 ? 's' : ''}` : '')
       + (game.showRacks && p.racks ? ` · ${p.racks} rack${p.racks > 1 ? 's' : ''}` : '');
@@ -35,10 +38,11 @@ export function renderBoard(m, game) {
   const push = $('#push');
   push.hidden = !(st.pushAvail && st.winner == null && !st.choice && m.mode !== 'run');
   push.setAttribute('aria-pressed', String(m.pushArmed)); push.classList.toggle('armed', m.pushArmed);
-  $('#hint').textContent = hintText(m, game);
+  $('#hinttext').textContent = hintText(m, game);
   $('#undo').toggleAttribute('disabled', !m.canUndo);
   $('#redo').toggleAttribute('disabled', !m.canRedo);
-  $('#restart').textContent = st.winner == null ? 'Restart' : drill ? 'Go again' : m.over ? 'Rematch' : `Next ${unit(game)}`;
+  const restart = st.winner == null ? `Restart the ${drill ? 'drill' : unit(game)}` : drill ? 'Go again' : m.over ? 'Rematch' : `Next ${unit(game)}`;
+  $('#restart').setAttribute('aria-label', restart);
   $('#restart').toggleAttribute('disabled', m.mode === 'run');
   // settings pickers follow the model
   syncValue('#game', drill ? `drill:${drill.key}` : st.game); syncValue('#goal', String(st.goal)); syncValue('#race', String(st.race)); syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth); syncValue('#cue', m.params.cue); syncValue('#cueoz', String(m.params.cueOz));
@@ -150,6 +154,7 @@ export function renderPower(p) {
   putAttr(bar, 'aria-valuenow', String(Math.round(p.fraction*100)));
   putAttr(bar, 'aria-valuetext', p.V ? `${Math.round(p.fraction*100)}%, cue ball ${p.launch.toFixed(1)} m/s` : 'no power loaded');
   putText($('#pwv'), powerText(p));
+  if (bar.hasAttribute('data-loaded') !== p.fraction > 0) bar.toggleAttribute('data-loaded', p.fraction > 0);   // shows the hidden power bar
 }
 
 /** @param {number} a @param {number} b @param {number} limit */

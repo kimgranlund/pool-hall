@@ -185,7 +185,7 @@ export function renderPod(o, M, m, t, power, table) {
   if (!show || !c) return;
   const tableW = table.clientWidth, tableH = table.clientHeight;
   const r = M.r, adj = t.tool === 'spin' || t.tool === 'angle';
-  const w = adj ? 13.9*r : t.tool === 'power' ? 2*r : 3*r, h = adj ? 6.1*r : t.tool === 'power' ? 8*r : 1.6*r;   // matches the pod CSS
+  const w = adj ? 17.4*r : t.tool === 'power' ? 2*r : 3*r, h = adj ? 9.6*r : t.tool === 'power' ? 8*r : 1.6*r;   // matches the pod CSS: face 8r and its angle rim, side 7r
   const cx = M.X(c.x), cy = M.Y(c.y), ux = Math.cos(m.stroke.phi), uy = -Math.sin(m.stroke.phi);   // aim in screen axes
   const gap = 2.2*r + Math.max(w, h)/2;
   let best = { x: 0, y: 0, cost: Infinity };
@@ -199,7 +199,7 @@ export function renderPod(o, M, m, t, power, table) {
     const { a, b, theta } = m.stroke, deg = theta*180/Math.PI;
     pod.dot.style.left = (50 + a*50) + '%'; pod.dot.style.top = (50 - b*50) + '%';
     pod.dot.classList.toggle('bad', Math.hypot(a, b) > m.params.miscue);
-    pod.side.style.setProperty('--th', deg.toFixed(2) + 'deg');
+    pod.box.style.setProperty('--th', deg.toFixed(2) + 'deg');   // the side view and the face's rim both read it
     pod.sideV.textContent = deg.toFixed(deg < 10 && deg % 1 ? 1 : 0) + '°';
   }
   if (t.tool === 'power') { pod.pw.style.setProperty('--f', String(Math.min(1, power.fraction))); pod.pwV.textContent = powerText(power); }

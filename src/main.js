@@ -20,7 +20,7 @@ const replay = createReplay();
 const preview = createPreview({ spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/preview-worker.js', import.meta.url), { type: 'module' })) : null });
 const sim = workerSim({ onShot: t => replay.record({ ...t, pockets: c.model().pockets }), spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null });
 const c = createController({ game: 'nine', sim });
-const view = createView({ table: tableEl, wrap, trays: document.getElementById('trays') });
+const view = createView({ table: tableEl, wrap, trays: document.getElementById('trays'), score: document.getElementById('scoreline') });
 bindInput(tableEl, c, view, navigator);
 
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen

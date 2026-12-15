@@ -212,7 +212,7 @@ export interface PlayerStats {
 /** A drill in progress: one player, a set of attempts, a score. */
 export interface DrillState {
   key: DrillKey;
-  /** the drill's name, for the score panel */
+  /** the drill's name, for the score line */
   name: string;
   /** attempts finished (a shot in stop and cut, a run in line-up) and how many make the set */
   tries: number;
@@ -289,13 +289,13 @@ export interface GameDef {
   legalFirst(st: MatchState, balls: readonly BallState[]): number[];
   /** mutates its own copies of st and board; the public reducer clones first */
   resolve(st: MatchState, board: Board, shot: ShotRecord, ctx: RuleCtx): void;
-  /** score panel text for one player */
+  /** score line text for one player */
   scoreLine(p: Player, st: MatchState, table: TableInfo): string;
-  /** the big number on a player's score card: racks won, or points in a points game */
+  /** the big number in a player's score line: racks won, or points in a points game */
   points(p: Player): number;
   /** game-specific aiming hint, or '' */
   hint(st: MatchState, legal: number[]): string;
-  /** whether the score card adds rack counts after the score line (false where points() already counts racks) */
+  /** whether the score line adds rack counts after the score line (false where points() already counts racks) */
   showRacks: boolean;
   /** the rack outline drawn on the cloth (14.1 marks where the balls are reracked), as a closed polygon in table metres, or null */
   rackOutline: ((P: Params) => [number, number][]) | null;

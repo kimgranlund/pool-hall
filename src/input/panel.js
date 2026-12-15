@@ -1,6 +1,6 @@
-// The panels beside the table and the settings dialog, turned into controller and view commands.
-// Left: settings, undo / redo, restart or next rack, choice buttons, push out.
-// Right: the spin control (the ball seen down the cue, with the angle dial on its rim; a two-finger swipe
+// The shot controls, the toolbar's rack and history buttons, the rules text's choices and the settings dialog, turned into controller and view commands.
+// The toolbar and settings: settings, undo / redo, restart or next rack, choice buttons, push out.
+// The shot controls: the spin control (the ball seen down the cue, with the angle dial on its rim; a two-finger swipe
 // on it also sets the angle) and the power bar under it (a drag down loads power and its release shoots; a click does nothing). Each slider follows the
 // pointer; with Shift held it moves a tenth as far, and once a drag has gone fine it stays
 // relative, so letting go of Shift never makes the value jump.
@@ -149,13 +149,13 @@ export function bindPanel(c, view, sh) {
     const d = pd; pd = null; if (!d) return;
     if (!d.armed) return;   // a click: nothing happens
     if (!shoot) { c.setPower(d.before); return; }
-    if (!c.fire() && c.model().match.choice) view.status('Choose an option in the left panel first.');
+    if (!c.fire() && c.model().match.choice) view.status('Choose an option under the table first.');
   };
   pw.addEventListener('pointerup', () => powerEnd(true)); pw.addEventListener('pointercancel', () => powerEnd(false));
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && pd) { const d = pd; pd = null; if (d.armed) c.setPower(d.before); view.status('Stroke called off.'); e.stopPropagation(); } }, true);
   sliderKeys(pw, (x, y) => c.setPower(c.power().fraction + (y || x)*STEP.power));
 
-  // ---- left panel
+  // ---- settings, the toolbar's rack and history buttons, the end card
   const dlg = /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($('#settings')));
   // Player 2: a computer opponent, when the page has one (window.__pool.ai, wired in main.js); else Human only
   /** @returns {{ setLevel(level: null | 'club' | 'strong' | 'pro'): void, thinking(): boolean, level?(): null | 'club' | 'strong' | 'pro' } | undefined} */
