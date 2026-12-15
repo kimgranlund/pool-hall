@@ -13,7 +13,7 @@ const finish = (page, who, msg) => page.evaluate(([who, msg]) => {
 const match = page => page.evaluate(() => { const st = window.__pool.model().match; return { winner: st.winner, breaker: st.breaker, racks: st.players.map(p => p.racks) }; });
 const frame = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-test('end of a rack: result card, hide and show, next rack, new match; a match to a goal plays again', async () => {
+test('end of a rack: result card, hide and show, next rack, new match; a match to a goal offers a rematch', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
@@ -62,7 +62,46 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     await finish(page, 0, 'Player 1 reaches 50.'); await frame(page);
     assert.match(await page.locator('#endkick').innerText(), /match over/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins');
-    assert.equal(await page.locator('#endnext').innerText(), 'Play again');
+    assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('race to N: the card counts the race and shows the match stats; winning the race ends the match and Rematch starts from 0–0', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await openTable(page, srv.url); await page.waitForSelector('.ball[data-id="0"]');
+    assert.match(await page.locator('#gametarget').innerText(), /race to 5/, 'the panel says the race');
+    await page.click('#settingsbtn');
+    assert.equal(await page.locator('#race').inputValue(), '5', 'the settings show the race');
+    await page.selectOption('#race', '3'); await page.click('#closesettings'); await frame(page);
+    let m = await page.evaluate(() => window.__pool.model().match.race);
+    assert.equal(m, 3, 'picking a race starts a match to it');
+
+    // a rack won 1–0 in a race to 3: not over, the stats table is there
+    await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.players[0].stats = { shots: 9, pots: 7, made: 6, fouls: 1, bestRun: 5, breakAndRuns: 1 }; c.restore(s); });
+    await finish(page, 0, 'Player 1 pockets the 9.'); await frame(page);
+    assert.match(await page.locator('#endkick').innerText(), /race to 3/i);
+    assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the rack');
+    assert.equal(await page.locator('#endnext').innerText(), 'Next rack');
+    assert.match(await page.locator('#endcap').innerText(), /First to 3\./);
+    const stats = await page.locator('#endstats').innerText();
+    assert.match(stats, /Balls pocketed\s+7\s+0/); assert.match(stats, /Shots that pocketed\s+6 of 9\s+0 of 0/); assert.match(stats, /Break and runs\s+1\s+0/);
+
+    // the third rack: the match is over
+    await page.click('#endnext'); await frame(page);
+    await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.players[0].racks = 2; c.restore(s); });
+    await finish(page, 0, 'Player 1 pockets the 9.'); await frame(page);
+    assert.match(await page.locator('#endkick').innerText(), /match over/i);
+    assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the match');
+    assert.match(await page.locator('#endscore').innerText(), /3[\s\S]*Player 1[\s\S]*0[\s\S]*Player 2/);
+    assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
+    assert.equal(await page.locator('#restart').innerText(), 'Rematch');
+    await page.keyboard.press('Enter'); await frame(page);
+    m = await page.evaluate(() => { const st = window.__pool.model().match; return { race: st.race, racks: st.players.map(p => p.racks), pots: st.players[0].stats.pots, winner: st.winner }; });
+    assert.deepEqual(m, { race: 3, racks: [0, 0], pots: 0, winner: null }, 'a rematch is the same race from 0–0');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

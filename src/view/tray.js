@@ -119,6 +119,8 @@ export function createTrays(root) {
         const name = m.match.players[seat].name, label = `${name} potted: ${ids.length ? ids.join(', ') : 'none'}`;
         if (label !== st.label) { st.label = label; st.tray.setAttribute('aria-label', label); st.who.textContent = name; }
         st.tray.classList.toggle('turn', m.match.turn === seat && m.match.winner == null);
+        const solo = seat === 1 && m.match.drill != null;   // a drill has one player, so one tray
+        if (st.tray.hidden !== solo) st.tray.hidden = solo;
       });
     },
   };

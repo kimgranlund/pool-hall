@@ -178,7 +178,7 @@ a{color:var(--cream)}
 .table[data-rot] .pod{rotate:90deg}
 #tablewrap>*{grid-area:1/1}
 /* end of a rack or match: a card over the table, shown once the balls stop; hide it to look at the table */
-#endcard{position:relative;z-index:30;width:min(400px,92%);padding:22px 24px 20px;border-radius:var(--radius-sheet);background:var(--glass-card);border:1px solid var(--edge-strong);
+#endcard{position:relative;z-index:30;width:min(400px,92%);max-height:100%;overflow-y:auto;padding:22px 24px 20px;border-radius:var(--radius-sheet);background:var(--glass-card);border:1px solid var(--edge-strong);
  box-shadow:var(--shadow-sheet);text-align:center;backdrop-filter:blur(6px);animation:endin .35s .45s both}
 @keyframes endin{from{opacity:0;transform:translateY(10px) scale(.98)}}
 #endcard .kick{margin:0;font:600 var(--text-caption) var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -188,6 +188,13 @@ a{color:var(--cream)}
 .endscore .s{display:grid;gap:2px}.endscore .s b{font:800 var(--text-score-l)/1 var(--font-display);font-variant-numeric:tabular-nums}
 .endscore .s span{font-size:var(--text-small);color:var(--mute)}.endscore .s.w b{color:var(--gold)}.endscore .s.w span{color:var(--ink)}
 .endscore i{font-style:normal;color:var(--mute)}
+.endscore.one{grid-template-columns:1fr}
+/* match stats under the score: a label, then one column per player */
+.endstats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1px 16px;margin:12px 0 10px;padding:8px 0 0;border-top:1px solid var(--line);font-size:var(--text-note);line-height:1.5;text-align:left}
+.endstats span{color:var(--mute)}.endstats .h{color:var(--ink);font-weight:600;text-align:right;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.endstats .n{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+/* a drill's target: where the cue ball should stop */
+.drillring{border-radius:50%;border:2px dashed var(--gold);box-shadow:var(--glow-gold);pointer-events:none}
 .endcap{margin:0 0 16px;font-size:var(--text-note);color:var(--mute)}
 .endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .endacts button:not(.primary){font-size:var(--text-label);padding:0 8px}
@@ -303,7 +310,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* short screens (a phone on its side): drop the lines a player can do without */
 @media(max-height:520px) and (orientation:landscape){
  .game{grid-template-columns:minmax(128px,150px) minmax(0,1fr) minmax(108px,124px);padding:8px;gap:10px}
- #gametarget,#gamespecs,.writeup-link,#tipv{display:none}.card{padding:8px 10px}.players{margin-top:6px}
+ #gametarget,#gamespecs,.writeup-link,#tipv,.endstats{display:none}.card{padding:8px 10px}.players{margin-top:6px}
  .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay button{min-height:34px}#replay .rates button{min-height:28px}
 }
 /* upright phones and narrow tablets: scores on top, the table (turned on its side by the view) in the middle, shot controls below */
@@ -319,6 +326,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  #shot{width:132px}.powrow{flex:0 0 auto;width:auto;min-height:0;padding:0}#power{max-height:none;flex:1;min-height:110px}
  #replay{width:110px;margin:0;align-content:center}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
+ /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
+ #endcard{padding:14px 14px 12px}#endtitle{font-size:var(--text-title)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-heading)}.endstats{margin:8px 0 6px;font-size:var(--text-caption);line-height:1.35}.endcap{margin:0 0 10px}
+ .endacts button{min-height:38px}
 }
 /* player mode: the game alone, nothing below it */
 [data-player] body{overflow:hidden}
@@ -417,6 +427,7 @@ footer{color:var(--mute);font-size:var(--text-body-s);border-top:1px solid var(-
    <h2 id="endtitle"></h2>
    <p id="endhow"></p>
    <div class="endscore" id="endscore"></div>
+   <div class="endstats" id="endstats" role="group" aria-label="Match stats"></div>
    <p class="endcap" id="endcap"></p>
    <div class="endacts">
     <button id="endnext" class="primary"></button>
@@ -459,7 +470,8 @@ footer{color:var(--mute);font-size:var(--text-body-s);border-top:1px solid var(-
  <div class="sethead"><h2 id="settingstitle">Settings</h2><button id="closesettings">Done</button></div>
  <div class="setbody">
   <h3>Game</h3>
-  <div class="set"><label for="game">Game<small>Changing it starts a new game; Undo brings the old one back.</small></label><select id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option></select></div>
+  <div class="set"><label for="game">Game<small>Changing it starts a new match or drill; Undo brings the old one back.</small></label><select id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></div>
+  <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small>Racks to win the match; open play never ends</small></label><select id="race"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></div>
   <div class="set"><label for="p2">Player 2<small>Who plays the second seat</small></label><select id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></div>
   <div class="set" id="goalwrap" hidden><label for="goal">Points to win</label><select id="goal"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></div>
   <h3>Table</h3>

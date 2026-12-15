@@ -34,14 +34,17 @@ export function bindKeys(c, view, sh) {
     view.status(v == null ? `${kind === 'ball' ? 'Ball' : 'Pocket'} called from your aim.` : kind === 'ball' ? `Called ball ${v}.` : `Called the ${m.table.pockets[v].name}.`);
   };
   const busyText = () => c.model().match.choice ? 'Choose an option in the left panel first.' : 'The rack is over.';
-  /** What each shot key does; f is 1, or FINE with Shift. @type {Record<ShotAction, (f: number, shift: boolean) => void>} */
+  /** What each shot key does; f is 1, or FINE with Shift. @type {Record<ShotAction, (f: number, shift: boolean, repeat: boolean) => void>} */
   const ACT = {
     aimLeft: f => c.nudgeAim(STEP.aim*f), aimRight: f => c.nudgeAim(-STEP.aim*f),
     tipUp: f => c.nudgeTip(0, STEP.tip*f), tipDown: f => c.nudgeTip(0, -STEP.tip*f),
     tipLeft: f => c.nudgeTip(-STEP.tip*f, 0), tipRight: f => c.nudgeTip(STEP.tip*f, 0),
     angleDown: f => c.setElevation(c.elevation() - STEP.elevation*f), angleUp: f => c.setElevation(c.elevation() + STEP.elevation*f),
     powerUp: f => c.setPower(c.power().fraction + STEP.power*f), powerDown: f => c.setPower(c.power().fraction - STEP.power*f),
-    shoot: () => { const m = c.model(); if (!c.fire()) view.status(m.match.choice ? 'Choose an option in the left panel first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press R, or drag the power bar and let go.`); },
+    shoot: (_f, _shift, repeat) => {
+      const m = c.model(), next = m.match.choice?.options.find(o => o.id === 'next');
+      if (next && !m.match.choice?.options.some(o => o.id === 'take' || o.id === 'accept')) { if (!repeat) c.choose('next'); return; }   // a held key never skips the result   // a drill: Space sets up the next attempt
+      if (!c.fire()) view.status(m.match.choice ? 'Choose an option in the left panel first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press R, or drag the power bar and let go.`); },
     callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
     cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),
   };
@@ -81,7 +84,7 @@ export function bindKeys(c, view, sh) {
     const a = SHOT_KEYS.get(k);
     if (!a) return;
     if (a === 'shoot' && e.target instanceof HTMLButtonElement) return;   // a focused button takes its own key
-    ACT[a](f, e.shiftKey); e.preventDefault();
+    ACT[a](f, e.shiftKey, e.repeat); e.preventDefault();
   });
   window.addEventListener('keyup', e => {
     if (keyOf(e.key) === CALL_KEY) callDown = false;

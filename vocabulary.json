@@ -154,6 +154,41 @@
       "related": ["foul"],
       "scheme": "pool",
       "evidence": ["src/contracts.d.ts#jumped", "src/physics/world.js#dropPocketed", "src/rules/outcome.js#FOUL_TEXT"]
+    },
+    {
+      "id": "race",
+      "prefLabel": "race",
+      "altLabel": ["race to"],
+      "definition": "A match played to a number of racks: the first player to win that many takes the match. In a points game (14.1, one-pocket, bank pool) the unit is a game played to its points goal; open play (race 0) never ends.",
+      "scopeNote": "UI text says 'race to 5'; the match state field is `race`. A rack is one game of 8-, 9- or 10-ball; a match is the race.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#race", "src/rules/match.js#raceFor", "src/rules/match.js#matchOver", "index.html: 'Race to'"]
+    },
+    {
+      "id": "run",
+      "prefLabel": "run",
+      "altLabel": ["best run"],
+      "definition": "The object balls one player pockets in a single visit to the table, from taking the table until a miss, a foul or the end of the rack. In the line-up drill a run is one attempt at clearing the line.",
+      "scheme": "pool",
+      "related": ["break-and-run"],
+      "evidence": ["src/contracts.d.ts#bestRun", "src/rules/match.js#tally"]
+    },
+    {
+      "id": "break-and-run",
+      "prefLabel": "break and run",
+      "definition": "A rack won by the player who broke it without the opponent taking a shot.",
+      "scheme": "pool",
+      "related": ["run"],
+      "evidence": ["src/contracts.d.ts#breakAndRuns", "src/rules/match.js#tally"]
+    },
+    {
+      "id": "drill",
+      "prefLabel": "drill",
+      "altLabel": ["practice"],
+      "definition": "A set layout one player shoots over and over for a score: stop shot, cut shots or line-up, ten shots or three runs to a set.",
+      "scopeNote": "Code treats a drill as the game 'drill' with the drill in MatchState.drill; the UI names each drill and never calls it a game.",
+      "scheme": "pool",
+      "evidence": ["src/rules/drills.js#DRILLS", "src/contracts.d.ts#DrillKey", "src/rules/drills.js#drillNext"]
     }
   ]
 }

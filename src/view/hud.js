@@ -13,12 +13,13 @@ const $ = sel => /** @type {HTMLElement} */ (document.querySelector(sel));
 
 /** @param {Model} m @param {GameDef} game */
 export function renderBoard(m, game) {
-  const st = m.match;
-  $('#gamename').textContent = game.name;
-  $('#gametarget').textContent = game.target(st);
+  const st = m.match, drill = st.drill;
+  $('#gamename').textContent = drill ? drill.name : game.name;
+  $('#gametarget').textContent = game.target(st) + (drill ? '' : st.race === 0 ? ' · open play' : st.race > 1 ? ` · race to ${st.race}` : '');
   $('#gamespecs').textContent = `${m.table.cfg.name} pockets · ${m.cloth.name}`;
   st.players.forEach((p, i) => {
     const e = $('#p' + i); if (!e) return;
+    e.hidden = !!drill && i === 1;   // a drill has one player
     e.classList.toggle('turn', st.turn === i && st.winner == null); e.classList.toggle('won', st.winner === i);
     /** @type {HTMLElement} */ (e.querySelector('.nm')).textContent = p.name;
     /** @type {HTMLElement} */ (e.querySelector('.pts')).textContent = String(game.points(p));
@@ -37,18 +38,32 @@ export function renderBoard(m, game) {
   $('#hint').textContent = hintText(m, game);
   $('#undo').toggleAttribute('disabled', !m.canUndo);
   $('#redo').toggleAttribute('disabled', !m.canRedo);
-  $('#restart').textContent = st.winner != null ? 'Next rack' : 'Restart';
+  $('#restart').textContent = st.winner == null ? 'Restart' : drill ? 'Go again' : m.over ? 'Rematch' : `Next ${unit(game)}`;
   $('#restart').toggleAttribute('disabled', m.mode === 'run');
   // settings pickers follow the model
-  syncValue('#game', st.game); syncValue('#goal', String(st.goal)); syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth); syncValue('#cue', m.params.cue); syncValue('#cueoz', String(m.params.cueOz));
+  syncValue('#game', drill ? `drill:${drill.key}` : st.game); syncValue('#goal', String(st.goal)); syncValue('#race', String(st.race)); syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth); syncValue('#cue', m.params.cue); syncValue('#cueoz', String(m.params.cueOz));
   $('#goalwrap').hidden = st.game !== 'straight';
+  $('#racewrap').hidden = !!drill;
+  $('#racelabel').textContent = game.showRacks ? 'Games to win' : 'Race to';
   renderEnd(m, game);
 }
 
+/** What one rack is called: a rack in the rack games, a game in the points games (a game to 50 in 14.1). @param {GameDef} game */
+const unit = game => game.showRacks ? 'game' : 'rack';
+
+/** Match stats on the end card, one row each: label, then each player's value. @type {[string, (s: import('../contracts').PlayerStats) => string][]} */
+const STAT_ROWS = [
+  ['Balls pocketed', s => String(s.pots)],
+  ['Shots that pocketed', s => `${s.made} of ${s.shots}`],
+  ['Best run', s => String(s.bestRun)],
+  ['Break and runs', s => String(s.breakAndRuns)],
+  ['Fouls', s => String(s.fouls)],
+];
+
 /**
- * The end of a rack (or of a match played to a goal): a card over the table with the result, the score
- * and what comes next. The player can hide it to look at the table (input toggles .endmin on #tablewrap);
- * a new rack clears that.
+ * The end of a rack, of a match (the race is won) or of a drill: a card over the table with the result, the
+ * score, the match stats and what comes next. The player can hide it to look at the table (input toggles
+ * .endmin on #tablewrap); a new rack clears that.
  * @param {Model} m @param {GameDef} game
  */
 function renderEnd(m, game) {
@@ -56,25 +71,40 @@ function renderEnd(m, game) {
   const card = $('#endcard'), show = $('#endshow'), wrap = $('#tablewrap');
   card.hidden = !over; show.hidden = !over;
   if (!over) { wrap.classList.remove('endmin'); delete card.dataset.shown; return; }
-  const w = st.players[/** @type {0 | 1} */ (st.winner)], toGoal = st.goal > 1;
+  const w = st.players[/** @type {0 | 1} */ (st.winner)], d = st.drill, u = unit(game);
   const racks = st.players[0].racks + st.players[1].racks;
-  $('#endkick').textContent = toGoal ? `${game.name} · match over` : `${game.name} · rack ${racks}`;
-  $('#endtitle').textContent = `${w.name} wins${toGoal ? '' : ' the rack'}`;
+  const sc = $('#endscore'), stats = $('#endstats'); sc.innerHTML = ''; stats.innerHTML = '';
+  /** @param {string} big @param {string} small @param {boolean} win */
+  const cell = (big, small, win) => { const s = el('s', sc); s.classList.toggle('w', win); el('', s, 'b').textContent = big; el('', s, 'span').textContent = small; };
+  sc.classList.toggle('one', !!d); stats.hidden = !!d;
+  $('#endnew').textContent = d ? 'Play a match' : 'New match';
+  if (d) {
+    $('#endkick').textContent = `Drill · ${d.name}`;
+    $('#endtitle').textContent = 'Drill complete';
+    cell(String(d.score), d.key === 'lineup' ? `balls in ${d.of} runs` : `of ${d.of}`, true);
+    $('#endcap').textContent = d.key === 'lineup' ? `Best run ${d.best}.` : `Best streak ${d.best}.`;
+    $('#endnext').textContent = 'Go again';
+    show.textContent = 'Drill complete · show result';
+  } else {
+    // the big numbers: racks (games) won in a race, the points in a single game of a points game
+    const big = (/** @type {import('../contracts').Player} */ p) => String(game.showRacks && st.race !== 1 ? p.racks : game.points(p));
+    const race = st.race > 1 ? ` · race to ${st.race}` : st.race === 0 ? ' · open play' : '';
+    $('#endkick').textContent = m.over ? `${game.name}${race} · match over` : `${game.name} · ${u} ${racks}${race}`;
+    $('#endtitle').textContent = m.over ? `${w.name} wins${st.race > 1 ? ' the match' : ''}` : `${w.name} wins the ${u}`;
+    st.players.forEach((p, i) => { if (i) el('', sc, 'i').textContent = '–'; cell(big(p), p.name, st.winner === i); });
+    el('', stats, 'span');
+    for (const p of st.players) el('h', stats, 'span').textContent = p.name;
+    for (const [label, f] of STAT_ROWS) { el('', stats, 'span').textContent = label; for (const p of st.players) el('n', stats, 'span').textContent = f(p.stats); }
+    const nextBreaker = st.players[st.breaker === 0 ? 1 : 0].name;
+    $('#endcap').textContent = m.over ? `${nextBreaker} breaks if you play a rematch.`
+      : `${st.race > 0 ? `First to ${st.race}.` : `${u === 'rack' ? 'Racks' : 'Games'} won.`} ${nextBreaker} breaks the next ${u}.`;
+    $('#endnext').textContent = m.over ? 'Rematch' : `Next ${u}`;
+    show.textContent = `${w.name} won · show result`;
+  }
   $('#endhow').textContent = st.msg;
-  const sc = $('#endscore'); sc.innerHTML = '';
-  st.players.forEach((p, i) => {
-    if (i) el('', sc, 'i').textContent = '–';
-    const s = el('s', sc); s.classList.toggle('w', st.winner === i);
-    el('', s, 'b').textContent = String(game.points(p)); el('', s, 'span').textContent = p.name;
-  });
-  const nextBreaker = st.players[st.breaker === 0 ? 1 : 0].name;
-  $('#endcap').textContent = toGoal
-    ? `First to ${st.goal}. Matches won ${st.players[0].racks}–${st.players[1].racks}. ${nextBreaker} breaks if you play again.`
-    : `Racks won. ${nextBreaker} breaks the next rack.`;
-  $('#endnext').textContent = toGoal ? 'Play again' : 'Next rack';
-  show.textContent = `${w.name} won · show result`;
-  if (card.dataset.shown !== String(racks)) {   // first render of this result: put focus on the next step
-    card.dataset.shown = String(racks);
+  const shownKey = `${racks}|${d ? d.tries : ''}`;
+  if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
+    card.dataset.shown = shownKey;
     if (!(document.activeElement instanceof HTMLElement && document.activeElement.closest('dialog'))) $('#endnext').focus({ preventScroll: true });
   }
 }
@@ -85,7 +115,7 @@ function syncValue(sel, v) { const e = /** @type {HTMLSelectElement} */ ($(sel))
 function hintText(m, game) {
   const st = m.match, ct = m.callType;
   if (st.choice) return 'Choose an option above.';
-  if (st.winner != null) return st.goal > 1 ? 'Match over. Play again, or change the game in Settings.' : 'Rack over. Press Next rack.';
+  if (st.winner != null) return st.drill ? 'Drill complete. Go again, or pick another in Settings.' : m.over ? 'Match over. Play a rematch, or change the game in Settings.' : `${unit(game) === 'rack' ? 'Rack' : 'Game'} over. Press Next ${unit(game)}.`;
   const pocketName = (/** @type {number} */ i) => m.table.pockets[i].name;
   const parts = [];
   if (st.inHand !== 'none') parts.push(st.inHand === 'anywhere' ? 'Ball in hand: drag the cue ball anywhere, or move it with I J K L.' : 'Ball in hand: drag the cue ball behind the head string (dashed line), or move it with I J K L.');

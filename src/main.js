@@ -43,12 +43,13 @@ const frame = (/** @type {number} */ dt) => {
 
 /** @type {Hot | undefined} */
 const hot = /** @type {any} */ (window).claude?.hot;
-hot?.snapshot?.(() => ({ v: 3, snap: c.snapshot(), ai: ai.level() }));
+hot?.snapshot?.(() => ({ v: 4, snap: c.snapshot(), ai: ai.level() }));
 
 /** @param {unknown} data */
 function start(data) {
+  // v 4: the match state gained race, run, clean, drill and player stats; an older payload is dropped, not restored
   const d = /** @type {{ v?: number, snap?: Snapshot, ai?: import('./app/ai/plan.js').Level | null } | null} */ (data);
-  if (d && d.v === 3 && d.snap) c.restore(d.snap);
+  if (d && d.v === 4 && d.snap) c.restore(d.snap);
   // Player 2 is a strong computer unless a hot reload carries another choice (null: a human)
   ai.setLevel(d && 'ai' in d && d.ai !== undefined ? d.ai : DEFAULT_P2);
   new ResizeObserver(() => view.resize()).observe(wrap);
