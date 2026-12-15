@@ -2,7 +2,7 @@
 
 A pool table drawn with DOM and CSS only, on a physics engine and a rules engine for six games.
 The write-up is `doc.html` (the page loads it under the table); this file only says how to work on the code.
-AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term.
+AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses.
 
 ## Layout
 
@@ -25,6 +25,7 @@ tools/figures.js     every engine figure the write-up quotes, computed
 tools/ai-bench.js    computer against computer, headless: node tools/ai-bench.js nine 4 pro strong 4
 tools/perf-break.js  frame cost of a break under phone emulation, per CSS variant: node tools/perf-break.js base,cv 3
 tools/perf-paints.js which elements repaint during a break
+tools/style-diff.js  computed styles and screenshots of two checkouts, view by view: node tools/style-diff.js <before> <after>
 tools/start-check.sh fresh checkout: npm ci, Chromium launch, npm run verify
 .claude/              rules (css-motion.md) and skills (verify, profile-break) for agents; CLAUDE.md loads AGENTS.md
 ```
@@ -38,7 +39,7 @@ other layer at runtime (they take what they need from the controller); main.js w
 ```
 npm ci                 TypeScript (type check only) and Playwright (browser tests)
 npm run check          tsc --checkJs, strict, over src/
-npm test               headless checks (physics, golden runs, pockets, rules, controller, boundaries)
+npm test               headless checks (physics, golden runs, pockets, rules, controller, boundaries, design tokens)
 npm run test:browser   a break in every game, every table control and key, the spin control, the end-of-rack card, and the stale-call regression
 npm run docs           recompute the figures and check counts in doc.html
 npm run verify         check + test + fail if doc.html, vocabulary.json or AGENTS.md disagrees with the code
