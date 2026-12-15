@@ -13,9 +13,9 @@
 @property --dim { syntax: '<number>'; inherits: false; initial-value: 0; }
 :root,::backdrop{color-scheme:dark;
  /* page (panel: page colour) */
- --bg:#0b0d10;--bg2:#12161b;--ink:#ece6d8;--mute:#a39d90;--line:#262c33;--cream:#efe4c8;--cream-hover:#fff6df;--face:#1b2128;--face-hover:#232b33;--edge:#333b44;--edge-strong:#3a434c;--kbd-face:#151a20;--turn-face:#171c22;--code-face:#0f1317;--code-ink:#d8d2c4;--dial-tick:#5a636c;--glass-pod:rgba(11,13,16,.74);--glass-legend:rgba(11,13,16,.86);--glass-card:rgba(18,22,27,.94);--scrim:rgba(0,0,0,.62);
+ --bg:#0b0d10;--bg2:#12161b;--ink:#ece6d8;--mute:#a39d90;--line:#262c33;--cream:#efe4c8;--cream-hover:#fff6df;--face:#1b2128;--face-hover:#232b33;--edge:#333b44;--edge-strong:#3a434c;--kbd-face:#151a20;--code-face:#0f1317;--code-ink:#d8d2c4;--dial-tick:#5a636c;--glass-pod:rgba(11,13,16,.74);--glass-legend:rgba(11,13,16,.86);--glass-card:rgba(18,22,27,.94);--scrim:rgba(0,0,0,.62);
  /* accent */
- --gold:#ffe08a;--gold-glow:rgba(255,224,138,.6);--gold-glow-strong:rgba(255,224,138,.7);--won-face:#2a2615;--armed-face:#3a3218;--amber:#ffc450;--danger:#c4161c;--danger-soft:#ff6b5e;--focus:#6cf;
+ --gold:#ffe08a;--gold-glow:rgba(255,224,138,.6);--gold-glow-strong:rgba(255,224,138,.7);--armed-face:#3a3218;--amber:#ffc450;--danger:#c4161c;--danger-soft:#ff6b5e;--focus:#6cf;
  /* chart (panel: chart colours) */
  --chart-accent:#e8c66b;--chart-known:#8fd3a6;--chart-inferred:var(--chart-accent);--chart-unverified:#ef8a72;--chart-ref:#5e6b75;--chart-cushion:#1f5a6c;--chart-cushion-edge:#2c7189;--chart-lamp:#f4e7b6;--chart-shadow:#000;
  /* font (panel: font) */
@@ -150,7 +150,10 @@ a{color:var(--cream)}
 .pod{display:flex;z-index:6;pointer-events:none;gap:calc(var(--r)*.5);align-items:center;justify-content:center;padding:calc(var(--r)*.35);border-radius:calc(var(--r)*.9);background:var(--glass-pod);box-shadow:var(--shadow-pod)}
 .pod>*{display:none}
 [data-tool=spin] .pod>.face,[data-tool=spin] .pod>.side,[data-tool=angle] .pod>.face,[data-tool=angle] .pod>.side,[data-tool=power] .pod>.pw,[data-fine=true] .pod>.fine{display:block}
-.pod .face{position:relative;width:calc(var(--r)*5.4);aspect-ratio:1;border-radius:50%;background:var(--cueball-face)}
+.pod .face{position:relative;width:calc(var(--r)*8);aspect-ratio:1;border-radius:50%;background:var(--cueball-face)}
+/* the cue angle on the face's upper-left rim, as on the spin control: 0° at 9 o'clock, 80° near 12 */
+.pod .face::before{content:"";position:absolute;inset:calc(var(--r)*-.7);border-radius:50%;background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),var(--edge-strong) 0 80deg,transparent 0);
+ -webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4));mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4))}
 .pod .side{position:relative;width:calc(var(--r)*7);height:calc(var(--r)*5.4);border-radius:calc(var(--r)*.5)}
 [data-tool=spin] .pod .face,[data-tool=angle] .pod .side{box-shadow:0 0 0 2px var(--amber)}
 .pod .v{position:absolute;font:var(--text-xs)/1 var(--font-mono);color:var(--ink);white-space:nowrap}
@@ -166,10 +169,13 @@ a{color:var(--cream)}
 .cl{position:absolute;right:28%;bottom:calc(12% + 12% - 2px);width:66%;height:4px;border-radius:2px;transform-origin:100% 50%;transform:rotate(var(--th,0deg));background:linear-gradient(90deg,#2e2e2e 0 30%,#e9d3a4 30% 96%,#3b6fa8 96%)}
 /* power fills from the top down: pull the bar down to load power, like drawing the cue back */
 .fill{position:absolute;left:0;right:0;top:0;height:calc(var(--f,0)*100%);border-radius:inherit;background:linear-gradient(180deg,var(--felt),#f0d36a 70%,#e0482f)}
-/* game screen: info | table | shot controls */
-/* slim columns: scores and actions | table | spin, power, replay. The table takes everything else. */
-.game{display:grid;grid-template-columns:minmax(150px,176px) minmax(0,1fr) minmax(124px,150px);gap:clamp(10px,1.4vw,20px);height:100vh;height:100dvh;padding:clamp(8px,1.4vw,18px)}
+/* game screen: the table in the middle, the score line along the trays under it, one line of rules text, one toolbar.
+   The side columns keep their width whether or not a control shows in them, so the table never resizes when one appears. */
+.game{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) minmax(0,150px);grid-template-rows:minmax(0,1fr) auto auto;
+ grid-template-areas:"left center right" "left info right" "left bar right";column-gap:clamp(10px,1.4vw,20px);row-gap:6px;height:100vh;height:100dvh;padding:clamp(8px,1.4vw,18px)}
+.left{grid-area:left}.center{grid-area:center}.right{grid-area:right}.info{grid-area:info}.toolbar{grid-area:bar}
 .left,.right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:none}
+.left{justify-content:flex-end}
 .left>*,.right>*{flex-shrink:0}
 .center{position:relative;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow:clip;overflow-clip-margin:12px}   /* the cue butt never crosses into the panels */
 #tablewrap{position:relative;display:grid;place-items:center;min-height:0;min-width:0}
@@ -204,49 +210,72 @@ a{color:var(--cream)}
 .endx{position:absolute;top:10px;right:10px;min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;border-color:transparent;color:var(--mute);font-size:var(--text-l)}
 #tablewrap.endmin #endcard{display:none}#tablewrap:not(.endmin) #endshow{display:none}
 #endshow{align-self:start;justify-self:center;z-index:30;margin-top:10px;border-radius:var(--radius-pill);background:var(--glass-card);border-color:var(--gold);color:var(--gold)}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-m);padding:12px 12px 10px}
-.brand{font:800 var(--text-m) var(--font-display);letter-spacing:.02em;color:var(--mute);margin:0 0 2px}
-#gamename{font:800 var(--text-l)/1.1 var(--font-display);margin:0}
-#gametarget{margin:3px 0 0;font-size:var(--text-m);line-height:1.35;color:var(--ink)}
-#gamespecs{margin:3px 0 0;font-size:var(--text-s);line-height:1.35;color:var(--mute)}
-.players{display:grid;gap:4px;margin-top:10px}
-/* a player: name and detail on the left, the score on the right */
-.pl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;border-radius:var(--radius-s);padding:6px 9px;border:1px solid transparent;transition:border-color .2s,background .2s}
-.pl .nm{font:600 var(--text-m)/1.3 var(--font-ui);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl .pts{grid-column:2;grid-row:1/span 2;font:800 var(--text-xl)/1 var(--font-display);font-variant-numeric:tabular-nums}
-.pl .det{font-size:var(--text-s);line-height:1.3;color:var(--mute)}
+/* the score line: each player's name and detail at the ends of the trays' label row, the score and the game between them */
+#scoreline{position:absolute;left:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px;height:17px;font-size:var(--text-s);line-height:17px;pointer-events:none}
+#scoreline .pl{display:flex;gap:6px;min-width:0;white-space:nowrap}
+#scoreline #p1{justify-content:flex-end}
+.pl .nm{flex:none;max-width:100%;font-weight:600;color:var(--mute);overflow:hidden;text-overflow:ellipsis}   /* the name keeps its width; the detail gives way first */
+.pl .det{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .pl .det:empty{display:none}
-.pl.turn{border-color:var(--cream);background:var(--turn-face)}.pl.turn .nm{color:var(--cream)}
-.pl.won{border-color:var(--gold);background:var(--won-face)}
-#status{min-height:1.5em;color:var(--cream);font-size:var(--text-m);line-height:1.45;margin:0}
-#choice{display:flex;flex-wrap:wrap;gap:8px}
+/* the shooter: full ink and an amber dot (not brightness alone); the other player stays readable at --mute */
+.pl.turn .nm{color:var(--ink)}
+.pl.turn .nm::before{content:"";display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;border-radius:50%;background:var(--amber);vertical-align:middle}
+.pl.won .nm{color:var(--gold)}
+#scoreline .mid{margin:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+#scoreline .pts{font:800 var(--text-m)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink)}
+#scoreline .gm{color:var(--mute)}
+#gamerace:not(:empty)::before{content:" · "}
+.tray .who{visibility:hidden}   /* the score line prints the names along this row */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* rules text under the table: status, a pending choice, push out, the hint. A fixed height, so the table never resizes as it changes */
+.info{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:84px;overflow-y:auto;scrollbar-width:none;text-align:center}
+#status{min-height:1.45em;color:var(--cream);font-size:var(--text-m);line-height:1.45;margin:0;max-width:80ch}
+#choice{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #choice:empty{display:none}
-#choice button{border-color:var(--cream)}
+#choice button{border-color:var(--cream);min-height:36px}
+#push{min-height:36px}
 #push.armed{background:var(--armed-face);border-color:var(--gold)}
-#hint{margin:0;color:var(--mute);font-size:var(--text-s);line-height:1.45}
+#hint{margin:0;color:var(--mute);font-size:var(--text-s);line-height:1.45;max-width:90ch}
 #thinking{margin:0;color:var(--cream);font-size:var(--text-m);animation:think 1.2s ease-in-out infinite alternate}
 @keyframes think{from{opacity:.45}to{opacity:1}}
-.actions{margin-top:auto;display:grid;gap:6px}
-.actions .icons{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.actions .two{display:grid;grid-template-columns:1fr 1fr;gap:4px}
-.actions .two button{padding:0 6px;font-size:var(--text-m)}
+/* the toolbar: icon buttons in three groups (view | look and replay | rack and history) */
+.toolbar{justify-self:center;display:flex;align-items:center;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--bg2);border:1px solid var(--line)}
+.toolbar .grp{display:flex;gap:2px}
+.toolbar .grp+.grp{border-left:1px solid var(--edge);padding-left:3px;margin-left:1px}
+.toolbar button.ic{position:relative;width:40px;min-height:40px;border-radius:var(--radius-pill);background:transparent;border-color:transparent;color:var(--mute)}
+.toolbar button.ic:hover:not(:disabled){background:var(--face-hover);color:var(--ink)}
+.toolbar button.ic[aria-pressed=true],.toolbar button.ic[aria-expanded=true]{background:var(--face);border-color:var(--edge-strong);color:var(--cream)}
 button.ic{padding:0;display:grid;place-items:center}
-button.ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.ic svg .solid{fill:currentColor;stroke:none}
 #fullbtn .out,[data-player] #fullbtn .in{display:none}[data-player] #fullbtn .out{display:inline}
-#keysbtn[aria-expanded=true]{border-color:var(--cream);color:var(--cream)}
+#replaybtn .stop,#replaybtn[aria-pressed=true] .play{display:none}#replaybtn[aria-pressed=true] .stop{display:inline}
+#speedbtn .badge{position:absolute;right:3px;bottom:2px;font:700 var(--text-xs)/1 var(--font-ui);color:var(--amber)}
+/* tooltip: the button's own name, on hover (mouse) and on keyboard focus */
+.toolbar button.ic::after{content:attr(aria-label);position:absolute;left:50%;bottom:calc(100% + 8px);translate:-50% 0;z-index:40;padding:5px 9px;border-radius:var(--radius-xs);
+ background:var(--glass-legend);border:1px solid var(--edge);color:var(--ink);font:600 var(--text-s)/1.2 var(--font-ui);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
+.toolbar button.ic:focus-visible::after{opacity:1}
+@media(hover:hover){.toolbar button.ic:hover::after{opacity:1}}
 .writeup-link{font-size:var(--text-m);color:var(--mute);text-align:center}
-/* the key legend floats over the foot of the table: shown by Keys, and by itself while a modifier changes what a drag does */
-#legend{position:absolute;left:50%;bottom:8px;translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
+/* spin, cue angle and power stay out of sight until asked for: the spin button pins them, holding the stroke key shows the
+   power bar, and so does power loaded by key. On a touch screen (no modifier keys) they always show. */
+.game:not([data-shot=open]) :is(#shot,.powrow){visibility:hidden}
+.game:not([data-shot=open]):has(#table[data-tool=power]) .powrow,.game:not([data-shot=open]) .powrow:has(#power[data-loaded]){visibility:visible}
+#replay:not([data-active]){visibility:hidden}
+@media(hover:none) and (pointer:coarse){
+ .game:not([data-shot=closed]) :is(#shot,.powrow){visibility:visible}
+ .toolbar button.ic{width:44px;min-height:44px}
+}
+/* the key legend floats over the head of the table (the score line runs along its foot): shown by Keys, and by itself while a modifier changes what a drag does */
+#legend{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
  background:var(--glass-legend);backdrop-filter:blur(6px);font-size:var(--text-m);color:var(--mute);pointer-events:none}
 #legend.open,.center:has(#table:is([data-tool=spin],[data-tool=angle],[data-tool=power],[data-tool=call],[data-fine=true])) #legend{display:flex}
 #legend span{transition:color .12s}#legend span.on{color:var(--amber)}
 kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);border-bottom-width:2px;border-radius:var(--radius-xs);padding:0 5px;color:var(--ink);background:var(--kbd-face)}
 .right h2{font:600 var(--text-m) var(--font-ui);color:var(--mute);margin:0 0 6px;text-align:center}
-/* replay: under the power bar, shown once the page has a replay */
+/* replay: the scrub bar and speeds under the power bar, shown while a replay runs or a share note is up */
 #replay{display:grid;gap:6px;width:100%;max-width:240px;margin:0 auto}
-#replay .reprow{display:grid;gap:3px}
 #replay .sharenote{margin:0;font-size:var(--text-s);line-height:1.3;color:var(--mute)}
-#replaybtn[aria-pressed=true]{border-color:var(--cream);color:var(--cream)}
 #scrub{width:100%;accent-color:var(--cream);margin:0;height:22px}
 #replay .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 #replay .rates button{min-height:32px;padding:0;font-size:var(--text-m)}
@@ -309,26 +338,33 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0;color:var(--mute)}
 /* short screens (a phone on its side): drop the lines a player can do without */
 @media(max-height:520px) and (orientation:landscape){
- .game{grid-template-columns:minmax(128px,150px) minmax(0,1fr) minmax(108px,124px);padding:8px;gap:10px}
- #gametarget,#gamespecs,.writeup-link,#tipv,.endstats{display:none}.card{padding:8px 10px}.players{margin-top:6px}
- .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay button{min-height:34px}#replay .rates button{min-height:28px}
+ .game{grid-template-columns:minmax(0,40px) minmax(0,1fr) minmax(108px,124px);padding:8px;column-gap:10px;row-gap:4px}
+ .writeup-link,#tipv,.endstats,#gametarget{display:none}
+ .info{height:48px}
+ .toolbar button.ic{width:36px;min-height:36px}
+ .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay .rates button{min-height:28px}
 }
-/* upright phones and narrow tablets: scores on top, the table (turned on its side by the view) in the middle, shot controls below */
+/* upright phones and narrow tablets: the table (turned on its side by the view) on top with the score line under it, then
+   the rules text, the shot controls and the toolbar at the bottom, in reach of a thumb */
 @media(orientation:portrait) and (max-width:900px){
- .game{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px}
- .left{overflow:visible;gap:6px}
- .left .card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px;padding:8px 10px}
- #gametarget,#gamespecs,#hint:empty{display:none}
- .players{grid-template-columns:1fr 1fr;margin:0}
- .actions{margin:0;display:flex;gap:4px}.actions .icons{display:flex;gap:4px}.actions .icons button,.actions .two button{min-height:40px}.actions .icons button{width:40px}.actions .two{display:flex}
- .writeup-link{display:none}
+ .game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;grid-template-areas:"center" "info" "right" "bar";row-gap:6px;
+  padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+ .left{display:none}
+ .info{height:64px}
+ #gametarget{display:none}
  .right{flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible}
+ .game:not([data-shot=open]) .right{display:none}
  #shot{width:132px}.powrow{flex:0 0 auto;width:auto;min-height:0;padding:0}#power{max-height:none;flex:1;min-height:110px}
  #replay{width:110px;margin:0;align-content:center}
+ .toolbar{max-width:100%;padding:2px}.toolbar .grp,.toolbar{gap:0}
+ .toolbar button.ic{width:clamp(32px,calc((100vw - 30px)/10),44px)}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
  /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
  #endcard{padding:14px 14px 12px}#endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px;font-size:var(--text-s);line-height:1.35}.endcap{margin:0 0 10px}
  .endacts button{min-height:38px}
+}
+@media(orientation:portrait) and (max-width:900px) and (hover:none) and (pointer:coarse){
+ .game:not([data-shot=closed]) .right{display:flex}
 }
 /* player mode: the game alone, nothing below it */
 [data-player] body{overflow:hidden}
@@ -394,31 +430,8 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 </head>
 <body>
 <main class="game">
-<aside class="left" aria-label="Game">
- <div class="card">
-  <h1 id="gamename">9-ball</h1>
-  <p id="gametarget"></p>
-  <p id="gamespecs"></p>
-  <div class="players">
-   <div class="pl" id="p0"><span class="nm"></span><span class="pts">0</span><span class="det"></span></div>
-   <div class="pl" id="p1"><span class="nm"></span><span class="pts">0</span><span class="det"></span></div>
-  </div>
- </div>
- <p id="status" role="status"></p>
- <div id="choice"></div>
- <button id="push" hidden aria-pressed="false">Push out</button>
- <p id="hint"></p>
- <p id="thinking" hidden>Thinking…</p>
- <div class="actions">
-  <div class="icons">
-   <button id="settingsbtn" class="ic" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
-   <button id="undo" class="ic" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
-   <button id="redo" class="ic" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
-   <button id="fullbtn" class="ic" aria-label="Full screen" aria-pressed="false" title="Full screen (\)"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
-  </div>
-  <div class="two"><button id="restart">Restart</button><button id="keysbtn" aria-expanded="false" aria-controls="legend">Keys</button></div>
-  <a class="writeup-link" href="#writeup">How it works ↓</a>
- </div>
+<aside class="left" aria-label="About">
+ <a class="writeup-link" href="#writeup">How it works ↓</a>
 </aside>
 <section class="center" aria-label="Table">
  <div id="tablewrap"><div id="table" class="table" tabindex="0" aria-label="Pool table. Shot keys: arrows aim, R and F power, Space shoots" data-tool="aim" data-fine="false"></div>
@@ -439,6 +452,12 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   </section>
   <button id="endshow" hidden></button>
   <div id="trays" role="group" aria-label="Potted balls"></div>
+  <!-- the score line runs along the trays' label row; the view places it under the table -->
+  <div id="scoreline" role="group" aria-label="Score">
+   <div class="pl" id="p0"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span></div>
+   <p class="mid"><b class="pts" id="pts0">0</b><span class="gm"><span id="gamename">9-ball</span><span id="gamerace"></span></span><b class="pts" id="pts1">0</b></p>
+   <div class="pl" id="p1"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span></div>
+  </div>
  </div>
  <p id="legend"><!-- generated from src/input/bindings.js --></p>
 </section>
@@ -459,12 +478,38 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div class="powlab"><h2>Power</h2><span id="pwv">—</span></div>
  </div>
  <div id="replay" hidden>
-  <div class="reprow"><button id="replaybtn" disabled title="Replay the last shot (P)">Replay</button><button id="sharebtn" disabled title="Copy a link that replays this shot">Copy link</button></div>
   <p id="sharenote" class="sharenote" role="status" hidden></p>
   <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Replay position" disabled>
   <div class="rates" role="group" aria-label="Replay speed"><button data-rate="1" aria-pressed="true">1×</button><button data-rate="0.5" aria-pressed="false">½×</button><button data-rate="0.25" aria-pressed="false">¼×</button></div>
  </div>
 </aside>
+<div class="info">
+ <p id="status" role="status"></p>
+ <div id="choice"></div>
+ <button id="push" hidden aria-pressed="false">Push out</button>
+ <p id="hint"><span id="gametarget"></span> <span id="hinttext"></span></p>
+ <p id="gamespecs" hidden></p>
+ <p id="thinking" hidden>Thinking…</p>
+</div>
+<!-- icon toolbar: every button is named by its aria-label, which the tooltip prints on hover and keyboard focus -->
+<nav class="toolbar" aria-label="Game controls">
+ <div class="grp">
+  <button id="settingsbtn" class="ic" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+  <button id="fullbtn" class="ic" aria-label="Full screen (\)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+ </div>
+ <div class="grp">
+  <button id="keysbtn" class="ic" aria-label="Keys" aria-expanded="false" aria-controls="legend"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></svg></button>
+  <button id="spinbtn" class="ic" aria-label="Spin and power controls" aria-pressed="false" aria-controls="shot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="14.5" cy="9.5" r="2" class="solid"/></svg></button>
+  <button id="speedbtn" class="ic" aria-label="Playback speed: real time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16a8.5 8.5 0 0117 0"/><path d="M12 16l4-5"/><path d="M6 16h0M18 16h0"/></svg><span class="badge" aria-hidden="true"></span></button>
+  <button id="replaybtn" class="ic" aria-label="Replay the last shot (P)" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="play" d="M10 8.5v7l5.5-3.5z"/><path class="stop" d="M9.5 9.5h5v5h-5z"/></svg></button>
+  <button id="sharebtn" class="ic" aria-label="Copy a link that replays this shot" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
+ </div>
+ <div class="grp">
+  <button id="restart" class="ic" aria-label="Restart the rack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l7.5 13h-15z"/><circle cx="12" cy="13.5" r="1.6" class="solid"/></svg></button>
+  <button id="undo" class="ic" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+  <button id="redo" class="ic" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+ </div>
+</nav>
 </main>
 <dialog id="settings" aria-labelledby="settingstitle">
  <div class="sethead"><h2 id="settingstitle">Settings</h2><button id="closesettings">Done</button></div>

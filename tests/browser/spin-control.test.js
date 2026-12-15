@@ -1,11 +1,11 @@
-// The spin control in the right panel: the ball seen down the cue, with the cue-angle dial on its rim.
+// The spin control (shown by the spin button): the ball seen down the cue, with the cue-angle dial on its rim.
 // Ball drags set the tip; the dial (track or knob), a trackpad scroll and a two-finger touch swipe set
 // the angle; the cloth shows only on hover or while a swipe runs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { openTable } from './ui.js';
+import { openTable, showShotControls } from './ui.js';
 
 const st = page => page.evaluate(() => { const c = window.__pool.controller, s = c.model().stroke; return { a: s.a, b: s.b, th: c.elevation() }; });
 const shown = (page, sel) => page.evaluate(s => getComputedStyle(document.querySelector(s)).opacity, sel);
@@ -16,7 +16,7 @@ test('spin control: tip, dial, scroll and two-finger swipe', async () => {
   try {
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
-    await openTable(page, srv.url); await page.waitForSelector('.ball[data-id="0"]');
+    await openTable(page, srv.url); await page.waitForSelector('.ball[data-id="0"]'); await showShotControls(page);
     const ball = await page.locator('#pad').boundingBox(), cx = ball.x + ball.width/2, cy = ball.y + ball.height/2, R = ball.width/2;
 
     // the tip: a press on the ball puts it there

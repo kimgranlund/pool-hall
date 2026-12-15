@@ -47,6 +47,41 @@ export function bindPlayer() {
 
   const keys = $('#keysbtn'), legend = $('#legend');
   keys?.addEventListener('click', () => { const open = !legend.classList.contains('open'); legend.classList.toggle('open', open); keys.setAttribute('aria-expanded', String(open)); });
+  bindShotToggle(); bindSpeed();
+}
+
+/** A touch screen: no modifier keys, so the spin and power controls show unless the player hides them. */
+const touchQuery = typeof matchMedia === 'function' ? matchMedia('(hover: none) and (pointer: coarse)') : null;
+
+/**
+ * The spin button: shows or hides spin, cue angle and power (the right column, or the row above the toolbar on an
+ * upright phone). It writes data-shot="open" or "closed" on the game; with neither the CSS default holds (hidden, shown
+ * on a touch screen). Holding the stroke key, or power loaded by key, shows the power bar without it.
+ */
+function bindShotToggle() {
+  const btn = $('#spinbtn'), game = $('.game'); if (!btn || !game) return;
+  const open = () => game.dataset.shot ? game.dataset.shot === 'open' : !!touchQuery?.matches;
+  const sync = () => btn.setAttribute('aria-pressed', String(open()));
+  btn.addEventListener('click', () => { game.dataset.shot = open() ? 'closed' : 'open'; sync(); });
+  touchQuery?.addEventListener('change', sync);
+  sync();
+}
+
+/** The speed button: steps the playback speed in Settings (real time, ½, ¼, 1/10) and names it. */
+function bindSpeed() {
+  const btn = $('#speedbtn'), sel = /** @type {HTMLSelectElement | null} */ ($('#speed')); if (!btn || !sel) return;
+  const badge = btn.querySelector('.badge');
+  const sync = () => {
+    const o = sel.options[sel.selectedIndex];
+    btn.setAttribute('aria-label', `Playback speed: ${o.text.toLowerCase()}`);
+    if (badge) badge.textContent = sel.value === '1' ? '' : ({ '0.5': '½', '0.25': '¼', '0.1': '⅒' })[sel.value] ?? '';
+  };
+  btn.addEventListener('click', () => {
+    sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
+    sel.dispatchEvent(new Event('change'));
+  });
+  sel.addEventListener('change', sync);
+  sync();
 }
 
 /** @param {() => Replay | undefined} get */
@@ -87,8 +122,10 @@ export function bindReplay(get) {
       if (share) dis(share, !r.link || n === 0);
       const o = r.opened?.();   // a shared shot opened from a link: say so, and warn when this browser plays it differently
       if (o && o !== seen) { seen = o; say('error' in o ? `That shot link could not be read: ${o.error}` : o.same ? 'Playing a shared shot.' : o.older ? 'Playing a shared shot, recorded with an earlier physics version, so balls may stop elsewhere.' : `Playing a shared shot. This browser's physics differs slightly (up to ${(o.worst*1000).toFixed(1)} mm).`); }
-      const label = s.active ? 'Stop replay' : 'Replay'; if (btn.textContent !== label) btn.textContent = label;
+      at(btn, 'aria-label', s.active ? 'Stop the replay (P)' : 'Replay the last shot (P)');
       at(btn, 'aria-pressed', String(s.active));
+      const show = s.active || (!!note && !note.hidden);   // the scrub bar and speeds show while a replay runs or a note is up
+      if (box.hasAttribute('data-active') !== show) box.toggleAttribute('data-active', show);
       dis(scrub, !s.active);
       const pos = String(s.active && s.duration > 0 ? Math.round(1000*Math.min(1, s.t/s.duration)) : 0);
       if (!dragging && scrub.value !== pos) scrub.value = pos;

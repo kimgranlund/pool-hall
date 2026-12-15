@@ -32,3 +32,8 @@ export async function openTable(page, url, p2 = null) {
   await page.goto(url); await page.waitForSelector('.ball[data-id="0"]');
   await page.evaluate(l => window.__pool.ai.setLevel(l), p2);
 }
+
+/** Pin the spin and power controls open with the toolbar's spin button (they are hidden by default off a touch screen). @param {import('playwright').Page} page */
+export async function showShotControls(page) {
+  if (await page.locator('#spinbtn').getAttribute('aria-pressed') !== 'true') await page.click('#spinbtn');
+}

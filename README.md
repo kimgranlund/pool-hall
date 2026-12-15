@@ -16,9 +16,9 @@ src/app/             controller (modes, shot lifecycle, undo/redo); SimPorts: in
 src/app/ai/          computer player: geometry (pots, banks, combos, 1- and 2-rail kicks, leave), evaluate (simulate + referee +
                      score), plan (search and levels), pool (AI workers, ai-worker.js), driver (plays a seat)
 src/view/            DOM writer: table (turned on its side when that fits a tall box better), balls, overlays and
-                     the on-table pod, side panels
-src/input/           table drags by held modifier, keys, side panels, settings -> controller commands;
-                     player.js: full-screen player mode, the Keys legend, the replay controls
+                     the on-table pod, the score line, the shot controls
+src/input/           table drags by held modifier, keys, shot controls, settings -> controller commands;
+                     player.js: full-screen player mode, the Keys legend, the toolbar's spin and speed buttons, the replay controls
 src/main.js          wiring and the frame loop
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/figures.js     every engine figure the write-up quotes, computed

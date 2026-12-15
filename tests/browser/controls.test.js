@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre, pickGame, stroke, openTable } from './ui.js';
+import { aimAt, centre, pickGame, stroke, openTable, showShotControls } from './ui.js';
 
 const model = page => page.evaluate(() => { const m = window.__pool.model(); return { mode: m.mode, stroke: { ...m.stroke }, picks: { ...m.picks }, canUndo: m.canUndo, canRedo: m.canRedo, hit: m.aim.hit, msg: m.match.msg, choice: !!m.match.choice, cueOn: m.balls[0].on, cueX: m.balls[0].x }; });
 
@@ -121,6 +121,10 @@ test('table controls and keys', async () => {
     await page.keyboard.press('Escape');
     assert.ok(!(await page.locator('#settings').isVisible()), 'Escape closes settings');
 
+    // the spin and power controls are out of sight until the spin button pins them
+    assert.equal(await page.locator('#power').isVisible(), false, 'the power bar is hidden at first');
+    await showShotControls(page);
+    assert.ok(await page.locator('#power').isVisible() && await page.locator('#pad').isVisible(), 'the spin button shows spin and power');
     // the power bar: a click alone never shoots, and Esc calls a drag off
     const bar = await page.locator('#power').boundingBox();
     await page.mouse.click(bar.x + bar.width/2, bar.y + bar.height*0.5);

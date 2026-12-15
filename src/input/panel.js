@@ -149,13 +149,13 @@ export function bindPanel(c, view, sh) {
     const d = pd; pd = null; if (!d) return;
     if (!d.armed) return;   // a click: nothing happens
     if (!shoot) { c.setPower(d.before); return; }
-    if (!c.fire() && c.model().match.choice) view.status('Choose an option in the left panel first.');
+    if (!c.fire() && c.model().match.choice) view.status('Choose an option under the table first.');
   };
   pw.addEventListener('pointerup', () => powerEnd(true)); pw.addEventListener('pointercancel', () => powerEnd(false));
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && pd) { const d = pd; pd = null; if (d.armed) c.setPower(d.before); view.status('Stroke called off.'); e.stopPropagation(); } }, true);
   sliderKeys(pw, (x, y) => c.setPower(c.power().fraction + (y || x)*STEP.power));
 
-  // ---- left panel
+  // ---- settings, the toolbar's rack and history buttons, the end card
   const dlg = /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($('#settings')));
   // Player 2: a computer opponent, when the page has one (window.__pool.ai, wired in main.js); else Human only
   /** @returns {{ setLevel(level: null | 'club' | 'strong' | 'pro'): void, thinking(): boolean, level?(): null | 'club' | 'strong' | 'pro' } | undefined} */

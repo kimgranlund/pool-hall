@@ -55,15 +55,16 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'shot', keys: { b: 'callBall' }, help: 'Call the next ball by number (with Shift, the one before) when the game asks for a called ball. After the last comes "from your aim" again' },
   { ctx: 'shot', keys: { o: 'callPocket' }, help: 'Call the next pocket clockwise round the table (with Shift, back the other way). After the last comes "from your aim" again' },
   { ctx: 'shot', keys: { i: 'cueUp', j: 'cueLeft', k: 'cueDown', l: 'cueRight' }, help: `Ball in hand: move the cue ball ${num(CUE_STEP*100)} cm up, left, down or right on the screen (${num(CUE_STEP*FINE*1000)} mm with Shift)` },
-  { ctx: 'pointer', dt: 'Spin control (right panel)', help: 'The cue ball seen down the cue: press or drag on it for the tip. Drag the knob on its rim, or scroll with two fingers over it (two fingers on a touch screen), to raise or lower the cue; the ball tilts with the angle. The cloth shows while you hover or swipe' },
+  { ctx: 'pointer', dt: 'Spin control (spin button)', help: 'Shown by the spin button in the toolbar, and from the start on a touch screen. The cue ball seen down the cue: press or drag on it for the tip. Drag the knob on its rim, or scroll with two fingers over it (two fingers on a touch screen), to raise or lower the cue; the ball tilts with the angle. The cloth shows while you hover or swipe' },
   { ctx: 'note', dt: 'End of a rack or match', help: 'A card over the table gives the result, the score in the race and each player\'s match stats, with Next rack (Rematch once the race is won, Go again after a drill), Undo shot, New match and Change game. Enter takes the next step; Esc or × hides the card so you can look at the table' },
   { ctx: 'note', dt: 'After each shot', help: 'Spin returns to a centre hit; the cue angle stays' },
   { ctx: 'mod', keys: { z: 'undo', y: 'redo' }, notMac: ['y'], dt: '{stroke} + [Z]', help: 'Undo; add Shift to redo (Ctrl + Y also redoes off a Mac)' },
-  { ctx: 'replay', keys: { p: 'toggle' }, help: 'Replay the last shot; again to stop. The Replay button, scrub bar and speeds under the power bar do the same' },
+  { ctx: 'replay', keys: { p: 'toggle' }, help: 'Replay the last shot; again to stop. The Replay button in the toolbar does the same; the scrub bar and speeds show beside the table while a replay runs' },
   { ctx: 'replay', keys: { '[': 'slower', ']': 'faster' }, dt: '[[] []]', help: `Replay speed (${REPLAY_RATES.map(r => `${FRACTION[r] ?? num(r)}×`).join(', ')})` },
   { ctx: 'replaying', keys: { ' ': 'pause', arrowleft: 'back', arrowright: 'forward', escape: 'stop' }, dt: 'During a replay', help: `[Space] pauses, [←] [→] scrub ${FRACTION[REPLAY_SCRUB] ?? num(REPLAY_SCRUB)} s, [Esc] returns to the table` },
   { ctx: 'player', keys: ['\\'], dt: '[\\] or the full-screen button', help: 'Player mode: the game alone, full screen where the browser allows it (on an iPhone it fills the window). [Esc] leaves browser full screen; [\\] or the button leaves player mode. A link ending in #play opens in it' },
   { ctx: 'note', dt: 'Keys button', help: 'Shows the key legend over the table; it also shows by itself while a modifier is held' },
+  { ctx: 'note', dt: 'Toolbar', help: 'Under the table: Settings, Full screen; Keys, Spin and power, Playback speed (steps through the speeds in Settings), Replay, Copy link; Restart, Undo, Redo. Hover or tab to a button to see its name. Holding {stroke} shows the power bar while the spin and power controls are hidden' },
   { ctx: 'note', dt: 'Upright phone or tall window', help: 'The table turns on its side when that makes it at least 15% longer (5% on an upright phone), with the head end at the bottom; the trays stay under it' },
 ]));
 
