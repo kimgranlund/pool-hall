@@ -93,13 +93,14 @@ function rollBack() { const w = solo(1.2, 0.3), b = w.balls[0]; b.vy = -0.66; b.
   let n = 0; while (PP.motionState(P, b) === 'sliding' && n++ < 4000) PP.step(w); return b.vy/0.66; }
 /** OpenBilliards' angled-rail matrix read as its footage was (tools/rail-matrix.js): per-cell figures and the rms z over all 12. */
 function railMatrix() {
-  const rows = matrix(P), out = /** @type {Record<string, string>} */ ({});
+  const rows = matrix(P), at2 = matrix({ ...P, muCushSlip0: 2 }), out = /** @type {Record<string, string>} */ ({});
   let za = 0, zs = 0;
   for (const { block, eng, m, r } of rows) { if (!r) throw new Error(`rail matrix ${block} ${eng}: no rail hit`);
     out[`rm-${block}-${eng}-th`] = f1(r.fit.th); out[`rm-${block}-${eng}-sp`] = f2(r.fit.ratio);
     za += ((r.fit.th - m[2])/m[3])**2; zs += ((r.fit.ratio - m[4])/m[5])**2; }
   const th = (/** @type {string} */ b, /** @type {string} */ e) => /** @type {any} */ (rows.find(x => x.block === b && x.eng === e)).r.fit.th;
-  for (const sp of ['slow', 'fast']) out[`rm-rev30-${sp}`] = f1(th(`30-${sp}`, 'none') - th(`30-${sp}`, 'rev'));
+  const th2 = (/** @type {string} */ b, /** @type {string} */ e) => /** @type {any} */ (at2.find(x => x.block === b && x.eng === e)).r.fit.th;
+  for (const sp of ['slow', 'fast']) { out[`rm-rev30-${sp}`] = f1(th(`30-${sp}`, 'none') - th(`30-${sp}`, 'rev')); out[`rm-rev30-${sp}-2`] = f1(th2(`30-${sp}`, 'none') - th2(`30-${sp}`, 'rev')); }
   out['rm-z-angle'] = f1(Math.sqrt(za/rows.length)); out['rm-z-speed'] = f1(Math.sqrt(zs/rows.length));
   return out;
 }

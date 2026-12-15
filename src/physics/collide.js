@@ -196,14 +196,15 @@ export function resolveCushion(P, b, nInx, nIny) {
   }
   // The measured rail loses more than Mathavan's rigid model, in two ways (issues #12 and #15):
   // - Slow approaches come off deader (cushionE). Only the normal rebound takes that loss: OpenBilliards' slow
-  //   oblique cells keep 0.64-0.68 of their speed along the rail, as fast ones do.
+  //   oblique cells keep 0.64-0.68 of their speed along the rail (the fast ones 0.54-0.62).
   // - Oblique hits keep less (cushionOblique), the normal and tangential parts alike up to 50 deg, where the data
   //   stops; past it the tangential motion and the spins share less of the loss, none at 90 deg, so a ball grazing a
   //   rail keeps its speed along it (scaling it all cost a 2 m/s graze 37-40% of its speed in one touch). The fade is
   //   a choice, not a fit.
   // A slow ball also leaves the rubber nearer a natural roll away from the rail than the rigid model says
-  // (cushRoll): the soft rubber turns the forward roll it brought in, so less of the rebound is lost sliding on the
-  // cloth afterwards. It fades out with cushionE's speed ramp, so fast banks and kicks keep Mathavan's spin.
+  // (cushRoll), so less of the rebound is lost sliding on the cloth afterwards. This is a fit, not a mechanism: grip at
+  // the nose alone can take the roll to about stun, not past it. It can leave more spin energy than the rigid model
+  // would, never more than the ball brought in. It fades out with cushionE's speed ramp, so fast banks and kicks keep Mathavan's spin.
   const inc = Math.atan2(Math.abs(Vx), Vin);
   const fN = cushionE(P, Vin)/P.eCushM*obliqueF, fT = 1 - (1 - obliqueF)*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
   Vx *= fT; Vy *= fN; wx *= fN; wy *= fT; wz *= fT;

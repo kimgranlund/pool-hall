@@ -206,7 +206,7 @@ for (const [a, want] of [[0.5/3, 1], [1/3, 2]]) {
   check('fast stun bank comes off short (TP B.27 path tan ratio 0.83 +- 0.06)', () => [Math.abs(fast[1] - 0.83) <= 0.06, fast[1].toFixed(2)]);
   check('slow rolling bank comes off long (2-to-1 system, 1.26 +- 0.1)', () => [Math.abs(slow[1] - 1.26) <= 0.1, slow[1].toFixed(2)]);
   // the slow rolling one only just: its slow loss is in the normal rebound (issue #15), which lengthens it (TP 6.3)
-  check('cushion friction shortens the immediate rebound angle', () => [fast[0] < 0.9 && slow[0] < 1, `${fast[0].toFixed(2)}, ${slow[0].toFixed(2)}`]); }
+  check('a fast bank leaves the rail short of a mirror bounce, a slow rolling one near it', () => [fast[0] < 0.9 && slow[0] < 1, `${fast[0].toFixed(2)}, ${slow[0].toFixed(2)}`]); }
 // last: the cushion energy guard was never needed anywhere above
 { const clamps = directClamps + worlds.reduce((s, w) => s + w.stats.cushionClamps, 0);
   check('cushion: energy guard never needed', () => [clamps === 0, `clamps=${clamps} over ${worlds.length} worlds`]); }
@@ -303,8 +303,8 @@ check('params are immutable; withCloth returns a new value', () => {
   const now = z(P), stiff = z({ ...P, cushRoll: 0 }), late = z({ ...P, muCushSlip0: 2 });
   check('rail matrix: all 12 cells, rebound angle within 1.5 sd and speed ratio within 2.5 sd (rms)', () => [now.angle <= 1.5 && now.ratio <= 2.5, `angle ${now.angle.toFixed(2)}, speed ${now.ratio.toFixed(2)}`]);
   check('rail matrix (control): without the slow roll pickup the speed after the rail misses by more', () => [stiff.ratio > now.ratio + 0.5, `speed ${stiff.ratio.toFixed(2)}`]);
-  check('rail matrix: reverse english at 30° comes off at least 3° narrower than none, slow and fast (measured 8-10°)', () => [now.rev30.every(d => d <= -3), now.rev30.map(d => d.toFixed(1)).join(', ')]);
-  check('rail matrix (control): with the grip starting at slip ratio 2 it does not', () => [late.rev30.every(d => d > -2), late.rev30.map(d => d.toFixed(1)).join(', ')]);
+  check('rail matrix: reverse english at 30° comes off at least 6° narrower than none, slow and fast (measured 8-10°)', () => [now.rev30.every(d => d <= -6), now.rev30.map(d => d.toFixed(1)).join(', ')]);
+  check('rail matrix (control): with the grip starting at slip ratio 2 it does not', () => [late.rev30.every(d => d > -6), late.rev30.map(d => d.toFixed(1)).join(', ')]);
   // a slow rolling ball straight into the rail comes back near rolling (OpenBilliards: "the cushion returns the ball
   // essentially rolling", 0.645-0.67 of its speed); the rigid model left it skidding and it settled at 0.42
   const back = (/** @type {any} */ Pm) => { const w = PP.createWorld({ params: Pm, balls: [PP.makeBall(0, 1.2, 0.3)] }), b = w.balls[0]; b.vy = -0.66; b.wx = 0.66/P.R;

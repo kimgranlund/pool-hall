@@ -3,13 +3,17 @@
 //
 // The footage gives the rebound angle and speed from a robust quadratic fit to the ball's track over at most 0.7 s
 // after the first rail contact, skipping 0.05 s next to it (pool_9ft_measured_a_matrix.json, metadata.method). A slow
-// rolling ball keeps bending for about 0.15 s after the rail, so that fit sees mostly the bent path, not the speed
-// the ball had the instant it left the rubber. The engine is therefore read both ways: `now` is the velocity just
+// rolling ball kept sliding for about 0.07 s after the rail in the engine before issue #15, so that fit saw mostly the
+// rolling path, not the speed the ball had the instant it left the rubber. The engine is therefore read both ways: `now` is the velocity just
 // after the rail, `fit` is the same quadratic fit over the engine's own track, extrapolated back to the contact.
-// Only `fit` is comparable with the measured cells.
+// `fit` is the closest to the measured cells. Where on the fitted leg the footage took its velocity is not stated; the
+// fit's slope at the contact is the reading used here (read at the 0.05 s guard edge or mid-window, the engine misses
+// the measured speeds by more, and slow roll pickup helps under every reading).
 //
-// The protocol: struck at the cue's 0.4 R side offset (or centre), 0.9 m of run-up (OpenBilliards' own model of the
-// unrecorded run-up), the stroke speed bisected so the ball reaches the rail at the cell's measured speed.
+// The protocol: struck at the cue's 0.4 R side offset (or centre), 0.9 m of run-up (OpenBilliards' model of the
+// unrecorded run-up for its english cells), the stroke speed bisected so the ball reaches the rail at the cell's
+// measured speed, and the aim turned so the fitted incoming track meets the rail at the measured angle (squirt
+// takes an english ball about 2 deg off its aim line).
 //
 // node tools/rail-matrix.js            prints the table
 import * as PP from '../src/physics/index.js';
@@ -65,9 +69,14 @@ function runSign(P) { const b = PP.makeBall(0, 1, 0.6); PP.strike(P, b, { phi: 0
 
 /** The protocol shot that reaches the rail at vIn. @param {import('../src/contracts').Params} P @param {number} thDeg @param {number} vIn @param {number} side */
 export function cell(P, thDeg, vIn, side) {
-  let lo = 0.2, hi = 10;
-  for (let i = 0; i < 30; i++) { const mid = (lo + hi)/2, r = shoot(P, thDeg, mid, side); if (!r || r.vIn < vIn) lo = mid; else hi = mid; }
-  return shoot(P, thDeg, (lo + hi)/2, side);
+  let aim = thDeg, V = 1;
+  for (let k = 0; k < 4; k++) {
+    let lo = 0.2, hi = 10;
+    for (let i = 0; i < 30; i++) { const mid = (lo + hi)/2, r = shoot(P, aim, mid, side); if (!r || r.vIn < vIn) lo = mid; else hi = mid; }
+    V = (lo + hi)/2; const r = shoot(P, aim, V, side); if (!r) break;
+    aim += thDeg - r.fit.thIn;
+  }
+  return shoot(P, aim, V, side);
 }
 
 const SIDES = /** @type {const} */ ({ none: 0, run: 1, rev: -1 });

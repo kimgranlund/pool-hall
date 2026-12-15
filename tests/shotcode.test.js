@@ -72,13 +72,14 @@ function withVersion(code, v) {
   return PREFIX + out;
 }
 
-test('shot code: a version 1 code still opens, marked as older physics; a newer version is refused', () => {
+test('shot code: version 1 and 2 codes still open, marked as older physics; a newer version is refused', () => {
   const code = encodeShot(breakTape(), 'tv'), d = decodeShot(code);
-  assert.equal(d.version, 2);
+  assert.equal(d.version, 3);
   assert.equal(replayShot(d).older, false, 'control: a current code is not older');
   const old = decodeShot(withVersion(code, 1));
   assert.equal(old.version, 1);
   assert.equal(replayShot(old).older, true);
-  assert.throws(() => decodeShot(withVersion(code, 3)), /version 3 is not supported/);
+  assert.equal(replayShot(decodeShot(withVersion(code, 2))).older, true);
+  assert.throws(() => decodeShot(withVersion(code, 4)), /version 4 is not supported/);
   assert.throws(() => decodeShot(withVersion(code, 0)), /version 0 is not supported/);
 });
