@@ -1,0 +1,159 @@
+{
+  "title": "Pool Hall vocabulary",
+  "schemes": [
+    {
+      "id": "pool",
+      "definition": "Terms for the cue stroke, the table and the rules as this repo's code, controls and write-up use them.",
+      "scopeNote": "Code identifiers are recorded as evidence in the form path#identifier; tools/check-context.js fails when one disappears. Use the prefLabel in new prose and UI text; an altLabel is accepted; a hiddenLabel must not appear."
+    }
+  ],
+  "concepts": [
+    {
+      "id": "stroke",
+      "prefLabel": "stroke",
+      "altLabel": ["shot input", "cue stroke"],
+      "definition": "The cue's action on the cue ball as five numbers: aim angle phi, cue elevation theta, tip offsets a and b, and cue speed V, all fixed at the moment the cue strikes.",
+      "scopeNote": "The controller's `stroke` object also carries the pull. A stroke is what the player sets; a shot is what then happens on the table.",
+      "excludes": [{ "neighbor": "shot", "statement": "A stroke is the input set before contact; a shot is everything from that contact until every ball is at rest." }],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#ShotInput", "src/app/controller.js#stroke", "index.html: 'Stroke: load power, release to shoot'"]
+    },
+    {
+      "id": "shot",
+      "prefLabel": "shot",
+      "definition": "One turn at the table from the stroke until every ball has stopped, folded from the physics event log into the record the rules referee.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#ShotRecord", "src/rules/shot.js#shotRecord", "src/physics/shot.js"]
+    },
+    {
+      "id": "pull",
+      "prefLabel": "pull",
+      "altLabel": ["load power"],
+      "definition": "How far the player has drawn the cue back with the power drag or keys, as a share of the maximum; releasing past a minimum plays the stroke.",
+      "scopeNote": "Pull is the control; power is what it sets. The controller mode 'pull' is the state while the drag is held.",
+      "scheme": "pool",
+      "evidence": ["src/app/controller.js#PULL_MAX", "src/app/controller.js#cancelPull"]
+    },
+    {
+      "id": "power",
+      "prefLabel": "power",
+      "altLabel": ["cue speed"],
+      "definition": "The cue's speed at the strike in metres per second, shown to the player as a fraction of the strongest stroke.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#ShotInput", "src/app/controller.js#setPower"]
+    },
+    {
+      "id": "cue-elevation",
+      "prefLabel": "cue angle",
+      "altLabel": ["elevation", "cue elevation"],
+      "definition": "How far the butt of the cue is raised above level, theta in the code; a raised cue adds swerve and, near vertical, massé.",
+      "scopeNote": "UI text says cue angle; code and physics prose say elevation. The drag tool for it is ShotTool 'angle'.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#theta", "src/app/controller.js#setElevation", "src/contracts.d.ts#ShotTool", "src/input/bindings.js#angleUp"]
+    },
+    {
+      "id": "tip-offset",
+      "prefLabel": "tip offset",
+      "altLabel": ["spin", "cue tip"],
+      "definition": "Where the cue tip meets the cue ball, as horizontal and vertical offsets a and b in fractions of the ball radius from centre.",
+      "scopeNote": "The UI calls the control 'spin' (the spin control, ShotTool 'spin'); in physics prose spin means the ball's own rotation, so prose about the stroke says tip offset.",
+      "related": ["english"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#ShotInput", "src/app/controller.js#setTip", "src/input/table.js: 'tip offset (english, follow, draw)'"]
+    },
+    {
+      "id": "english",
+      "prefLabel": "english",
+      "altLabel": ["side english", "running english", "reverse english"],
+      "definition": "The sideways part of the tip offset (a), and the side spin on the cue ball it produces; running english turns the ball with its path off a cushion, reverse english against it.",
+      "scopeNote": "Follow and draw are the vertical part (b) and are not english.",
+      "related": ["tip-offset", "squirt"],
+      "scheme": "pool",
+      "evidence": ["src/physics/collide.js: 'squirt: ball deflects opposite to side english'", "doc.html#railgrip"]
+    },
+    {
+      "id": "squirt",
+      "prefLabel": "squirt",
+      "altLabel": ["deflection", "cue ball deflection"],
+      "definition": "The cue ball leaving at a small angle off the aim line, away from the english, because an off-centre hit pushes the cue's end mass aside.",
+      "excludes": [{ "neighbor": "throw", "statement": "Squirt bends the cue ball's path at the strike; throw bends the object ball's path at ball-to-ball contact." }],
+      "scheme": "pool",
+      "evidence": ["src/physics/collide.js#squirtDeg", "src/contracts.d.ts#endMass"]
+    },
+    {
+      "id": "throw",
+      "prefLabel": "throw",
+      "definition": "The object ball leaving off the line of centres because friction between the two balls at contact drags it sideways; cut angle, speed and english change how much.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#muBall", "src/physics/collide.js: 'friction (throw, spin transfer)'", "doc.html: 'Ball against ball: throw'"]
+    },
+    {
+      "id": "ghost-ball",
+      "prefLabel": "ghost ball",
+      "definition": "Where the cue ball's centre is at the moment it first touches the object ball, drawn as an outline to aim with.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#AimResult", "src/view/overlay.js#ghost", "src/app/ai/geometry.js#ghost"]
+    },
+    {
+      "id": "cushion",
+      "prefLabel": "cushion",
+      "altLabel": ["rail"],
+      "definition": "The rubber nose along each side of the table that balls rebound from, between the pocket jaws.",
+      "scopeNote": "Physics events and per-ball history say cushion; rule names and player text say rail (railAfter, 'No rail after contact', one-rail kick). Both are accepted; a jaw is not a cushion for bank pool.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#PhysicsEvent", "src/contracts.d.ts#railAfter", "src/contracts.d.ts#cushions"]
+    },
+    {
+      "id": "ball-in-hand",
+      "prefLabel": "ball in hand",
+      "definition": "The incoming player may place the cue ball before shooting, anywhere or only in the kitchen depending on the foul and the game.",
+      "related": ["kitchen", "foul"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#InHand", "src/rules/outcome.js#IN_HAND_TEXT"]
+    },
+    {
+      "id": "kitchen",
+      "prefLabel": "kitchen",
+      "altLabel": ["behind the head string"],
+      "definition": "The area between the head rail and the head string, where the cue ball goes for a break and after some fouls.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#InHand", "src/rules/layout.js#kitchenX"]
+    },
+    {
+      "id": "call",
+      "prefLabel": "call",
+      "altLabel": ["called ball", "called pocket"],
+      "definition": "The ball and, or, pocket the shooter names before the stroke, fixed at the moment of the stroke and checked by the rules of call-shot games.",
+      "scopeNote": "ShotTool 'call' is the C-held gesture that sets it; CallType says what a game requires.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#Call", "src/contracts.d.ts#CallType", "src/contracts.d.ts#calledBall"]
+    },
+    {
+      "id": "foul",
+      "prefLabel": "foul",
+      "definition": "A shot that breaks the rules of the game being played; it passes the table, may cost points and may give ball in hand. Its kind is one of FoulKind.",
+      "scopeNote": "The kinds are the union FoulKind in contracts.d.ts; their wording is FOUL_TEXT. Scratch is one kind. A breaking violation in 14.1 that only offers a rebreak is not a foul.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#FoulKind", "src/rules/outcome.js#FOUL_TEXT", "src/contracts.d.ts#fouls"]
+    },
+    {
+      "id": "tray",
+      "prefLabel": "tray",
+      "altLabel": ["potted balls", "gully"],
+      "definition": "The sloped channel under the table where the object balls a player has potted collect, one per player, first potted at the far end.",
+      "scopeNote": "A ball belongs to the tray of whoever was shooting when it dropped, and leaves it when it is spotted, re-racked or the shot is undone. The cue ball never stays in a tray.",
+      "scheme": "pool",
+      "evidence": ["src/app/controller.js#notePots", "src/view/tray.js#createTrays"]
+    },
+    {
+      "id": "jumped-ball",
+      "prefLabel": "ball off the table",
+      "altLabel": ["jumped ball", "off"],
+      "definition": "A ball that went over a cushion in the air, its bottom above the cushion nose, and left the table; a foul.",
+      "scopeNote": "The physics event is 'off'; the shot record lists object balls in `jumped` and counts the cue ball as a scratch. Jumped object balls are spotted before the game rules see the board.",
+      "related": ["foul"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#jumped", "src/physics/world.js#dropPocketed", "src/rules/outcome.js#FOUL_TEXT"]
+    }
+  ]
+}

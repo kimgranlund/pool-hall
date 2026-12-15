@@ -1,0 +1,165 @@
+// The on-table controls Kim specified: plain drag aims, Shift drags at one tenth, Option shows the
+// mini controls and drags spin (Shift: a tenth), Option+Cmd/Ctrl drags the cue angle, Cmd/Ctrl drags a stroke that
+// shoots on release (Esc cancels), C+click calls a ball; plus keys, undo/redo, settings.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { serve } from './serve.js';
+import { aimAt, centre, pickGame, stroke, openTable } from './ui.js';
+
+const model = page => page.evaluate(() => { const m = window.__pool.model(); return { mode: m.mode, stroke: { ...m.stroke }, picks: { ...m.picks }, canUndo: m.canUndo, canRedo: m.canRedo, hit: m.aim.hit, msg: m.match.msg, choice: !!m.match.choice, cueOn: m.balls[0].on, cueX: m.balls[0].x }; });
+
+test('table controls and keys', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await openTable(page, srv.url);
+    await page.waitForSelector('.ball[data-id="0"]');
+    await pickGame(page, 'nine');
+    const cue = await centre(page, '.ball[data-id="0"]');
+
+    // plain drag: once the pointer moves, the cue points at it and follows it around the cue ball
+    await aimAt(page, cue.x + 300, cue.y);
+    const phi0 = (await model(page)).stroke.phi;
+    assert.ok(Math.abs(phi0) < 0.01, `aim along the string: ${phi0}`);
+    // hover alone no longer moves the aim
+    await page.mouse.move(cue.x + 300, cue.y - 200);
+    assert.equal((await model(page)).stroke.phi, phi0, 'hover does not aim');
+    // a click, or a press that wobbles under 4 px, leaves the aim alone
+    await page.mouse.click(cue.x + 150, cue.y - 100);
+    await page.mouse.move(cue.x + 120, cue.y + 90); await page.mouse.down(); await page.mouse.move(cue.x + 122, cue.y + 92); await page.mouse.up();
+    assert.equal((await model(page)).stroke.phi, phi0, 'a click does not re-aim');
+
+    // Shift drag: a pointer turn of θ around the cue ball turns the aim by θ/10, with no jump at the press
+    await page.keyboard.down('Shift');
+    await page.mouse.move(cue.x + 300, cue.y); await page.mouse.down();
+    assert.equal((await model(page)).stroke.phi, phi0, 'Shift press keeps the aim');
+    const th = Math.atan2(100, 300);
+    await page.mouse.move(cue.x + 300, cue.y - 100, { steps: 8 }); await page.mouse.up();
+    await page.keyboard.up('Shift');
+    const phi1 = (await model(page)).stroke.phi;
+    assert.ok(Math.abs((phi1 - phi0) - th/10) < 0.002, `fine turn ${(phi1 - phi0).toFixed(4)} vs ${(th/10).toFixed(4)}`);
+
+    // Option held: the pod shows the face and the cue angle, the legend lights spin
+    await page.mouse.move(cue.x + 150, cue.y + 120);
+    await page.keyboard.down('Alt');
+    await page.mouse.move(cue.x + 151, cue.y + 120);
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'spin');
+    assert.ok(await page.locator('.pod .face').isVisible() && await page.locator('.pod .side').isVisible(), 'pod shows face and angle');
+    // Option drag right and up: right english and follow
+    await page.mouse.down(); await page.mouse.move(cue.x + 175, cue.y + 100, { steps: 5 }); await page.mouse.up();
+    let s = (await model(page)).stroke;
+    assert.ok(s.a > 0.2 && s.b > 0.15, `tip ${s.a.toFixed(2)}, ${s.b.toFixed(2)}`);
+    // Option+Shift drag: spin at a tenth (Shift is fine everywhere), not the cue angle
+    await page.keyboard.down('Shift');
+    await page.mouse.move(cue.x + 150, cue.y + 120);
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'spin');
+    { const a0 = (await model(page)).stroke.a;
+      await page.mouse.down(); await page.mouse.move(cue.x + 190, cue.y + 120, { steps: 5 }); await page.mouse.up();
+      const s1 = await model(page);
+      assert.ok(Math.abs(s1.stroke.a - a0 - 40/80*0.1) < 0.005 && s1.stroke.theta === 0, `fine spin: Δa ${(s1.stroke.a - a0).toFixed(4)}, angle ${s1.stroke.theta}`); }
+    await page.keyboard.up('Shift');
+    // Option+Ctrl drag up: raise the cue
+    await page.keyboard.down('Control');
+    await page.mouse.move(cue.x + 150, cue.y + 120);
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'angle');
+    await page.mouse.down(); await page.mouse.move(cue.x + 150, cue.y + 60, { steps: 5 }); await page.mouse.up();
+    await page.keyboard.up('Control'); await page.keyboard.up('Alt');
+    s = (await model(page)).stroke;
+    assert.ok(Math.abs(s.theta*180/Math.PI - 15) < 0.5, `elevation ${(s.theta*180/Math.PI).toFixed(1)}°`);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.pod')).display === 'none', null, { timeout: 500 });   // next frame
+
+    // Ctrl drag back loads power without moving the aim; Esc cancels and release then does nothing
+    const before = (await model(page)).stroke.phi;
+    await page.keyboard.down('Control');
+    await page.mouse.move(cue.x + 200, cue.y); await page.mouse.down(); await page.mouse.move(cue.x + 120, cue.y, { steps: 5 });
+    const loading = await model(page);
+    assert.ok(loading.mode === 'pull' && loading.stroke.pull > 0.1 && loading.stroke.phi === before, `loading: ${JSON.stringify(loading.stroke)}`);
+    assert.ok(await page.locator('.pod .pw').isVisible(), 'pod shows the power bar');
+    await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.up('Control');
+    assert.equal((await model(page)).mode, 'aim', 'Esc cancelled the stroke');
+
+    assert.equal(await page.locator('#presetsbtn').count(), 0, 'no Presets button');
+
+    // keys: arrows aim 0.2°, Shift 0.02°; R loads power; Space shoots
+    await page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.blur());   // a focused button (Settings, after the dialog closes) takes Space itself
+    const p0 = (await model(page)).stroke.phi;
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Shift+ArrowLeft');
+    assert.ok(Math.abs((await model(page)).stroke.phi - p0 - 0.22*Math.PI/180) < 1e-9, 'arrow aim steps');
+    await page.keyboard.press('Space');
+    assert.equal((await model(page)).mode, 'aim', 'Space with no power does nothing');
+    for (let i = 0; i < 30; i++) await page.keyboard.press('r');
+    await page.keyboard.press('Space');
+    assert.equal((await model(page)).mode, 'run', 'Space shoots at the loaded power');
+    await page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 30000 });
+
+    // undo and redo from the keyboard
+    await page.keyboard.press('Control+z');
+    assert.ok((await model(page)).canRedo, 'undo leaves a redo');
+    await page.keyboard.press('Control+Shift+z');
+    assert.ok(!(await model(page)).canRedo, 'redo used');
+
+    // C + click calls a ball (14.1 calls every shot)
+    const racklines = () => page.evaluate(() => [...document.querySelectorAll('.rackline')].filter(e => getComputedStyle(e).display !== 'none' && parseFloat(e.style.width) > 20).length);
+    assert.equal(await racklines(), 0, 'no rack outline in 9-ball');
+    await pickGame(page, 'straight');
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await racklines(), 3, '14.1 draws the triangle rack outline');
+    const rackarcs = await page.evaluate(() => [...document.querySelectorAll('.rackarc')].filter(e => getComputedStyle(e).display !== 'none' && parseFloat(e.style.width) > 4 && e.style.mask.includes('conic')).length);
+    assert.equal(rackarcs, 3, 'with three rounded corners');
+    const target = await page.evaluate(() => window.__pool.model().balls.find(b => b.id && b.on).id);
+    const tb = await centre(page, `.ball[data-id="${target}"]`);
+    await page.keyboard.down('c'); await page.mouse.click(tb.x, tb.y); await page.keyboard.up('c');
+    assert.equal((await model(page)).picks.ball, target, 'C+click called the ball');
+
+    // settings: Escape closes the dialog, and shot keys are ignored while it is open
+    await page.click('#settingsbtn');
+    const pBefore = (await model(page)).stroke.phi;
+    await page.keyboard.press('ArrowLeft');
+    assert.equal((await model(page)).stroke.phi, pBefore, 'keys stay out of the open dialog');
+    await page.keyboard.press('Escape');
+    assert.ok(!(await page.locator('#settings').isVisible()), 'Escape closes settings');
+
+    // the power bar: a click alone never shoots, and Esc calls a drag off
+    const bar = await page.locator('#power').boundingBox();
+    await page.mouse.click(bar.x + bar.width/2, bar.y + bar.height*0.5);
+    { const m = await model(page), pf = await page.evaluate(() => window.__pool.controller.power().fraction);
+      assert.ok(m.mode === 'aim' && pf === 0, `a click on the power bar does nothing: ${m.mode} ${pf}`); }
+    await page.mouse.move(bar.x + bar.width/2, bar.y + 4); await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width/2, bar.y + bar.height*0.6, { steps: 4 });
+    await page.keyboard.press('Escape'); await page.mouse.up();
+    { const m = await model(page), pf = await page.evaluate(() => window.__pool.controller.power().fraction);
+      assert.ok(m.mode === 'aim' && pf === 0, `Esc calls off a bar drag: ${m.mode} ${pf}`); }
+    // a press on the spin ball doesn't take the arrow keys: they still aim
+    { const pad = await page.locator('#pad').boundingBox(), p0 = (await model(page)).stroke;
+      await page.mouse.click(pad.x + pad.width/2, pad.y + pad.height/2);
+      await page.keyboard.press('ArrowLeft');
+      const p1 = (await model(page)).stroke;
+      assert.ok(Math.abs(p1.phi - p0.phi - 0.2*Math.PI/180) < 1e-9 && p1.a === 0, `← aims after a click on the spin ball: Δφ ${p1.phi - p0.phi}, a ${p1.a}`); }
+    // the power bar: a drag loads power and the release shoots; spin set before it resets after
+    await page.evaluate(() => window.__pool.controller.setTip(0.4, 0));
+    assert.ok((await model(page)).stroke.a > 0.3, 'side spin set');
+    await page.mouse.move(bar.x + bar.width/2, bar.y + 4); await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width/2, bar.y + bar.height*0.4, { steps: 4 });
+    { const m = await model(page), pf = await page.evaluate(() => window.__pool.controller.power().fraction); assert.equal(m.mode, 'aim', 'dragging the bar only loads power');
+      assert.ok(Math.abs(pf - 0.4) < 0.05, `pulling down to 40% of the bar loads about 40% power: ${pf}`); }
+    { const f = await page.locator('#power .fill').boundingBox();
+      assert.ok(Math.abs(f.y - bar.y) < 3 && f.height > bar.height*0.3, 'the fill grows down from the top'); }
+    await page.mouse.up();
+    const after = await model(page);
+    assert.ok(after.mode === 'run' && after.stroke.a === 0 && after.stroke.b === 0, `bar release shoots and spin resets: ${after.mode} a=${after.stroke.a}`);
+    assert.equal(await page.locator('#shoot').count(), 0, 'no Shoot button');
+    await page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 30000 });
+    await page.keyboard.press('Control+z');   // back to the rack, so the next stroke has a known table
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // let the view draw the restored table before reading ball positions
+
+    // a Ctrl-drag release with power loaded shoots
+    const c2 = await centre(page, '.ball[data-id="0"]');
+    const mid = await centre(page, '.cloth'), dir = Math.sign(mid.x - c2.x) || 1;   // aim toward the table's middle, so the drag stays on the cloth
+    await aimAt(page, c2.x + dir*250, c2.y);
+    await stroke(page, c2.x + dir*250, c2.y, -dir*150, 0);
+    { const m = await model(page); assert.equal(m.mode, 'run', `Ctrl-drag release shoots (pull ${m.stroke.pull}, choice ${m.choice}, cue ${m.cueOn} ${m.cueX}, hit ${m.hit}, c2 ${JSON.stringify(c2)}, msg ${m.msg})`); }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});

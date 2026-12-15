@@ -1,0 +1,99 @@
+// Pointer on the table, turned into controller commands. What a press does depends on the keys
+// held at that moment (gestures.toolOf):
+//   drag: aim (once the pointer has moved DRAG_PX, the cue points at it and follows, turning at most AIM_CAP
+//         per pixel near the cue ball; a click alone leaves the aim where it was)
+//         Shift: one tenth, turning from the current aim; the refinement stays when Shift is let go
+//   Option/Alt drag: tip offset (english, follow, draw)     Option+Cmd (Alt+Ctrl) drag: cue elevation
+//   Cmd (Mac) / Ctrl drag back: load power, release to shoot     Shift with any of them: one tenth
+//   C + click a ball: call it     click a pocket mark: call it
+//   press the cue ball with ball in hand: place it
+
+import { AIM_SNAP, DRAG_PX, ELEV_PX, FINE, SPIN_PX, aimFine, aimFollow, modsOf, pullDelta, snapsOnArm, wrap } from './gestures.js';
+
+/** @typedef {import('../app/controller.js').Controller} Controller */
+/** @typedef {import('./index.js').InputView} InputView */
+/** @typedef {import('./index.js').Shared} Shared */
+
+/**
+ * @typedef {{ kind: 'aim', at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, off: number }
+ *   | { kind: 'power', at: [number, number] }
+ *   | { kind: 'spin' | 'angle', px: number, py: number }
+ *   | { kind: 'place' }} Drag
+ */
+
+/** @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {Shared} sh */
+export function bindTable(tableEl, c, view, sh) {
+  /** @type {Drag | null} */ let drag = null;
+  /** @param {PointerEvent} e @returns {[number, number]} */
+  const world = e => view.toWorld(e.clientX, e.clientY);
+
+  tableEl.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    const m = c.model();
+    sh.setMods(modsOf(e, sh.mac, sh.callHeld()));
+    if (m.mode !== 'aim') return;
+    const { tool, fine } = sh.tool();
+    const pm = /** @type {HTMLElement} */ (e.target).closest('.pmark');
+    if (pm instanceof HTMLElement && tool === 'aim' && !fine) { c.callPocket(Number(pm.dataset.pocket)); return; }
+    if (m.match.choice) { view.status('Choose an option in the left panel first.'); return; }
+    const p = world(e);
+    e.preventDefault();
+    if (tool === 'call') { c.callBallAt(p[0], p[1]); return; }
+    tableEl.setPointerCapture(e.pointerId);
+    if (tool === 'spin' || tool === 'angle') { if (c.beginAdjust()) drag = { kind: tool, px: e.clientX, py: e.clientY }; return; }
+    if (tool === 'power') { if (c.beginPull()) drag = { kind: 'power', at: p }; else view.status('Nothing to shoot right now.'); return; }
+    if (!fine && c.beginPlace(p[0], p[1])) { drag = { kind: 'place' }; tableEl.style.cursor = 'grabbing'; return; }
+    // a press alone never moves the aim: a plain drag points the cue once it has really moved; Shift refines from the current aim
+    drag = { kind: 'aim', at: p, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, armed: fine, off: 0 };
+  });
+
+  tableEl.addEventListener('pointermove', e => {
+    sh.setMods(modsOf(e, sh.mac, sh.callHeld()));
+    const m = c.model();
+    if (!drag) {
+      const p = world(e);
+      tableEl.style.cursor = sh.tool().tool === 'aim' && !sh.tool().fine && m.mode === 'aim' && c.grabs(p[0], p[1]) ? 'grab' : '';
+      return;
+    }
+    const fine = e.shiftKey;
+    switch (drag.kind) {
+      case 'aim': {
+        const cue = c.cuePos(), p = world(e); if (!cue) break;
+        const travel = Math.hypot(e.clientX - drag.px, e.clientY - drag.py); drag.px = e.clientX; drag.py = e.clientY;
+        const pointerAngle = () => Math.atan2(p[1] - cue[1], p[0] - cue[0]), aim = () => { const [dx, dy] = c.aimDir(); return Math.atan2(dy, dx); };
+        if (!drag.armed) {
+          if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < DRAG_PX) break;   // still a click
+          drag.armed = true;
+          // arming is one deliberate jump: the cue points at the pointer unless the pointer is still on the cue ball
+          if (snapsOnArm(cue, p, fine)) { c.aimAt(p[0], p[1]); drag.at = p; break; }
+        }
+        // Shift refines from the current aim and remembers the offset it leaves; a plain drag chases pointer + offset,
+        // turning at most AIM_CAP per pixel, so releasing Shift keeps the refinement and nothing jumps near the cue ball
+        if (fine) { c.nudgeAim(aimFine(cue, drag.at, p, travel)); if (Math.hypot(p[0] - cue[0], p[1] - cue[1]) >= AIM_SNAP) drag.off = wrap(aim() - pointerAngle()); }
+        else c.setAim(aimFollow(cue, aim(), drag.off, p, travel));
+        drag.at = p; break;
+      }
+      case 'power': {
+        if (m.mode !== 'pull') { drag = null; break; }   // Escape cancelled the stroke
+        const p = world(e); c.setPull(c.pull() + pullDelta(c.aimDir(), drag.at, p, fine)); drag.at = p; break;
+      }
+      case 'spin': {
+        const s = m.stroke, f = fine ? FINE : 1; c.setTip(s.a + (e.clientX - drag.px)/SPIN_PX*f, s.b - (e.clientY - drag.py)/SPIN_PX*f);
+        drag.px = e.clientX; drag.py = e.clientY; break;
+      }
+      case 'angle': c.setElevation(c.elevation() - (e.clientY - drag.py)/ELEV_PX*(fine ? FINE : 1)); drag.px = e.clientX; drag.py = e.clientY; break;
+      case 'place': { const p = world(e); c.dragCue(p[0], p[1]); break; }
+    }
+  });
+
+  /** @param {boolean} cancelled */
+  const finish = cancelled => {
+    const d = drag; drag = null; if (!d) return;
+    if (d.kind === 'power') { if (cancelled) c.cancelPull(); else c.endPull(); }
+    else if (d.kind === 'spin' || d.kind === 'angle') c.endAdjust();
+    else if (d.kind === 'place') { c.endPlace(); tableEl.style.cursor = ''; }
+  };
+  tableEl.addEventListener('pointerup', () => finish(false));
+  tableEl.addEventListener('pointercancel', () => finish(true));
+  tableEl.addEventListener('contextmenu', e => { if (drag) e.preventDefault(); });
+}

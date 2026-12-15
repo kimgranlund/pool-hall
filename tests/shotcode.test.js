@@ -1,0 +1,84 @@
+// Share codes for shots: a recorded shot turns into a short text code and back, exactly, and the
+// code plays the same shot again; a damaged code is caught.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as PP from '../src/physics/index.js';
+import { runShot } from '../src/physics/shot.js';
+import { decodeShot, encodeShot, replayShot, PREFIX } from '../src/app/shotcode.js';
+import { createReplay } from '../src/app/replay.js';
+import { newGame } from '../src/rules/index.js';
+import { seeded } from '../src/rng.js';
+
+const P = PP.withCue(PP.withCloth(PP.DEFAULT_PARAMS, 't760'), 'ld'), table = PP.buildTable(P, PP.POCKETS.tv);
+/** A 9-ball break, struck and run to rest, as the worker SimPort records it. */
+function breakTape() {
+  const balls = newGame('nine', { params: P, rng: seeded(7) }, table).balls;
+  const w = PP.createWorld({ params: P, table, balls: balls.map(PP.cloneBall) });
+  const cue = /** @type {any} */ (w.balls.find(b => b.id === 0));
+  PP.strike(P, cue, { phi: 0.004, theta: 0, a: 0.1, b: -0.2, V: 9 });
+  const struck = w.balls.map(PP.cloneBall), chunks = []; let end = null;
+  runShot(w, c => { chunks.push(c); if (c.end) end = c.end; });
+  return { params: P, table, balls: struck, chunks, end, pockets: 'tv' };
+}
+
+test('shot code: a break round-trips exactly, in about half a kilobyte of plain letters and digits', () => {
+  const t = breakTape(), code = encodeShot(t, 'tv'), d = decodeShot(code);
+  assert.ok(code.startsWith(PREFIX) && /^shot-[a-z2-7]+$/.test(code), 'only a-z and 2-7 after the prefix');
+  assert.ok(code.length < 800, `${code.length} characters`);
+  assert.deepEqual([d.cloth, d.cue, d.pockets], ['t760', 'ld', 'tv']);
+  for (const b of t.balls) {
+    const e = /** @type {any} */ (d.balls.find(x => x.id === b.id));
+    for (const k of ['x', 'y', 'vx', 'vy', 'wx', 'wy', 'wz', 'on']) assert.equal(e[k], b[k], `ball ${b.id} ${k}`);
+  }
+});
+
+test('shot code: opening a code plays the same shot again, ball for ball', () => {
+  const t = breakTape(), r = replayShot(decodeShot(encodeShot(t, 'tv')));
+  assert.ok(r.same && r.worst < 1e-6, `worst ${r.worst}`);
+  assert.equal(r.tape.end.steps, t.end.steps);
+  assert.deepEqual(r.tape.end.balls.map(b => [b.id, b.on, b.x, b.y]), t.end.balls.map(b => [b.id, b.on, b.x, b.y]));
+});
+
+test('shot code: a code changed in transit is not taken for the recorded shot, and junk is refused', () => {
+  const code = encodeShot(breakTape(), 'tv');
+  // flip a letter in the cue ball's spin: the rerun differs from the recorded rest positions
+  const d = decodeShot(code), cue = /** @type {any} */ (d.balls.find(b => b.id === 0));
+  cue.wz += 1;
+  assert.equal(replayShot(d).same, false);
+  assert.throws(() => decodeShot('shot-abc1'), /bad character/);
+  assert.throws(() => decodeShot(code.slice(0, 60)), /cut short/);
+  assert.throws(() => decodeShot('hello'), /not a shot code/);
+});
+
+test('replay: code() gives the last shot\'s code and open() plays it as the newest shot', () => {
+  const r = createReplay(), t = breakTape();
+  r.record(/** @type {any} */ (t));
+  const code = /** @type {string} */ (r.code());
+  const res = r.open('#' + code, 0.5);
+  assert.ok(res.same);
+  assert.equal(r.count(), 2);
+  const st = r.state();
+  assert.ok(st.active && st.index === 1 && st.rate === 0.5, JSON.stringify(st));
+});
+
+/** The same code with its version byte set to v (the first byte, so the first two letters change). @param {string} code @param {number} v */
+function withVersion(code, v) {
+  const ABC = 'abcdefghijklmnopqrstuvwxyz234567', s = code.slice(PREFIX.length);
+  let bits = '';
+  for (const ch of s) bits += ABC.indexOf(ch).toString(2).padStart(5, '0');
+  bits = v.toString(2).padStart(8, '0') + bits.slice(8);
+  let out = '';
+  for (let i = 0; i < s.length; i++) out += ABC[parseInt(bits.slice(i*5, i*5 + 5), 2)];
+  return PREFIX + out;
+}
+
+test('shot code: a version 1 code still opens, marked as older physics; a newer version is refused', () => {
+  const code = encodeShot(breakTape(), 'tv'), d = decodeShot(code);
+  assert.equal(d.version, 2);
+  assert.equal(replayShot(d).older, false, 'control: a current code is not older');
+  const old = decodeShot(withVersion(code, 1));
+  assert.equal(old.version, 1);
+  assert.equal(replayShot(old).older, true);
+  assert.throws(() => decodeShot(withVersion(code, 3)), /version 3 is not supported/);
+  assert.throws(() => decodeShot(withVersion(code, 0)), /version 0 is not supported/);
+});

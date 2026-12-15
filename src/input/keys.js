@@ -1,0 +1,91 @@
+// Keyboard: shot keys for the left hand while the right holds the mouse. Which key does what is the
+// table in bindings.js; this file only says how each action is carried out. Shift makes every step a
+// tenth, except on B and O, where it cycles the call backwards. Letter keys are ignored while Cmd or Ctrl is held, so browser shortcuts (reload, close,
+// find) keep working; Alt+arrows and Cmd+arrows are left to the browser (back, forward, scroll).
+
+import { CUE_STEP, FINE, STEP, modsOf, screenToWorldStep } from './gestures.js';
+import { BINDINGS, SHOT_KEYS, keyOf, replayKey } from './bindings.js';
+
+/** @typedef {import('./bindings.js').ShotAction} ShotAction */
+const MOD_ROW = /** @type {Extract<import('./bindings.js').Binding, { ctx: 'mod' }>} */ (BINDINGS.find(b => b.ctx === 'mod'));
+const CALL_KEY = /** @type {Extract<import('./bindings.js').Binding, { ctx: 'hold' }>} */ (BINDINGS.find(b => b.ctx === 'hold')).keys[0];
+const CANCEL_KEYS = BINDINGS.flatMap(b => b.ctx === 'cancel' ? b.keys : []);
+
+/** @typedef {import('../app/controller.js').Controller} Controller */
+/** @typedef {import('./index.js').InputView} InputView */
+/** @typedef {import('./index.js').Shared} Shared */
+
+/** @param {Controller} c @param {InputView} view @param {Shared} sh */
+export function bindKeys(c, view, sh) {
+  let callDown = false;
+  sh.callHeld = () => callDown;
+  /** Move the cue ball by a screen direction: on a turned table screen up is +x and screen right is -y. @param {number} sx @param {number} sy screen right, screen up */
+  const moveCue = (sx, sy, /** @type {number} */ f) => {
+    const [dx, dy] = screenToWorldStep(sx, sy, view.rotated());
+    const r = c.nudgeCue(dx*CUE_STEP*f, dy*CUE_STEP*f);
+    if (r !== 'moved') view.status(r === 'busy' ? busyText() : r === 'no-hand' ? 'The cue ball moves only with ball in hand.' : 'Something is in the way there: another ball, a rail or the head string. Shift takes smaller steps.');
+  };
+  /** @param {'ball' | 'pocket'} kind @param {1 | -1} dir */
+  const call = (kind, dir) => {
+    const r = c.cycleCall(kind, dir), m = c.model();
+    if (r === 'busy') { if (m.mode === 'aim') view.status(busyText()); return; }
+    if (r === 'no-call') { view.status(kind === 'ball' ? 'This shot has no ball to call.' : 'This shot has no pocket to call.'); return; }
+    const v = kind === 'ball' ? m.picks.ball : m.picks.pocket;
+    view.status(v == null ? `${kind === 'ball' ? 'Ball' : 'Pocket'} called from your aim.` : kind === 'ball' ? `Called ball ${v}.` : `Called the ${m.table.pockets[v].name}.`);
+  };
+  const busyText = () => c.model().match.choice ? 'Choose an option in the left panel first.' : 'The rack is over.';
+  /** What each shot key does; f is 1, or FINE with Shift. @type {Record<ShotAction, (f: number, shift: boolean) => void>} */
+  const ACT = {
+    aimLeft: f => c.nudgeAim(STEP.aim*f), aimRight: f => c.nudgeAim(-STEP.aim*f),
+    tipUp: f => c.nudgeTip(0, STEP.tip*f), tipDown: f => c.nudgeTip(0, -STEP.tip*f),
+    tipLeft: f => c.nudgeTip(-STEP.tip*f, 0), tipRight: f => c.nudgeTip(STEP.tip*f, 0),
+    angleDown: f => c.setElevation(c.elevation() - STEP.elevation*f), angleUp: f => c.setElevation(c.elevation() + STEP.elevation*f),
+    powerUp: f => c.setPower(c.power().fraction + STEP.power*f), powerDown: f => c.setPower(c.power().fraction - STEP.power*f),
+    shoot: () => { const m = c.model(); if (!c.fire()) view.status(m.match.choice ? 'Choose an option in the left panel first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press R, or drag the power bar and let go.`); },
+    callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
+    cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),
+  };
+
+  /** Shot keys apply only when nothing else wants the key: no form field, no open dialog, and the table on screen. @param {KeyboardEvent} e */
+  const forGame = e => {
+    const t = e.target;
+    if (t instanceof Element && (t.matches('input,select,textarea,[contenteditable]') || t.closest('dialog,[popover]'))) return false;
+    if (document.querySelector('dialog[open]')) return false;
+    return view.tableOnScreen();
+  };
+
+  window.addEventListener('keydown', e => {
+    if (keyOf(e.key) === CALL_KEY && !e.metaKey && !e.ctrlKey && !e.altKey && forGame(e)) callDown = true;
+    sh.setMods(modsOf(e, sh.mac, callDown));
+    if (e.key === 'Alt' && forGame(e)) e.preventDefault();   // keeps Firefox and Windows from focusing a menu bar
+    if (!forGame(e)) return;
+    const mod = sh.mac ? e.metaKey : e.ctrlKey, k = keyOf(e.key), f = e.shiftKey ? FINE : 1;
+    const ma = mod ? MOD_ROW.keys[k] : undefined;
+    if (ma && !(sh.mac && MOD_ROW.notMac?.includes(k))) { (ma === 'redo' || e.shiftKey ? c.redo : c.undo)() && view.clearTrace(); e.preventDefault(); return; }
+    // replay (window.__pool.replay, wired in main.js when the page has it) comes before every shot key
+    const rp = /** @type {any} */ (window).__pool?.replay;
+    if (rp && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLButtonElement && SHOT_KEYS.get(keyOf(e.key)) === 'shoot')) {
+      const act = replayKey(e.key, rp.state(), rp.count());
+      if (act) {
+        e.preventDefault();
+        if (act.do === 'rate') rp.setRate(act.rate);
+        else if (act.do === 'seek') rp.seek(act.fraction);
+        else if (act.do !== 'block') rp[act.do]();
+        return;
+      }
+    }
+    if (CANCEL_KEYS.includes(k)) { c.cancelPull(); return; }   // also while the stroke key is still held
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const m = c.model();
+    if (m.mode === 'run') return;
+    const a = SHOT_KEYS.get(k);
+    if (!a) return;
+    if (a === 'shoot' && e.target instanceof HTMLButtonElement) return;   // a focused button takes its own key
+    ACT[a](f, e.shiftKey); e.preventDefault();
+  });
+  window.addEventListener('keyup', e => {
+    if (keyOf(e.key) === CALL_KEY) callDown = false;
+    sh.setMods(modsOf(e, sh.mac, callDown));
+  });
+  window.addEventListener('blur', () => { callDown = false; sh.setMods({ shift: false, alt: false, stroke: false, call: false }); });
+}

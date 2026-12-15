@@ -1,0 +1,39 @@
+// Keyboard-only play (issue 007): call a ball and a pocket, load power and shoot, then place the cue ball with
+// ball in hand, all without a pointer event; and the help list and legend are the generated ones.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { serve } from './serve.js';
+import { openTable, pickGame } from './ui.js';
+
+test('keyboard only: call, shoot and place the cue ball with keys alone', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await openTable(page, srv.url);
+    await pickGame(page, 'straight');
+    // reach the table with Tab alone, as a keyboard player would
+    for (let k = 0; k < 60 && await page.evaluate(() => document.activeElement?.id !== 'table'); k++) await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'table', 'Tab reaches the table');
+    await page.keyboard.press('b'); await page.keyboard.press('b'); await page.keyboard.press('o');
+    const picks = await page.evaluate(() => window.__pool.model().picks);
+    assert.ok(picks.ball != null && picks.pocket != null, `a ball and a pocket are called: ${JSON.stringify(picks)}`);
+    for (let k = 0; k < 20; k++) await page.keyboard.press('r');
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'run', 'Space shoots');
+    const call = await page.evaluate(() => window.__pool.lastCall());
+    assert.deepEqual([call.ball, call.pocket], [picks.ball, picks.pocket], 'the stroke carries the keyboard call');
+    await page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 30000 });
+    // ball in hand: I moves the cue ball 1 cm up the screen (+y on a flat table), Shift+L 1 mm right
+    await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); c.restore({ ...s, balls: s.balls.map(b => b.id === 0 ? { ...b, on: true, x: 0.5, y: 0.6 } : b), match: { ...s.match, inHand: 'anywhere', winner: null, choice: null } }); });
+    const before = await page.evaluate(() => window.__pool.model().balls[0]);
+    await page.keyboard.press('i'); await page.keyboard.press('Shift+l');
+    const after = await page.evaluate(() => window.__pool.model().balls[0]);
+    assert.ok(Math.abs(after.y - before.y - 0.01) < 1e-9 && Math.abs(after.x - before.x - 0.001) < 1e-9, `moved ${after.x - before.x}, ${after.y - before.y}`);
+    // the help and the legend come from the bindings table
+    const n = await page.evaluate(() => ({ dt: document.querySelectorAll('#keyhelp dt').length, legend: document.querySelectorAll('#legend span[data-k]').length, b: [...document.querySelectorAll('#keyhelp dt')].some(e => e.textContent === 'B') }));
+    assert.ok(n.dt > 20 && n.legend === 6 && n.b, JSON.stringify(n));
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});

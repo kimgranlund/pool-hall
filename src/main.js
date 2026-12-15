@@ -1,0 +1,76 @@
+// Entry point: wires controller, view and input, runs the frame loop, keeps hot-reload state.
+
+import { createController } from './app/controller.js';
+import { workerSim } from './app/worker-sim.js';
+import { createDriver } from './app/ai/driver.js';
+import { createPool } from './app/ai/pool.js';
+import { createReplay } from './app/replay.js';
+import { createPreview } from './app/preview.js';
+import { GAMES } from './rules/index.js';
+import { createView } from './view/index.js';
+import { bindInput } from './input/index.js';
+
+/** @typedef {import('./app/controller.js').Snapshot} Snapshot */
+/** @typedef {{ snapshot?(fn: () => unknown): void, ready?(fn: (data: unknown) => void): void, data?: unknown }} Hot */
+
+const tableEl = /** @type {HTMLElement} */ (document.querySelector('#table'));
+const wrap = /** @type {HTMLElement} */ (document.querySelector('#tablewrap'));
+// physics runs ahead in a worker; if one cannot start (an old browser, file://), the port runs it here
+const replay = createReplay();
+const preview = createPreview({ spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/preview-worker.js', import.meta.url), { type: 'module' })) : null });
+const sim = workerSim({ onShot: t => replay.record({ ...t, pockets: c.model().pockets }), spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null });
+const c = createController({ game: 'nine', sim });
+const view = createView({ table: tableEl, wrap, trays: document.getElementById('trays') });
+bindInput(tableEl, c, view, navigator);
+
+// Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen
+/** Player 2 on a fresh load. @type {import('./app/ai/plan.js').Level | null} */
+const DEFAULT_P2 = 'strong';
+/** @type {ReturnType<typeof createPool> | null} */ let aiPool = null;
+const pool = () => aiPool ??= createPool({
+  size: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)),
+  spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/ai-worker.js', import.meta.url), { type: 'module' })) : null,
+});
+const ai = createDriver(c, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
+
+const frame = (/** @type {number} */ dt) => {
+  c.tick(dt);
+  if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
+  const shown = replay.frame(c.model(), dt);
+  if (!shown) { ai.tick(); preview.update(c, performance.now()); }   // both wait while a replay plays
+  view.render(shown ?? { ...c.model(), preview: preview.paths() }, GAMES[c.model().match.game], c.power());
+};
+
+/** @type {Hot | undefined} */
+const hot = /** @type {any} */ (window).claude?.hot;
+hot?.snapshot?.(() => ({ v: 3, snap: c.snapshot(), ai: ai.level() }));
+
+/** @param {unknown} data */
+function start(data) {
+  const d = /** @type {{ v?: number, snap?: Snapshot, ai?: import('./app/ai/plan.js').Level | null } | null} */ (data);
+  if (d && d.v === 3 && d.snap) c.restore(d.snap);
+  // Player 2 is a strong computer unless a hot reload carries another choice (null: a human)
+  ai.setLevel(d && 'ai' in d && d.ai !== undefined ? d.ai : DEFAULT_P2);
+  new ResizeObserver(() => view.resize()).observe(wrap);
+  let lastT = performance.now();
+  /** @param {number} now */
+  const loop = now => { const dt = Math.min(0.05, (now - lastT)/1000); lastT = now; frame(dt); requestAnimationFrame(loop); };
+  requestAnimationFrame(t => { lastT = t; loop(t); });
+}
+hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
+
+// a shared shot: #shot-... in the address opens it as a replay
+/** Where the game is published, for share links. */
+const LIVE = 'https://claude.ai/artifact/TW9PCyspe5aA1HBqPCVp5i';
+/** @type {{ same: boolean, worst: number, older?: boolean } | { error: string } | null} */ let opened = null;
+const openHash = () => {
+  if (!location.hash.startsWith('#shot-')) return;
+  try { opened = replay.open(location.hash, 0.5); } catch (e) { opened = { error: e instanceof Error ? e.message : String(e) }; }
+};
+openHash(); addEventListener('hashchange', openHash);
+
+// test hook: read-only access for the browser tests
+/** @type {any} */ (window).__pool = { controller: c, sim: () => sim.kind(),
+  preview: { setLength: preview.setLength, length: preview.length, kind: preview.kind, current: preview.current, paths: () => replay.state().active ? null : preview.paths() },
+  replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
+  ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model() };

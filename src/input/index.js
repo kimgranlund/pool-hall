@@ -1,0 +1,49 @@
+// Input: binds the table, the keyboard and the side panels to the controller. The held modifier
+// keys live here once, so the table, the keys and the view's on-table mini controls agree on
+// what a drag does right now.
+
+import { isMac, toolOf } from './gestures.js';
+import { bindTable } from './table.js';
+import { bindKeys } from './keys.js';
+import { bindPanel } from './panel.js';
+import { bindPlayer, bindReplay } from './player.js';
+import { helpHtml, legendHtml } from './bindings.js';
+
+/** @typedef {import('../app/controller.js').Controller} Controller */
+/** @typedef {import('../view/index.js').View} InputView */
+/** @typedef {import('./gestures.js').Mods} Mods */
+/** @typedef {import('../contracts').ToolState} ToolState */
+/**
+ * @typedef {object} Shared
+ * @property {boolean} mac
+ * @property {{ stroke: string, alt: string }} names   key names as this platform prints them
+ * @property {() => boolean} callHeld
+ * @property {(m: Mods) => void} setMods
+ * @property {() => ToolState} tool
+ */
+
+/** @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {{ platform?: string, userAgent?: string }} nav */
+export function bindInput(tableEl, c, view, nav) {
+  const mac = isMac(nav);
+  /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
+  /** @type {Shared} */
+  const sh = {
+    mac, names: mac ? { stroke: 'Cmd', alt: 'Option' } : { stroke: 'Ctrl', alt: 'Alt' },
+    callHeld: () => false,
+    setMods(m) {
+      const t = toolOf(m);
+      if (t.tool !== tool.tool || t.fine !== tool.fine) { tool = t; view.setTool(t); }
+    },
+    tool: () => tool,
+  };
+  // the help list and the legend are written from the bindings table, before the platform's key names go in
+  const help = document.getElementById('keyhelp'), legend = document.getElementById('legend');
+  if (help) help.innerHTML = helpHtml();
+  if (legend) legend.innerHTML = legendHtml();
+  view.setKeyNames(mac);
+  bindKeys(c, view, sh);
+  bindTable(tableEl, c, view, sh);
+  bindPanel(c, view, sh);
+  bindPlayer();
+  bindReplay(() => /** @type {any} */ (window).__pool?.replay);
+}

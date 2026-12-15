@@ -1,0 +1,292 @@
+// Physics against textbook results and reference data. Each check names its source.
+import * as PP from '../src/physics/index.js';
+import * as RU from '../src/rules/index.js';
+import { seeded } from '../src/rng.js';
+import { P, check, run, solo, hasEvent } from './helpers.js';
+
+const rng = seeded(1);
+/** worlds made here, so the energy-guard check can count clamps across the whole file */
+const worlds = [];
+let directClamps = 0;
+const world = (/** @type {Parameters<typeof PP.createWorld>[0]} */ o) => { const w = PP.createWorld(o); worlds.push(w); return w; };
+const cushion = (b, nx, ny) => { if (PP.resolveCushion(P, b, nx, ny)) directClamps++; };
+const strike = (b, s) => PP.strike(P, b, s);
+const motion = b => PP.motionState(P, b);
+const soloW = (x, y) => { const w = solo(x, y); worlds.push(w); return w; };
+
+// 1. stun center hit -> rolls at 5/7 of launch speed
+{ const w = soloW(0.3, 0.635); const b = w.balls[0];
+  strike(b, { phi: 0, theta: 0, a: 0, b: 0, V: 1.5 }); const v0 = b.vx;
+  while (motion(b) === 'sliding') PP.step(w);
+  check('stun->roll speed 5/7', () => [Math.abs(b.vx/v0 - 5/7) < 0.01, (b.vx/v0).toFixed(4)]);
+  check('launch speed ratio ~1.33V (e=0.75, M=.54)', () => [Math.abs(v0/1.5 - 1.75/(1+P.m/P.cueM)) < 1e-6, (v0/1.5).toFixed(3)]);
+  check('power readout uses the strike launch speed', () => [Math.abs(PP.centreBallSpeed(P, 1.5) - v0) < 1e-12, PP.centreBallSpeed(P, 1.5).toFixed(6)]); }
+// 2. rolling stop distance v^2/(2 mu_r g)
+{ const w = soloW(0.1, 0.635); const b = w.balls[0]; b.vx = 0.5; b.wy = 0.5/P.R; const x0 = b.x; run(w);
+  const exp = 0.25/(2*P.muR*P.g); check('rolling distance', () => [Math.abs((b.x-x0) - exp) < 0.002, `${(b.x-x0).toFixed(4)} vs ${exp.toFixed(4)}`]); }
+// 3. full stun hit: cue ball nearly stops (e=0.95 -> 2.5%)
+{ const c = PP.makeBall(0, 0.5, 0.6), o = PP.makeBall(1, 1.0, 0.6); const w = world({ balls: [c, o] });
+  c.vx = 1.0; // pure stun (no spin)
+  while (!hasEvent(w, 'ball')) PP.step(w);
+  check('stun full hit cue ball ~ stops', () => [Math.abs(c.vx) < 0.03, `cue vx=${c.vx.toFixed(4)} obj vx=${o.vx.toFixed(4)}`]); }
+// 4/5. half-ball (30 deg cut) hit: stun vs rolling, measure throw
+function cut(rolling, speed, cutDeg = 30) {
+  const R = P.R, o = PP.makeBall(1, 1.2, 0.635);
+  const off = 2*R*Math.sin(cutDeg*Math.PI/180);
+  /* a stun ball starts 2 mm short of contact so it has no time to pick up roll */
+  const c = PP.makeBall(0, rolling ? 0.7 : 1.2 - 2*R*Math.cos(cutDeg*Math.PI/180) - 0.002, 0.635 + off); c.vx = speed; if (rolling) c.wy = speed/R;
+  const w = world({ balls: [c, o] });
+  while (!hasEvent(w, 'ball')) PP.step(w);
+  const lineAng = Math.atan2(o.y - c.y, o.x - c.x)*180/Math.PI;
+  const objAng = Math.atan2(o.vy, o.vx)*180/Math.PI;
+  run(w, 3);
+  return { throwDeg: objAng - lineAng };
+}
+{ const s = cut(false, 0.5); check('stun 30deg cut throw at slow speed is a few degrees (TP A-14 peak window 4-6 deg, OpenBilliards throw.json)', () => [Math.abs(s.throwDeg) > 4 && Math.abs(s.throwDeg) < 6, s.throwDeg.toFixed(2)+' deg']);
+  const f = cut(false, 4); check('throw smaller at high speed', () => [Math.abs(f.throwDeg) < Math.abs(s.throwDeg), f.throwDeg.toFixed(2)+' deg']); }
+{ // rolling half-ball hit -> cue ball deflection ~30-34 deg (the 30-degree rule)
+  const R = P.R, o = PP.makeBall(1, 1.2, 0.635), c = PP.makeBall(0, 0.6, 0.635 + R); c.vx = 1.2; c.wy = 1.2/R; const w = world({ balls: [c, o] });
+  while (!hasEvent(w, 'ball')) PP.step(w);
+  while (motion(c) === 'sliding') PP.step(w);
+  for (let i = 0; i < 400; i++) PP.step(w);
+  const ang = Math.abs(Math.atan2(c.vy, c.vx)*180/Math.PI);
+  check('30-degree rule (rolling half-ball)', () => [ang > 27 && ang < 36, ang.toFixed(1)+' deg']); }
+// 6. cushion rebound of rolling ball head-on
+{ const w = soloW(2.0, 0.635); const b = w.balls[0]; b.vx = 1.0; b.wy = 1/P.R;
+  let g = 0; while (!hasEvent(w, 'cushion') && g++ < 20000) PP.step(w);
+  check('cushion rebound ratio in 0.6-0.9', () => [-b.vx > 0.6 && -b.vx < 0.9, (-b.vx).toFixed(3)]); }
+// 7. draw shot: low hit, full ball, cue ball comes back
+{ const c = PP.makeBall(0, 0.6, 0.635), o = PP.makeBall(1, 1.0, 0.635); const w = world({ balls: [c, o] });
+  strike(c, { phi: 0, theta: 0, a: 0, b: -0.45, V: 3 }); run(w, 10);
+  check('draw: cue ball returns', () => [c.x < 0.9, 'cue ends x=' + c.x.toFixed(3)]); }
+// 8. follow
+{ const c = PP.makeBall(0, 0.6, 0.635), o = PP.makeBall(1, 1.0, 0.635); const w = world({ balls: [c, o] });
+  strike(c, { phi: 0, theta: 0, a: 0, b: 0.4, V: 2 }); run(w, 10);
+  check('follow: cue ball continues forward', () => [c.x > 1.1 || !c.on, 'cue x=' + c.x.toFixed(3)]); }
+// 9. masse curves
+{ const w = soloW(0.5, 0.635); const b = w.balls[0];
+  strike(b, { phi: 0, theta: 70*Math.PI/180, a: 0.35, b: 0, V: 2.5 });
+  const vy0 = b.vy; let dy = 0;   // the curve before the first rail: where it ends after rails says nothing about the curve
+  for (let n = 0; n < 10/PP.H && PP.anyMoving(w) && !hasEvent(w, 'cushion'); n++) { PP.step(w); dy = Math.max(dy, Math.abs(b.y - 0.635)); }
+  check('masse: path curves sideways', () => [dy > 0.05, `dy=${dy.toFixed(3)} launch vy=${vy0.toFixed(4)}`]); }
+// 11. break: no NaN, energy never grows, balls stay on table or pocketed
+{ const board = { balls: [] }; RU.racks.eight(board, { params: P, rng }); const w = world({ balls: board.balls });
+  const E = () => w.balls.reduce((s, b) => s + (b.on ? PP.keOf(P, b) : 0), 0);
+  strike(w.balls[0], { phi: 0, theta: 0, a: 0, b: 0.05, V: 8 });
+  let e0 = E(), grew = false, nan = false, n = 0, prev = e0;
+  const t0 = Date.now();
+  while (PP.anyMoving(w) && n < 40/PP.H) { PP.step(w); n++; const e = E(); if (e > prev*1.0001 + 1e-9) grew = true; prev = e; if (w.balls.some(b => isNaN(b.x))) { nan = true; break; } }
+  const ms = Date.now() - t0;
+  const outside = w.balls.filter(b => b.on && (b.x < -P.R || b.y < -P.R || b.x > P.L + P.R || b.y > P.W + P.R)).length;
+  let overlaps = 0; for (let i = 0; i < w.balls.length; i++) for (let j = i+1; j < w.balls.length; j++) { const a = w.balls[i], b = w.balls[j]; if (a.on && b.on && Math.hypot(a.x-b.x, a.y-b.y) < 2*P.R - 1e-4) overlaps++; }
+  check('break: no NaN', () => [!nan, '']); check('break: energy non-increasing', () => [!grew, 'E0=' + e0.toFixed(3)]);
+  check('break: no escapes/overlaps', () => [outside === 0 && overlaps === 0, `outside=${outside} overlaps=${overlaps}`]);
+  check('break: settles', () => [!PP.anyMoving(w), `${(n*PP.H).toFixed(1)}s simulated in ${ms}ms, pocketed=${w.balls.filter(b=>!b.on).map(b=>b.id)}`]); }
+// 12. pocket: straight into corner
+{ const w = soloW(0.5, 0.5); const b = w.balls[0]; const d = Math.hypot(0.5, 0.5); b.vx = -1.5*0.5/d; b.vy = -1.5*0.5/d; run(w, 5);
+  check('corner pocket accepts a straight shot', () => [!b.on, `on=${b.on}`]); }
+{ const w = soloW(P.L/2, 0.6); const b = w.balls[0]; b.vy = -1.5; run(w, 5); check('side pocket accepts a straight shot', () => [!b.on, `on=${b.on}`]); }
+// 13. english changes rebound angle
+{ const ang = a => { const w = soloW(0.8, 0.635); const b = w.balls[0]; strike(b, { phi: -Math.PI/2, theta: 0, a, b: 0, V: 1.5 });
+    let g = 0; while (!hasEvent(w, 'cushion') && g++ < 20000) PP.step(w); for (let i = 0; i < 800; i++) PP.step(w); return Math.atan2(b.vy, b.vx)*180/Math.PI; };
+  const l = ang(-0.4), c0 = ang(0), r = ang(0.4);
+  check('side english changes cushion rebound direction', () => [Math.abs(l - r) > 10, `left=${l.toFixed(1)} centre=${c0.toFixed(1)} right=${r.toFixed(1)}`]); }
+// 14. rolling: orientation turns exactly distance/R, top of ball moves forward (what the CSS matrix shows)
+{ const w = soloW(0.5, 0.635); const b = w.balls[0]; b.vx = 0.4; b.wy = 0.4/P.R; const x0 = b.x;
+  for (let i = 0; i < 300; i++) PP.step(w);   // 0.15 s, < half a turn
+  const Q = b.Q, ang = Math.acos(Math.max(-1, Math.min(1, (Q[0] + Q[4] + Q[8] - 1)/2))), exp = (b.x - x0)/P.R;
+  check('rolling: rotation angle = distance / R', () => [Math.abs(ang - exp) < 1e-3, `${ang.toFixed(4)} vs ${exp.toFixed(4)} rad`]);
+  check('rolling: top of ball moves forward (+x)', () => [Q[2] > 0, 'top x=' + Q[2].toFixed(3)]); }
+// 15. stun shot: the ball skids first, so it turns less than distance / R until it reaches natural roll
+{ const w = soloW(0.5, 0.635); const b = w.balls[0]; strike(b, { phi: 0, theta: 0, a: 0, b: 0, V: 1 });
+  let i = 0; while (motion(b) === 'sliding') { PP.step(w); i++; }
+  const slide = i*PP.H, exp = 2*Math.hypot(...PP.slipVel(P, { ...b, vx: 1.331, wy: 0 }))/(7*P.muS*P.g);
+  check('stun: slide time = 2u0 / 7 mu g', () => [Math.abs(slide - exp) < 2*PP.H, `${slide.toFixed(4)} vs ${exp.toFixed(4)} s`]); }
+// 16. Mathavan cushion: rolling ball at 45 deg leaves wider, stun ball narrower; energy always lost; no clamps
+{ const go = (roll) => { const b = PP.makeBall(0, 1, 0.3), a = Math.PI/4; b.vx = Math.sin(a); b.vy = -Math.cos(a); if (roll) { b.wx = -b.vy/P.R; b.wy = b.vx/P.R; }
+    const w = world({ balls: [b] }); cushion(b, 0, 1); let n = 0; while (motion(b) === 'sliding' && n++ < 4000) PP.step(w);
+    return Math.atan2(b.vx, b.vy)*180/Math.PI; };
+  const r = go(true), s0 = go(false);
+  check('cushion: rolling 45° rebounds wider than 45°', () => [r > 45, r.toFixed(1) + '°']);
+  check('cushion: stun 45° rebounds narrower than 45°', () => [s0 < 45, s0.toFixed(1) + '°']); }
+// rail restitution by approach speed, fitted to OpenBilliards' measured 9 ft rail (record-tier anchor, 2026-07-11): pure-roll
+// arrivals at 0.48-0.85 m/s come off at 0.645 (sd 0.032); sliding arrivals at 2.5-3.2 m/s at 0.784 (sd 0.057). Speeds are at the rail.
+{ const reb = (/** @type {any} */ Pm, v, roll) => { const w = PP.createWorld({ params: Pm, balls: [PP.makeBall(0, P.L - P.R - 0.005, P.W/2)] }), b = w.balls[0];
+    b.vx = v; if (roll) b.wy = v/P.R; while (!hasEvent(w, 'cushion')) PP.step(w); for (let i = 0; i < 4; i++) PP.step(w); return -b.vx/v; };
+  const roll = [0.48, 0.66, 0.85].map(v => reb(P, v, true)), slide = [2.5, 2.9, 3.2].map(v => reb(P, v, false));
+  const flat = { ...P, eCushSlow: P.eCushM }, rollFlat = [0.48, 0.66, 0.85].map(v => reb(flat, v, true));
+  check('rail: rolling arrivals at 0.48-0.85 m/s come off at the measured 0.645 +- 0.04', () => [roll.every(e => Math.abs(e - 0.645) <= 0.04), roll.map(e => e.toFixed(3)).join(' ')]);
+  check('rail: sliding arrivals at 2.5-3.2 m/s come off at the measured 0.784 +- 0.06', () => [slide.every(e => Math.abs(e - 0.784) <= 0.06), slide.map(e => e.toFixed(3)).join(' ')]);
+  check('rail (control): with one restitution for all speeds the slow rolling rebound misses the measurement', () => [rollFlat.every(e => e - 0.645 > 0.1), rollFlat.map(e => e.toFixed(3)).join(' ')]);
+  const ang = (/** @type {any} */ Pm) => { const b = PP.makeBall(0, 1, P.R), a = 30*Math.PI/180, v = 0.7; b.vx = v*Math.sin(a); b.vy = -v*Math.cos(a); b.wx = -b.vy/P.R; b.wy = b.vx/P.R;
+    PP.resolveCushion(Pm, b, 0, 1); return Math.atan2(b.vx, b.vy); };
+  check('rail: the slow-speed loss leaves the rebound angle as it was', () => [Math.abs(ang(P) - ang(flat)) < 1e-12, `${(ang(P)*180/Math.PI).toFixed(2)}°`]); }
+// jump shots: an elevated cue drives the ball into the slate, which throws it up at eSlate*jumpKeep times the downward
+// speed on the stroke (eSlate alone on a later landing; Alciatore: ball-table restitution 0.5-0.7); in the air it passes over a ball it would otherwise hit
+{ const shot = (/** @type {any} */ Pm, th) => { const c = PP.makeBall(0, 0.5, 0.635), o = PP.makeBall(1, 0.75, 0.635), w = PP.createWorld({ params: Pm, balls: [c, o] });
+    PP.strike(Pm, c, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V: 5 }); let zMax = 0;
+    for (let n = 0; n < 6000 && PP.anyMoving(w) && !hasEvent(w, 'ball') && c.x < o.x + 0.1; n++) { PP.step(w); zMax = Math.max(zMax, c.z); }   // until it is past the blocker
+    return { hit: hasEvent(w, 'ball'), zMax, c }; };
+  const level = shot(P, 0), jump = shot(P, 45), dead = shot({ ...P, eSlate: 0 }, 45);
+  check('jump: a level stroke hits the ball in the way', () => [level.hit && level.zMax === 0, `${level.hit}`]);
+  check('jump: a firm 45° stroke clears it (bottom above 2R over the blocker)', () => [!jump.hit && jump.zMax > 2*P.R, `top of flight ${(jump.zMax*1000).toFixed(0)} mm`]);
+  check('jump (control): with a dead slate the same stroke hits it', () => [dead.hit, `top of flight ${(dead.zMax*1000).toFixed(0)} mm`]);
+  const b = PP.makeBall(0, 1, 0.6), w = PP.createWorld({ balls: [b] }); b.vz = 1; b.vx = 0.5; let bounces = 0, up = true;
+  for (let n = 0; n < 20000 && PP.isAirborne(b); n++) { const was = b.vz; PP.step(w); if (was < 0 && b.vz > 0) bounces++; }
+  check('jump: landings bounce at eSlate and settle onto the cloth', () => [!PP.isAirborne(b) && bounces >= 2 && b.z === 0, `${bounces} bounces`]);
+  const E0 = PP.keOf(P, b), b2 = PP.makeBall(0, 1, 0.6); b2.vz = -2; b2.vx = 1; b2.wy = -30; const e0 = PP.keOf(P, b2); PP.slateBounce(P, b2, 2); b2.vz = b2.vz;
+  { const b = PP.makeBall(0, 1, 0.6), w = PP.createWorld({ balls: [b] }); b.z = 1e-6; b.vz = -0.01; b.vx = 2; PP.step(w);   // lands at once, slip 2 m/s
+    check('jump: a ball that lands sliding is still sliding after that step (it was snapped to rolling)', () => [PP.motionState(P, b) === 'sliding', PP.motionState(P, b)]); }
+  check('jump: a slate bounce never adds energy', () => [PP.keOf(P, b2) <= e0 + 1e-12, `${PP.keOf(P, b2).toFixed(4)} <= ${e0.toFixed(4)} J`]); }
+// a playing cue is still on the ball while the slate throws it back up (issue 010): the struck ball keeps jumpKeep of
+// a free rebound, a landing later bounces at the full eSlate. jumpKeep is unmeasured; these pin how it is applied
+{ const P1 = { ...P, jumpKeep: 1 }, at = (/** @type {any} */ Pm) => { const b = PP.makeBall(0, 0.5, 0.635); PP.strike(Pm, b, { phi: 0, theta: 45*Math.PI/180, a: 0, b: 0, V: 4 }); return b; };
+  const kept = at(P), free = at(P1);
+  check('jump: the struck ball leaves the slate at jumpKeep of a free rebound', () => [P.jumpKeep < 1 && Math.abs(kept.vz - P.jumpKeep*free.vz) < 1e-12, `${kept.vz.toFixed(3)} vs ${free.vz.toFixed(3)} m/s`]);
+  check('jump: a level stroke and a miscue at 10° both stay continuous (no jump at level, a small one at 10°)', () => { const m = PP.makeBall(0, 0.5, 0.635); PP.strike(P, m, { phi: 0, theta: 10*Math.PI/180, a: 0.6, b: 0, V: 4 }); const l = PP.makeBall(0, 0.5, 0.635); PP.strike(P, l, { phi: 0, theta: 0, a: 0.6, b: 0, V: 4 }); return [l.vz === 0 && m.vz >= 0 && m.vz < 0.3 && Math.hypot(m.vx, m.vy) <= Math.hypot(l.vx, l.vy) + 1e-9, `${m.vz.toFixed(3)} m/s up`]; }); }
+// squirt direction: right english (a > 0) deflects the ball LEFT of the aim line (Alciatore TP A-31); size matches OpenBilliards' TP A-31 eq 13 kernel (2.150 deg at a = 0.375, ratio 20)
+{ const w = soloW(0.5, 0.635), b = w.balls[0]; const r = strike(b, { phi: 0, theta: 0, a: 0.375, b: 0, V: 2 });
+  check('squirt: right english deflects the ball left (+y for a +x shot)', () => [b.vy > 0 && r.squirtDeg > 0, `vy=${b.vy.toFixed(4)} squirt=${r.squirtDeg.toFixed(3)} deg`]);
+  const sq = Math.atan((2.5*0.375*Math.sqrt(1-0.375**2)) / (1 + 20 + 2.5*(1-0.375**2)))*180/Math.PI;
+  check('squirt formula = OpenBilliards kernel at ratio 20', () => [Math.abs(sq - 2.150) < 0.002, sq.toFixed(4) + ' deg']); }
+// lengthwise kick with sidespin: 1/3 and 2/3 english shift the return 1 and 2 diamonds (Dr Dave; OpenBilliards kick.json, +-0.3)
+for (const [a, want] of [[0.5/3, 1], [1/3, 2]]) {
+  const b = PP.makeBall(0, P.L/2 - 1.2, P.W/2 + 0.45), w = world({ balls: [b] });
+  strike(b, { phi: 0, theta: 0, a, b: 0, V: 2*2/(1 + P.m/0.567)/((1+P.eTip)/(1 + P.m/P.cueM)) });
+  let hits = 0; while (PP.anyMoving(w) && hits < 2) { const n0 = w.events.length; PP.step(w); hits += w.events.slice(n0).filter(e => e.type === 'cushion').length; }
+  const d = (P.W/2 + 0.45 - b.y)/(P.L/8);
+  check(`kick with ${want}/3 english shifts ~${want} diamond(s)`, () => [Math.abs(d - want) <= 0.3, d.toFixed(2) + ' diamonds']); }
+// WPA lag: firm centre-ball lag travels 4-4.5 table lengths (OpenBilliards lag.json: cue 4.5 m/s, 0.567 kg cue, tip COR 1)
+{ const w = soloW(P.L/4, P.W/2), b = w.balls[0]; strike(b, { phi: 0, theta: 0, a: 0, b: 0, V: 4.5*2/(1 + P.m/0.567)/((1+P.eTip)/(1 + P.m/P.cueM)) });
+  let path = 0, px = b.x, py = b.y; while (PP.anyMoving(w)) { PP.step(w); path += Math.hypot(b.x-px, b.y-py); px = b.x; py = b.y; }
+  check('WPA lag 4-4.5 table lengths', () => [path/P.L >= 4 && path/P.L <= 4.5, (path/P.L).toFixed(2)]); }
+// reverse english bites at the rail: a rolling ball at 45 deg with reverse side spin comes off narrower and
+// slower than with none (rail grip rises with slip along the nose, muCushSlip); plain and running english
+// keep Mathavan's fit. Negative control: with the grip off, reverse english barely changes the angle.
+{ const hit = (/** @type {typeof P} */ Q, /** @type {number} */ side) => { const v = 1.5, a = Math.PI/4, b = PP.makeBall(0, 1, P.R);
+    b.vx = v*Math.sin(a); b.vy = -v*Math.cos(a); b.wx = -b.vy/P.R; b.wy = b.vx/P.R; b.wz = side*1.25*v/P.R;  // wz > 0: reverse; 1.25 v/R = full english (a = 0.5) at the strike
+    PP.resolveCushion(Q, b, 0, 1); return { deg: Math.atan2(b.vx, b.vy)*180/Math.PI, v: Math.hypot(b.vx, b.vy) }; };
+  const off = { ...P, muCushSlip: 0 };
+  const none = hit(P, 0), rev = hit(P, 1), run_ = hit(P, -1), noneOff = hit(off, 0), revOff = hit(off, 1), runOff = hit(off, -1);
+  check('rail grip: reverse english at 45° comes off >= 5° narrower than no spin', () => [none.deg - rev.deg >= 5, `${rev.deg.toFixed(1)}° vs ${none.deg.toFixed(1)}°`]);
+  check('rail grip: reverse english at 45° leaves slower than no spin', () => [rev.v < none.v, `${rev.v.toFixed(3)} vs ${none.v.toFixed(3)} m/s`]);
+  check('rail grip: no spin and running english unchanged by the grip', () => [Math.abs(none.deg - noneOff.deg) < 0.5 && Math.abs(run_.deg - runOff.deg) < 0.5, `${none.deg.toFixed(2)}/${noneOff.deg.toFixed(2)}°, ${run_.deg.toFixed(2)}/${runOff.deg.toFixed(2)}°`]);
+  check('rail grip negative control: without it reverse english changes the angle < 3°', () => [Math.abs(none.deg - revOff.deg) < 3, `${revOff.deg.toFixed(1)}° vs ${noneOff.deg.toFixed(1)}°`]); }
+// frozen clusters (compliant contact phase)
+{ // side break, square-ish hit from below the long string: the 1 rebounds off the 2nd row toward the side pocket on the far side
+  // (Dr Dave, BD March 2018 break feature: a square hit from the side sends the 1 toward the side pocket)
+  const board = { balls: [] }; RU.racks.nine(board, { params: P, rng }); const w = world({ balls: board.balls });
+  const c = w.balls.find(b => b.id === 0), one = w.balls.find(b => b.id === 1);
+  c.x = P.L/4; c.y = P.W/2 - 0.073; c.on = true;
+  strike(c, { phi: Math.atan2(one.y - 0.024 - c.y, one.x - 0.049 - c.x), theta: 0, a: 0, b: 0, V: 4 });
+  let n = 0, hit = null, dir = null; while (PP.anyMoving(w) && n < 20/PP.H) { PP.step(w); n++; if (hit == null && hasEvent(w, 'ball')) hit = n; if (hit != null && n === hit + 40) dir = Math.atan2(one.vy, one.vx)*180/Math.PI; }
+  check('side break: the 1 leaves the rack toward the far side pocket (120-150 deg)', () => [dir > 120 && dir < 150, dir.toFixed(1) + ' deg']); }
+{ // Newton's cradle: a ball into two frozen balls in a line -> the far ball leaves, the others nearly stop
+  const a = PP.makeBall(0, 1.2 - 2*P.R - 0.001, 0.635), b = PP.makeBall(1, 1.2, 0.635), c = PP.makeBall(2, 1.2 + 2*P.R + 2e-5, 0.635); const w = world({ balls: [a, b, c] });
+  a.vx = 1.5; const E0 = 0.5*P.m*1.5*1.5; while (!hasEvent(w, 'ball')) PP.step(w);
+  const E1 = w.balls.reduce((s, q) => s + PP.keOf(P, q), 0);
+  check("frozen line: far ball takes the speed (Newton's cradle)", () => [c.vx > 1.3 && Math.abs(a.vx) < 0.2 && Math.abs(b.vx) < 0.2, `v = ${a.vx.toFixed(3)}, ${b.vx.toFixed(3)}, ${c.vx.toFixed(3)}`]);
+  check('frozen cluster never gains energy', () => [E1 <= E0*(1 + 1e-6), (E1/E0).toFixed(4)]); }
+// spin scales with stroke speed: the spin/speed ratio depends only on tip offset (TP A-30), max 1.25 at the 0.5 R limit,
+// and a miscue (tip past the limit) never gives more spin per speed than a legal stroke
+{ const ratio = (V, a) => { const b = PP.makeBall(0, 0.5, 0.635); strike(b, { phi: 0, theta: 0, a, b: 0, V }); return Math.abs(b.wz)*P.R/Math.hypot(b.vx, b.vy); };
+  check('spin/speed ratio independent of stroke speed', () => [Math.abs(ratio(0.5, 0.5) - ratio(10, 0.5)) < 1e-9, ratio(0.5, 0.5).toFixed(3) + ' at 0.5 and 10 m/s']);
+  check('max legal spin ratio 1.25', () => [Math.abs(ratio(2, 0.5) - 1.25) < 1e-6, ratio(2, 0.5).toFixed(3)]);
+  check('miscue gives less spin per speed than the legal max', () => [ratio(2, 0.62) <= 1.25, ratio(2, 0.62).toFixed(3)]); }
+// banks (OpenBilliards banking_systems.json): cushion friction shortens the rebound; a fast stun bank comes off short
+// (TP B.27 rail-groove system, path tan ratio ~0.83); a slow rolling bank comes off long (2-to-1 system, ~1.26 at ~12 deg)
+{ const bank = (thDeg, v, roll) => { const th = thDeg*Math.PI/180, b = PP.makeBall(0, 0.8, P.W - P.R - 0.05); const w = world({ balls: [b] });
+    b.vx = v*Math.sin(th); b.vy = v*Math.cos(th); if (roll) { b.wx = -b.vy/P.R; b.wy = b.vx/P.R; }
+    while (!hasEvent(w, 'cushion')) PP.step(w);
+    const out0 = Math.atan2(b.vx, -b.vy), x0 = b.x, y0 = b.y; while (PP.anyMoving(w) && b.y > P.W - 0.6) PP.step(w);
+    return [Math.tan(out0)/Math.tan(th), (b.x - x0)/(y0 - b.y)/Math.tan(th)]; };
+  const fast = bank(35, 3, false), slow = bank(12.4, 1, true);
+  check('fast stun bank comes off short (TP B.27 path tan ratio 0.83 +- 0.06)', () => [Math.abs(fast[1] - 0.83) <= 0.06, fast[1].toFixed(2)]);
+  check('slow rolling bank comes off long (2-to-1 system, 1.26 +- 0.1)', () => [Math.abs(slow[1] - 1.26) <= 0.1, slow[1].toFixed(2)]);
+  check('cushion friction shortens the immediate rebound angle', () => [fast[0] < 0.9 && slow[0] < 0.9, `${fast[0].toFixed(2)}, ${slow[0].toFixed(2)}`]); }
+// last: the cushion energy guard was never needed anywhere above
+{ const clamps = directClamps + worlds.reduce((s, w) => s + w.stats.cushionClamps, 0);
+  check('cushion: energy guard never needed', () => [clamps === 0, `clamps=${clamps} over ${worlds.length} worlds`]); }
+// cue shafts: squirt at R/2 matches Alciatore's measurements (standard 2.5, Predator Z 1.8 deg); 'none' turns it off
+{ const sqAt = (/** @type {import('../src/contracts').CueKey} */ k) => PP.strike(PP.withCue(P, k), PP.makeBall(0, 0.5, 0.635), { phi: 0, theta: 0, a: 0.5, b: 0, V: 2 }).squirtDeg;
+  const xld = sqAt('xld'), ld = sqAt('ld'), std = sqAt('standard'), none = sqAt('none');
+  check('cue shafts: lowest 0.8, low-deflection 1.8, standard 2.5 +- 0.1 deg, none 0 at R/2', () => [Math.abs(xld - 0.8) < 0.01 && Math.abs(ld - 1.8) < 0.01 && Math.abs(std - 2.5) <= 0.1 && none === 0 && P.cue === 'standard', `${ld.toFixed(3)} ${std.toFixed(3)} ${none}`]); }
+// purity: params are frozen and a cloth change builds a new value
+check('params are immutable; withCloth returns a new value', () => {
+  const worn = PP.withCloth(P, 'worn');
+  let threw = false; try { /** @type {any} */ (P).muS = 1; } catch { threw = true; }
+  return [threw && P.muS === 0.2 && worn.muS === 0.25 && worn !== P, `default muS ${P.muS}, worn ${worn.muS}`];
+});
+
+// predicted first contact (the aim guide's throw): the same physics as the shot, with real throw
+{ const P2 = PP.withCue(P, 'none'), tbl = PP.buildTable(P2), R = P2.R, th = 30*Math.PI/180;
+  const cue = PP.makeBall(0, 0.6, 0.635), obj = PP.makeBall(1, 1.1 + 2*R*Math.cos(th), 0.635 - 2*R*Math.sin(th));
+  /** object-ball angle from the line of centres, degrees; + is thinner (pushed along the cue ball's travel, +x) */
+  const throwOf = V => { const p = PP.predictContact(P2, tbl, cue, obj, { phi: 0, theta: 0, a: 0, b: 0, V });
+    const lc = [obj.x - p.at.x, obj.y - p.at.y], n = Math.hypot(...lc);
+    return Math.asin((lc[0]/n)*p.objDir[1] - (lc[1]/n)*p.objDir[0]) * 180/Math.PI; };
+  const soft = throwOf(0.6), hard = throwOf(5);
+  // Alciatore TP A-14: cut-induced throw grows as speed falls (friction rises at low slip speed), a few degrees at most
+  check('guide throw: a soft 30° cut throws more than a hard one, both thin and under 5°', () => [soft > 0 && hard > 0 && soft > hard + 1 && soft < 5, `soft ${soft.toFixed(2)}°, hard ${hard.toFixed(2)}°`]);
+  // the contact point is where the balls touched, not where the cue ball was at the end of that substep: before
+  // this, a 0.3% change of cue mass moved the hard throw from 0.76° to 2.21° (the contact fell late in a substep)
+  { const P3 = Object.freeze({ ...P2, cueM: 0.54 }), alt = (() => { const p = PP.predictContact(P3, tbl, cue, obj, { phi: 0, theta: 0, a: 0, b: 0, V: 5 });
+      const lc = [obj.x - p.at.x, obj.y - p.at.y], n = Math.hypot(...lc); return Math.asin((lc[0]/n)*p.objDir[1] - (lc[1]/n)*p.objDir[0]) * 180/Math.PI; })();
+    check('guide throw: a tiny change of cue mass changes the predicted throw only a little', () => [Math.abs(alt - hard) < 0.1, `${alt.toFixed(2)}° vs ${hard.toFixed(2)}°`]); }
+  // the prediction is the shot: the same strike run in a full world leaves the object ball the same way
+  const c2 = PP.cloneBall(cue), o2 = PP.cloneBall(obj), w = PP.createWorld({ params: P2, table: tbl, balls: [c2, o2] });
+  PP.strike(P2, c2, { phi: 0, theta: 0, a: 0, b: 0, V: 0.6 }); while (!hasEvent(w, 'ball')) PP.step(w);
+  const p = PP.predictContact(P2, tbl, cue, obj, { phi: 0, theta: 0, a: 0, b: 0, V: 0.6 }), s = Math.hypot(o2.vx, o2.vy);
+  check('guide throw: the prediction matches the shot exactly', () => [Math.abs(p.objDir[0] - o2.vx/s) < 1e-12 && Math.abs(p.objDir[1] - o2.vy/s) < 1e-12, `${p.objDir} vs ${[o2.vx/s, o2.vy/s]}`]);
+  check('guide throw: no contact when the cue ball misses', () => [PP.predictContact(P2, tbl, cue, obj, { phi: Math.PI/2, theta: 0, a: 0, b: 0, V: 1 }) === null]);
+  check('guide throw: refuses a zero cue speed', () => { try { PP.predictContact(P2, tbl, cue, obj, { phi: 0, theta: 0, a: 0, b: 0, V: 0 }); return [false]; } catch { return [true]; } }); }
+// in the air over the rails (issue 009): a ball whose bottom is above the cushion nose passes over it and leaves the
+// table ('off'); one below the nose rebounds as on the cloth; both solvers agree
+{ const fly = (/** @type {any} */ Pm, th, V, ev) => { const c = PP.makeBall(0, 2.3, 0.6), w = PP.createWorld({ params: Pm, balls: [c] });
+    PP.strike(Pm, c, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V });
+    for (let n = 0; n < 10000 && PP.anyMoving(w); n++) { if (ev) PP.advance(w, 0.002); else PP.step(w); }
+    return { c, types: w.events.map(e => e.type) }; };
+  const hi = fly(P, 45, 6, false), hiE = fly(P, 45, 6, true), low = fly(P, 15, 3, false), ctl = fly(P, 0, 5, false);
+  const finite = (/** @type {any} */ b) => [b.x, b.y, b.vx, b.vy, b.wx, b.wy, b.wz, b.z].every(Number.isFinite);
+  check('air: a jump above the cushion nose goes over the rail and off the table', () => [!hi.c.on && hi.c.pocket === null && hi.types.includes('off') && !hi.types.includes('cushion'), hi.types.join(',')]);
+  check('air: the event solver sends the same jump off the table', () => [!hiE.c.on && hiE.types.includes('off') && !hiE.types.includes('cushion'), hiE.types.join(',')]);
+  check('air: a ball below the nose rebounds off the cushion, with a finite state', () => [low.c.on && finite(low.c) && low.types.includes('cushion') && !low.types.includes('off'), low.types.join(',')]);
+  check('air (control): the same stroke with a level cue stays on the table', () => [ctl.c.on && finite(ctl.c) && ctl.types.includes('cushion') && !ctl.types.includes('off'), ctl.types.join(',')]);
+  // a ball flying over a pocket mouth and beyond it has left the table; it is not pocketed 0.8 m outside the rail
+  { const mk = () => { const b = PP.makeBall(0, P.L - 0.2, P.W - 0.2); Object.assign(b, { vx: 3, vy: 3, z: 0.08, vz: 1.5 }); return b; };
+    for (const [name, run] of /** @type {[string, (w: any) => void][]} */ ([['stepper', w => { for (let n = 0; n < 20000 && PP.anyMoving(w); n++) PP.step(w); }], ['event solver', w => PP.toRest(w, 30)]])) {
+      const w = PP.createWorld({ params: P, balls: [mk()] }); run(w); const b = w.balls[0];
+      check(`air: a ball flying out over a corner pocket goes off, not into it (${name})`, () => [!b.on && b.pocket === null && w.events.some((/** @type {any} */ e) => e.type === 'off'), w.events.map((/** @type {any} */ e) => e.type).join(',')]); } }
+  // one rule for both solvers: random jump shots end on the table, in a pocket or off it the same way in the stepper,
+  // in the event solver in 2 ms calls, and in one toRest call (before the shared fateOf, toRest disagreed on 107 of 600)
+  { let seed = 12345; const rnd = () => (seed = (seed*1664525 + 1013904223) >>> 0)/2**32;
+    const cls = (/** @type {any} */ w) => { const b = w.balls[0]; return b.on ? 'on' : b.pocket == null ? 'off' : 'pot'; };
+    const bad = [], tally = { on: 0, off: 0, pot: 0 };
+    for (let i = 0; i < 200; i++) {
+      const x = 0.3 + rnd()*1.9, y = 0.2 + rnd()*0.87, phi = rnd()*2*Math.PI, th = (10 + rnd()*40)*Math.PI/180, V = 1.5 + rnd()*5;
+      const mk = () => { const c = PP.makeBall(0, x, y); PP.strike(P, c, { phi, theta: th, a: 0, b: 0, V }); return c; };
+      const ws = PP.createWorld({ params: P, balls: [mk()] }); for (let k = 0; k < 60000 && PP.anyMoving(ws); k++) PP.step(ws);
+      const wa = PP.createWorld({ params: P, balls: [mk()] }); for (let k = 0; k < 15000 && PP.anyMoving(wa); k++) PP.advance(wa, 0.002);
+      const wr = PP.createWorld({ params: P, balls: [mk()] }); PP.toRest(wr, 30);
+      const k = [cls(ws), cls(wa), cls(wr)]; tally[k[0]]++;
+      const os = ws.events.find((/** @type {any} */ e) => e.type === 'off'), or = wr.events.find((/** @type {any} */ e) => e.type === 'off');
+      if (k[0] !== k[1] || k[0] !== k[2] || (os && or && Math.abs(or.t - os.t) > 0.001)) bad.push(`${i}: ${k.join('/')}`);
+    }
+    check('air: stepper, event solver in steps and event solver in one call agree on every jump shot (on, pot or off, and when)', () => [bad.length === 0 && tally.off > 5 && tally.pot > 0 && tally.on > 5, `${JSON.stringify(tally)} ${bad.join(', ')}`]); }
+}
+// compliant rail (issue 011): oblique hits come off with the normal ratio OpenBilliards measured at 30° and 50°
+{ const { obliqueEn, OBLIQUE } = await import('../tools/figures.js');
+  for (const [th, v, me, sd, band] of OBLIQUE) {
+    const roll = obliqueEn(th, v, true), slide = obliqueEn(th, v, false);
+    check(`rail ${Math.round(th)}° ${band}: normal ratio inside the measured ${me} ± ${sd}`, () => [band === 'slow' ? Math.abs(roll - me) <= sd : Math.min(roll, slide) <= me + sd && Math.max(roll, slide) >= me - sd, `${roll.toFixed(3)} rolling, ${slide.toFixed(3)} sliding`]);
+  }
+  const rigid = { ...P, eCushOblique: 1 }, b = (/** @type {any} */ Pm) => { const x = PP.makeBall(0, 1, 0.5); x.vx = 0.8*Math.sin(0.55); x.vy = -0.8*Math.cos(0.55); PP.resolveCushion(Pm, x, 0, 1); return x; };
+  check('rail (control): with a rigid rail the 30° slow ratio is outside the measured band', () => [obliqueEn.length === 3 && Math.abs(-b(rigid).vy/(0.8*Math.cos(0.55)) - 0.53) > 0.04, (b(rigid).vy/(0.8*Math.cos(0.55))).toFixed(3)]);
+  // a graze keeps its speed along the rail (Fable review of 011: scaling everything cost a 2 m/s graze 37-40% in one touch)
+  const kept = (/** @type {number} */ deg, /** @type {number} */ v) => { const x = PP.makeBall(0, 1, 0.5), t = deg*Math.PI/180;
+    x.vx = v*Math.cos(t); x.vy = -v*Math.sin(t); x.wx = x.vy/P.R; x.wy = -x.vx/P.R; PP.resolveCushion(P, x, 0, 1); return Math.hypot(x.vx, x.vy)/v; };
+  const rigidKept = (/** @type {number} */ deg) => { const x = PP.makeBall(0, 1, 0.5), t = deg*Math.PI/180, Pr = { ...P, eCushOblique: 1, eCushSlow: P.eCushM };
+    x.vx = 2*Math.cos(t); x.vy = -2*Math.sin(t); x.wx = x.vy/P.R; x.wy = -x.vx/P.R; PP.resolveCushion(Pr, x, 0, 1); return Math.hypot(x.vx, x.vy)/2; };
+  check('rail: a rolling ball grazing the rail at 1° and 2 m/s keeps at least 0.95 of its speed, and at 5° within 0.03 of the rigid rail', () => [kept(1, 2) >= 0.95 && kept(5, 2) >= rigidKept(5) - 0.03, `${kept(1, 2).toFixed(3)} at 1°, ${kept(5, 2).toFixed(3)} at 5° (rigid ${rigidKept(5).toFixed(3)})`]);
+  check('rail (control): a 45° hit at the same speed still loses the compliant-rail share', () => [kept(45, 2) < 0.85, kept(45, 2).toFixed(3)]);
+  check('rail: a head-on hit is untouched by the oblique factor', () => [PP.resolveCushion && (() => { const h = (/** @type {any} */ Pm) => { const x = PP.makeBall(0, 1, 0.5); x.vy = -1; PP.resolveCushion(Pm, x, 0, 1); return x.vy; }; return h(P) === h(rigid); })(), '']); }

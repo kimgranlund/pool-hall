@@ -1,0 +1,16 @@
+{
+  "name": "css-pool",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "test:browser": "node --test \"tests/browser/*.test.js\"",
+    "check": "tsc -p tsconfig.json",
+    "docs": "node tools/doc-figures.js --write",
+    "verify": "npm run check && npm test && node tools/doc-figures.js && node tools/check-context.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "typescript": "^6.0.2"
+  }
+}

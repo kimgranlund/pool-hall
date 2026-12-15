@@ -1,0 +1,108 @@
+// Pure input rules, shared by the table, the keyboard and the side panels, and tested without a DOM:
+// which tool the held modifiers select, the one-tenth fine factor, step sizes and angle wrapping.
+
+/** @typedef {import('../contracts').ToolState} ToolState */
+/** @typedef {{ shift: boolean, alt: boolean, stroke: boolean, call: boolean }} Mods */
+
+/** Shift scales every pointer drag and key step to this fraction. */
+export const FINE = 0.1;
+/** Key steps at normal rate; Shift multiplies each by FINE. */
+export const STEP = Object.freeze({
+  aim: 0.2*Math.PI/180,   // radians per arrow press (0.02° with Shift)
+  tip: 0.05,              // fraction of R per W/A/S/D press
+  elevation: 1,           // degrees per Q/E press
+  power: 0.02,            // fraction of full power per R/F or Up/Down press
+});
+/** Pointer pixels per unit: a drag of SPIN_PX moves the tip one R; ELEV_PX px is one degree. */
+export const SPIN_PX = 80, ELEV_PX = 4;
+/** Scroll pixels per degree when a trackpad two-finger scroll (or a mouse wheel) sets the cue angle; a wheel notch is about 100 px. */
+export const WHEEL_PX = 10;
+/** Pointer travel, px, before a press on the table becomes an aim drag: a click alone never moves the aim. */
+export const DRAG_PX = 4;
+/** How long the cloth stays shown after a swipe on the spin control ends, ms. */
+export const SWIPE_LINGER = 900;
+
+/** No modifiers: aim. Option: spin. Option+Cmd/Ctrl: cue angle. Cmd/Ctrl: power. C: call a ball.
+ *  Shift is always fine (a tenth), whatever else is held. @param {Mods} m @returns {ToolState} */
+export function toolOf(m) {
+  if (m.call) return { tool: 'call', fine: false };
+  if (m.alt) return { tool: m.stroke ? 'angle' : 'spin', fine: m.shift };
+  if (m.stroke) return { tool: 'power', fine: m.shift };
+  return { tool: 'aim', fine: m.shift };
+}
+
+/** A Mac takes Cmd for the stroke; elsewhere Ctrl (the Windows key belongs to the system, and Ctrl-click on a Mac opens a context menu). @param {{ platform?: string, userAgent?: string }} nav */
+export const isMac = nav => /Mac|iPhone|iPad/.test(nav.platform || nav.userAgent || '');
+
+/** Modifier state from any keyboard or pointer event. @param {{ shiftKey: boolean, altKey: boolean, metaKey: boolean, ctrlKey: boolean }} e @param {boolean} mac @param {boolean} call */
+export const modsOf = (e, mac, call) => ({ shift: e.shiftKey, alt: e.altKey, stroke: mac ? e.metaKey : e.ctrlKey, call });
+
+/** Signed smallest difference between two angles. @param {number} d */
+export const wrap = d => Math.atan2(Math.sin(d), Math.cos(d));
+
+/**
+ * One pointer move of an aim drag: the aim turns by the pointer's turn around the cue ball, or a
+ * tenth of it with Shift.
+ * @param {[number, number]} cue @param {[number, number]} from @param {[number, number]} to @param {boolean} fine
+ */
+export function aimTurn(cue, from, to, fine) {
+  const a0 = Math.atan2(from[1] - cue[1], from[0] - cue[0]), a1 = Math.atan2(to[1] - cue[1], to[0] - cue[0]);
+  return wrap(a1 - a0)*(fine ? FINE : 1);
+}
+
+/** Most an aim drag turns the cue per screen pixel of pointer travel, radians (1°). Far from the cue ball a pixel is
+ *  less than this, so the cap never bites; within about 57 px of it a pixel would be more, and the cap holds. */
+export const AIM_CAP = Math.PI/180;
+/** Metres from the cue ball centre beyond which arming an aim drag points the cue straight at the pointer (2R, just
+ *  clear of the ball itself). Closer than that the pointer is on the ball and its angle means nothing yet. */
+export const AIM_SNAP = 0.06;
+/** Whether arming an aim drag points the cue straight at the pointer: a plain drag whose pointer is off the cue ball.
+ *  @param {[number, number]} cue @param {[number, number]} p @param {boolean} fine */
+export const snapsOnArm = (cue, p, fine) => !fine && Math.hypot(p[0] - cue[0], p[1] - cue[1]) >= AIM_SNAP;
+/**
+ * One pointer move of a plain aim drag. The cue chases the pointer's angle plus `off` (the fine offset Shift moves
+ * leave behind, so letting go of Shift keeps the refinement), turning by at most `travelPx` screen pixels times
+ * AIM_CAP. Far from the cue ball the cap never bites and the cue points at the pointer (plus `off`); close to it,
+ * where a pixel is many degrees, the aim turns smoothly and catches up as the pointer moves away.
+ * @param {[number, number]} cue @param {number} phi aim now @param {number} off radians @param {[number, number]} to
+ * @param {number} travelPx screen pixels moved since the last move
+ * @returns {number} the new aim
+ */
+export function aimFollow(cue, phi, off, to, travelPx) {
+  if (Math.hypot(to[0] - cue[0], to[1] - cue[1]) < 1e-9) return phi;
+  const target = Math.atan2(to[1] - cue[1], to[0] - cue[0]) + off, cap = travelPx*AIM_CAP;
+  return wrap(phi + Math.max(-cap, Math.min(cap, wrap(target - phi))));
+}
+/**
+ * One pointer move of a Shift (fine) aim drag: a tenth of the pointer's turn around the cue ball, capped at a tenth
+ * of the plain cap so it is never coarser than a plain drag. @param {[number, number]} cue @param {[number, number]} from
+ * @param {[number, number]} to @param {number} travelPx @returns {number} radians to turn
+ */
+export function aimFine(cue, from, to, travelPx) {
+  const d = aimTurn(cue, from, to, true), cap = travelPx*AIM_CAP*FINE;
+  return Math.max(-cap, Math.min(cap, d));
+}
+
+/**
+ * Screen arrow steps to a world move of the cue ball. Flat table: screen right is world +x and screen up world +y.
+ * Turned (portrait) table: screen up is world +x and screen right world -y.
+ * @param {number} sx screen right +1 @param {number} sy screen up +1 @param {boolean} turned
+ * @returns {[number, number]} world direction
+ */
+export const screenToWorldStep = (sx, sy, turned) => turned ? [sy, -sx] : [sx, sy];
+
+/**
+ * One pointer move of a power drag: pulling back along the cue (away from the aim) loads power.
+ * Returns the change in pull length, metres. @param {[number, number]} aimDir unit vector
+ * @param {[number, number]} from @param {[number, number]} to @param {boolean} fine
+ */
+export function pullDelta(aimDir, from, to, fine) {
+  return -((to[0] - from[0])*aimDir[0] + (to[1] - from[1])*aimDir[1])*(fine ? FINE : 1);
+}
+
+/** Replay rates, slowest first; [ and ] step through them. */
+export const REPLAY_RATES = Object.freeze([0.25, 0.5, 1]);
+/** Seconds a Left/Right press scrubs a replay. */
+export const REPLAY_SCRUB = 0.25;
+/** Metres a ball-in-hand key moves the cue ball (a tenth with Shift). */
+export const CUE_STEP = 0.01;

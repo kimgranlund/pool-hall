@@ -1,0 +1,264 @@
+// Collision models (ball-ball, frozen clusters, ball-cushion) and the cue strike.
+
+import { cross, dot3, keOf, slateBounce } from './ball.js';
+
+/** @typedef {import('../contracts').Params} Params */
+/** @typedef {import('../contracts').BallState} BallState */
+/** @typedef {import('../contracts').WorldStats} WorldStats */
+/** @typedef {import('../contracts').ShotInput} ShotInput */
+/** @typedef {import('../contracts').StrikeResult} StrikeResult */
+/** @typedef {[number, number, number]} Vec3 */
+
+/** Ball-ball: instantaneous frictional inelastic impulse (Alciatore TP A-14 style, as in pooltool FRICTIONAL_INELASTIC). */
+/** @param {Params} P @param {BallState} b1 @param {BallState} b2 */
+export function resolveBallBall(P, b1, b2) {
+  const I = P.I;
+  let nx = b2.x-b1.x, ny = b2.y-b1.y; const d = Math.hypot(nx, ny); nx /= d; ny /= d;
+  /** @type {Vec3} */ const n = [nx, ny, 0]; const R = P.R;
+  /** @type {Vec3} */ const r1 = [R*nx, R*ny, 0], r2 = [-R*nx, -R*ny, 0];
+  const w1 = [b1.wx, b1.wy, b1.wz], w2 = [b2.wx, b2.wy, b2.wz];
+  const c1 = cross(w1, r1), c2 = cross(w2, r2);
+  const rel = [b1.vx + c1[0] - b2.vx - c2[0], b1.vy + c1[1] - b2.vy - c2[1], c1[2] - c2[2]];
+  const vn = (b1.vx-b2.vx)*nx + (b1.vy-b2.vy)*ny;
+  if (vn <= 0) return;
+  const Jn = (1+P.eBall)*vn*P.m/2;
+  const rn = dot3(rel, n);
+  const t = [rel[0]-rn*nx, rel[1]-rn*ny, rel[2]];
+  const ts = Math.hypot(...t);
+  let Jt = 0, th = [0,0,0];
+  if (ts > 1e-9) {
+    const [a, b, c] = P.muBall;
+    const mu = a + b*Math.exp(-c*ts);
+    Jt = Math.min(mu*Jn, ts*P.m/7);  // capped so slip never reverses (sticking)
+    th = t.map(v => v/ts);
+  }
+  const J1 = [-Jn*nx - Jt*th[0], -Jn*ny - Jt*th[1], -Jt*th[2]];
+  const J2 = J1.map(v => -v);
+  b1.vx += J1[0]/P.m; b1.vy += J1[1]/P.m;   // vertical impulse taken by the slate
+  b2.vx += J2[0]/P.m; b2.vy += J2[1]/P.m;
+  const dw1 = cross(r1, J1), dw2 = cross(r2, J2);
+  b1.wx += dw1[0]/I; b1.wy += dw1[1]/I; b1.wz += dw1[2]/I;
+  b2.wx += dw2[0]/I; b2.wy += dw2[1]/I; b2.wz += dw2[2]/I;
+}
+
+/**
+ * Frozen clusters (a racked break, balls frozen together): sequential pairwise impulses get the
+ * direction wrong because the order of near-simultaneous contacts decides the outcome. Instead,
+ * integrate a short compliant phase: Hertz contact F = K d^1.5 with Lankarani-Nikravesh damping
+ * (Gismeros Moreno et al. 2022, K ~ 3.5e8 N/m^1.5 for phenolic balls; OpenBilliards
+ * gap-break-multibody.md recommends exactly this for clusters). Throw/spin transfer is then
+ * applied per contact with the accumulated normal impulse, as in resolveBallBall.
+ */
+const CLUSTER_TOL = 0.0005, K_HERTZ = 3.5e8, DT_C = 1e-6;
+/** @param {Params} P @param {readonly BallState[]} balls @param {BallState} b1 @param {BallState} b2 */
+function clusterOf(P, balls, b1, b2) {
+  const tol = 2*P.R + CLUSTER_TOL, set = [b1, b2], seen = new Set(set);
+  for (let i = 0; i < set.length; i++) for (const o of balls) {
+    if (!o.on || seen.has(o)) continue;
+    if (Math.hypot(o.x - set[i].x, o.y - set[i].y) < tol) { seen.add(o); set.push(o); }
+  }
+  return set;
+}
+/**
+ * Resolve a contact between b1 and b2, as a cluster if other balls touch them.
+ * @param {Params} P @param {readonly BallState[]} balls @param {BallState} b1 @param {BallState} b2 @param {WorldStats} stats
+ * @returns {[BallState, BallState][]} contacting pairs, in order of first contact
+ */
+export function resolveCluster(P, balls, b1, b2, stats) {
+  const C = clusterOf(P, balls, b1, b2);
+  if (C.length === 2) { resolveBallBall(P, b1, b2); return [[b1, b2]]; }
+  stats.clusterSolves++;
+  const n = C.length, R2 = 2*P.R, m = P.m, lnc = 3*(1 - P.eBall*P.eBall)/4;
+  const J = new Float64Array(n*n), v0 = new Float64Array(n*n), first = new Float64Array(n*n).fill(Infinity);
+  let quiet = 0, k = 0, touched = false;
+  for (; k < 20000; k++) {
+    let any = false;
+    for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++) {
+      const a = C[i], b = C[j]; let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy), del = R2 - d;
+      if (del <= 0) continue;
+      dx /= d; dy /= d; const ddot = (a.vx - b.vx)*dx + (a.vy - b.vy)*dy, id = i*n + j;
+      if (first[id] === Infinity) { first[id] = k; v0[id] = Math.max(ddot, 1e-3); }
+      const F = Math.max(0, K_HERTZ*Math.pow(del, 1.5)*(1 + lnc*ddot/v0[id]));
+      const dp = F*DT_C; J[id] += dp; any = touched = true;
+      a.vx -= dp*dx/m; a.vy -= dp*dy/m; b.vx += dp*dx/m; b.vy += dp*dy/m;
+    }
+    for (const a of C) { a.x += a.vx*DT_C; a.y += a.vy*DT_C; }
+    if (!any) { if (touched && ++quiet > 50) break; if (!touched && k > 2000) break; } else quiet = 0;
+  }
+  // friction (throw, spin transfer) per contact from its normal impulse
+  /** @type {[number, BallState, BallState, number][]} */
+  const pairs = [];
+  for (let i = 0; i < n; i++) for (let j = i+1; j < n; j++) { const id = i*n + j; if (J[id] > 0) pairs.push([first[id], C[i], C[j], J[id]]); }
+  pairs.sort((p, q) => p[0] - q[0]);
+  for (const [, a, b, Jn] of pairs) contactFriction(P, a, b, Jn);
+  return pairs.map(p => [p[1], p[2]]);
+}
+/** @param {Params} P @param {BallState} b1 @param {BallState} b2 @param {number} Jn */
+function contactFriction(P, b1, b2, Jn) {
+  const I = P.I;
+  let nx = b2.x-b1.x, ny = b2.y-b1.y; const d = Math.hypot(nx, ny); nx /= d; ny /= d;
+  const R = P.R, r1 = [R*nx, R*ny, 0], r2 = [-R*nx, -R*ny, 0];
+  const c1 = cross([b1.wx, b1.wy, b1.wz], r1), c2 = cross([b2.wx, b2.wy, b2.wz], r2);
+  const rel = [b1.vx + c1[0] - b2.vx - c2[0], b1.vy + c1[1] - b2.vy - c2[1], c1[2] - c2[2]];
+  const rn = rel[0]*nx + rel[1]*ny, t = [rel[0]-rn*nx, rel[1]-rn*ny, rel[2]], ts = Math.hypot(...t);
+  if (ts < 1e-9) return;
+  const [a, b, c] = P.muBall, Jt = Math.min((a + b*Math.exp(-c*ts))*Jn, ts*P.m/7), th = t.map(v => v/ts);
+  const J1 = [-Jt*th[0], -Jt*th[1], -Jt*th[2]], J2 = J1.map(v => -v);
+  b1.vx += J1[0]/P.m; b1.vy += J1[1]/P.m; b2.vx += J2[0]/P.m; b2.vy += J2[1]/P.m;
+  const dw1 = cross(r1, J1), dw2 = cross(r2, J2);
+  b1.wx += dw1[0]/I; b1.wy += dw1[1]/I; b1.wz += dw1[2]/I; b2.wx += dw2[0]/I; b2.wy += dw2[1]/I; b2.wz += dw2[2]/I;
+}
+
+/**
+ * Rail restitution at approach speed vn (m/s): eCushSlow at and below eCushV0, eCushM at and above
+ * eCushV1, a smoothstep between. resolveCushion runs Mathavan at eCushM and scales the result by
+ * cushionE/eCushM. The measured rails are deader for slow balls (OpenBilliards' 9 ft
+ * anchor: about 0.65 below 0.85 m/s, 0.85-0.94 at 1.4-1.7 m/s). @param {Params} P @param {number} vn
+ */
+export function cushionE(P, vn) {
+  return P.eCushSlow + (P.eCushM - P.eCushSlow)*smooth((vn - P.eCushV0)/(P.eCushV1 - P.eCushV0));
+}
+/** Incidence (radians from the normal) past which a rail's extra losses leave the tangential motion more and more alone. */
+const GRAZE_FROM = 50*Math.PI/180;
+/** 0 at and below 0, 1 at and above 1, a smoothstep between. @param {number} x */
+const smooth = x => { const t = Math.max(0, Math.min(1, x)); return t*t*(3 - 2*t); };
+
+/**
+ * Compliant rail: the fraction of the normal rebound an oblique hit keeps, by incidence angle (radians from the
+ * normal): 1 head-on, eCushOblique from cushObliqueDeg on, a smoothstep between. OpenBilliards' measured 9 ft rail
+ * gives normal restitution 0.53-0.56 slow and 0.70-0.71 fast at 30 and 50 deg with no english, about 0.84 of what
+ * the rigid Mathavan model gives there, while head-on hits match it. @param {Params} P @param {number} inc
+ */
+export function cushionOblique(P, inc) {
+  const t = Math.max(0, Math.min(1, inc/(P.cushObliqueDeg*Math.PI/180)));
+  return 1 - (1 - P.eCushOblique)*t*t*(3 - 2*t);
+}
+
+/**
+ * Ball-cushion: Mathavan, Jackson & Parkin (2010). The impact is integrated over the normal impulse P at
+ * the rail contact I, with friction at both I (mu_w) and the slate contact C (mu_s). Compression runs
+ * until the normal velocity reaches zero; restitution then releases e^2 of the compression work.
+ * Port of pooltool's MATHAVAN_2010 resolver (frame: cushion normal = +y, into the cushion).
+ * @param {Params} P @param {BallState} b @param {number} nInx @param {number} nIny  normal out of the cushion
+ * @returns {boolean} true when the energy guard had to clamp the result (never expected)
+ */
+export function resolveCushion(P, b, nInx, nIny) {
+  const ncx = -nInx, ncy = -nIny;                         // normal into the cushion
+  if (b.vx*ncx + b.vy*ncy <= 0) return false;
+  const E0 = keOf(P, b);
+  const phi = Math.PI/2 - Math.atan2(ncy, ncx), cp = Math.cos(phi), sp = Math.sin(phi);
+  /** @param {number} x @param {number} y @param {number} c @param {number} s @returns {[number, number]} */
+  const rot = (x, y, c, s) => [x*c - y*s, x*s + y*c];
+  let [Vx, Vy] = rot(b.vx, b.vy, cp, sp), [wx, wy] = rot(b.wx, b.wy, cp, sp), wz = b.wz;
+  const obliqueF = cushionOblique(P, Math.atan2(Math.abs(Vx), Vy));
+  const M = P.m, R = P.R, ms = P.muSlateM;
+  const Vin = Vy;                                         // > 0: approach speed into the cushion
+  const ee = P.eCushM;
+  const st = (P.cushH - R)/R, ct = Math.sqrt(1 - st*st), k = 5/(2*M*R);
+  /** @param {number} dP */
+  const update = dP => {
+    const vxI = Vx + wy*R*st - wz*R*ct, vyI = -Vy*st + wx*R;
+    const vxC = Vx - wy*R, vyC = Vy + wx*R;
+    const al = Math.atan2(vyI, vxI), alp = Math.atan2(vyC, vxC);
+    const ca = Math.cos(al), sa = Math.sin(al), cap = Math.cos(alp), sap = Math.sin(alp);
+    // a contact that has stopped slipping exerts no friction (guards atan2(0,0))
+    const fI = Math.hypot(vxI, vyI) > 1e-9 ? 1 : 0, fC = Math.hypot(vxC, vyC) > 1e-9 ? 1 : 0;
+    // rubber grips harder when the ball slides along the nose faster than it came into it (reverse
+    // english); the roll component (vyI) is left out so head-on rails, and the lag, keep Mathavan's fit
+    const mw = Math.min(P.muCushMax, P.muCushM + P.muCushSlip*Math.max(0, Math.abs(vxI)/Vin - P.muCushSlip0));
+    const S = st + fI*mw*sa*ct;
+    Vx -= (fI*mw*ca + fC*ms*cap*S)*dP/M;
+    Vy -= (ct - fI*mw*st*sa + fC*ms*sap*S)*dP/M;
+    wx -= k*(fI*mw*sa + fC*ms*sap*S)*dP;
+    wy -= k*(fI*mw*ca*st - fC*ms*cap*S)*dP;
+    wz += k*(fI*mw*ca*ct)*dP;
+  };
+  const N = 2000;
+  // compression: until the ball stops moving into the cushion
+  let dP = Math.max(M*Vy/N, 1e-7), Wc = 0, n = 0;
+  while (Vy > 0 && n++ < 20*N) {
+    const save = [Vx, Vy, wx, wy, wz];
+    update(dP);
+    if (Vy <= 0) {                                        // overshoot: back up and halve
+      [Vx, Vy, wx, wy, wz] = save;
+      if (dP < 1e-9) { Vy = 0; break; }
+      dP /= 2; continue;
+    }
+    Wc += dP*Vy*ct;
+  }
+  // restitution: release e^2 of the compression work
+  const Wt = ee*ee*Wc; let W = 0; n = 0;
+  dP = Math.max(Wt/N, 1e-9);
+  while (W < Wt && n++ < 20*N) {
+    const v = Math.max(Math.abs(Vy), 1e-6), dW = dP*v*ct;
+    if (W + dW > Wt) { update((Wt - W)/(v*ct)); break; }
+    update(dP); W += dW;
+  }
+  // The measured rail loses more than Mathavan's rigid model in two ways: slow approaches come off deader
+  // (cushionE) and oblique hits keep less of their normal rebound (cushionOblique). Up to 50 deg from the normal,
+  // where OpenBilliards' oblique cells stop, both scale every velocity and spin alike, so rebound angles and
+  // spin ratios stay Mathavan's: scaling the normal part alone widened Alciatore's TP B.27 stun bank (0.96
+  // against 0.83) and his 2-to-1 rolling bank (1.56 against 1.26). Past 50 deg the tangential velocity and the
+  // spins share less of the loss, none at 90 deg, so a ball grazing a rail keeps its speed along it (scaling it
+  // all cost a 2 m/s graze 37-40% of its speed in one touch). The fade is a choice, not a fit.
+  const fN = cushionE(P, Vin)/P.eCushM*obliqueF;
+  const inc = Math.atan2(Math.abs(Vx), Vin), fT = 1 - (1 - fN)*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
+  [b.vx, b.vy] = rot(Vx*fT, Vy*fN, cp, -sp); [b.wx, b.wy] = rot(wx*fN, wy*fT, cp, -sp); b.wz = wz*fT;
+  // guard: a rigid impact cannot create energy
+  const E1 = keOf(P, b);
+  if (E1 > E0*(1 + 1e-9)) { const f = Math.sqrt(E0/E1); b.vx *= f; b.vy *= f; b.wx *= f; b.wy *= f; b.wz *= f; return true; }
+  return false;
+}
+
+/**
+ * Tip contact point relative to the ball centre, and the cue direction. Shared by `strike` and the
+ * cue drawing, so the drawn tip sits where the physics strikes.
+ * @param {Params} P @param {Pick<ShotInput, 'phi' | 'theta' | 'a' | 'b'>} s
+ * @returns {{ r: Vec3, d: Vec3, a: number, b: number, miscue: boolean }}
+ */
+export function tipContact(P, s) {
+  const off = Math.hypot(s.a, s.b);
+  let miscue = false;
+  let a = s.a, bb = s.b;
+  // past the friction limit the tip skids off: it cannot grip further out than the limit, so the
+  // contact geometry is clamped there (spin/speed can never exceed the legal maximum of 2.5 x 0.5 = 1.25)
+  if (off > P.miscue) { miscue = true; a *= P.miscue/off; bb *= P.miscue/off; }
+  const R = P.R, cphi = Math.cos(s.phi), sphi = Math.sin(s.phi), ct = Math.cos(s.theta), st = Math.sin(s.theta);
+  /** @type {Vec3} */ const d = [ct*cphi, ct*sphi, -st];
+  const right = [sphi, -cphi, 0];
+  const up = cross(right, d);
+  const o = [0,1,2].map(i => a*R*right[i] + bb*R*up[i]);
+  const o2 = dot3(o, o); const back = Math.sqrt(Math.max(0, R*R - o2));
+  const r = /** @type {Vec3} */ (o.map((v, i) => v - back*d[i]));
+  return { r, d, a, b: bb, miscue };
+}
+
+/**
+ * Cue strike. Impulse along the cue axis at the tip contact point (instantaneous point model:
+ * Leckie & Greenspan 2006; Alciatore TP A-30). Derived here from impulse-momentum + tip restitution.
+ * @param {Params} P @param {BallState} ball @param {ShotInput} s
+ * @returns {StrikeResult}
+ */
+export function strike(P, ball, s) {
+  const I = P.I;
+  const { r, d, a, miscue } = tipContact(P, s);
+  const rxd = cross(r, d);
+  let J = (1+P.eTip)*s.V / (1/P.m + 1/P.cueM + dot3(rxd, rxd)/I);
+  if (miscue) J *= 0.25; // miscue: tip slides off, most energy lost
+  let vx = J*d[0]/P.m, vy = J*d[1]/P.m;
+  // squirt: ball deflects opposite to side english (endmass model, TP A-31 eq 13; matches OpenBilliards' kernel to 0.001 deg)
+  const ar = Math.min(Math.abs(a), 0.99);
+  const sq = P.endMass <= 0 ? 0 : Math.sign(a) * Math.atan((2.5*ar*Math.sqrt(1-ar*ar)) / (1 + P.m/P.endMass + 2.5*(1-ar*ar)));
+  const cs = Math.cos(sq), sn = Math.sin(sq);   // right english (a > 0, offset toward -y of the aim) pushes the ball left: +sq
+  [vx, vy] = [vx*cs - vy*sn, vx*sn + vy*cs];
+  const dw = cross(r, d.map(v => J*v*(miscue ? 0.5 : 1)));   // a skidding tip passes on half the spin it would have
+  ball.vx = vx; ball.vy = vy;
+  ball.wx = dw[0]/I; ball.wy = dw[1]/I; ball.wz = dw[2]/I;
+  // an elevated cue drives the ball into the slate: the bed throws it back up (a jump) and its friction
+  // acts on the slip the stroke left, which adds to a massé's curve
+  // The slate throws the ball back up while a playing cue is still pushing on it, so it keeps only jumpKeep of the
+  // rebound a free ball would get (a landing later bounces at the full eSlate)
+  const down = -J*d[2]/P.m;
+  if (down > 0) slateBounce(P, ball, down, P.eSlate*P.jumpKeep);
+  return { miscue, J, squirtDeg: sq*180/Math.PI, contact: r };
+}

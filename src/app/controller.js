@@ -1,0 +1,389 @@
+// The match controller: the mode state machine (aim, pull, adjust, place, run), the shot lifecycle
+// and undo/redo. No DOM. Input calls its commands; the view reads `model()` each frame.
+//
+// Shot lifecycle: aim at rest -> shoot() fixes the Call from aimQuery on the resting balls ->
+// the SimPort runs the shot -> when it stops, the rules reducer referees the event log and
+// returns the next resting table. The controller never reaches past the SimPort into a world.
+
+import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBallSpeed, cloneBall, predictContact, tipContact, withCloth, withCue, withCueWeight } from '../physics/index.js';
+import { GAMES, applyChoice, buildCall, callType, headSpot, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
+import { inThreadSim } from './sim-port.js';
+import { seeded, newSeed } from '../rng.js';
+
+/** @typedef {import('../contracts').Params} Params */
+/** @typedef {import('../contracts').Table} Table */
+/** @typedef {import('../contracts').BallState} BallState */
+/** @typedef {import('../contracts').MatchState} MatchState */
+/** @typedef {import('../contracts').GameKey} GameKey */
+/** @typedef {import('../contracts').ClothKey} ClothKey */
+/** @typedef {import('../contracts').Cloth} Cloth */
+/** @typedef {import('../contracts').CueKey} CueKey */
+/** @typedef {import('../contracts').Cue} Cue */
+/** @typedef {import('../contracts').PocketKey} PocketKey */
+/** @typedef {import('../contracts').ChoiceId} ChoiceId */
+/** @typedef {import('../contracts').Call} Call */
+/** @typedef {import('../contracts').CallType} CallType */
+/** @typedef {import('../contracts').AimResult} AimResult */
+/** @typedef {import('../contracts').RuleOutcome} RuleOutcome */
+/** @typedef {import('../contracts').SimPort} SimPort */
+/** @typedef {import('../contracts').StrikeResult} StrikeResult */
+
+/** aim: at rest; pull: a stroke being loaded; adjust: tip or elevation being dragged; place: ball in hand being moved; run: balls moving */
+/** @typedef {'aim' | 'pull' | 'adjust' | 'place' | 'run'} Mode */
+/** @typedef {{ phi: number, theta: number, a: number, b: number, pull: number }} Stroke */
+/** @typedef {{ ball: number | null, pocket: number | null }} Picks */
+/** @typedef {{ V: number, launch: number, miscue: boolean, squirtDeg: number }} LastStrike */
+/** @typedef {import('../contracts').ContactPrediction & { V: number, loaded: boolean }} Guide  the first contact at cue speed V; loaded: V is the power set now, not the last stroke's */
+/** Undo point and hot-reload payload: plain data only. */
+/** A ball in a player's tray: potted by `seat`, in the order the balls dropped. */
+/** @typedef {{ id: number, seat: import('../contracts').Seat }} TrayBall */
+/** @typedef {{ balls: BallState[], match: MatchState, pockets: PocketKey, cloth: ClothKey, cue: CueKey, cueOz: number, potted?: TrayBall[] }} Snapshot */
+
+/**
+ * Everything the view needs for one frame. Read-only by convention; the view writes only the DOM.
+ * @typedef {object} Model
+ * @property {Params} params
+ * @property {Table} table
+ * @property {readonly BallState[]} balls     resting balls, or the live ones while a shot runs
+ * @property {MatchState} match
+ * @property {Mode} mode
+ * @property {Readonly<Stroke>} stroke
+ * @property {Readonly<Picks>} picks
+ * @property {boolean} pushArmed
+ * @property {CallType} callType
+ * @property {number[]} legal                 legal first targets for the shooter now
+ * @property {AimResult} aim                  first contact along the aim line now
+ * @property {[number, number, number]} tip   cue-tip contact point relative to the ball centre (physics tipContact)
+ * @property {number} simDt                   simulated seconds in the last frame
+ * @property {{x: number, y: number}[]} cuePath  cue-ball samples added in the last frame
+ * @property {LastStrike | null} lastStrike
+ * @property {Guide | null} contact          the first contact as the physics plays it (throw included), for the guide
+ * @property {[number[], number[]]} trays     object balls each player has potted and that are still off the table, first dropped first
+ * @property {boolean} canUndo
+ * @property {boolean} canRedo
+ * @property {PocketKey} pockets
+ * @property {Cloth} cloth                   the cloth preset in play (name and friction)
+ * @property {import('../contracts').PreviewPaths | null} [preview]  aim preview paths; main.js adds them, the controller never sets them
+ * @property {Cue} cue                       the cue shaft in play (name and endmass)
+ */
+
+/** Drag for full power, in world metres (~45% of the table width: long enough to be precise). */
+export const PULL_MAX = 0.45;
+/**
+ * Pull-back to cue speed. Normal shots top out at a 6 m/s cue (an 18 mph power shot); most of the
+ * drag covers 0.5-3 m/s ball speeds, where nearly all real shots are (Dr Dave: slow 1-2 mph, medium
+ * 3-5, fast 8-12). Only the opening break gets the full 10 m/s cue (about a 30 mph cue ball).
+ * @param {number} pull @param {boolean} breakShot
+ */
+export function cueSpeed(pull, breakShot) {
+  const f = Math.max(0, Math.min(1, pull/PULL_MAX));
+  return breakShot ? 0.25 + 9.75*Math.pow(f, 2.4) : 0.2 + 5.8*Math.pow(f, 2.2);
+}
+/** Least pull that counts as a stroke, metres. */
+export const MIN_PULL = 0.004;
+/** Highest cue elevation the controls allow, degrees (a full massé stroke). */
+export const MAX_ELEVATION = 80;
+/** The guide's pull before any stroke has been played: half of full, a medium shot (about 2 m/s). */
+export const GUIDE_PULL = PULL_MAX/2;
+/** Undo depth, shots and restarts. */
+const HISTORY = 50;
+
+/**
+ * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, cue?: CueKey }} [opts]
+ */
+export function createController(opts = {}) {
+  let pocketKey = opts.pockets ?? /** @type {PocketKey} */ ('regulation');
+  // the lowest-squirt shaft by default (0.8° at full side): squirt stays subtle (the physics default stays standard)
+  let params = withCue(withCloth(DEFAULT_PARAMS, opts.cloth ?? 't860'), opts.cue ?? 'xld');
+  let table = buildTable(params, POCKETS[pocketKey]);
+  const sim = opts.sim ?? inThreadSim();
+  const rng = seeded(opts.seed ?? newSeed());
+  const ctx = () => ({ params, rng });
+
+  /** @type {Mode} */ let mode = 'aim';
+  /** @type {Stroke} */ const stroke = { phi: 0, theta: 0, a: 0, b: 0, pull: 0 };
+  /** @type {Picks} */ let picks = { ball: null, pocket: null };
+  let pushArmed = false;
+  /** @type {Snapshot[]} */ let history = [];   // states before each shot or restart, oldest first
+  /** @type {Snapshot[]} */ let future = [];    // states undone, most recent last
+  /** @type {Call | null} */ let pending = null;
+  /** @type {Call | null} */ let lastCall = null;
+  /** @type {LastStrike | null} */ let lastStrike = null;
+  let live = /** @type {readonly BallState[] | null} */ (null);
+  let simDt = 0;
+  /** @type {{x: number, y: number}[]} */ let cuePath = [];
+  let scale = 1;
+  /** Pull of the last normal (non-break) stroke: the guide's power when none is loaded. */
+  let lastPull = GUIDE_PULL;
+  /** @type {{ key: string, value: Guide | null }} */ let guideMemo = { key: '', value: null };
+  /** @type {TrayBall[]} */ let potted = [];
+  /** Balls already off the table when the stroke was played: they are not this shot's pots. */
+  let offAtStrike = new Set(/** @type {number[]} */ ([]));
+
+  const start = newGame(opts.game ?? 'eight', ctx(), table, { goal: opts.goal });
+  let match = start.state;
+  /** @type {BallState[]} */ let balls = start.balls;
+
+  const game = () => GAMES[match.game];
+  const cue = () => balls.find(b => b.id === 0);
+  const ballsNow = () => live ?? balls;
+  const ct = () => callType(game(), match, pushArmed && match.pushAvail);
+  const inHand = () => match.inHand !== 'none';
+
+  /** Take a rules outcome: new state and resting balls; a pocketed cue ball returns to the head spot. */
+  /** @param {RuleOutcome} out */
+  function take(out) {
+    match = out.state; balls = out.balls;
+    prunePots();
+    const c = cue();
+    if (c && !c.on) placeCueNear(headSpot(params).x, headSpot(params).y);
+    picks = { ball: null, pocket: null }; pushArmed = false;
+  }
+  /** Object balls that dropped during the shot go to the shooter's tray, in the order they are first seen off. @param {readonly BallState[]} list */
+  function notePots(list) {
+    for (const b of list) if (b.id !== 0 && !b.on && b.pocket != null && !offAtStrike.has(b.id) && !potted.some(p => p.id === b.id)) potted.push({ id: b.id, seat: match.turn });
+  }
+  /** A ball back on the table (spotted, re-racked, undone) leaves its tray. */
+  function prunePots() { potted = potted.filter(p => balls.some(b => b.id === p.id && !b.on)); }
+  /** @param {number} x @param {number} y */
+  function placeCueNear(x, y) {
+    const c = cue(); if (!c) return;
+    while (balls.some(b => b !== c && b.on && Math.hypot(b.x - x, b.y - y) < 2.05*params.R)) x -= 2.1*params.R;
+    Object.assign(c, { on: true, x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, pocket: null });
+  }
+  /**
+   * Start of a turn: when the rules allow exactly one first ball (9-ball, 10-ball, the 8 at the end of
+   * 8-ball), point the cue at it. Otherwise the aim stays where it was.
+   */
+  function aimAtNext() {
+    if (match.winner != null || match.choice) return;
+    const legal = game().legalFirst(match, balls), c = cue();
+    const t = legal.length === 1 ? balls.find(b => b.id === legal[0] && b.on) : undefined;
+    if (c && c.on && t) stroke.phi = Math.atan2(t.y - c.y, t.x - c.x);
+  }
+  /** @returns {Snapshot} */
+  const snapshot = () => ({ balls: balls.map(cloneBall), match: structuredClone(match), pockets: pocketKey, cloth: params.cloth, cue: params.cue, cueOz: params.cueOz, potted: potted.map(p => ({ ...p })) });
+  /** Record the state before a shot or restart; a new action drops whatever was undone. */
+  const remember = () => { history.push(snapshot()); if (history.length > HISTORY) history.shift(); future = []; };
+
+  /** @param {number} tick wall seconds since the last frame */
+  function tick(tick) {
+    cuePath = []; simDt = 0;
+    if (mode !== 'run') return;
+    const f = sim.advance(tick, scale);
+    live = f.balls; simDt = f.simDt; cuePath = f.cuePath;
+    notePots(live);
+    if (!f.moving) settle();
+  }
+  function settle() {
+    balls = (live ?? balls).map(cloneBall); live = null; mode = 'aim';
+    notePots(balls);
+    if (match.winner == null && pending) take(resolve(match, balls, shotRecord(sim.events(), match, pending), ctx()));
+    pending = null;
+    aimAtNext();
+  }
+
+  /**
+   * The guide's first contact as the physics plays it, at the loaded power, or at the last stroke's
+   * when none is loaded. Recomputed only when the stroke, the power or the two balls change.
+   * @param {readonly BallState[]} now @param {import('../contracts').AimResult} aim @returns {Guide | null}
+   */
+  function guide(now, aim) {
+    const c = now.find(b => b.id === 0), o = aim.hit == null ? undefined : now.find(b => b.id === aim.hit);
+    if (mode === 'run' || !c || !c.on || !o) return null;
+    const loaded = stroke.pull > MIN_PULL, pull = loaded ? stroke.pull : lastPull;
+    // speed in 2% steps: a long soft run costs ~5 ms, so a power drag re-predicts only when the speed really moves
+    const V = Math.exp(Math.round(Math.log(cueSpeed(pull, match.brk))*50)/50);
+    const key = [stroke.phi, stroke.theta, stroke.a, stroke.b, V, c.x, c.y, o.id, o.x, o.y, params.cloth, params.cue, params.cueOz].join();
+    if (key !== guideMemo.key) {
+      const p = predictContact(params, table, c, o, { phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
+      guideMemo = { key, value: p && { ...p, V, loaded } };
+    }
+    return guideMemo.value;
+  }
+
+  aimAtNext();   // the first turn too
+
+  const api = {
+    // ---- reads
+    /** @returns {Model} */
+    model() {
+      const now = ballsNow(), aim = aimQuery(params, now, stroke.phi);
+      return {
+        params, table, balls: now, match, mode, stroke, picks, pushArmed,
+        callType: mode === 'run' ? 'none' : ct(),
+        legal: match.winner == null ? game().legalFirst(match, now) : [],
+        aim, contact: guide(now, aim),
+        tip: tipContact(params, stroke).r,
+        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue],
+        trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
+        canUndo: history.length > 0 && mode !== 'run', canRedo: future.length > 0 && mode !== 'run',
+      };
+    },
+    /** The call sent to the rules for the last stroke (tests and the HUD read it). */
+    lastCall: () => lastCall,
+    snapshot,
+    /** Cue speed the current pull would give, and the centre-ball launch speed it means. */
+    power() { const V = stroke.pull > 0 ? cueSpeed(stroke.pull, match.brk) : 0; return { V, launch: centreBallSpeed(params, V), fraction: stroke.pull/PULL_MAX }; },
+
+    // ---- aiming
+    /** @param {number} phi */
+    setAim(phi) { if (mode === 'aim' || mode === 'pull') stroke.phi = phi; },
+    /** Point the cue at a table position (ignored on the cue ball itself, where the direction is noise). @param {number} x @param {number} y */
+    aimAt(x, y) { const c = cue(); if (c && mode === 'aim' && Math.hypot(y - c.y, x - c.x) > params.R) stroke.phi = Math.atan2(y - c.y, x - c.x); },
+    /** @param {number} d radians */
+    nudgeAim(d) { if (mode !== 'run') stroke.phi += d; },
+    /** Unit vector of the aim, for input that measures drags along the cue. @returns {[number, number]} */
+    aimDir() { return [Math.cos(stroke.phi), Math.sin(stroke.phi)]; },
+    /** Cue-ball centre, for input that measures drags around it. @returns {[number, number] | null} */
+    cuePos() { const c = cue(); return c && c.on ? [c.x, c.y] : null; },
+    /** Tip offset as fractions of R, clamped to the miscue limit (the largest offset a real tip grips). */
+    /** @param {number} a @param {number} b */
+    setTip(a, b) { if (mode === 'run') return; const n = Math.hypot(a, b), m = params.miscue; if (n > m) { a *= m/n; b *= m/n; } stroke.a = a; stroke.b = b; },
+    /** @param {number} da @param {number} db */
+    nudgeTip(da, db) { api.setTip(stroke.a + da, stroke.b + db); },
+    /** Cue elevation in degrees, clamped to 0..MAX_ELEVATION. @param {number} deg */
+    setElevation(deg) { if (mode !== 'run') stroke.theta = Math.max(0, Math.min(MAX_ELEVATION, deg))*Math.PI/180; },
+    elevation() { return stroke.theta*180/Math.PI; },
+
+    // ---- stroke: load power, then release or fire. The aim does not move while loading.
+    /** Start a stroke from zero power along the current aim. */
+    beginPull() {
+      const c = cue(); if (mode !== 'aim' || !c || !c.on || match.choice) return false;
+      stroke.pull = 0; mode = 'pull'; return true;
+    },
+    /** Loaded power as a pull length in metres, 0..PULL_MAX; works while loading or at rest. @param {number} p */
+    setPull(p) { if (mode === 'aim' || mode === 'pull') stroke.pull = Math.max(0, Math.min(PULL_MAX, p)); },
+    pull() { return stroke.pull; },
+    /** Loaded power as a fraction of full, 0..1 (the panel bar and the R/F keys). @param {number} f */
+    setPower(f) { api.setPull(f*PULL_MAX); },
+    /** Release: shoots when power is loaded, else returns to aiming. */
+    endPull() { if (mode !== 'pull') return false; const ok = stroke.pull > MIN_PULL && api.shoot(); if (!ok) { mode = 'aim'; stroke.pull = 0; } return ok; },
+    cancelPull() { if (mode === 'pull') { mode = 'aim'; stroke.pull = 0; } },
+    /** Shoot at the loaded power (keyboard or the Shoot button). False when nothing is loaded. */
+    fire() { return mode === 'aim' && stroke.pull > MIN_PULL && api.shoot(); },
+
+    // ---- tip or elevation being dragged: blocks aiming and strokes until released
+    beginAdjust() { if (mode !== 'aim') return false; mode = 'adjust'; return true; },
+    endAdjust() { if (mode === 'adjust') mode = 'aim'; },
+
+    // ---- ball in hand
+    /** Whether a press here grabs the cue ball. @param {number} x @param {number} y */
+    grabs(x, y) { const c = cue(); return mode === 'aim' && inHand() && !!c && c.on && Math.hypot(c.x - x, c.y - y) < 1.6*params.R; },
+    /** @param {number} x @param {number} y */
+    beginPlace(x, y) { if (!api.grabs(x, y)) return false; mode = 'place'; api.dragCue(x, y); return true; },
+    /** Move the cue ball inside the placement zone; an overlapping spot keeps the last legal one. */
+    /** @param {number} x @param {number} y */
+    dragCue(x, y) {
+      if (mode !== 'place') return;
+      const { R, L, W } = params, zone = placementZone(match, params);
+      x = Math.max(R, Math.min(zone.maxX - R*0.01, L - R, x)); y = Math.max(R, Math.min(W - R, y));
+      const c = cue(); if (!c) return;
+      if (balls.some(b => b !== c && b.on && Math.hypot(b.x - x, b.y - y) < 2.02*R)) return;
+      Object.assign(c, { x, y });
+    },
+    endPlace() { if (mode === 'place') { mode = 'aim'; aimAtNext(); } },
+    /**
+     * Keyboard placement: move the cue ball by (dx, dy) m inside the zone, keeping the aim. 'busy' while an option is
+     * pending or the rack is over, 'no-hand' without ball in hand, 'blocked' when a ball, a rail or the head string stops it.
+     * @param {number} dx @param {number} dy @returns {'moved' | 'blocked' | 'no-hand' | 'busy'}
+     */
+    nudgeCue(dx, dy) {
+      if (match.choice || match.winner != null) return 'busy';
+      const c = cue(); if (mode !== 'aim' || !inHand() || !c || !c.on) return 'no-hand';
+      const x0 = c.x, y0 = c.y; mode = 'place'; api.dragCue(x0 + dx, y0 + dy); mode = 'aim';
+      return c.x !== x0 || c.y !== y0 ? 'moved' : 'blocked';
+    },
+
+    // ---- calls
+    /** C-click: call (or uncall) a ball. @param {number} x @param {number} y */
+    callBallAt(x, y) {
+      if (mode !== 'aim') return;
+      const hit = balls.find(b => b.id && b.on && Math.hypot(b.x - x, b.y - y) < 1.4*params.R);
+      if (hit) picks = { ...picks, ball: picks.ball === hit.id ? null : hit.id };
+    },
+    /**
+     * Keyboard call: the next (dir 1) or previous (-1) stop after the one called now. The stops are "from your aim"
+     * (null), then the balls on the table by number, or the pockets clockwise round the table, so a call made
+     * by mistake can be taken back from the keyboard. 'busy' while an option is pending or the rack is over;
+     * 'no-call' when the shot calls nothing of that kind.
+     * @param {'ball' | 'pocket'} kind @param {1 | -1} dir @returns {'called' | 'no-call' | 'busy'}
+     */
+    cycleCall(kind, dir) {
+      if (match.choice || match.winner != null || mode !== 'aim') return 'busy';
+      const t = ct(); if (t === 'none' || (kind === 'ball' && t !== 'ball')) return 'no-call';
+      const around = (/** @type {number} */ i) => Math.atan2(table.pockets[i].y - params.W/2, table.pockets[i].x - params.L/2);   // pockets in order around the table
+      // every ball on the table: a called-ball game (14.1, bank, 10-ball) lets you call any of them, by combination too
+      const ids = kind === 'ball' ? balls.filter(b => b.id && b.on).map(b => b.id).sort((a, b) => a - b)
+        : table.pockets.map((_, i) => i).sort((a, b) => around(a) - around(b));
+      /** @type {(number | null)[]} */ const stops = [null, ...ids];
+      const now = kind === 'ball' ? picks.ball : picks.pocket, at = Math.max(0, stops.indexOf(now));
+      const next = stops[(at + dir + stops.length) % stops.length];
+      picks = kind === 'ball' ? { ...picks, ball: next } : { ...picks, pocket: next };
+      return 'called';
+    },
+    /** @param {number} i pocket index */
+    callPocket(i) { if (mode === 'aim') picks = { ...picks, pocket: picks.pocket === i ? null : i }; },
+    togglePush() { pushArmed = !pushArmed; },
+
+    // ---- the shot
+    shoot() {
+      const c = cue();
+      if (match.choice || match.winner != null || !c || !c.on || mode === 'run') return false;
+      const V = cueSpeed(stroke.pull, match.brk);
+      remember();
+      pending = lastCall = buildCall(game(), match, balls, aimQuery(params, balls, stroke.phi), picks, pushArmed, table.pockets);
+      sim.load(params, table, balls);
+      const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
+      lastStrike = { V, launch: r.launch, miscue: r.miscue, squirtDeg: r.squirtDeg };
+      if (!match.brk && stroke.pull > MIN_PULL) lastPull = stroke.pull;
+      mode = 'run'; stroke.pull = 0; offAtStrike = new Set(balls.filter(b => !b.on).map(b => b.id));
+      stroke.a = 0; stroke.b = 0;   // spin is set per shot: the next one starts from a centre hit
+      return true;
+    },
+    tick,
+    /** @param {number} s time scale, 1 = real time */
+    setTimeScale(s) { scale = s; },
+    /** Step back one shot or restart. */
+    undo() {
+      const s = history.at(-1); if (!s || mode === 'run') return false;
+      future.push(snapshot()); history.pop(); api.restore(s); match = { ...match, msg: 'Shot undone.' };
+      return true;
+    },
+    /** Replay the step undo took back (the recorded result, not a new simulation). */
+    redo() {
+      const s = future.at(-1); if (!s || mode === 'run') return false;
+      history.push(snapshot()); future.pop(); api.restore(s);
+      return true;
+    },
+    /** @param {Snapshot} s */
+    restore(s) {
+      pocketKey = s.pockets; params = withCueWeight(withCue(withCloth(DEFAULT_PARAMS, s.cloth), s.cue), s.cueOz); table = buildTable(params, POCKETS[pocketKey]);
+      balls = s.balls.map(cloneBall); match = structuredClone(s.match); mode = 'aim'; live = null; pending = null;
+      potted = (s.potted ?? []).map(p => ({ ...p })); prunePots();
+      picks = { ball: null, pocket: null }; pushArmed = false;
+      aimAtNext();
+    },
+
+    // ---- match
+    /** @param {GameKey} g @param {number} [goal] */
+    /** Start a game (or restart this one); undo brings the previous table back. @param {GameKey} g @param {number} [goal] */
+    newGame(g, goal) { if (mode === 'run') return; remember(); potted = []; take(newGame(g, ctx(), table, { goal, names: match.players.map(p => p.name) })); mode = 'aim'; stroke.phi = 0; stroke.pull = 0; aimAtNext(); },
+    nextRack() { if (match.winner == null || mode === 'run') return; remember(); potted = []; take(nextRack(match, ctx(), table)); stroke.phi = 0; stroke.pull = 0; aimAtNext(); },
+    /** @param {ChoiceId} id */
+    choose(id) { if (mode === 'run') return; take(applyChoice(match, balls, id, ctx())); aimAtNext(); },
+
+    // ---- equipment
+    /** @param {ClothKey} key */
+    setCloth(key) { params = withCloth(params, key); return CLOTHS[key]; },
+    /** @param {CueKey} key */
+    setCue(key) { params = withCue(params, key); return CUES[key]; },
+    /** Cue weight, ounces (one of CUE_WEIGHTS). @param {number} oz */
+    setCueWeight(oz) { params = withCueWeight(params, oz); },
+    /** @param {PocketKey} key */
+    setPockets(key) { if (mode === 'run') return; pocketKey = key; table = buildTable(params, POCKETS[key]); },
+  };
+  return api;
+}
+
+/** @typedef {ReturnType<typeof createController>} Controller */

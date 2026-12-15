@@ -1,0 +1,128 @@
+// Evaluate candidate strokes for the computer player: simulate each to rest with the real
+// physics, referee it with the real rules, and score the result for the shooter (rack won or
+// lost, points, keeping the table, and how good the leave is for whoever shoots next).
+// Pure and synchronous: the AI worker runs it, and so do the tests.
+
+import { advance, aimQuery, anyMoving, cloneBall, createWorld, strike, toRest } from '../../physics/index.js';
+import { GAMES, buildCall, resolve, shotRecord } from '../../rules/index.js';
+import { seeded } from '../../rng.js';
+import { leave, target } from './geometry.js';
+
+/** @typedef {import('../../contracts').Params} Params */
+/** @typedef {import('../../contracts').Table} Table */
+/** @typedef {import('../../contracts').BallState} BallState */
+/** @typedef {import('../../contracts').MatchState} MatchState */
+/** @typedef {import('../../contracts').ShotInput} ShotInput */
+/** @typedef {import('../../contracts').World} World */
+
+/** The table as the shooter sees it before a stroke. @typedef {{ params: Params, table: Table, balls: BallState[], match: MatchState }} AiState */
+/**
+ * One stroke to try. `refine` corrects `phi` first so ball `id` leaves along `dir` (throw, squirt
+ * and swerve included). Each `noise` row [dphi rad, dV fraction, da, db] is one execution of it.
+ * @typedef {{ place: [number, number] | null, phi: number, theta: number, a: number, b: number, V: number,
+ *   picks: { ball: number | null, pocket: number | null }, refine: { id: number, dir: [number, number] } | null,
+ *   noise: [number, number, number, number][], field?: number }} Task
+ */
+/** `after`: the table the exact (first) execution leaves, for a deeper look. */
+/** @typedef {{ phi: number, values: number[], mean: number, kept: number, after: { balls: BallState[], match: MatchState } | null }} TaskResult */
+
+const MAX_SECONDS = 60;
+const WIN = 1000;
+
+/** Scoring weights, in "keep the table" units. */
+export const W8 = { keep: 100, leaveMine: 60, leaveTheirs: 90, inHand: 20, point: 15 };
+
+/** @param {AiState} s @param {[number, number] | null} place */
+function startBalls(s, place) {
+  const balls = s.balls.map(cloneBall);
+  if (place) { const c = balls.find(b => b.id === 0); if (c) Object.assign(c, { x: place[0], y: place[1], on: true, pocket: null, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0 }); }
+  return balls;
+}
+
+/** Departure angle of ball `id` just after the cue ball first hits something, or null if it hits another ball first. */
+function departure(/** @type {AiState} */ s, /** @type {BallState[]} */ balls, /** @type {ShotInput} */ input, /** @type {number} */ id) {
+  const w = createWorld({ params: s.params, table: s.table, balls: balls.map(cloneBall) });
+  const cue = w.balls.find(b => b.id === 0); if (!cue) return null;
+  strike(w.params, cue, input);
+  // the event solver stops right after the cue ball's first ball contact, so the velocity read is the one it left with
+  const first = () => w.events.find(e => e.type === 'ball' && e.ids.includes(0));
+  advance(w, 4, { stop: () => !!first() || !anyMoving(w) });
+  const e = first();
+  if (!e || !e.ids.includes(id)) return null;
+  const o = /** @type {BallState} */ (w.balls.find(b => b.id === id)); return Math.atan2(o.vy, o.vx);
+}
+const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Correct the aim so ball `id` leaves along `dir`: two secant steps on the simulated departure. */
+function refineAim(/** @type {AiState} */ s, /** @type {BallState[]} */ balls, /** @type {Task} */ t) {
+  if (!t.refine) return t.phi;
+  const want = Math.atan2(t.refine.dir[1], t.refine.dir[0]), id = t.refine.id;
+  const f = (/** @type {number} */ phi) => { const d = departure(s, balls, { phi, theta: t.theta, a: t.a, b: t.b, V: t.V }, id); return d == null ? null : wrap(d - want); };
+  let p0 = t.phi, f0 = f(p0); if (f0 == null) return t.phi;
+  let p1 = p0 + 1e-3, f1 = f(p1); if (f1 == null) return t.phi;
+  for (let k = 0; k < 3 && Math.abs(f1) > 2e-5; k++) {
+    const slope = (f1 - f0)/(p1 - p0); if (!isFinite(slope) || Math.abs(slope) < 1e-6) break;
+    const p2 = p1 - Math.max(-0.05, Math.min(0.05, f1/slope)), f2 = f(p2); if (f2 == null) break;
+    p0 = p1; f0 = f1; p1 = p2; f1 = f2;
+  }
+  return Math.abs(f1) <= Math.abs(f0) ? p1 : p0;
+}
+
+/**
+ * One-pocket position: each ball near my pocket is worth up to `w`, each near theirs costs the
+ * same, falling off over about 0.4 m. A ball that sits by a pocket tends to end up in it.
+ * @param {AiState} s @param {MatchState} st @param {BallState[]} balls @param {number} w
+ */
+export function field(s, st, balls, w) {
+  const me = s.match.turn, op = me === 0 ? 1 : 0, pm = st.players[me].pocket, po = st.players[op].pocket;
+  if (st.game !== 'onepocket' || pm == null || po == null || !w) return 0;
+  const [mx, my] = target(s.table.pockets[pm], s.params.R), [ox, oy] = target(s.table.pockets[po], s.params.R);
+  let v = 0;
+  for (const b of balls) if (b.on && b.id !== 0) v += Math.exp(-Math.hypot(b.x - mx, b.y - my)/0.4) - Math.exp(-Math.hypot(b.x - ox, b.y - oy)/0.4);
+  return w*v;
+}
+
+/**
+ * Score a table at rest for `me`, after the rules have refereed the shot.
+ * @param {AiState} s state before the shot @param {MatchState} st after @param {BallState[]} balls after
+ * @param {number} [w] weight of the one-pocket position term
+ */
+export function scoreOutcome(s, st, balls, w = 0) {
+  const me = s.match.turn, op = me === 0 ? 1 : 0;
+  if (st.winner != null) return st.winner === me ? WIN : -WIN;
+  const pts = ((st.players[me].score - s.match.players[me].score) - (st.players[op].score - s.match.players[op].score))*W8.point;
+  if (st.choice) return pts - 20;
+  const shooter = st.turn, g = GAMES[st.game];
+  const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
+  const lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), opt), pos = field(s, st, balls, w);
+  if (shooter === me) return pts + pos + W8.keep + W8.leaveMine*lv;
+  return pts + pos - W8.leaveTheirs*lv - (st.inHand !== 'none' ? W8.inHand : 0);
+}
+
+/** Simulate one stroke to rest and referee it. @param {AiState} s @param {BallState[]} balls @param {ShotInput} input @param {Task['picks']} picks */
+export function playOut(s, balls, input, picks) {
+  const g = GAMES[s.match.game];
+  const call = buildCall(g, s.match, balls, aimQuery(s.params, balls, input.phi), picks, false, s.table.pockets);
+  const w = createWorld({ params: s.params, table: s.table, balls: balls.map(cloneBall) });
+  const cue = /** @type {BallState} */ (w.balls.find(b => b.id === 0));
+  strike(w.params, cue, input);
+  toRest(w, MAX_SECONDS);
+  for (const b of w.balls) b.vx = b.vy = b.wx = b.wy = b.wz = 0;
+  const out = resolve(s.match, w.balls, shotRecord(w.events, s.match, call), { params: s.params, rng: seeded(1) });
+  return { st: out.state, balls: out.balls };
+}
+
+/** @param {AiState} s @param {Task} t @returns {TaskResult} */
+export function evaluate(s, t) {
+  const balls = startBalls(s, t.place);
+  const phi = refineAim(s, balls, t);
+  const values = [], me = s.match.turn; let kept = 0;
+  /** @type {TaskResult['after']} */ let after = null;
+  for (const [dp, dv, da, db] of t.noise.length ? t.noise : [[0, 0, 0, 0]]) {
+    const { st, balls: rest } = playOut(s, balls, { phi: phi + dp, theta: t.theta, a: t.a + da, b: t.b + db, V: Math.max(0.2, t.V*(1 + dv)) }, t.picks);
+    const v = scoreOutcome(s, st, rest, t.field ?? 0);
+    if (!after) after = { balls: rest, match: st };
+    values.push(v); if (st.winner === me || (st.winner == null && st.turn === me && !st.choice)) kept++;
+  }
+  return { phi, values, mean: values.reduce((a, b) => a + b, 0)/values.length, kept: kept/values.length, after };
+}

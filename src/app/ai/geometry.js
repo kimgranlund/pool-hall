@@ -1,0 +1,191 @@
+// Shot geometry for the computer player: ghost-ball pots, one-rail banks, two-ball combinations,
+// one- and two-rail kicks, clear
+// paths and a make-probability estimate. Cheap (no simulation): it proposes candidates and scores
+// the leave after a simulated shot. Whether a shot really works is decided by the physics.
+
+/** @typedef {import('../../contracts').Params} Params */
+/** @typedef {import('../../contracts').Table} Table */
+/** @typedef {import('../../contracts').BallState} BallState */
+/** @typedef {import('../../contracts').Pocket} Pocket */
+
+/**
+ * One way to pot one ball: aim the cue ball at `ghost` (angle `phi`) so ball `obj` leaves along
+ * `dir`, and ball `pot` travels into pocket `pocket`. `obj` and `pot` are the same ball except in
+ * a combination, where `obj` is driven into `pot`. `e` is how far the struck object ball and
+ * anything it drives travel in all.
+ * @typedef {{ obj: number, pot: number, pocket: number, kind: 'direct' | 'bank' | 'combo', ghost: [number, number], phi: number,
+ *   cut: number, d: number, e: number, p: number, dir: [number, number] }} PotLine
+ */
+
+/** Shortest distance from point (px,py) to segment a-b. */
+function segDist(/** @type {number} */ px, /** @type {number} */ py, /** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx*dx + dy*dy;
+  const t = l2 ? Math.max(0, Math.min(1, ((px - ax)*dx + (py - ay)*dy)/l2)) : 0;
+  return Math.hypot(px - ax - t*dx, py - ay - t*dy);
+}
+
+/**
+ * No ball other than `skip` lies within 2R (less a hair) of the path a-b of a ball's centre.
+ * @param {readonly BallState[]} balls @param {number} R @param {number[]} skip
+ */
+export function clear(balls, R, /** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by, skip) {
+  for (const b of balls) if (b.on && !skip.includes(b.id) && segDist(b.x, b.y, ax, ay, bx, by) < 2*R - 1e-4) return false;
+  return true;
+}
+
+/** Where a ball aims to enter a pocket: the mouth centre, a little inside. @param {Pocket} p @param {number} R */
+export const target = (p, R) => /** @type {[number, number]} */ ([p.mx + p.ax*R*0.4, p.my + p.ay*R*0.4]);
+
+/**
+ * Chance of making a shot, from its geometry alone. Longer cue and object-ball travel and a
+ * thinner cut all need more precision. Calibrated so a 1 m straight-in over 1 m is about 0.85.
+ * @param {number} cut radians @param {number} d cue to ghost @param {number} e object ball to pocket @param {'direct'|'bank'} kind
+ */
+export function makeChance(cut, d, e, kind) {
+  const c = Math.cos(cut); if (c < 0.17) return 0;
+  const D = (d + 0.2)*(e + 0.2)/Math.max(c, 0.2);
+  return Math.exp(-0.115*D)*(kind === 'bank' ? 0.55 : 1);
+}
+
+/**
+ * Every direct pot and one-rail bank of ball `obj` from the cue ball at (cx, cy).
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number} cx @param {number} cy @param {BallState} obj
+ * @param {{ pockets?: number[], banks?: boolean, directs?: boolean }} [opt]
+ * @returns {PotLine[]}
+ */
+export function potLines(P, table, balls, cx, cy, obj, opt = {}) {
+  const { R, L, W } = P, out = /** @type {PotLine[]} */ ([]);
+  const skip = [0, obj.id];
+  for (const pk of table.pockets) {
+    if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
+    const [tx, ty] = target(pk, R);
+    /** @type {[number, number, number, number, 'direct'|'bank'][]} aim point for the object ball, its path's bounce, kind */
+    const routes = [];
+    if (opt.directs !== false) routes.push([tx, ty, tx, ty, 'direct']);
+    if (opt.banks) for (const [axis, line] of /** @type {[0|1, number][]} */ ([[0, R], [0, L - R], [1, R], [1, W - R]])) {
+      const mx = axis === 0 ? 2*line - tx : tx, my = axis === 1 ? 2*line - ty : ty;   // pocket mirrored in the rail line
+      // bounce point where the line obj -> mirror crosses the rail line
+      const s = axis === 0 ? (line - obj.x)/(mx - obj.x) : (line - obj.y)/(my - obj.y);
+      if (!(s > 0 && s < 1)) continue;
+      const bx = obj.x + s*(mx - obj.x), by = obj.y + s*(my - obj.y);
+      // keep the bounce on cushion, away from the pocket mouths
+      if (table.pockets.some(q => Math.hypot(q.x - bx, q.y - by) < 0.16)) continue;
+      if (bx < R || bx > L - R || by < R || by > W - R) continue;
+      routes.push([mx, my, bx, by, 'bank']);
+    }
+    for (const [ax, ay, bx, by, kind] of routes) {
+      const ux0 = ax - obj.x, uy0 = ay - obj.y, ul = Math.hypot(ux0, uy0); if (ul < 1e-6) continue;
+      const ux = ux0/ul, uy = uy0/ul;
+      const gx = obj.x - 2*R*ux, gy = obj.y - 2*R*uy;
+      if (gx < R || gx > L - R || gy < R || gy > W - R) continue;
+      const vx = gx - cx, vy = gy - cy, d = Math.hypot(vx, vy); if (d < 1e-6) continue;
+      const cut = Math.acos(Math.max(-1, Math.min(1, (vx*ux + vy*uy)/d)));
+      if (cut > 1.35) continue;
+      if (!clear(balls, R, cx, cy, gx, gy, skip)) continue;
+      let e;
+      if (kind === 'direct') { if (!clear(balls, R, obj.x, obj.y, tx, ty, skip)) continue; e = Math.hypot(tx - obj.x, ty - obj.y); }
+      else {
+        if (!clear(balls, R, obj.x, obj.y, bx, by, skip) || !clear(balls, R, bx, by, tx, ty, skip)) continue;
+        e = Math.hypot(bx - obj.x, by - obj.y) + Math.hypot(tx - bx, ty - by);
+      }
+      const p = makeChance(cut, d, e, kind);
+      if (p > 0.01) out.push({ obj: obj.id, pot: obj.id, pocket: pk.i, kind, ghost: [gx, gy], phi: Math.atan2(vy, vx), cut, d, e, p, dir: [ux, uy] });
+    }
+  }
+  return out;
+}
+
+/**
+ * Two-ball combinations: the cue ball drives ball `a` into ball `b`, which goes into a pocket.
+ * Both cuts are kept moderate; the chance is the product of the two shots' chances, so long or
+ * thin combinations drop out.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number} cx @param {number} cy
+ * @param {BallState} a the ball the cue ball hits @param {BallState} b the ball to pot @param {{ pockets?: number[] }} [opt]
+ * @returns {PotLine[]}
+ */
+export function comboLines(P, table, balls, cx, cy, a, b, opt = {}) {
+  const { R, L, W } = P, out = /** @type {PotLine[]} */ ([]), skip = [0, a.id, b.id];
+  const inside = (/** @type {number} */ x, /** @type {number} */ y) => x > R && x < L - R && y > R && y < W - R;
+  for (const pk of table.pockets) {
+    if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
+    const [tx, ty] = target(pk, R), e2 = Math.hypot(tx - b.x, ty - b.y); if (e2 < 1e-6) continue;
+    const ubx = (tx - b.x)/e2, uby = (ty - b.y)/e2, gbx = b.x - 2*R*ubx, gby = b.y - 2*R*uby;   // where `a` must be when it hits `b`
+    if (!inside(gbx, gby) || !clear(balls, R, b.x, b.y, tx, ty, skip)) continue;
+    const vax = gbx - a.x, vay = gby - a.y, e1 = Math.hypot(vax, vay); if (e1 < 1e-6) continue;
+    const uax = vax/e1, uay = vay/e1, cut2 = Math.acos(Math.max(-1, Math.min(1, uax*ubx + uay*uby)));
+    if (cut2 > 0.9 || !clear(balls, R, a.x, a.y, gbx, gby, skip)) continue;
+    const gx = a.x - 2*R*uax, gy = a.y - 2*R*uay; if (!inside(gx, gy)) continue;
+    const vx = gx - cx, vy = gy - cy, d = Math.hypot(vx, vy); if (d < 1e-6) continue;
+    const cut = Math.acos(Math.max(-1, Math.min(1, (vx*uax + vy*uay)/d)));
+    if (cut > 1.2 || !clear(balls, R, cx, cy, gx, gy, [0, a.id])) continue;
+    const p = makeChance(cut, d, e1, 'direct')*makeChance(cut2, e1, e2, 'direct');
+    if (p > 0.01) out.push({ obj: a.id, pot: b.id, pocket: pk.i, kind: 'combo', ghost: [gx, gy], phi: Math.atan2(vy, vx), cut, d, e: e1 + e2, p, dir: [uax, uay] });
+  }
+  return out;
+}
+
+/** The four cushion lines a ball centre bounces off: [axis, coordinate]. @param {Params} P @returns {[0|1, number][]} */
+const railLines = P => [[0, P.R], [0, P.L - P.R], [1, P.R], [1, P.W - P.R]];
+/** Point (x, y) mirrored in a rail line. */
+const mirror = (/** @type {[0|1, number]} */ [axis, line], /** @type {number} */ x, /** @type {number} */ y) => /** @type {[number, number]} */ (axis === 0 ? [2*line - x, y] : [x, 2*line - y]);
+/** Where the segment a-b crosses a rail line, or null. */
+function cross(/** @type {[0|1, number]} */ [axis, line], /** @type {number} */ ax, /** @type {number} */ ay, /** @type {number} */ bx, /** @type {number} */ by) {
+  const s = axis === 0 ? (line - ax)/(bx - ax) : (line - ay)/(by - ay);
+  return s > 0 && s < 1 ? /** @type {[number, number]} */ ([ax + s*(bx - ax), ay + s*(by - ay)]) : null;
+}
+
+/**
+ * Aim angles that reach ball `obj` (centre to centre) off one rail, or with `rails` 2 also off
+ * two, by mirroring the ball in the cushion lines. Mirror kicks ignore spin and the cushion's
+ * own throw, so the physics has the final say on each.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number} cx @param {number} cy @param {BallState} obj
+ * @param {1 | 2} [rails]
+ * @returns {number[]}
+ */
+export function kickAims(P, table, balls, cx, cy, obj, rails = 1) {
+  const R = P.R, out = [], skip = [0, obj.id], lines = railLines(P);
+  const offPocket = (/** @type {[number, number]} */ q) => !table.pockets.some(pk => Math.hypot(pk.x - q[0], pk.y - q[1]) < 0.14);
+  for (const r1 of lines) {
+    const m = mirror(r1, obj.x, obj.y), b = cross(r1, cx, cy, m[0], m[1]);
+    if (b && offPocket(b) && clear(balls, R, cx, cy, b[0], b[1], skip) && clear(balls, R, b[0], b[1], obj.x, obj.y, skip)) out.push(Math.atan2(m[1] - cy, m[0] - cx));
+  }
+  if (rails === 2) for (const r1 of lines) for (const r2 of lines) {
+    if (r1 === r2) continue;
+    const m2 = mirror(r2, obj.x, obj.y), m1 = mirror(r1, m2[0], m2[1]);   // off r1, then r2
+    const b1 = cross(r1, cx, cy, m1[0], m1[1]); if (!b1 || !offPocket(b1)) continue;
+    const b2 = cross(r2, b1[0], b1[1], m2[0], m2[1]); if (!b2 || !offPocket(b2)) continue;
+    if (!clear(balls, R, cx, cy, b1[0], b1[1], skip) || !clear(balls, R, b1[0], b1[1], b2[0], b2[1], skip) || !clear(balls, R, b2[0], b2[1], obj.x, obj.y, skip)) continue;
+    out.push(Math.atan2(m1[1] - cy, m1[0] - cx));
+  }
+  return out;
+}
+
+/** Whether the cue ball has a straight path to any part of ball `obj`. */
+export function canReach(/** @type {Params} */ P, /** @type {readonly BallState[]} */ balls, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {BallState} */ obj) {
+  const { R } = P, dx = obj.x - cx, dy = obj.y - cy, l = Math.hypot(dx, dy), nx = -dy/l, ny = dx/l;
+  for (const off of [0, 1.4*R, -1.4*R]) if (clear(balls, R, cx, cy, obj.x + nx*off - dx/l*R, obj.y + ny*off - dy/l*R, [0, obj.id])) return true;
+  return false;
+}
+
+/**
+ * How good a table is for a shooter at the cue ball: the best make chance on any legal ball, or a
+ * high value with ball in hand (they can place it for a near-straight shot).
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number[]} legal
+ * @param {{ inHand?: boolean, pockets?: number[], banks?: boolean, directs?: boolean }} [opt]
+ */
+export function leave(P, table, balls, legal, opt = {}) {
+  const cue = balls.find(b => b.id === 0);
+  let best = 0;
+  if (opt.inHand || !cue || !cue.on) {
+    for (const id of legal) { const o = balls.find(b => b.id === id && b.on); if (!o) continue;
+      for (const pk of table.pockets) { if (opt.pockets && !opt.pockets.includes(pk.i)) continue; const [tx, ty] = target(pk, P.R);
+        if (opt.directs === false || !clear(balls, P.R, o.x, o.y, tx, ty, [0, o.id])) continue;
+        best = Math.max(best, makeChance(0, 0.3, Math.hypot(tx - o.x, ty - o.y), 'direct')); } }
+    return Math.max(best, opt.directs === false ? 0.3 : 0.15);
+  }
+  for (const id of legal) {
+    const o = balls.find(b => b.id === id && b.on); if (!o) continue;
+    for (const l of potLines(P, table, balls, cue.x, cue.y, o, opt)) best = Math.max(best, l.p);
+  }
+  return best;
+}

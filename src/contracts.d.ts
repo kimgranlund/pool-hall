@@ -1,0 +1,321 @@
+// Shared contracts. Every module boundary passes one of these types, and `npm run check`
+// (tsc --checkJs, strict) fails when code drifts from them. Plain data only: no closures, no
+// DOM handles, nothing a structuredClone or a postMessage would lose. That keeps undo exact
+// and lets the simulation move behind a worker later without changing these shapes.
+
+// ---------------------------------------------------------------- random
+
+/** Seeded random source returning [0, 1). Racks and ball orientations take one, so runs repeat. */
+export type Rng = () => number;
+
+// ---------------------------------------------------------------- physics
+
+/** Ball-cloth trio that a cloth preset swaps. */
+export interface Cloth {
+  readonly name: string;
+  readonly muS: number;
+  readonly muR: number;
+  readonly spinDecel: number;
+}
+export type ClothKey = 't860' | 't760' | 'worn';
+
+/** Cue shaft preset: its endmass sets squirt (0 = none). */
+export interface Cue {
+  readonly name: string;
+  /** effective shaft end mass, kg; 0 turns squirt off */
+  readonly endMass: number;
+}
+export type CueKey = 'xld' | 'ld' | 'standard' | 'none';
+
+/** Physical constants, SI units. Immutable: a cloth or cue change builds a new value with `withCloth` or `withCue`. */
+export interface Params {
+  readonly R: number; readonly m: number; readonly g: number;
+  /** moment of inertia of a solid ball, 2/5 m R^2 */
+  readonly I: number;
+  readonly muS: number; readonly muR: number; readonly spinDecel: number;
+  readonly eBall: number;
+  readonly muBall: readonly [number, number, number];
+  readonly eSlate: number; readonly jumpKeep: number; readonly vzSettle: number; readonly eCushM: number; readonly eCushSlow: number; readonly eCushV0: number; readonly eCushV1: number; readonly eCushOblique: number; readonly cushObliqueDeg: number; readonly muCushM: number; readonly muCushSlip: number; readonly muCushSlip0: number; readonly muCushMax: number; readonly muSlateM: number; readonly cushH: number;
+  readonly cueM: number; readonly eTip: number; readonly endMass: number; readonly miscue: number;
+  readonly L: number; readonly W: number;
+  readonly cloth: ClothKey;
+  readonly cue: CueKey;
+  /** cue weight in ounces; cueM is the same weight in kg */
+  readonly cueOz: number;
+}
+
+export type PocketKey = 'regulation' | 'matchroom' | 'tv' | 'protight';
+/** Pocket mouths in inches, jaw point to jaw point. */
+export interface PocketCut { readonly name: string; readonly corner: number; readonly side: number; }
+
+/** Row-major 3x3 rotation matrix, body frame to world frame. */
+export type Mat3 = [number, number, number, number, number, number, number, number, number];
+
+/** One ball. Physics state only: no render flags. */
+export interface BallState {
+  id: number;
+  x: number; y: number;
+  vx: number; vy: number;
+  wx: number; wy: number; wz: number;
+  /** height of the ball's bottom above the cloth (m) and its vertical speed (m/s, up +): 0 and 0 on the cloth.
+   *  A ball leaves the cloth only from a slate bounce: a cue aimed down into it, or a landing. */
+  z: number; vz: number;
+  Q: Mat3;
+  /** false once pocketed */
+  on: boolean;
+  /** index into Table.pockets where it dropped, null while on the table */
+  pocket: number | null;
+}
+
+export interface Segment {
+  ax: number; ay: number; bx: number; by: number;
+  nx: number; ny: number; tx: number; ty: number; len: number;
+  kind?: 'corner' | 'side';
+}
+export interface JawPoint { x: number; y: number; r: number; }
+export interface Pocket {
+  i: number; name: string; kind: 'corner' | 'side';
+  /** drawing centre and radius */
+  x: number; y: number; r: number;
+  /** mouth centre, axis into the pocket, slate-lip shelf depth, mouth half-width */
+  mx: number; my: number; ax: number; ay: number; shelf: number; half: number;
+}
+export interface JawArc { tip: [number, number]; pts: [number, number][]; }
+export interface Table {
+  /** collision segments (6 noses, then facings), trimmed to the rounded jaw tips */
+  segs: Segment[];
+  /** untrimmed segments, for drawing */
+  outline: Segment[];
+  arcs: JawArc[];
+  points: JawPoint[];
+  pockets: Pocket[];
+  cfg: PocketCut;
+}
+
+/** What the physics logs during a shot. The rules read nothing else. */
+export type PhysicsEvent =
+  | { type: 'ball'; t: number; ids: [number, number] }
+  | { type: 'cushion'; t: number; ids: [number] }
+  | { type: 'jaw'; t: number; ids: [number] }
+  | { type: 'pocket'; t: number; ids: [number]; pocket: number }
+  /** a ball in the air went over a cushion with its bottom above the nose: it has left the table (WPA: jumped) */
+  | { type: 'off'; t: number; ids: [number] };
+
+export interface WorldStats { clusterSolves: number; cushionClamps: number; }
+
+export interface World {
+  readonly params: Params;
+  table: Table;
+  balls: BallState[];
+  events: PhysicsEvent[];
+  time: number;
+  stepCount: number;
+  stats: WorldStats;
+}
+
+/** A cue stroke: aim and elevation in radians, tip offsets as fractions of R, cue speed m/s. */
+export interface ShotInput { phi: number; theta: number; a: number; b: number; V: number; }
+export interface StrikeResult { miscue: boolean; J: number; squirtDeg: number; contact: [number, number, number]; }
+
+/** First contact along the aim line, from the resting balls. */
+export interface AimResult {
+  /** id of the first ball on the line, or null when the line reaches a cushion first */
+  hit: number | null;
+  /** cue-ball centre at contact (the ghost ball) */
+  ghost: { x: number; y: number };
+  /** line of centres at contact, ghost to object ball; null when no ball is hit */
+  objDir: [number, number] | null;
+}
+
+/** The first contact of a stroke as the physics plays it (throw, squirt and swerve included). */
+export interface ContactPrediction {
+  /** cue-ball centre at contact */
+  at: { x: number; y: number };
+  /** unit direction the object ball leaves in */
+  objDir: [number, number];
+  /** object-ball speed just after contact, m/s */
+  speed: number;
+}
+
+// ---------------------------------------------------------------- rules
+
+export type GameKey = 'eight' | 'nine' | 'ten' | 'straight' | 'onepocket' | 'bank';
+export type InHand = 'none' | 'kitchen' | 'kitchen-rerack' | 'anywhere';
+export type CallType = 'none' | 'pocket' | 'ball';
+export type Group = 'solids' | 'stripes';
+export type Seat = 0 | 1;
+
+/** What the shooter called, fixed at the moment of the stroke. */
+export interface Call {
+  ball: number | null;
+  pocket: number | null;
+  push: boolean;
+  /** lowest object ball and legal first targets, as they were before the shot */
+  lowestBefore: number;
+  legalBefore: number[];
+}
+
+export interface Pot { id: number; pocket: number; }
+export interface BallHistory { cushions: number; kissed: boolean; }
+/** One shot, folded from the physics event log. Plain arrays, so it clones and serializes. */
+export interface ShotRecord {
+  brk: boolean;
+  first: number | null;
+  pots: Pot[];
+  /** the cue ball was pocketed or left the table */
+  scratch: boolean;
+  /** object balls that left the table (they are spotted before the game rules see the board) */
+  jumped: number[];
+  railAfter: boolean;
+  /** object balls that touched a cushion or jaw */
+  railBalls: number[];
+  /** per object ball after first contact */
+  hist: Record<number, BallHistory>;
+  calledBall: number | null;
+  calledPocket: number | null;
+  push: boolean;
+  lowestBefore: number;
+  legalBefore: number[];
+}
+
+export interface Player {
+  name: string;
+  score: number;
+  /** consecutive fouls */
+  fouls: number;
+  group: Group | null;
+  /** one-pocket target pocket index */
+  pocket: number | null;
+  racks: number;
+}
+
+/** A pending choice. Options are data; `applyChoice` resolves the picked id. */
+export type ChoiceId = 'take' | 'give' | 'accept' | 'rerack' | `pocket:${number}`;
+export interface ChoiceOption { id: ChoiceId; label: string; }
+export interface Choice { prompt: string; options: ChoiceOption[]; }
+
+/**
+ * Why a shot was a foul: the closed set every game reports from. The player-facing text is
+ * `FOUL_TEXT` in rules/outcome.js, a Record over this union, so a kind without text fails `npm run check`.
+ */
+export type FoulKind = 'scratch' | 'break-scratch' | 'no-hit' | 'wrong-first' | 'no-rail' | 'illegal-break' | 'jumped';
+
+export interface MatchState {
+  game: GameKey;
+  turn: Seat;
+  brk: boolean;
+  inHand: InHand;
+  winner: Seat | null;
+  /** the foul the last resolved shot committed, or null; `msg` is its rendering, this is the record */
+  foul: FoulKind | null;
+  msg: string;
+  choice: Choice | null;
+  pushAvail: boolean;
+  goal: number;
+  /** who broke this rack */
+  breaker: Seat;
+  players: [Player, Player];
+}
+
+/** A reducer result: the next state and the resting balls the table should hold. */
+export interface RuleOutcome { state: MatchState; balls: BallState[]; }
+
+/** Read-only view of the table that rules and the HUD need. */
+export interface TableInfo { pockets: readonly Pick<Pocket, 'i' | 'name'>[]; }
+
+/** The resting balls a rule may rewrite: spot, rerack, move the cue ball. */
+export interface Board { balls: BallState[]; }
+
+export interface GameDef {
+  name: string;
+  short: string;
+  target(st: MatchState): string;
+  /** replace board.balls with a fresh rack (keeps the cue ball) */
+  rack(board: Board, ctx: RuleCtx): void;
+  /** what the shooter must call; `push` when a push out is armed */
+  call(st: MatchState, push: boolean): CallType;
+  legalFirst(st: MatchState, balls: readonly BallState[]): number[];
+  /** mutates its own copies of st and board; the public reducer clones first */
+  resolve(st: MatchState, board: Board, shot: ShotRecord, ctx: RuleCtx): void;
+  /** score panel text for one player */
+  scoreLine(p: Player, st: MatchState, table: TableInfo): string;
+  /** the big number on a player's score card: racks won, or points in a points game */
+  points(p: Player): number;
+  /** game-specific aiming hint, or '' */
+  hint(st: MatchState, legal: number[]): string;
+  /** whether the score card adds rack counts after the score line (false where points() already counts racks) */
+  showRacks: boolean;
+  /** the rack outline drawn on the cloth (14.1 marks where the balls are reracked), as a closed polygon in table metres, or null */
+  rackOutline: ((P: Params) => [number, number][]) | null;
+}
+
+/** What a game's resolve may use besides state and balls. */
+export interface RuleCtx { params: Params; rng: Rng; }
+
+/** Where the cue ball may be placed with ball in hand: x range in metres. */
+export interface PlacementZone { maxX: number; }
+
+// ---------------------------------------------------------------- simulation seam
+
+/** What one `advance` produced. */
+export interface SimFrame {
+  /** live ball states; read-only for callers */
+  balls: readonly BallState[];
+  /** false once every ball has stopped */
+  moving: boolean;
+  /** simulated seconds this call covered (drives motion blur) */
+  simDt: number;
+  /** cue-ball positions sampled every 12 ms of play while it moves */
+  cuePath: { x: number; y: number }[];
+}
+
+/**
+ * The only way the controller runs a shot: in-thread (`app/sim-port.js`, stepped on the frame clock)
+ * or the worker port (`app/worker-sim.js`, simulated ahead and played back), with the same calls.
+ */
+export interface SimPort {
+  /** take the resting table before a stroke */
+  load(params: Params, table: Table, balls: readonly BallState[]): void;
+  /** strike the cue ball; `launch` is its speed just after the strike, m/s */
+  strike(input: ShotInput): StrikeResult & { launch: number };
+  /** advance by wall-clock seconds times the time scale */
+  advance(dt: number, scale: number): SimFrame;
+  /** everything the physics logged since `strike` */
+  events(): readonly PhysicsEvent[];
+}
+
+/** How a whole shot ends: the exact world at rest, for the rules and the next turn. */
+export interface ShotEnd {
+  /** substeps run; play lasted steps * H seconds */
+  steps: number;
+  balls: BallState[];
+  events: PhysicsEvent[];
+}
+/**
+ * Part of a shot simulated ahead (option C): `count` samples of every ball, 2 ms of play apart
+ * (`physics/shot.js` STRIDE numbers per ball, in the order the balls were sent), starting at
+ * sample `start`. The last chunk of a shot carries `end`.
+ */
+export interface ShotChunk {
+  start: number;
+  count: number;
+  data: Float32Array;
+  end: ShotEnd | null;
+}
+/** Main thread to the simulation worker: run this struck table to rest. */
+export interface ShotRequest { job: number; params: Params; table: Table; balls: BallState[]; }
+/** Simulation worker to main thread. */
+export type ShotReply = { job: number; chunk: ShotChunk } | { job: number; error: string };
+
+/**
+ * What a drag on the table does right now, from the held modifiers (input decides, view shows it):
+ * aim (no modifier), spin (Option/Alt), angle (Option+Cmd, Alt+Ctrl elsewhere: cue elevation), power
+ * (Cmd on a Mac, Ctrl elsewhere: load a stroke), call (C held: click a ball to call it). `fine` is
+ * Shift with any drag tool: one tenth of the pointer's movement.
+ */
+/** The aim preview: the cue ball's and the first object ball's paths for the stroke as set now, sampled every
+ *  10 ms of simulated time, in table metres (app/preview.js). */
+export type PreviewPaths = { cue: [number, number][]; obj: [number, number][] | null; objId: number | null; V: number };
+
+export type ShotTool = 'aim' | 'spin' | 'angle' | 'power' | 'call';
+export interface ToolState { tool: ShotTool; fine: boolean; }
