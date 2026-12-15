@@ -28,7 +28,7 @@ tools/perf-break.js  frame cost of a break under phone emulation, per CSS varian
 tools/perf-paints.js which elements repaint during a break
 tools/style-diff.js  computed styles and screenshots of two checkouts, view by view: node tools/style-diff.js <before> <after>
 tools/start-check.sh fresh checkout: npm ci, Chromium launch, npm run verify
-.claude/              rules (css-motion.md) and skills (verify, profile-break) for agents; CLAUDE.md loads AGENTS.md
+.claude/              rules (css-motion.md, physics.md) and skills (verify, profile-break) for agents; CLAUDE.md loads AGENTS.md
 ```
 
 Imports run one way: rules may import physics, app may import both, and view and input import no
@@ -43,11 +43,11 @@ npm run check          tsc --checkJs, strict, over src/
 npm test               headless checks (physics, golden runs, pockets, rules, match, controller, boundaries, design tokens)
 npm run test:browser   a break in every game, every table control and key, the spin control, the end-of-rack card and a race won, a drill set, and the stale-call regression
 npm run docs           recompute the figures and check counts in doc.html
-npm run verify         check + test + fail if doc.html, vocabulary.json or AGENTS.md disagrees with the code
+npm run verify         check + test + fail if doc.html, vocabulary.json or the paths AGENTS.md, rules and skills name disagree with the code
 ```
 
 Serve the folder over HTTP to play (ES modules do not load from `file://`), for example `npx serve .`.
 
 `tests/fixtures/physics-golden.json` holds the output of the pre-module engine; the golden tests
-require the physics to reproduce it bit for bit. Change it only for a deliberate physics change,
-and say so in the write-up.
+require the physics to reproduce it bit for bit. Change it only for a deliberate physics change;
+`.claude/rules/physics.md` says what such a change owes (its source, the write-up, the shot-link version).

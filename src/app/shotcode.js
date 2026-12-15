@@ -24,7 +24,9 @@ import { runShot } from '../physics/shot.js';
 /** @typedef {{ version: number, cloth: import('../contracts').ClothKey, cue: import('../contracts').CueKey, pockets: PocketKey, balls: BallState[], rest: { id: number, on: boolean, x: number, y: number }[] }} DecodedShot */
 
 export const PREFIX = 'shot-';
-const VERSION = 3, ABC = 'abcdefghijklmnopqrstuvwxyz234567';
+/** The physics a code was recorded with; bumped by every physics change (.claude/rules/physics.md). */
+export const VERSION = 3;
+const ABC = 'abcdefghijklmnopqrstuvwxyz234567';
 /** How far a ball may stop from where the shot was recorded and still count as the same shot (m). */
 export const SAME_WITHIN = 0.001;
 

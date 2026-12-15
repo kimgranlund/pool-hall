@@ -1,6 +1,7 @@
 // Bit-for-bit lock on the physics: every scenario must reproduce tests/fixtures/physics-golden.json
 // exactly. It was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
-// re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js
+// re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js, after bumping the
+// shot-code VERSION (.claude/rules/physics.md; recordRefusal in tests/helpers.js refuses otherwise)
 // (last: issue #15, slow rails return the ball nearer rolling and keep their speed along the rail; reverse english grips from a lower slip). Each scenario is pinned twice: the stepper, the reference, and the
 // event solver in 2 ms calls, which the game plays.
 import { test } from 'node:test';
@@ -8,6 +9,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as PP from '../src/physics/index.js';
 import { advance } from '../src/physics/events.js';
+import { VERSION } from '../src/app/shotcode.js';
+import { recordRefusal } from './helpers.js';
 
 const FIXTURE = new URL('./fixtures/physics-golden.json', import.meta.url);
 const golden = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -36,11 +39,15 @@ const scen = {
   wornCloth: () => { const w = PP.createWorld({ params: PP.withCloth(P0, 'worn'), balls: [PP.makeBall(0, 0.4, 0.4)] }); PP.strike(w.params, w.balls[0], { phi: 0.4, theta: 0, a: 0.1, b: 0.3, V: 4 }); return w; },
 };
 if (process.env.GOLDEN_RECORD === '1') {
+  const before = json(golden);
   for (const [k, f] of Object.entries(scen)) { const w = f(); golden[k] = dump(w, run(w)); const e = f(); golden['events:' + k] = dump(e, runEvents(e)); }
   const b = PP.makeBall(0, 1, 0.3); b.vx = 0.7; b.vy = -1.2; b.wx = 10; b.wz = -20; PP.resolveCushion(P0, b, 0, 1);
   golden.cushion = json({ vx: b.vx, vy: b.vy, wx: b.wx, wy: b.wy, wz: b.wz });
   const s = PP.makeBall(0, 1, 0.5); const r = PP.strike(P0, s, { phi: 0.3, theta: 0.2, a: 0.62, b: -0.1, V: 3 });
   golden.strikeMiscue = json({ r, vx: s.vx, vy: s.vy, wx: s.wx, wy: s.wy, wz: s.wz });
+  const refused = recordRefusal(before, golden, VERSION);
+  if (refused) throw new Error(`not re-recorded: ${refused}`);
+  golden.shotCodeVersion = VERSION;
   writeFileSync(FIXTURE, JSON.stringify(golden));
 }
 for (const [k, f] of Object.entries(scen)) {
