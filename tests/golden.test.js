@@ -1,6 +1,7 @@
 // Bit-for-bit lock on the physics: every scenario must reproduce tests/fixtures/physics-golden.json
 // exactly. It was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
-// re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js
+// re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js, after bumping the
+// shot-code VERSION (.claude/rules/physics.md; recordRefusal in tests/helpers.js refuses otherwise)
 // (last: issue #15, slow rails return the ball nearer rolling and keep their speed along the rail; reverse english grips from a lower slip). Each scenario is pinned twice: the stepper, the reference, and the
 // event solver in 2 ms calls, which the game plays.
 import { test } from 'node:test';
@@ -9,6 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import * as PP from '../src/physics/index.js';
 import { advance } from '../src/physics/events.js';
 import { VERSION } from '../src/app/shotcode.js';
+import { recordRefusal } from './helpers.js';
 
 const FIXTURE = new URL('./fixtures/physics-golden.json', import.meta.url);
 const golden = JSON.parse(readFileSync(FIXTURE, 'utf8'));
@@ -36,17 +38,6 @@ const scen = {
   englishRails: () => { const w = PP.createWorld({ pockets: PP.POCKETS.protight, balls: [PP.makeBall(0, 0.8, 0.635), PP.makeBall(5, 2.0, 0.3)] }); PP.strike(w.params, w.balls[0], { phi: -1.1, theta: 0, a: 0.45, b: 0.2, V: 5 }); return w; },
   wornCloth: () => { const w = PP.createWorld({ params: PP.withCloth(P0, 'worn'), balls: [PP.makeBall(0, 0.4, 0.4)] }); PP.strike(w.params, w.balls[0], { phi: 0.4, theta: 0, a: 0.1, b: 0.3, V: 4 }); return w; },
 };
-/**
- * A changed fixture moves where every shared shot's balls stop, so it must come with a new shot-code VERSION
- * (.claude/rules/physics.md). Returns why a re-record is refused, or null.
- * @param {Record<string, unknown>} before @param {Record<string, unknown>} after @param {number} version
- */
-export function recordRefusal(before, after, version) {
-  const body = (/** @type {Record<string, unknown>} */ g) => JSON.stringify({ ...g, shotCodeVersion: undefined });
-  return body(before) !== body(after) && before.shotCodeVersion === version
-    ? `the physics changed but shot-code VERSION is still ${version}: bump VERSION in src/app/shotcode.js and say why in its format comment`
-    : null;
-}
 if (process.env.GOLDEN_RECORD === '1') {
   const before = json(golden);
   for (const [k, f] of Object.entries(scen)) { const w = f(); golden[k] = dump(w, run(w)); const e = f(); golden['events:' + k] = dump(e, runEvents(e)); }
@@ -59,15 +50,6 @@ if (process.env.GOLDEN_RECORD === '1') {
   golden.shotCodeVersion = VERSION;
   writeFileSync(FIXTURE, JSON.stringify(golden));
 }
-test('golden: the fixture was recorded under the current shot-code VERSION', () => assert.equal(golden.shotCodeVersion, VERSION,
-  'the fixture and src/app/shotcode.js VERSION disagree: re-record the fixture after bumping VERSION (.claude/rules/physics.md)'));
-test('golden: a re-record that changes the physics is refused unless VERSION moved (planted faults)', () => {
-  const g = { a: 1, shotCodeVersion: 3 };
-  assert.match(recordRefusal(g, { ...g, a: 2 }, 3) ?? '', /bump VERSION/, 'changed physics, same VERSION');
-  assert.equal(recordRefusal(g, { ...g, a: 2 }, 4), null, 'changed physics, new VERSION');
-  assert.equal(recordRefusal(g, { ...g }, 3), null, 'nothing changed');
-  assert.equal(recordRefusal({ a: 1 }, { a: 1, shotCodeVersion: 3 }, 3), null, 'first stamp of the version');
-});
 for (const [k, f] of Object.entries(scen)) {
   test(`golden: ${k} reproduces the recorded run exactly`, () => { const w = f(); assert.deepEqual(dump(w, run(w)), golden[k]); });
   test(`golden: ${k} in the event solver, as played, reproduces its recorded run exactly`, () => { const w = f(); assert.deepEqual(dump(w, runEvents(w)), golden['events:' + k]); });

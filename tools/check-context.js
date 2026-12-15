@@ -70,27 +70,47 @@ function routeFiles() {
   for (const d of dir('.claude/skills')) if (existsSync(root + `.claude/skills/${d}/SKILL.md`)) files.push(`.claude/skills/${d}/SKILL.md`);
   return files;
 }
+/** Top-level entries and every file name in the repo (not node_modules or .git), to tell a repo path from other text. */
+function repoNames() {
+  const skip = new Set(['node_modules', '.git']), top = new Set(readdirSync(root).filter(f => !skip.has(f)).map(f => f.toLowerCase())), names = new Set();
+  /** @param {string} dir */
+  const walk = dir => { for (const f of readdirSync(root + dir)) { if (skip.has(f)) continue; const p = dir ? `${dir}/${f}` : f; if (statSync(root + p).isDirectory()) walk(p); else names.add(f); } };
+  walk('');
+  return { top, names };
+}
+/** Exists with this exact case, also on a case-insensitive disk (macOS), so a route that works there works in CI. @param {string} p */
+const existsExact = p => { let dir = ''; for (const seg of p.replace(/\/$/, '').split('/')) { if (!existsSync(root + dir) || !readdirSync(root + (dir || '.')).includes(seg)) return false; dir += `${seg}/`; } return true; };
+const BARE = /^[\w.-]+\.(md|json|html|sh|ya?ml|cjs|ts)$/;
 /**
- * Repo paths and npm scripts named inside the backticked spans of a Markdown text. A path is a token with a slash,
- * or a file name with an extension; a token that runs into a placeholder (`claude/<topic>`) or starts at `/` (a
- * path outside the repo) is not one.
- * @param {string} text @returns {{ paths: string[], scripts: string[] }}
+ * Repo paths and npm scripts named inside the backticked spans of a Markdown text. Each whitespace-separated token
+ * is a candidate. A token with a slash is a repo path when its first segment is a top-level entry of the repo
+ * (so `origin/main`, `50/50` or `application/json` are not); a bare file name with an extension (not .js, which
+ * reads as prose in `Node.js`) is one too. A token holding a placeholder or a variable (`<topic>`, `$HOME`, `@x`,
+ * `a:b`, `*`) or starting at `/`, `~` or `..` (outside the repo) is not. Fenced code blocks are not read.
+ * @param {string} text @param {{ top: Set<string> }} repo @returns {{ paths: string[], scripts: string[] }}
  */
-function routesIn(text) {
+function routesIn(text, repo) {
   /** @type {string[]} */ const paths = [], scripts = [];
-  for (const [, span] of text.matchAll(/`([^`\n]+)`/g)) {
-    for (const [, s] of span.matchAll(/(?:^|\s)npm run ([\w:-]+)/g)) scripts.push(s);
-    for (const [, p] of span.matchAll(/(?<![\w.\/<*-])(\.?[\w-]+(?:[.\/][\w-]+)*\/?)(?![\w<>(-])/g))
-      if (p.includes('/') || /\.(md|json|html|js|cjs|ts|ya?ml|sh|png)$/.test(p)) paths.push(p);
+  const prose = text.replace(/^```[\s\S]*?^```/gm, '');
+  for (const [, span] of prose.matchAll(/`([^`]+)`/g)) {
+    for (const [, s] of span.matchAll(/(?:^|\s)npm run (?:-\S+\s+)*([\w:-]+)/g)) scripts.push(s);
+    for (let tok of span.split(/\s+/)) {
+      tok = tok.replace(/^\.\//, '').replace(/[),.;]+$|\(\d*\)$/g, '');
+      if (!tok || /[<>$@:*{}=?]/.test(tok) || /^(\/|~|\.\.)/.test(tok) || /[()]/.test(tok)) continue;
+      if (tok.includes('/') ? repo.top.has(tok.split('/')[0].toLowerCase()) : BARE.test(tok)) paths.push(tok);
+    }
   }
   return { paths, scripts };
 }
 function checkRoutes() {
-  const scripts = JSON.parse(read('package.json')).scripts ?? {};
+  const scripts = JSON.parse(read('package.json')).scripts ?? {}, repo = repoNames();
   let n = 0;
   for (const f of routeFiles()) {
-    const { paths, scripts: named } = routesIn(read(f));
-    for (const p of new Set(paths)) { n++; if (!existsSync(root + p)) fail(`${f} routes to ${p}, which does not exist`); }
+    const { paths, scripts: named } = routesIn(read(f), repo);
+    for (const p of new Set(paths)) {
+      n++;
+      if (p.includes('/') ? !existsExact(p) : !repo.names.has(p)) fail(`${f} routes to ${p}, which does not exist`);
+    }
     for (const s of new Set(named)) if (!(s in scripts)) fail(`${f} names npm run ${s}, which package.json does not define`);
   }
   return n;
