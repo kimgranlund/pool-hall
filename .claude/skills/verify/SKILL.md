@@ -5,7 +5,7 @@ description: Check a change to Pool Hall before calling it done - type check, he
 # Verify a change
 
 1. `npm run verify` (tsc strict, `npm test`, `node tools/doc-figures.js`, `node tools/check-context.js`). It must end with
-   "figures match the code" and "routes match the repo".
+   "figures match the code" and "match the repo" (the vocabulary and the routes in AGENTS.md, rules and skills).
 2. If the change touches `index.html`, `src/view/`, `src/input/`, `src/main.js` or `src/app/`: `npm run test:browser`.
    The computer-player test (`tests/browser/ai.test.js`) can time out when the suites run together on a loaded machine;
    re-run that file alone before treating it as a failure, and say so in the report.

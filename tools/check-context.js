@@ -2,8 +2,10 @@
 //   vocabulary.json  shape (the KOS fields validate_kos.py reads), unique labels, every concept used
 //                    somewhere, no retired label (hiddenLabel) in the UI or docs, and every
 //                    `path#identifier` evidence still naming a file that holds that identifier
-//   AGENTS.md        every backticked repo path it routes to exists
-//   node tools/check-context.js     exit 1 listing every finding
+//   routes           every repo path written in backticks in AGENTS.md, a rule (.claude/rules/*.md) or a skill
+//                    (.claude/skills/*/SKILL.md) exists, wherever it sits (src/, .claude/, .github/, docs/ ...),
+//                    and every `npm run <script>` names a script in package.json
+//   node tools/check-context.js     exit 1 listing every finding (tests/check-context.test.js plants faults)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -60,13 +62,60 @@ function checkVocabulary() {
   return v.concepts.length;
 }
 
-function checkEntry() {
-  const text = read('AGENTS.md');
-  const paths = [...text.matchAll(/`((?:src|tests|tools)\/[\w./-]+|[\w-]+\.(?:md|json|html))`/g)].map(m => m[1]);
-  for (const p of new Set(paths)) if (!existsSync(root + p)) fail(`AGENTS.md routes to ${p}, which does not exist`);
-  return new Set(paths).size;
+/** The files an agent is routed by: the entry, the rules and the skills. */
+function routeFiles() {
+  /** @type {string[]} */ const files = ['AGENTS.md'];
+  const dir = (/** @type {string} */ d) => existsSync(root + d) ? readdirSync(root + d) : [];
+  for (const f of dir('.claude/rules')) if (f.endsWith('.md')) files.push(`.claude/rules/${f}`);
+  for (const d of dir('.claude/skills')) if (existsSync(root + `.claude/skills/${d}/SKILL.md`)) files.push(`.claude/skills/${d}/SKILL.md`);
+  return files;
+}
+/** Top-level entries and every file name in the repo (not node_modules or .git), to tell a repo path from other text. */
+function repoNames() {
+  const skip = new Set(['node_modules', '.git']), top = new Set(readdirSync(root).filter(f => !skip.has(f)).map(f => f.toLowerCase())), names = new Set();
+  /** @param {string} dir */
+  const walk = dir => { for (const f of readdirSync(root + dir)) { if (skip.has(f)) continue; const p = dir ? `${dir}/${f}` : f; if (statSync(root + p).isDirectory()) walk(p); else names.add(f); } };
+  walk('');
+  return { top, names };
+}
+/** Exists with this exact case, also on a case-insensitive disk (macOS), so a route that works there works in CI. @param {string} p */
+const existsExact = p => { let dir = ''; for (const seg of p.replace(/\/$/, '').split('/')) { if (!existsSync(root + dir) || !readdirSync(root + (dir || '.')).includes(seg)) return false; dir += `${seg}/`; } return true; };
+const BARE = /^[\w.-]+\.(md|json|html|sh|ya?ml|cjs|ts)$/;
+/**
+ * Repo paths and npm scripts named inside the backticked spans of a Markdown text. Each whitespace-separated token
+ * is a candidate. A token with a slash is a repo path when its first segment is a top-level entry of the repo
+ * (so `origin/main`, `50/50` or `application/json` are not); a bare file name with an extension (not .js, which
+ * reads as prose in `Node.js`) is one too. A token holding a placeholder or a variable (`<topic>`, `$HOME`, `@x`,
+ * `a:b`, `*`) or starting at `/`, `~` or `..` (outside the repo) is not. Fenced code blocks are not read.
+ * @param {string} text @param {{ top: Set<string> }} repo @returns {{ paths: string[], scripts: string[] }}
+ */
+function routesIn(text, repo) {
+  /** @type {string[]} */ const paths = [], scripts = [];
+  const prose = text.replace(/^```[\s\S]*?^```/gm, '');
+  for (const [, span] of prose.matchAll(/`([^`]+)`/g)) {
+    for (const [, s] of span.matchAll(/(?:^|\s)npm run (?:-\S+\s+)*([\w:-]+)/g)) scripts.push(s);
+    for (let tok of span.split(/\s+/)) {
+      tok = tok.replace(/^\.\//, '').replace(/[),.;]+$|\(\d*\)$/g, '');
+      if (!tok || /[<>$@:*{}=?]/.test(tok) || /^(\/|~|\.\.)/.test(tok) || /[()]/.test(tok)) continue;
+      if (tok.includes('/') ? repo.top.has(tok.split('/')[0].toLowerCase()) : BARE.test(tok)) paths.push(tok);
+    }
+  }
+  return { paths, scripts };
+}
+function checkRoutes() {
+  const scripts = JSON.parse(read('package.json')).scripts ?? {}, repo = repoNames();
+  let n = 0;
+  for (const f of routeFiles()) {
+    const { paths, scripts: named } = routesIn(read(f), repo);
+    for (const p of new Set(paths)) {
+      n++;
+      if (p.includes('/') ? !existsExact(p) : !repo.names.has(p)) fail(`${f} routes to ${p}, which does not exist`);
+    }
+    for (const s of new Set(named)) if (!(s in scripts)) fail(`${f} names npm run ${s}, which package.json does not define`);
+  }
+  return n;
 }
 
-const n = checkVocabulary(), routes = checkEntry();
+const n = checkVocabulary(), routes = checkRoutes();
 if (errors.length) { console.error(`context check failed:\n  ${errors.join('\n  ')}`); process.exit(1); }
-console.log(`context: ${n} vocabulary concepts and ${routes} AGENTS.md routes match the repo`);
+console.log(`context: ${n} vocabulary concepts and ${routes} routes in AGENTS.md, rules and skills match the repo`);

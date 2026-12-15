@@ -1,0 +1,59 @@
+// tools/check-context.js must fail on each kind of drift it claims to catch: each case plants one fault in a scratch
+// copy of the repo and checks that the run exits 1 naming it, and the boundary cases check what must not be flagged.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const repo = fileURLToPath(new URL('../', import.meta.url));
+/** The tracked files plus untracked ones not ignored, so a scratch copy holds what a fresh checkout of this change would. */
+const files = spawnSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: repo, encoding: 'utf8' }).stdout.split('\n').filter(Boolean);
+
+/** Run the checker on a fresh copy after `plant` edits it. @param {(dir: string) => void} plant */
+function runPlanted(plant) {
+  const dir = mkdtempSync(join(tmpdir(), 'context-'));
+  try {
+    for (const f of files) if (existsSync(join(repo, f))) { mkdirSync(dirname(join(dir, f)), { recursive: true }); copyFileSync(join(repo, f), join(dir, f)); }
+    plant(dir);
+    const r = spawnSync(process.execPath, [join(dir, 'tools/check-context.js')], { encoding: 'utf8' });
+    return { code: r.status, out: r.stdout + r.stderr };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+const append = (/** @type {string} */ f, /** @type {string} */ s) => (/** @type {string} */ dir) => appendFileSync(join(dir, f), s);
+
+test('the unchanged repo passes', () => { assert.ok(files.includes('AGENTS.md'), 'git ls-files listed the repo'); const r = runPlanted(() => {}); assert.equal(r.code, 0, r.out); });
+
+const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
+  ['AGENTS.md routes to a missing .github path', append('AGENTS.md', '\nSee `.github/workflows/gone.yml`.\n'), /AGENTS\.md routes to \.github\/workflows\/gone\.yml/],
+  ['AGENTS.md routes to a missing docs path', append('AGENTS.md', '\nSee `docs/gone.md`.\n'), /AGENTS\.md routes to docs\/gone\.md/],
+  ['AGENTS.md routes to a missing bare file', append('AGENTS.md', '\nSee `gone.json`.\n'), /routes to gone\.json/],
+  ['a path inside a command is missing', append('AGENTS.md', '\nRun `node tools/gone.js <dir>`.\n'), /routes to tools\/gone\.js/],
+  ['a rule routes to a missing file', append('.claude/rules/css-motion.md', '\nSee `src/view/gone.js`.\n'), /css-motion\.md routes to src\/view\/gone\.js/],
+  ['a skill routes to a missing file', append('.claude/skills/verify/SKILL.md', '\nSee `tests/gone.test.js`.\n'), /verify\/SKILL\.md routes to tests\/gone\.test\.js/],
+  ['a ./ path is missing', append('AGENTS.md', '\nSee `./tools/gone.js`.\n'), /routes to tools\/gone\.js/],
+  ['a path has the wrong case', append('AGENTS.md', '\nSee `Tools/figures.js`.\n'), /routes to Tools\/figures\.js/],
+  ['an npm script with a flag does not exist', append('AGENTS.md', '\nRun `npm run -s gone`.\n'), /names npm run gone/],
+  ['an npm script that does not exist', append('AGENTS.md', '\nRun `npm run gone`.\n'), /names npm run gone/],
+  ['vocabulary evidence names an identifier the code lost', dir => {
+    const f = join(dir, 'src/rules/layout.js'); writeFileSync(f, readFileSync(f, 'utf8').replaceAll('kitchenX', 'kitchenAt'));
+  }, /kitchen: src\/rules\/layout\.js no longer has kitchenX/],
+  ['a retired label in the code', dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['bumper'];
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'src/rng.js'), '\n// bumper\n');
+  }, /src\/rng\.js:\d+: retired label "bumper"/],
+]);
+for (const [name, plant, expect] of faults) test(`fails when ${name}`, () => {
+  const r = runPlanted(plant); assert.equal(r.code, 1, r.out); assert.match(r.out, expect);
+});
+
+test('text that is not a repo path is not a route', () => {
+  const r = runPlanted(append('AGENTS.md', [
+    '', 'Push to `origin/main` or `origin/claude/<topic>`; name a test `tests/<name>.test.js`; see `SKILL.md` and `Node.js`.',
+    'Speeds in `8 m/s`, odds `50/50`, `application/json`, `@types/node`, `$HOME/x.js`, `http://localhost:3000/doc.html`,',
+    '`/mnt/elsewhere/gone/`, `~/gone.md`, `../gone.md`, `npm run -s verify`.', '```', 'tools/gone.js in a fenced block', '```', ''].join('\n')));
+  assert.equal(r.code, 0, r.out);
+});

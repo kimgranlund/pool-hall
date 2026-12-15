@@ -4,7 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as PP from '../src/physics/index.js';
 import { runShot } from '../src/physics/shot.js';
-import { decodeShot, encodeShot, replayShot, PREFIX } from '../src/app/shotcode.js';
+import { readFileSync } from 'node:fs';
+import { decodeShot, encodeShot, replayShot, PREFIX, VERSION } from '../src/app/shotcode.js';
+import { recordRefusal } from './helpers.js';
 import { createReplay } from '../src/app/replay.js';
 import { newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
@@ -72,14 +74,28 @@ function withVersion(code, v) {
   return PREFIX + out;
 }
 
-test('shot code: version 1 and 2 codes still open, marked as older physics; a newer version is refused', () => {
+test('shot code: older version codes still open, marked as older physics; a newer version is refused', () => {
   const code = encodeShot(breakTape(), 'tv'), d = decodeShot(code);
-  assert.equal(d.version, 3);
+  assert.equal(d.version, VERSION);
   assert.equal(replayShot(d).older, false, 'control: a current code is not older');
   const old = decodeShot(withVersion(code, 1));
   assert.equal(old.version, 1);
   assert.equal(replayShot(old).older, true);
   assert.equal(replayShot(decodeShot(withVersion(code, 2))).older, true);
-  assert.throws(() => decodeShot(withVersion(code, 4)), /version 4 is not supported/);
+  assert.throws(() => decodeShot(withVersion(code, VERSION + 1)), new RegExp(`version ${VERSION + 1} is not supported`));
   assert.throws(() => decodeShot(withVersion(code, 0)), /version 0 is not supported/);
+});
+
+test('shot code: the golden fixture was recorded under the current VERSION', () => {
+  const golden = JSON.parse(readFileSync(new URL('./fixtures/physics-golden.json', import.meta.url), 'utf8'));
+  assert.equal(golden.shotCodeVersion, VERSION, 'the golden fixture and VERSION in src/app/shotcode.js disagree: re-record the fixture after bumping VERSION (.claude/rules/physics.md)');
+});
+test('shot code: a golden re-record that changes the output is refused unless VERSION moved (planted faults)', () => {
+  const g = { a: 1, b: [2], shotCodeVersion: 3 };
+  assert.match(recordRefusal(g, { ...g, a: 2 }, 3) ?? '', /bump VERSION/, 'changed output, same VERSION');
+  assert.match(recordRefusal({ a: 1 }, { a: 2 }, 3) ?? '', /bump VERSION/, 'changed output, fixture field deleted');
+  assert.match(recordRefusal(g, { b: [2], shotCodeVersion: 3 }, 3) ?? '', /bump VERSION/, 'an entry dropped');
+  assert.equal(recordRefusal(g, { ...g, a: 2 }, 4), null, 'changed output, new VERSION');
+  assert.equal(recordRefusal(g, { ...g }, 3), null, 'nothing changed');
+  assert.equal(recordRefusal(g, { ...g, c: 5 }, 3), null, 'a new scenario only adds an entry');
 });
