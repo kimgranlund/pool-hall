@@ -15,8 +15,11 @@ import { createTrays } from './tray.js';
 /** @typedef {import('../contracts').ToolState} ToolState */
 
 
-/** Turn the table on its side only when that makes it at least this much longer on screen. */
-const ROTATE_GAIN = 1.05;   // was 1.15 with the trays down the sides; with them under a turned table too, an upright phone gains about 9%
+/** Turn the table on its side only when that makes it at least this much longer on screen: 15% in the three-column
+ *  layout, 5% in the single-column one (an upright phone, where a turned table gains about 9% with the trays under it). */
+const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05;
+/** The single-column layout: the same media query as index.html's "upright phones and narrow tablets" rule. */
+const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
 /** Rack outline corner radius, in ball radii: a little rounding, like a worn wooden rack frame. */
 const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray. */
@@ -41,6 +44,7 @@ export function createView(els) {
   // the table fits the centre column in both directions, turned on its side when that makes it clearly bigger
   // (an upright phone, a tall narrow window): the head string then runs along the bottom, as if standing at the head end
   let box = { w: els.wrap.clientWidth, h: els.wrap.clientHeight };
+  const upright = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
   /** Fitted table width (its long side) and whether it is turned. @param {Model} m @returns {{ w: number, rot: boolean }} */
   // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
   // one ball's width, 2R in table units.
@@ -49,7 +53,7 @@ export function createView(els) {
     const below = trays ? TRAY_GAP + TRAY_LABEL + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
     const flat = Math.min(box.w, (h - below)/(Wb + ball)*Lb);
     const turned = box.h ? Math.min(box.w/Wb*Lb, (box.h - below)/(Lb + ball)*Lb) : 0;
-    return turned > ROTATE_GAIN*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
+    return turned > (upright?.matches ? ROTATE_GAIN_UPRIGHT : ROTATE_GAIN)*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
   };
   let rot = false;
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set

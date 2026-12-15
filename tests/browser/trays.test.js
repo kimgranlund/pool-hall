@@ -45,34 +45,43 @@ test('trays: a pot rolls into the shooter\'s tray and rests in its slot; undo ta
 
 // Layout: at every screen the trays sit just under the table (flat or turned), within its width and inside the table's
 // column, and a full tray of fifteen fits inside its gully.
-test('trays: under the table at phone, tablet and desktop sizes, flat or turned; fifteen fit', async () => {
+test('trays: under the table at phone, tablet and desktop sizes, flat or turned as expected; fifteen fit in either tray', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    for (const [w, h] of [[1300, 800], [360, 640], [390, 844], [414, 896], [768, 1024], [844, 390]]) {
+    // [width, height, turned]: upright phones turn; desktops (a near-square one too), tablets and a phone on its side stay flat
+    const sizes = /** @type {const} */ ([[1300, 800, false], [1280, 1024, false], [360, 640, false], [390, 844, true], [414, 896, true], [768, 1024, false], [844, 390, false]]);
+    for (const [i, [w, h, turned]] of sizes.entries()) {
+      const seat = i % 2;   // fill each player's tray in turn: seat 1's balls are placed from the far end
       // reduced motion: tray balls take their slots at once instead of rolling in
       const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
       await openTable(page, srv.url);
-      // fifteen balls in player 1's tray: the cue ball stays, every object ball is off and potted by seat 0
-      await page.evaluate(() => {
+      // fifteen balls in one player's tray: the cue ball stays, every object ball is off and potted by that seat
+      await page.evaluate(seat => {
         const c = window.__pool.controller, s0 = c.snapshot(), ids = Array.from({ length: 15 }, (_, i) => i + 1);
         const balls = ids.map(id => s0.balls.find(b => b.id === id) ?? { ...s0.balls[1], id }).map(b => ({ ...b, on: false, pocket: 2 }));
-        c.restore({ ...s0, balls: [s0.balls.find(b => b.id === 0), ...balls], potted: ids.map(id => ({ id, seat: 0 })) });
-      });
-      await page.waitForFunction(() => document.querySelectorAll('.tray[data-seat="0"] .ball').length === 15);
-      const g = await page.evaluate(() => {
+        c.restore({ ...s0, balls: [s0.balls.find(b => b.id === 0), ...balls], potted: ids.map(id => ({ id, seat })) });
+      }, seat);
+      await page.waitForFunction(seat => document.querySelectorAll(`.tray[data-seat="${seat}"] .ball`).length === 15, seat);
+      const g = await page.evaluate(seat => {
         const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
-        const t = document.querySelector('#table'), g0 = document.querySelector('.tray[data-seat="0"] .gully');
+        const t = document.querySelector('#table'), g0 = document.querySelector('.tray[data-seat="0"] .gully'), full = document.querySelector(`.tray[data-seat="${seat}"] .gully`);
+        const cs = getComputedStyle(full);
         return { table: R(t), rot: t.hasAttribute('data-rot'), col: R(document.querySelector('#tablewrap')), g0: R(g0), g1: R(document.querySelector('.tray[data-seat="1"] .gully')),
-          balls: [...g0.querySelectorAll('.ball')].map(R) };
-      });
+          full: R(full), balls: [...full.querySelectorAll('.ball')].map(R), look: { bg: cs.backgroundImage, shadow: cs.boxShadow } };
+      }, seat);
       const at = `${w}x${h}${g.rot ? ' turned' : ''}`;
+      assert.equal(g.rot, turned, `${w}x${h}: the table is ${turned ? 'turned' : 'flat'}`);
+      // a faint metal tray: lines drawn as inset shadows, no wooden or bronze fill
+      assert.equal(g.look.bg, 'none', `${at}: the gully has no fill`);
+      assert.match(g.look.shadow, /inset/, `${at}: the gully's rods are inset lines`);
       for (const k of /** @type {const} */ (['g0', 'g1'])) {
         const gap = g[k].t - g.table.b;
         assert.ok(gap >= 18 && gap <= 26, `${at}: ${k} sits just under the table (gap ${gap.toFixed(1)} px)`);
         assert.ok(g[k].l >= g.table.l - 0.5 && g[k].r <= g.table.r + 0.5, `${at}: ${k} within the table's width`);
         assert.ok(g[k].b <= g.col.b + 1 && g.table.t >= g.col.t - 1, `${at}: table and ${k} inside the column`);
       }
-      for (const b of g.balls) assert.ok(b.l >= g.g0.l - 0.5 && b.r <= g.g0.r + 0.5, `${at}: every one of fifteen balls inside the gully`);
+      for (const b of g.balls) assert.ok(b.l >= g.full.l - 0.5 && b.r <= g.full.r + 0.5 && b.t >= g.full.t - 0.5 && b.b <= g.full.b + 0.5,
+        `${at}: every one of fifteen balls inside seat ${seat}'s gully`);
       await page.close();
     }
   } finally { await browser.close(); await srv.close(); }
