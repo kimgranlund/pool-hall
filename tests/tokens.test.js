@@ -146,7 +146,7 @@ function scaleGaps(m) {
   /** @type {string[]} */ const out = [];
   for (const [group, gap] of Object.entries(SCALE_GAP)) {
     const steps = m.tokens.filter(t => t.group === group && /^\d+(\.\d+)?px$/.test(t.value)).map(t => ({ name: t.name, px: parseFloat(t.value) }))
-      .filter(s => s.px < 99).sort((a, b) => a.px - b.px);
+      .filter(s => s.name !== '--radius-pill').sort((a, b) => a.px - b.px);
     for (let i = 1; i < steps.length; i++) if (steps[i].px / steps[i - 1].px < gap)
       out.push(`${group} scale: ${steps[i - 1].name} (${steps[i - 1].px}px) and ${steps[i].name} (${steps[i].px}px) are closer than ${Math.round((gap - 1) * 100)}%; use one step`);
   }

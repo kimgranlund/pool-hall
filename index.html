@@ -372,9 +372,9 @@ code{font-family:var(--font-mono);font-size:.9em;overflow-wrap:anywhere}
 .layers div span:first-child{font-weight:600}
 .bars div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5em;gap:10px;align-items:center;font-size:var(--text-m);margin:5px 0}
 .bars i{display:block;height:12px;border-radius:var(--radius-xs);background:var(--felt)}
-.bars span:last-child{font-family:var(--font-mono);font-size:var(--text-m);text-align:right}
+.bars span:last-child{font-family:var(--font-mono);font-size:var(--text-m);text-align:right;white-space:nowrap}
 footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line);margin-top:40px;padding-top:16px}
-@media(max-width:600px){.layers div{grid-template-columns:1fr}.bars div{grid-template-columns:minmax(0,1fr) 4.5em}.bars i{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.layers div{grid-template-columns:1fr}.bars div{grid-template-columns:minmax(0,1fr) auto}.bars i{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:reduce){.ball.sink{transition:none}#thinking{animation:none}#endcard{animation-name:endfade}}
 @keyframes endfade{from{opacity:0}}
 /* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
