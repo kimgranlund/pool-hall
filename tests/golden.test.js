@@ -20,7 +20,7 @@ function rackBalls(order, rows) {
   return balls;
 }
 function run(w, maxT = 40) { let n = 0; while (PP.anyMoving(w) && n < maxT/PP.H) { PP.step(w); n++; } return n; }
-/** The same scenario as the game plays it (issue 012): the event solver in 2 ms calls. */
+/** The same scenario as the game plays it (issue #13): the event solver in 2 ms calls. */
 function runEvents(w, maxT = 40) { let n = 0; while (PP.anyMoving(w) && n < maxT/PP.H) { advance(w, 4*PP.H); n += 4; } return n; }
 // JSON round trip: the fixture is JSON, which stores -0 as 0
 const json = v => JSON.parse(JSON.stringify(v));
