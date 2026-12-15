@@ -134,7 +134,7 @@ export function renderOverlay(o, M, m, LAMPS, opts) {
   const k = M.k, dx = Math.cos(m.stroke.phi), dy = Math.sin(m.stroke.phi);
   const th = m.stroke.theta, len = CUE_LEN*Math.cos(th);   // drawn from above: the cue's footprint
   // the tip sits at the contact point the physics strikes (tipContact), drawn back by the backstroke
-  const gap = 0.006 + m.stroke.pull*0.5;   // drawn cue backstroke: half the drag
+  const gap = 0.006 + m.stroke.pull*0.5;   // drawn cue backstroke: half the pull, so it moves back as far as the pointer (PULL_GAIN 2)
   const tx = c.x + m.tip[0] - dx*gap, ty = c.y + m.tip[1] - dy*gap;
   const sa = Math.atan2(dy, -dx);  // screen angle pointing back along the cue (screen y is flipped)
   const h = 0.03*k;
@@ -172,7 +172,7 @@ export function renderOverlay(o, M, m, LAMPS, opts) {
 }
 
 /**
- * The pod: spin face and cue angle (Option), power (Cmd/Ctrl), a fine badge (Shift). It sits square
+ * The pod: spin face and cue angle (Cmd+Shift or V), power (Cmd/Ctrl), a fine badge (Shift). It sits square
  * to the aim on whichever side overhangs the table least, so it never covers the aim line or the cue.
  * @param {Overlay} o @param {Mapping} M @param {Model} m @param {ToolState} t
  * @param {{ V: number, launch: number, fraction: number }} power @param {HTMLElement} table  the table element; its size is read only while the pod shows

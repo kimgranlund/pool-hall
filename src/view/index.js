@@ -139,8 +139,8 @@ export function createView(els) {
     },
     /** Print modifier names the way this platform labels its keys. @param {boolean} mac */
     setKeyNames(mac) {
-      const names = mac ? { alt: '⌥ Option', stroke: '⌘ Cmd', shift: '⇧ Shift' } : { alt: 'Alt', stroke: 'Ctrl', shift: 'Shift' };
-      document.querySelectorAll('[data-key]').forEach(e => { const k = /** @type {HTMLElement} */ (e).dataset.key; if (k === 'alt' || k === 'stroke' || k === 'shift') e.textContent = names[k]; });
+      const names = mac ? { stroke: '⌘ Cmd', shift: '⇧ Shift' } : { stroke: 'Ctrl', shift: 'Shift' };
+      document.querySelectorAll('[data-key]').forEach(e => { const k = /** @type {HTMLElement} */ (e).dataset.key; if (k === 'stroke' || k === 'shift') e.textContent = names[k]; });
     },
     /** Whether the table is mostly on screen; shot keys are ignored while the reader is down in the write-up. */
     tableOnScreen() { const r = root.getBoundingClientRect(); return r.bottom > r.height/2 && r.top < innerHeight - r.height/2; },

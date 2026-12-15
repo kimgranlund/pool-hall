@@ -4,7 +4,7 @@
 // tests/bindings.test.js checks that no two contexts claim one key, that the keys handled elsewhere (replay,
 // player mode, the call key) answer to exactly the keys listed here, and that index.html holds no hand-written copy.
 //
-// dt strings: {shift} {alt} {stroke} print the platform's modifier name; [X] prints X as a key.
+// dt strings: {shift} {stroke} print the platform's modifier name; [X] prints X as a key.
 
 import { CUE_STEP, FINE, REPLAY_RATES, REPLAY_SCRUB, STEP } from './gestures.js';
 
@@ -38,10 +38,10 @@ const FRACTION = /** @type {Record<number, string>} */ ({ 0.25: '¼', 0.5: '½',
 /** @type {readonly Binding[]} */
 export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'pointer', dt: 'Drag on the table', help: 'Aim: the cue points at the pointer once you drag, and follows it. A click alone leaves the aim where it is. Close to the cue ball the aim turns no faster than it does a hand\'s width away, so it never jumps', legend: { k: 'aim', text: 'Drag: aim' } },
-  { ctx: 'pointer', dt: '{shift} + drag', help: 'Fine: one tenth of the pointer\'s movement, for every drag: aim, spin, cue angle, power and the spin and power controls', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
-  { ctx: 'note', dt: 'Hold {alt}', help: 'Show the cue ball face and cue angle beside the cue ball' },
-  { ctx: 'pointer', dt: '{alt} + drag', help: 'Spin: where the tip meets the ball', legend: { k: 'spin', text: '{alt} spin' } },
-  { ctx: 'pointer', dt: '{alt} + {stroke} + drag', help: 'Cue angle: drag up to raise the butt', legend: { k: 'angle', text: '{alt}+{stroke} cue angle' } },
+  { ctx: 'pointer', dt: '{shift} + drag', help: 'Fine: one tenth of the pointer\'s movement for aim, cue angle and the spin and power controls; press it during a stroke drag for a fine stroke', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
+  { ctx: 'note', dt: 'Hold {stroke} + {shift}', help: 'Show the cue ball face and cue angle beside the cue ball. Option (Alt) is not used: in Claude\'s artifact viewer it opens commenting' },
+  { ctx: 'pointer', dt: '{stroke} + {shift} + drag', help: 'Spin: where the tip meets the ball', legend: { k: 'spin', text: '{stroke}+{shift} spin' } },
+  { ctx: 'hold', keys: ['v'], dt: '[V] + drag', help: 'Cue angle: drag up to raise the butt (Q and E step it too)', legend: { k: 'angle', text: '[V]+drag: cue angle' } },
   { ctx: 'pointer', dt: '{stroke} + drag back', help: 'Stroke: load power, release to shoot, Esc to cancel', legend: { k: 'power', text: '{stroke} drag back: stroke, release to shoot' } },
   { ctx: 'hold', keys: ['c'], dt: '[C] + click a ball', help: 'Call that ball; click a pocket ring to call the pocket', legend: { k: 'call', text: '[C]+click: call a ball' } },
   { ctx: 'pointer', dt: 'Ball in hand: drag the cue ball', help: 'Place it anywhere the rules allow; it never lands on another ball' },
@@ -114,8 +114,8 @@ export function replayKey(key, s, count) {
 /** @param {string} k */
 const keyName = k => ({ ' ': 'Space', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', enter: 'Enter', escape: 'Esc' })[k] ?? k.toUpperCase();
 const esc = (/** @type {string} */ s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-/** {alt} {stroke} {shift} and [X] to key markup; the view's setKeyNames prints the platform's names. @param {string} s */
-export const keyMarkup = s => esc(s).replace(/\{(alt|stroke|shift)\}/g, (_, k) => `<kbd data-key="${k}">${({ alt: 'Alt', stroke: 'Ctrl', shift: 'Shift' })[/** @type {'alt'} */ (k)]}</kbd>`).replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${k}</kbd>`);
+/** {stroke} {shift} and [X] to key markup; the view's setKeyNames prints the platform's names. @param {string} s */
+export const keyMarkup = s => esc(s).replace(/\{(stroke|shift)\}/g, (_, k) => `<kbd data-key="${k}">${({ stroke: 'Ctrl', shift: 'Shift' })[/** @type {'stroke'} */ (k)]}</kbd>`).replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${k}</kbd>`);
 
 /** The help term for a row: its dt, or its keys as key caps. @param {Binding} b */
 export function termOf(b) {

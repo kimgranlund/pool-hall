@@ -1,20 +1,20 @@
-// Input rules without a DOM: which tool the held keys select, and the one-tenth fine factor on
-// every drag tool.
-import { FINE, aimTurn, isMac, modsOf, pullDelta, toolOf } from '../src/input/gestures.js';
+// Input rules without a DOM: which tool the held keys select, and the one-tenth fine factor and
+// the power drag gain.
+import { FINE, PULL_GAIN, aimTurn, isMac, modsOf, pullDelta, toolOf } from '../src/input/gestures.js';
 import { replayKey } from '../src/input/bindings.js';
 import { check } from './helpers.js';
 
-const m = (o = {}) => ({ shift: false, alt: false, stroke: false, call: false, ...o });
+const m = (o = {}) => ({ shift: false, stroke: false, call: false, angle: false, ...o });
 const t = o => { const r = toolOf(m(o)); return r.tool + (r.fine ? '+fine' : ''); };
 check('no modifier: aim', () => [t() === 'aim', t()]);
 check('Shift: fine aim', () => [t({ shift: true }) === 'aim+fine', t({ shift: true })]);
-check('Option: spin', () => [t({ alt: true }) === 'spin', t({ alt: true })]);
-check('Option+Shift: fine spin (Shift is fine everywhere)', () => [t({ alt: true, shift: true }) === 'spin+fine', t({ alt: true, shift: true })]);
-check('Option+Cmd/Ctrl: cue angle, with Shift fine', () => [t({ alt: true, stroke: true }) === 'angle' && t({ alt: true, stroke: true, shift: true }) === 'angle+fine', t({ alt: true, stroke: true, shift: true })]);
-check('Cmd/Ctrl: power, with Shift fine', () => [t({ stroke: true }) === 'power' && t({ stroke: true, shift: true }) === 'power+fine', t({ stroke: true, shift: true })]);
-check('C held: call, over any modifier', () => [t({ call: true, alt: true }) === 'call', t({ call: true, alt: true })]);
-const ev = { shiftKey: false, altKey: false, metaKey: true, ctrlKey: false };
-check('stroke key is Cmd on a Mac and Ctrl elsewhere', () => [modsOf(ev, true, false).stroke && !modsOf(ev, false, false).stroke && modsOf({ ...ev, metaKey: false, ctrlKey: true }, false, false).stroke, '']);
+check('Cmd/Ctrl+Shift: spin (Option is not used: Claude\'s artifact viewer takes it for commenting)', () => [t({ stroke: true, shift: true }) === 'spin', t({ stroke: true, shift: true })]);
+check('V held: cue angle, with Shift fine', () => [t({ angle: true }) === 'angle' && t({ angle: true, shift: true }) === 'angle+fine', t({ angle: true, shift: true })]);
+check('Cmd/Ctrl: power (Shift pressed during the drag makes it fine)', () => [t({ stroke: true }) === 'power', t({ stroke: true })]);
+check('C held: call, over any modifier', () => [t({ call: true, stroke: true, shift: true, angle: true }) === 'call', t({ call: true, stroke: true })]);
+const ev = { shiftKey: false, altKey: true, metaKey: true, ctrlKey: false }, none = { call: false, angle: false };
+check('stroke key is Cmd on a Mac and Ctrl elsewhere', () => [modsOf(ev, true, none).stroke && !modsOf(ev, false, none).stroke && modsOf({ ...ev, metaKey: false, ctrlKey: true }, false, none).stroke, '']);
+check('held letters pass through, Option changes nothing', () => { const r = modsOf(ev, true, { call: false, angle: true }); return [r.angle && !r.call && toolOf(r).tool === 'angle', JSON.stringify(r)]; });
 check('platform detection', () => [isMac({ platform: 'MacIntel' }) && !isMac({ platform: 'Win32' }) && !isMac({ platform: 'Linux x86_64' }), '']);
 
 const cue = [1, 0.6], from = [2, 0.6], to = [2, 0.7];
@@ -23,7 +23,7 @@ check('aim drag turns with the pointer around the cue ball', () => [Math.abs(coa
 check('Shift aim drag turns one tenth as far', () => [Math.abs(fine - coarse*FINE) < 1e-15, `${fine} vs ${coarse}`]);
 check('aim drag across the ±π seam takes the short way', () => [Math.abs(aimTurn([0, 0], [-1, 0.001], [-1, -0.001], false)) < 0.01, '']);
 const pd = pullDelta([1, 0], [2, 0.6], [1.8, 0.6], false), pdf = pullDelta([1, 0], [2, 0.6], [1.8, 0.6], true);
-check('dragging back along the cue loads power, Shift a tenth', () => [Math.abs(pd - 0.2) < 1e-12 && Math.abs(pdf - 0.02) < 1e-12, `${pd} ${pdf}`]);
+check('dragging back along the cue loads twice the drag (half the travel for full power), Shift a tenth', () => [PULL_GAIN === 2 && Math.abs(pd - 0.4) < 1e-12 && Math.abs(pdf - 0.04) < 1e-12, `${pd} ${pdf}`]);
 check('dragging forward unloads', () => [pullDelta([1, 0], [2, 0.6], [2.1, 0.6], false) < 0, '']);
 
 // replay keys

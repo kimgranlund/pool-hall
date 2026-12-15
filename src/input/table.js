@@ -3,8 +3,9 @@
 //   drag: aim (once the pointer has moved DRAG_PX, the cue points at it and follows, turning at most AIM_CAP
 //         per pixel near the cue ball; a click alone leaves the aim where it was)
 //         Shift: one tenth, turning from the current aim; the refinement stays when Shift is let go
-//   Option/Alt drag: tip offset (english, follow, draw)     Option+Cmd (Alt+Ctrl) drag: cue elevation
-//   Cmd (Mac) / Ctrl drag back: load power, release to shoot     Shift with any of them: one tenth
+//   Cmd+Shift (Ctrl+Shift) drag: tip offset (english, follow, draw)     V held + drag: cue elevation (Shift: a tenth)
+//   Cmd (Mac) / Ctrl drag back: load power, release to shoot (Shift pressed during the drag: a tenth)
+//   Option/Alt is never used: in Claude's artifact viewer it opens commenting
 //   C + click a ball: call it     click a pocket mark: call it
 //   press the cue ball with ball in hand: place it
 
@@ -16,7 +17,7 @@ import { AIM_SNAP, DRAG_PX, ELEV_PX, FINE, SPIN_PX, aimFine, aimFollow, modsOf, 
 
 /**
  * @typedef {{ kind: 'aim', at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, off: number }
- *   | { kind: 'power', at: [number, number] }
+ *   | { kind: 'power', at: [number, number], sx: number, sy: number, far: boolean }
  *   | { kind: 'spin' | 'angle', px: number, py: number }
  *   | { kind: 'place' }} Drag
  */
@@ -30,7 +31,7 @@ export function bindTable(tableEl, c, view, sh) {
   tableEl.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     const m = c.model();
-    sh.setMods(modsOf(e, sh.mac, sh.callHeld()));
+    sh.setMods(modsOf(e, sh.mac, sh.held()));
     if (m.mode !== 'aim') return;
     const { tool, fine } = sh.tool();
     const pm = /** @type {HTMLElement} */ (e.target).closest('.pmark');
@@ -40,15 +41,15 @@ export function bindTable(tableEl, c, view, sh) {
     e.preventDefault();
     if (tool === 'call') { c.callBallAt(p[0], p[1]); return; }
     tableEl.setPointerCapture(e.pointerId);
-    if (tool === 'spin' || tool === 'angle') { if (c.beginAdjust()) drag = { kind: tool, px: e.clientX, py: e.clientY }; return; }
-    if (tool === 'power') { if (c.beginPull()) drag = { kind: 'power', at: p }; else view.status('Nothing to shoot right now.'); return; }
+    if (tool === 'spin' || tool === 'angle') { if (c.beginAdjust()) { drag = { kind: tool, px: e.clientX, py: e.clientY }; sh.lock(tool); } return; }
+    if (tool === 'power') { if (c.beginPull()) { drag = { kind: 'power', at: p, sx: e.clientX, sy: e.clientY, far: false }; sh.lock('power'); } else view.status('Nothing to shoot right now.'); return; }
     if (!fine && c.beginPlace(p[0], p[1])) { drag = { kind: 'place' }; tableEl.style.cursor = 'grabbing'; return; }
     // a press alone never moves the aim: a plain drag points the cue once it has really moved; Shift refines from the current aim
     drag = { kind: 'aim', at: p, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, armed: fine, off: 0 };
   });
 
   tableEl.addEventListener('pointermove', e => {
-    sh.setMods(modsOf(e, sh.mac, sh.callHeld()));
+    sh.setMods(modsOf(e, sh.mac, sh.held()));
     const m = c.model();
     if (!drag) {
       const p = world(e);
@@ -74,11 +75,19 @@ export function bindTable(tableEl, c, view, sh) {
         drag.at = p; break;
       }
       case 'power': {
-        if (m.mode !== 'pull') { drag = null; break; }   // Escape cancelled the stroke
+        if (m.mode !== 'pull') { drag = null; sh.lock(null); sh.setMods(modsOf(e, sh.mac, sh.held())); break; }   // Escape cancelled the stroke
+        // Shift that lands before the pointer has really moved means Cmd+Shift, a spin drag, not a fine stroke: switch
+        // without shooting (later, Shift makes the stroke fine and the power bar stays up)
+        if (fine && !drag.far) {   // far is from the moves before this one, so Shift that came with the first real move still counts
+          c.cancelPull();
+          if (c.beginAdjust()) { drag = { kind: 'spin', px: e.clientX, py: e.clientY }; sh.lock('spin'); } else { drag = null; sh.lock(null); }
+          sh.setMods(modsOf(e, sh.mac, sh.held())); break;
+        }
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= DRAG_PX) drag.far = true;
         const p = world(e); c.setPull(c.pull() + pullDelta(c.aimDir(), drag.at, p, fine)); drag.at = p; break;
       }
       case 'spin': {
-        const s = m.stroke, f = fine ? FINE : 1; c.setTip(s.a + (e.clientX - drag.px)/SPIN_PX*f, s.b - (e.clientY - drag.py)/SPIN_PX*f);
+        const s = m.stroke; c.setTip(s.a + (e.clientX - drag.px)/SPIN_PX, s.b - (e.clientY - drag.py)/SPIN_PX);
         drag.px = e.clientX; drag.py = e.clientY; break;
       }
       case 'angle': c.setElevation(c.elevation() - (e.clientY - drag.py)/ELEV_PX*(fine ? FINE : 1)); drag.px = e.clientX; drag.py = e.clientY; break;
@@ -89,6 +98,7 @@ export function bindTable(tableEl, c, view, sh) {
   /** @param {boolean} cancelled */
   const finish = cancelled => {
     const d = drag; drag = null; if (!d) return;
+    sh.lock(null);
     if (d.kind === 'power') { if (cancelled) c.cancelPull(); else c.endPull(); }
     else if (d.kind === 'spin' || d.kind === 'angle') c.endAdjust();
     else if (d.kind === 'place') { c.endPlace(); tableEl.style.cursor = ''; }
