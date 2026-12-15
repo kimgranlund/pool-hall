@@ -171,6 +171,13 @@ a{color:var(--cream)}
 .endscore .s{display:grid;gap:2px}.endscore .s b{font:800 40px/1 Archivo,Inter,sans-serif;font-variant-numeric:tabular-nums}
 .endscore .s span{font-size:13px;color:var(--mute)}.endscore .s.w b{color:#ffe08a}.endscore .s.w span{color:var(--ink)}
 .endscore i{font-style:normal;color:var(--mute)}
+.endscore.one{grid-template-columns:1fr}
+/* match stats under the score: a label, then one column per player */
+.endstats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1px 16px;margin:12px 0 10px;padding:8px 0 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;text-align:left}
+.endstats span{color:var(--mute)}.endstats .h{color:var(--ink);font-weight:600;text-align:right;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.endstats .n{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+/* a drill's target: where the cue ball should stop */
+.drillring{border-radius:50%;border:2px dashed rgba(255,224,138,.85);box-shadow:0 0 6px rgba(255,224,138,.35);pointer-events:none}
 .endcap{margin:0 0 16px;font-size:12.5px;color:var(--mute)}
 .endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .endacts button:not(.primary){font-size:13.5px;padding:0 8px}
@@ -286,7 +293,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* short screens (a phone on its side): drop the lines a player can do without */
 @media(max-height:520px) and (orientation:landscape){
  .game{grid-template-columns:minmax(128px,150px) minmax(0,1fr) minmax(108px,124px);padding:8px;gap:10px}
- #gametarget,#gamespecs,.writeup-link,#tipv{display:none}.card{padding:8px 10px}.players{margin-top:6px}
+ #gametarget,#gamespecs,.writeup-link,#tipv,.endstats{display:none}.card{padding:8px 10px}.players{margin-top:6px}
  .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay button{min-height:34px}#replay .rates button{min-height:28px}
 }
 /* upright phones and narrow tablets: scores on top, the table (turned on its side by the view) in the middle, shot controls below */
@@ -400,6 +407,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-
    <h2 id="endtitle"></h2>
    <p id="endhow"></p>
    <div class="endscore" id="endscore"></div>
+   <div class="endstats" id="endstats" role="table" aria-label="Match stats"></div>
    <p class="endcap" id="endcap"></p>
    <div class="endacts">
     <button id="endnext" class="primary"></button>
@@ -442,7 +450,8 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-
  <div class="sethead"><h2 id="settingstitle">Settings</h2><button id="closesettings">Done</button></div>
  <div class="setbody">
   <h3>Game</h3>
-  <div class="set"><label for="game">Game<small>Changing it starts a new game; Undo brings the old one back.</small></label><select id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option></select></div>
+  <div class="set"><label for="game">Game<small>Changing it starts a new match or drill; Undo brings the old one back.</small></label><select id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></div>
+  <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small>Racks to win the match; open play never ends</small></label><select id="race"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></div>
   <div class="set"><label for="p2">Player 2<small>Who plays the second seat</small></label><select id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></div>
   <div class="set" id="goalwrap" hidden><label for="goal">Points to win</label><select id="goal"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></div>
   <h3>Table</h3>

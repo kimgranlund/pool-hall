@@ -5,6 +5,7 @@ import { GAMES } from './games/index.js';
 import { FOOT_POCKETS, kitchenX, resetCue, spot } from './layout.js';
 import { TAKE_OR_GIVE, note, other, shooter } from './outcome.js';
 import { cloneBall } from '../physics/ball.js';
+import { drillNext, newDrill } from './drills.js';
 
 /** @typedef {import('../contracts').MatchState} MatchState */
 /** @typedef {import('../contracts').BallState} BallState */
@@ -18,17 +19,31 @@ import { cloneBall } from '../physics/ball.js';
 /** @typedef {import('../contracts').TableInfo} TableInfo */
 /** @typedef {import('../contracts').PlacementZone} PlacementZone */
 /** @typedef {import('../contracts').Params} Params */
+/** @typedef {import('../contracts').PlayerStats} PlayerStats */
+/** @typedef {import('../contracts').DrillKey} DrillKey */
 
 /** @param {MatchState} st @returns {MatchState} */
 const cloneState = st => structuredClone(st);
 /** @param {readonly BallState[]} balls @returns {Board} */
 const boardOf = balls => ({ balls: balls.map(cloneBall) });
 
+/** @returns {PlayerStats} */
+export const noStats = () => ({ shots: 0, pots: 0, made: 0, fouls: 0, bestRun: 0, breakAndRuns: 0 });
 /** @param {string} name @returns {import('../contracts').Player} */
-const player = name => ({ name, score: 0, fouls: 0, group: null, pocket: null, racks: 0 });
+const player = name => ({ name, score: 0, fouls: 0, group: null, pocket: null, racks: 0, stats: noStats() });
 
 /** @param {GameKey} game @param {number} [goal] */
 function goalFor(game, goal) { return game === 'straight' ? (goal || 50) : game === 'bank' ? 5 : game === 'onepocket' ? 8 : 1; }
+/** Races a match can be played to (0: open play, racks without end). */
+export const RACES = /** @type {const} */ ([0, 1, 3, 5, 7, 9, 11]);
+/**
+ * Racks (games, in a points game) to win the match unless the player picks another race: a race to 5 in the
+ * rack games, one game in the points games (a game to 50 is already a match), none in a drill.
+ * @param {GameKey} game
+ */
+export const raceFor = game => game === 'drill' ? 0 : game === 'eight' || game === 'nine' || game === 'ten' ? 5 : 1;
+/** Whether the rack just won also won the match (and a finished drill is over too). @param {MatchState} st */
+export const matchOver = st => st.winner != null && (st.game === 'drill' || (st.race > 0 && st.players[st.winner].racks >= st.race));
 
 /** One-pocket: the breaker picks one of the two foot corners. @param {MatchState} st @param {TableInfo} table */
 function pocketChoice(st, table) {
@@ -38,31 +53,55 @@ function pocketChoice(st, table) {
 /**
  * A fresh match of `game`, with its rack.
  * @param {GameKey} game @param {RuleCtx} ctx @param {TableInfo} table
- * @param {{ goal?: number, names?: string[], breaker?: Seat }} [opts]
+ * @param {{ goal?: number, names?: string[], breaker?: Seat, race?: number, drill?: DrillKey }} [opts]
+ *   race: racks to win the match (0 open play; default `raceFor(game)`); drill: which drill, when game is 'drill' (default stop shot)
  * @returns {RuleOutcome}
  */
 export function newGame(game, ctx, table, opts = {}) {
-  const breaker = opts.breaker ?? 0;
+  const breaker = game === 'drill' ? 0 : opts.breaker ?? 0;
   /** @type {MatchState} */
   const st = {
     game, turn: breaker, breaker, brk: true, inHand: 'kitchen', winner: null, foul: null, msg: '', choice: null, pushAvail: false,
-    goal: goalFor(game, opts.goal),
+    goal: goalFor(game, opts.goal), race: game === 'drill' ? 0 : opts.race ?? raceFor(game), run: 0, clean: true,
+    drill: game === 'drill' ? newDrill(opts.drill ?? 'stop') : null,
     players: [player(opts.names?.[0] || 'Player 1'), player(opts.names?.[1] || 'Player 2')],
   };
-  const board = boardOf([]);
-  GAMES[game].rack(board, ctx); resetCue(board, ctx.params);
+  if (!Number.isInteger(st.race) || st.race < 0) throw new Error(`race must be a whole number of racks, 0 for open play: ${opts.race}`);
+  const board = boardOf([]), g = GAMES[game];
+  g.rack(board, ctx, st); if (!g.placesCue) resetCue(board, ctx.params);
   if (game === 'onepocket') pocketChoice(st, table);
-  st.msg = st.choice ? st.choice.prompt : `${st.players[breaker].name} breaks.`;
+  if (game !== 'drill') st.msg = st.choice ? st.choice.prompt : `${st.players[breaker].name} breaks.`;
   return { state: st, balls: board.balls };
 }
 
-/** The next rack: the loser of the last rack's breaker alternates; rack counts carry over. */
-/** @param {MatchState} prev @param {RuleCtx} ctx @param {TableInfo} table @returns {RuleOutcome} */
+/**
+ * The next rack: the breaker alternates, and rack counts and stats carry over. After the rack that won the
+ * match it is a rematch: the same game and race from 0–0. After a finished drill, the same drill again.
+ * @param {MatchState} prev @param {RuleCtx} ctx @param {TableInfo} table @returns {RuleOutcome}
+ */
 export function nextRack(prev, ctx, table) {
   const breaker = prev.winner != null ? other(prev.breaker) : 0;
-  const out = newGame(prev.game, ctx, table, { goal: prev.goal, names: prev.players.map(p => p.name), breaker });
-  out.state.players = /** @type {MatchState['players']} */ (prev.players.map(p => ({ ...p, score: 0, fouls: 0, group: null, pocket: null })));
+  const names = prev.players.map(p => p.name);
+  const out = newGame(prev.game, ctx, table, { goal: prev.goal, names, breaker, race: prev.race, drill: prev.drill?.key });
+  if (!matchOver(prev)) out.state.players = /** @type {MatchState['players']} */ (prev.players.map(p => ({ ...p, score: 0, fouls: 0, group: null, pocket: null, stats: { ...p.stats } })));
   return out;
+}
+
+/**
+ * Count one shot into the shooter's match stats, and carry the visit's run and the break-and-run flag.
+ * Reads the state before (`prev`) and after the game referee'd the shot (`st`, mutated).
+ * @param {MatchState} prev @param {MatchState} st @param {ShotRecord} shot
+ */
+function tally(prev, st, shot) {
+  const me = st.players[prev.turn].stats, fouled = st.foul != null, n = fouled ? 0 : shot.pots.length, run = prev.run + n;
+  me.shots++;
+  if (fouled) me.fouls++;
+  if (n) { me.made++; me.pots += n; }
+  me.bestRun = Math.max(me.bestRun, run);
+  const stays = !fouled && st.turn === prev.turn && !st.choice;
+  if (st.winner === prev.turn && !fouled && prev.clean && prev.turn === prev.breaker && st.game !== 'drill') me.breakAndRuns++;
+  st.run = stays && st.winner == null ? run : 0;
+  st.clean = prev.clean && stays;
 }
 
 /** Resolve a pending choice by option id. @param {MatchState} prev @param {readonly BallState[]} balls @param {ChoiceId} id @param {RuleCtx} ctx @returns {RuleOutcome} */
@@ -73,9 +112,10 @@ export function applyChoice(prev, balls, id, ctx) {
   if (id === 'take') note(st, `${shooter(st).name} shoots.`);
   else if (id === 'give') { st.turn = other(st.turn); note(st, `${shooter(st).name} shoots again.`); }
   else if (id === 'accept') { st.brk = false; note(st, `${shooter(st).name} to shoot.`); }
+  else if (id === 'next' || id === 'again') drillNext(st, board, ctx, id === 'next');
   else if (id === 'rerack') {
     st.turn = other(st.turn); st.brk = true; st.inHand = 'kitchen';
-    GAMES[st.game].rack(board, ctx); resetCue(board, ctx.params);
+    GAMES[st.game].rack(board, ctx, st); resetCue(board, ctx.params);
     note(st, `${shooter(st).name} breaks again.`);
   } else {
     const i = Number(id.slice('pocket:'.length)), me = st.players[st.breaker], op = st.players[other(st.breaker)];
@@ -94,6 +134,7 @@ export function resolve(prev, balls, shot, ctx) {
   // WPA leaves a jumped ball off in 9-ball and 10-ball and loses 8-ball on a jumped 8; here it is spotted and the shot is a foul)
   for (const id of shot.jumped) if (board.balls.some(b => b.id === id && !b.on)) spot(board, id, ctx.params);
   GAMES[st.game].resolve(st, board, shot, ctx);
+  tally(prev, st, shot);
   return { state: st, balls: board.balls };
 }
 

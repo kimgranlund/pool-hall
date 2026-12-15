@@ -1,0 +1,189 @@
+// Practice drills: one player, a set layout, a score over a set of attempts. The drill is a game like
+// the others (GameKey 'drill'); which drill is `st.drill.key`. After each attempt the balls stay where they
+// stopped and the player picks Next shot or Same shot again (applyChoice in match.js calls `drillNext`).
+
+import { makeBall, randomOrientation } from '../physics/ball.js';
+import { cueOf, objOn } from './layout.js';
+import { choose, keep, note } from './outcome.js';
+
+/** @typedef {import('../contracts').GameDef} GameDef */
+/** @typedef {import('../contracts').DrillKey} DrillKey */
+/** @typedef {import('../contracts').DrillState} DrillState */
+/** @typedef {import('../contracts').MatchState} MatchState */
+/** @typedef {import('../contracts').Board} Board */
+/** @typedef {import('../contracts').RuleCtx} RuleCtx */
+/** @typedef {import('../contracts').Params} Params */
+/** @typedef {import('../contracts').ShotRecord} ShotRecord */
+/** @typedef {import('../contracts').ChoiceOption} ChoiceOption */
+/** @typedef {{ layout: [number, number, number][], target: DrillState['target'], pocket: number | null }} Setup */
+
+/** Corner pockets as fractions of (L, W), in table pocket order (bottom-left, bottom-right, top-left, top-right). */
+const CORNERS = /** @type {const} */ ([[0, 0], [1, 0], [0, 1], [1, 1]]);
+const CORNER_NAMES = ['bottom-left', 'bottom-right', 'top-left', 'top-right'];
+/** Line-up: balls on the long string from the head spot to the foot spot. */
+const LINEUP_BALLS = 9;
+const DEG = Math.PI/180;
+
+/** @param {RuleCtx} ctx @param {number} lo @param {number} hi */
+const between = (ctx, lo, hi) => lo + (hi - lo)*ctx.rng();
+/** A point at least `m` ball radii inside every cushion. @param {Params} P @param {number} x @param {number} y @param {number} [m] */
+const inside = (P, x, y, m = 3) => x > m*P.R && x < P.L - m*P.R && y > m*P.R && y < P.W - m*P.R;
+
+/**
+ * A corner pocket and the line from it into the table, `spread` degrees either side of the diagonal.
+ * @param {RuleCtx} ctx @param {number} spread
+ */
+function corner(ctx, spread) {
+  const k = Math.floor(ctx.rng()*4), [fx, fy] = CORNERS[k], P = ctx.params;
+  const b = (45 + between(ctx, -spread, spread))*DEG;
+  return { k, x: fx*P.L, y: fy*P.W, ux: (fx ? -1 : 1)*Math.cos(b), uy: (fy ? -1 : 1)*Math.sin(b) };
+}
+
+/**
+ * Each drill: its name, the set size, what to do, and a fresh layout. A layout that will not fit the table
+ * after a few draws falls back to a fixed one, so setup always succeeds.
+ * @type {Record<DrillKey, { name: string, of: number, goal: string, inHand: 'none' | 'anywhere', setup(ctx: RuleCtx): Setup }>}
+ */
+export const DRILLS = {
+  stop: {
+    name: 'Stop shot', of: 10, inHand: 'none',
+    goal: 'Pocket the 1 straight in and stop the cue ball on the ring.',
+    setup(ctx) {
+      const P = ctx.params;
+      for (let t = 0; ; t++) {
+        const c = t < 40 ? corner(ctx, 15) : { k: 3, x: P.L, y: P.W, ux: -Math.SQRT1_2, uy: -Math.SQRT1_2 };
+        const d = t < 40 ? between(ctx, 0.3, 0.7) : 0.4, s = t < 40 ? between(ctx, 0.3, 0.75) : 0.4;
+        const ox = c.x + c.ux*d, oy = c.y + c.uy*d, cx = ox + c.ux*s, cy = oy + c.uy*s;
+        if (t >= 40 || (inside(P, ox, oy) && inside(P, cx, cy))) {
+          return { layout: [[0, cx, cy], [1, ox, oy]], pocket: c.k, target: { x: ox + c.ux*2*P.R, y: oy + c.uy*2*P.R, r: 2*P.R } };
+        }
+      }
+    },
+  },
+  cut: {
+    name: 'Cut shots', of: 10, inHand: 'none',
+    goal: 'Cut the 1 into the marked corner without scratching.',
+    setup(ctx) {
+      const P = ctx.params;
+      for (let t = 0; ; t++) {
+        const c = t < 40 ? corner(ctx, 20) : { k: 3, x: P.L, y: P.W, ux: -Math.SQRT1_2, uy: -Math.SQRT1_2 };
+        const d = t < 40 ? between(ctx, 0.3, 0.8) : 0.5, s = t < 40 ? between(ctx, 0.4, 0.9) : 0.6;
+        const a = (t < 40 ? between(ctx, 15, 55) : 30)*DEG*(ctx.rng() < 0.5 ? -1 : 1);
+        const ox = c.x + c.ux*d, oy = c.y + c.uy*d, gx = ox + c.ux*2*P.R, gy = oy + c.uy*2*P.R;
+        // the cue ball travels along v into the ghost ball; v is the object ball's path (-u) turned by the cut angle
+        const vx = -c.ux*Math.cos(a) + c.uy*Math.sin(a), vy = -c.uy*Math.cos(a) - c.ux*Math.sin(a);
+        const cx = gx - vx*s, cy = gy - vy*s;
+        if (t >= 40 || (inside(P, ox, oy) && inside(P, cx, cy))) return { layout: [[0, cx, cy], [1, ox, oy]], pocket: c.k, target: null };
+      }
+    },
+  },
+  lineup: {
+    name: 'Line-up', of: 3, inHand: 'anywhere',
+    goal: `Run the ${LINEUP_BALLS} balls on the long string in any order. A miss or a foul ends the run.`,
+    setup(ctx) {
+      const P = ctx.params, step = (P.L/2)/(LINEUP_BALLS - 1);
+      /** @type {[number, number, number][]} */ const layout = [[0, P.L/8, P.W/4]];
+      for (let i = 0; i < LINEUP_BALLS; i++) layout.push([i + 1, P.L/4 + i*step, P.W/2]);
+      return { layout, pocket: null, target: null };
+    },
+  },
+};
+
+/** A fresh drill record. @param {DrillKey} key @returns {DrillState} */
+export function newDrill(key) {
+  const d = DRILLS[key]; if (!d) throw new Error(`unknown drill ${key}`);
+  return { key, name: d.name, tries: 0, of: d.of, score: 0, streak: 0, best: 0, target: null, pocket: null, layout: [] };
+}
+
+/** The cut angle of a stop or cut layout, degrees: between the cue ball's path into the ghost ball and the object ball's path to the pocket. @param {DrillState} d @param {Params} P */
+export function cutAngle(d, P) {
+  const cue = d.layout.find(l => l[0] === 0), obj = d.layout.find(l => l[0] === 1);
+  if (!cue || !obj || d.pocket == null) return 0;
+  const [fx, fy] = CORNERS[d.pocket], px = fx*P.L - obj[1], py = fy*P.W - obj[2], pl = Math.hypot(px, py);
+  const gx = obj[1] - px/pl*2*P.R, gy = obj[2] - py/pl*2*P.R, vx = gx - cue[1], vy = gy - cue[2];
+  return Math.abs(Math.atan2(vx*py - vy*px, vx*px + vy*py))/DEG;
+}
+
+/** What the player is asked to do on this attempt. @param {DrillState} d @param {Params} P */
+function prompt(d, P) {
+  if (d.key === 'lineup') return `Run ${d.tries + 1} of ${d.of}: ball in hand. Pocket all ${LINEUP_BALLS}.`;
+  const where = d.pocket == null ? '' : ` in the ${CORNER_NAMES[d.pocket]} corner`;
+  if (d.key === 'cut') return `Shot ${d.tries + 1} of ${d.of}: a ${Math.round(cutAngle(d, P))}° cut${where}.`;
+  return `Shot ${d.tries + 1} of ${d.of}: pocket the 1${where} and stop on the ring.`;
+}
+
+/**
+ * Lay out the next attempt: a fresh layout, or the last one again. Sets the board, the drill's target and pocket,
+ * ball in hand, and the prompt. @param {MatchState} st @param {Board} board @param {RuleCtx} ctx @param {boolean} fresh
+ */
+export function drillNext(st, board, ctx, fresh) {
+  const d = st.drill; if (!d) throw new Error('no drill in progress');
+  const def = DRILLS[d.key];
+  if (fresh || !d.layout.length) { const s = def.setup(ctx); d.layout = s.layout; d.target = s.target; d.pocket = s.pocket; }
+  board.balls = d.layout.map(([id, x, y]) => { const b = makeBall(id, x, y); if (id) randomOrientation(b, ctx.rng); return b; });
+  st.turn = 0; st.brk = false; st.pushAvail = false; st.choice = null; st.inHand = def.inHand;
+  if (d.key === 'lineup') d.streak = 0;
+  note(st, prompt(d, ctx.params));
+}
+
+/** End of the set: the drill is over and the score stands. @param {MatchState} st @param {DrillState} d @param {string} last */
+function finish(st, d, last) {
+  st.winner = 0; st.inHand = 'none';
+  note(st, `${last} ${d.key === 'lineup' ? `${d.score} balls in ${d.of} runs` : `${d.score} of ${d.of}`}.`);
+}
+/** @type {ChoiceOption[]} */ const SHOT_NEXT = [{ id: 'next', label: 'Next shot' }, { id: 'again', label: 'Same shot again' }];
+/** @type {ChoiceOption[]} */ const RUN_NEXT = [{ id: 'next', label: 'Next run' }];
+
+/** One attempt at a stop shot or a cut: judged, scored, then the player picks what comes next. @param {MatchState} st @param {DrillState} d @param {Board} board @param {ShotRecord} shot @param {RuleCtx} ctx */
+function judgeShot(st, d, board, shot, ctx) {
+  const P = ctx.params, potted = shot.pots.some(p => p.id === 1 && p.pocket === d.pocket);
+  const fouled = shot.scratch || shot.jumped.length > 0;
+  let ok = potted && !fouled, msg;
+  if (shot.scratch) msg = potted ? 'Pocketed, but the cue ball went in too.' : 'Scratch.';
+  else if (!potted) msg = shot.pots.length ? 'Wrong pocket.' : shot.first == null ? 'No ball hit.' : 'Missed the pocket.';
+  else if (d.target) {
+    const c = cueOf(board.balls), miss = Math.hypot(c.x - d.target.x, c.y - d.target.y), balls = (miss/(2*P.R)).toFixed(1);
+    ok = miss <= d.target.r;
+    msg = ok ? `Stopped ${balls} balls from the spot.` : `Pocketed, but the cue ball stopped ${balls} balls from the spot.`;
+  } else msg = `Made the ${Math.round(cutAngle(d, P))}° cut.`;
+  d.tries++;
+  if (ok) { d.score++; d.streak++; d.best = Math.max(d.best, d.streak); } else d.streak = 0;
+  st.players[0].score = d.score;
+  if (d.tries >= d.of) return finish(st, d, `${ok ? 'Made it.' : 'Missed.'} ${msg}`);
+  choose(st, 0, `${ok ? 'Made it.' : 'Missed.'} ${msg}`, SHOT_NEXT);
+}
+
+/** Line-up: a pot without a foul keeps the run going; anything else ends it. @param {MatchState} st @param {DrillState} d @param {Board} board @param {ShotRecord} shot */
+function judgeRun(st, d, board, shot) {
+  const fouled = shot.scratch || shot.jumped.length > 0 || shot.first == null;
+  if (!fouled && shot.pots.length) {
+    d.streak += shot.pots.length; d.best = Math.max(d.best, d.streak);
+    if (objOn(board.balls).length) { keep(st, `${d.streak} in a row.`); return; }
+  }
+  const cleared = !fouled && objOn(board.balls).length === 0;
+  const msg = cleared ? `Cleared all ${LINEUP_BALLS}.` : `Run over at ${d.streak}: ${shot.scratch ? 'scratch' : fouled ? 'foul' : 'miss'}.`;
+  d.tries++; d.score += d.streak; st.players[0].score = d.score;
+  if (d.tries >= d.of) return finish(st, d, msg);
+  choose(st, 0, msg, RUN_NEXT);
+}
+
+/** @type {GameDef} */
+export const drill = {
+  name: 'Drill', short: 'Drill', showRacks: false, rackOutline: null, placesCue: true,
+  target: st => (st.drill ? DRILLS[st.drill.key].goal : ''),
+  rack(board, ctx, st) { drillNext(st, board, ctx, true); },
+  call: () => 'none',
+  legalFirst: (_st, balls) => objOn(balls).map(b => b.id),
+  points: p => p.score,
+  scoreLine: (_p, st) => {
+    const d = st.drill; if (!d) return '';
+    return d.key === 'lineup' ? `run ${Math.min(d.tries + 1, d.of)} of ${d.of} · best ${d.best}` : `${d.tries} of ${d.of} · best streak ${d.best}`;
+  },
+  hint: st => (st.drill?.target ? 'The ring marks where the cue ball should stop.' : ''),
+  resolve(st, board, shot, ctx) {
+    const d = st.drill; if (!d) throw new Error('drill shot without a drill');
+    st.brk = false; st.pushAvail = false;
+    if (d.key === 'lineup') judgeRun(st, d, board, shot);
+    else judgeShot(st, d, board, shot, ctx);
+  },
+};

@@ -139,7 +139,10 @@ export interface ContactPrediction {
 
 // ---------------------------------------------------------------- rules
 
-export type GameKey = 'eight' | 'nine' | 'ten' | 'straight' | 'onepocket' | 'bank';
+/** The six games, and `drill`: one player practising a set shot (which one is `MatchState.drill.key`). */
+export type GameKey = 'eight' | 'nine' | 'ten' | 'straight' | 'onepocket' | 'bank' | 'drill';
+/** Practice drills (rules/drills.js): a stop shot, a cut into a corner, and a line of balls to run. */
+export type DrillKey = 'stop' | 'cut' | 'lineup';
 export type InHand = 'none' | 'kitchen' | 'kitchen-rerack' | 'anywhere';
 export type CallType = 'none' | 'pocket' | 'ball';
 export type Group = 'solids' | 'stripes';
@@ -187,10 +190,49 @@ export interface Player {
   /** one-pocket target pocket index */
   pocket: number | null;
   racks: number;
+  /** this match's numbers, kept across racks and reset by a new match */
+  stats: PlayerStats;
+}
+
+/** What a player did over a match, counted by the match reducer from each referee'd shot. */
+export interface PlayerStats {
+  /** strokes played, push outs and breaks included */
+  shots: number;
+  /** object balls pocketed on shots that were not fouls */
+  pots: number;
+  /** shots that pocketed at least one object ball without a foul */
+  made: number;
+  fouls: number;
+  /** most object balls pocketed in one visit to the table */
+  bestRun: number;
+  /** racks won from this player's own break without the opponent shooting */
+  breakAndRuns: number;
+}
+
+/** A drill in progress: one player, a set of attempts, a score. */
+export interface DrillState {
+  key: DrillKey;
+  /** the drill's name, for the score panel */
+  name: string;
+  /** attempts finished (a shot in stop and cut, a run in line-up) and how many make the set */
+  tries: number;
+  of: number;
+  /** successful attempts (stop, cut), or balls pocketed over all runs (line-up) */
+  score: number;
+  /** successes in a row (stop, cut), or balls in the run so far (line-up) */
+  streak: number;
+  /** longest streak or run in the set */
+  best: number;
+  /** where the cue ball must stop (stop shot): a circle in table metres, or null */
+  target: { x: number; y: number; r: number } | null;
+  /** the pocket the object ball must go in (stop, cut), or null for any */
+  pocket: number | null;
+  /** the attempt's starting layout as [id, x, y], kept so the same shot can be set up again */
+  layout: [number, number, number][];
 }
 
 /** A pending choice. Options are data; `applyChoice` resolves the picked id. */
-export type ChoiceId = 'take' | 'give' | 'accept' | 'rerack' | `pocket:${number}`;
+export type ChoiceId = 'take' | 'give' | 'accept' | 'rerack' | `pocket:${number}` | 'next' | 'again';
 export interface ChoiceOption { id: ChoiceId; label: string; }
 export interface Choice { prompt: string; options: ChoiceOption[]; }
 
@@ -214,6 +256,14 @@ export interface MatchState {
   goal: number;
   /** who broke this rack */
   breaker: Seat;
+  /** racks (games, in a points game) a player must win to take the match; 0 is open play, with no match end */
+  race: number;
+  /** object balls the shooter has pocketed in this visit to the table */
+  run: number;
+  /** true while the breaker has not yet given up the table this rack: a win now is a break and run */
+  clean: boolean;
+  /** the drill being practised when `game` is 'drill', else null */
+  drill: DrillState | null;
   players: [Player, Player];
 }
 
@@ -230,8 +280,10 @@ export interface GameDef {
   name: string;
   short: string;
   target(st: MatchState): string;
-  /** replace board.balls with a fresh rack (keeps the cue ball) */
-  rack(board: Board, ctx: RuleCtx): void;
+  /** replace board.balls with a fresh rack (keeps the cue ball); a drill reads `st` for its layout */
+  rack(board: Board, ctx: RuleCtx, st: MatchState): void;
+  /** the rack places the cue ball itself (a drill); otherwise it goes on the head spot */
+  placesCue?: boolean;
   /** what the shooter must call; `push` when a push out is armed */
   call(st: MatchState, push: boolean): CallType;
   legalFirst(st: MatchState, balls: readonly BallState[]): number[];

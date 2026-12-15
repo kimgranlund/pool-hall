@@ -41,7 +41,10 @@ export function bindKeys(c, view, sh) {
     tipLeft: f => c.nudgeTip(-STEP.tip*f, 0), tipRight: f => c.nudgeTip(STEP.tip*f, 0),
     angleDown: f => c.setElevation(c.elevation() - STEP.elevation*f), angleUp: f => c.setElevation(c.elevation() + STEP.elevation*f),
     powerUp: f => c.setPower(c.power().fraction + STEP.power*f), powerDown: f => c.setPower(c.power().fraction - STEP.power*f),
-    shoot: () => { const m = c.model(); if (!c.fire()) view.status(m.match.choice ? 'Choose an option in the left panel first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press R, or drag the power bar and let go.`); },
+    shoot: () => {
+      const m = c.model(), next = m.match.choice?.options.find(o => o.id === 'next');
+      if (next && !m.match.choice?.options.some(o => o.id === 'take' || o.id === 'accept')) { c.choose('next'); return; }   // a drill: Space sets up the next attempt
+      if (!c.fire()) view.status(m.match.choice ? 'Choose an option in the left panel first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press R, or drag the power bar and let go.`); },
     callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
     cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),
   };

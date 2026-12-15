@@ -6,7 +6,7 @@
 // returns the next resting table. The controller never reaches past the SimPort into a world.
 
 import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBallSpeed, cloneBall, predictContact, tipContact, withCloth, withCue, withCueWeight } from '../physics/index.js';
-import { GAMES, applyChoice, buildCall, callType, headSpot, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
+import { GAMES, applyChoice, buildCall, callType, headSpot, matchOver, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
 import { inThreadSim } from './sim-port.js';
 import { seeded, newSeed } from '../rng.js';
 
@@ -46,6 +46,7 @@ import { seeded, newSeed } from '../rng.js';
  * @property {Table} table
  * @property {readonly BallState[]} balls     resting balls, or the live ones while a shot runs
  * @property {MatchState} match
+ * @property {boolean} over                  the rack just won also won the match (or finished the drill)
  * @property {Mode} mode
  * @property {Readonly<Stroke>} stroke
  * @property {Readonly<Picks>} picks
@@ -210,7 +211,7 @@ export function createController(opts = {}) {
     model() {
       const now = ballsNow(), aim = aimQuery(params, now, stroke.phi);
       return {
-        params, table, balls: now, match, mode, stroke, picks, pushArmed,
+        params, table, balls: now, match, over: matchOver(match), mode, stroke, picks, pushArmed,
         callType: mode === 'run' ? 'none' : ct(),
         legal: match.winner == null ? game().legalFirst(match, now) : [],
         aim, contact: guide(now, aim),
@@ -366,9 +367,19 @@ export function createController(opts = {}) {
     },
 
     // ---- match
-    /** @param {GameKey} g @param {number} [goal] */
-    /** Start a game (or restart this one); undo brings the previous table back. @param {GameKey} g @param {number} [goal] */
-    newGame(g, goal) { if (mode === 'run') return; remember(); potted = []; take(newGame(g, ctx(), table, { goal, names: match.players.map(p => p.name) })); mode = 'aim'; stroke.phi = 0; stroke.pull = 0; aimAtNext(); },
+    /**
+     * Start a game, match or drill (or restart this one); undo brings the previous table back.
+     * @param {GameKey} g @param {number} [goal] points to win, in 14.1
+     * @param {{ race?: number, drill?: import('../contracts').DrillKey }} [more] racks to win the match (0: open play; default the game's own), which drill
+     */
+    newGame(g, goal, more = {}) {
+      if (mode === 'run') return;
+      remember(); potted = []; take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) }));
+      mode = 'aim'; stroke.phi = 0; stroke.pull = 0; aimAtNext();
+    },
+    /** Start this match (or drill) again from 0–0, keeping its game, goal and race. */
+    restart() { api.newGame(match.game, match.goal, { race: match.race, drill: match.drill?.key }); },
+    /** After a rack: the next one; after the match: a rematch; after a drill: the same drill again. */
     nextRack() { if (match.winner == null || mode === 'run') return; remember(); potted = []; take(nextRack(match, ctx(), table)); stroke.phi = 0; stroke.pull = 0; aimAtNext(); },
     /** @param {ChoiceId} id */
     choose(id) { if (mode === 'run') return; take(applyChoice(match, balls, id, ctx())); aimAtNext(); },
