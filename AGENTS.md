@@ -30,4 +30,6 @@ Rules for changes:
   existed; do not edit it.
 - Push rule (set up with this repository on 2026-12-15; change it here if it should differ): push work to a `claude/<topic>` branch and open a pull request;
   never push to `main`, never merge, never `--no-verify`. Commit and push work in progress on long tasks.
+- Never use a `*_API_KEY` environment variable to call a model (Fable included) for reviews or development work. Those keys
+  are for the game's runtime only (Kim, 2026-12-15).
 - Skills: `.claude/skills/verify` before calling work done; `.claude/skills/profile-break` for any rendering change.
