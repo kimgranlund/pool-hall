@@ -22,6 +22,7 @@ src/input/           table drags by held modifier, keys, side panels, settings -
 src/main.js          wiring and the frame loop
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/figures.js     every engine figure the write-up quotes, computed
+tools/rail-matrix.js the engine against OpenBilliards' measured angled-rail matrix, read as the footage was: node tools/rail-matrix.js
 tools/ai-bench.js    computer against computer, headless: node tools/ai-bench.js nine 4 pro strong 4
 tools/perf-break.js  frame cost of a break under phone emulation, per CSS variant: node tools/perf-break.js base,cv 3
 tools/perf-paints.js which elements repaint during a break

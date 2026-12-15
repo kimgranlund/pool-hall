@@ -5,9 +5,9 @@
 // the physics uses Math.sin, cos, exp and atan2, which engines need not round alike, so a long
 // shot can drift in another browser.
 //
-// Format, version 2 (version 1 is the same layout, recorded before the event solver became the
-// player and before the 010 jump and 011 rail changes; it still opens, but its rest positions came
-// from other physics, so `same` is rarely true), bytes in base32 (a-z, 2-7) after "shot-":
+// Format, version 3 (versions 1 and 2 are the same layout: 1 was recorded before the event solver became the
+// player and before the 010 jump and 011 rail changes, 2 before the issue #15 rail changes; they still open, but
+// their rest positions came from other physics, so `same` is rarely true), bytes in base32 (a-z, 2-7) after "shot-":
 //   u8 version, u8 cloth, u8 cue, u8 pockets (indexes into CLOTHS, CUES, POCKETS), u8 n;
 //   per ball: u8 id, u8 flags (1 on the table, 2 moving, 4 in the air), then f64 x, y if on,
 //     then f64 vx, vy, wx, wy, wz if moving, then f64 z, vz if in the air (a jump or massé off the
@@ -24,7 +24,7 @@ import { runShot } from '../physics/shot.js';
 /** @typedef {{ version: number, cloth: import('../contracts').ClothKey, cue: import('../contracts').CueKey, pockets: PocketKey, balls: BallState[], rest: { id: number, on: boolean, x: number, y: number }[] }} DecodedShot */
 
 export const PREFIX = 'shot-';
-const VERSION = 2, ABC = 'abcdefghijklmnopqrstuvwxyz234567';
+const VERSION = 3, ABC = 'abcdefghijklmnopqrstuvwxyz234567';
 /** How far a ball may stop from where the shot was recorded and still count as the same shot (m). */
 export const SAME_WITHIN = 0.001;
 
