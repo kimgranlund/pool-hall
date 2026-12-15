@@ -16,7 +16,7 @@ import { createTrays } from './tray.js';
 
 
 /** Turn the table on its side only when that makes it at least this much wider. */
-const ROTATE_GAIN = 1.15;
+const ROTATE_GAIN = 1.05;   // was 1.15 with the trays down the sides; with them under a turned table too, an upright phone gains about 9%
 /** Rack outline corner radius, in ball radii: a little rounding, like a worn wooden rack frame. */
 const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray. */
@@ -42,13 +42,13 @@ export function createView(els) {
   // (an upright phone, a tall narrow window): the head string then runs along the bottom, as if standing at the head end
   let box = { w: els.wrap.clientWidth, h: els.wrap.clientHeight };
   /** Fitted table width (its long side) and whether it is turned. @param {Model} m @returns {{ w: number, rot: boolean }} */
-  // With trays, a flat table leaves room for them below it and a turned one for one down each side.
+  // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
+  // one ball's width, 2R in table units.
   const fit = m => {
-    const P = m.params, Lb = P.L + 2*B, Wb = P.W + 2*B, aspect = Lb/Wb, h = box.h || Infinity;
-    const below = trays ? TRAY_GAP + TRAY_LABEL + TRAY_WALL : 0, perLong = trays ? 2*P.R/Lb : 0;   // tray height: fixed part, and per pixel of table length
-    const flat = Math.min(box.w, (h - below)/(1/aspect + perLong));
-    const side = trays ? 2*(TRAY_GAP + TRAY_WALL) : 0, perK = trays ? 4*P.R : 0;
-    const turned = box.h ? Math.min(box.h, (box.w - side)/(Wb + perK)*Lb) : 0;
+    const P = m.params, Lb = P.L + 2*B, Wb = P.W + 2*B, h = box.h || Infinity;
+    const below = trays ? TRAY_GAP + TRAY_LABEL + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
+    const flat = Math.min(box.w, (h - below)/(Wb + ball)*Lb);
+    const turned = box.h ? Math.min(box.w/Wb*Lb, (box.h - below)/(Lb + ball)*Lb) : 0;
     return turned > ROTATE_GAIN*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
   };
   let rot = false;
@@ -62,22 +62,20 @@ export function createView(els) {
     root.innerHTML = '';
     const Wt = (P.L + 2*B)*k, Ht = (P.W + 2*B)*k;
     root.style.width = Wt + 'px'; root.style.height = Ht + 'px';
-    // trays: flat, under the table, the table and trays centred together; turned, down both sides of the table
-    const rT = Math.min(M.r, ((f.rot ? Wt - TRAY_LABEL : Wt/2 - 4))/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;
-    const extra = f.rot ? 0 : TRAY_GAP + TRAY_LABEL + thick;
-    root.style.translate = extra ? `0 ${-extra/2}px` : '';
-    if (f.rot) {
-      const left = (box.w - Ht)/2, top = (box.h - Wt)/2;
-      trayLayout = { vertical: true, len: Wt - TRAY_LABEL, r: rT, at: [{ x: left - TRAY_GAP - thick, y: top }, { x: left + Ht + TRAY_GAP, y: top }] };
-    } else {
-      const left = (box.w - Wt)/2, y = (box.h - Ht - extra)/2 + Ht + TRAY_GAP;
-      trayLayout = { vertical: false, len: Wt/2 - 4, r: rT, at: [{ x: left, y }, { x: left + Wt/2 + 4, y }] };
-    }
+    // trays: under the table, flat or turned, one per player side by side across the table's width on screen;
+    // the table and the trays are centred together in the column
+    const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
+    const rT = Math.min(M.r, (across/2 - 4)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;
+    const extra = trays ? TRAY_GAP + TRAY_LABEL + thick : 0;
+    const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + TRAY_GAP;
+    trayLayout = { len: across/2 - 4, r: rT, at: [{ x: left, y }, { x: left + across/2 + 4, y }] };
     rot = f.rot; root.toggleAttribute('data-rot', rot);
-    // turned: a quarter turn anticlockwise about the top left, moved back into view and centred in the column
+    // flat: the grid centres the table, moved up by half the trays' room; turned: a quarter turn anticlockwise about
+    // the top left, moved back into view and placed at the same top
+    root.style.translate = !rot && extra ? `0 ${-extra/2}px` : '';
     root.style.position = rot ? 'absolute' : ''; root.style.transformOrigin = rot ? '0 0' : '';
     root.style.transform = rot ? `translateY(${Wt}px) rotate(-90deg)` : '';
-    root.style.left = rot ? (box.w - Ht)/2 + 'px' : ''; root.style.top = rot ? (box.h - Wt)/2 + 'px' : '';
+    root.style.left = rot ? left + 'px' : ''; root.style.top = rot ? top + 'px' : '';
     root.style.setProperty('--r', M.r + 'px'); root.style.setProperty('--b', B*k + 'px');
     root.dataset.rail = opts.rail; root.dataset.metal = opts.metal;
     const { amb, lampGroups, rackLines: rl, rackArcs: ra } = buildStatic(root, M, m.table, LAMPS);

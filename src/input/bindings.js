@@ -64,7 +64,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'replaying', keys: { ' ': 'pause', arrowleft: 'back', arrowright: 'forward', escape: 'stop' }, dt: 'During a replay', help: `[Space] pauses, [←] [→] scrub ${FRACTION[REPLAY_SCRUB] ?? num(REPLAY_SCRUB)} s, [Esc] returns to the table` },
   { ctx: 'player', keys: ['\\'], dt: '[\\] or the full-screen button', help: 'Player mode: the game alone, full screen where the browser allows it (on an iPhone it fills the window). [Esc] leaves browser full screen; [\\] or the button leaves player mode. A link ending in #play opens in it' },
   { ctx: 'note', dt: 'Keys button', help: 'Shows the key legend over the table; it also shows by itself while a modifier is held' },
-  { ctx: 'note', dt: 'Upright phone or tall window', help: 'The table turns on its side when that makes it at least 15% bigger, with the head end at the bottom, and the trays run down its sides' },
+  { ctx: 'note', dt: 'Upright phone or tall window', help: 'The table turns on its side when that makes it at least 5% longer, with the head end at the bottom; the trays stay under it' },
 ]));
 
 /**

@@ -379,14 +379,14 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 @keyframes endfade{from{opacity:0}}
 /* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
 #writeup{content-visibility:auto;contain-intrinsic-size:auto 20000px}
-/* potted-ball trays: a sloped wooden gully per player under the table, balls rolling in from the middle */
+/* potted-ball trays: a faint metal rail per player under the table (flat or turned), balls rolling in from the middle */
 #trays{position:absolute;inset:0;pointer-events:none}   /* a layer over the table's box; the view places each tray */
 .tray{position:absolute;display:grid;gap:3px;justify-items:start}.tray[data-seat="1"]{justify-items:end}
-#trays[data-vertical] .tray{justify-items:center}
 .tray .who{font-size:var(--text-xs);line-height:14px;letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--amber)}
-.gully{position:relative;height:calc(var(--r)*2 + 4px);border-radius:calc(var(--r) + 2px);overflow:hidden;
- background:linear-gradient(180deg,#1d120b,#3a2414 55%,#4a2e19);box-shadow:inset 0 2px 4px rgba(0,0,0,.7),inset 0 -1px 0 rgba(255,220,170,.12)}
-#trays[data-vertical] .gully{width:calc(var(--r)*2 + 4px);background:linear-gradient(90deg,#1d120b,#3a2414 55%,#4a2e19)}
+.gully{position:relative;height:calc(var(--r)*2 + 4px);overflow:hidden;background:none}
+/* the rail: two thin rods along the tray, bent round the far end and open at the inner end; drawn as inset lines, so the balls' slots do not move */
+.tray[data-seat="0"] .gully{border-radius:calc(var(--r) + 2px) 0 0 calc(var(--r) + 2px);box-shadow:inset 0 1px rgba(214,220,226,.30),inset 0 -1px rgba(214,220,226,.18),inset 1px 0 rgba(214,220,226,.24)}
+.tray[data-seat="1"] .gully{border-radius:0 calc(var(--r) + 2px) calc(var(--r) + 2px) 0;box-shadow:inset 0 1px rgba(214,220,226,.30),inset 0 -1px rgba(214,220,226,.18),inset -1px 0 rgba(214,220,226,.24)}
 .gully .ball{position:absolute;left:2px;top:2px}
   #table:focus { outline: none; }
   #table:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
