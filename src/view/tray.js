@@ -1,4 +1,4 @@
-// Potted-ball trays under the table, one per player: a sloped gully on each side. A ball the player pots
+// Potted-ball trays under the table (flat or turned), one per player: a sloped gully on each side. A ball the player pots
 // rolls in from the middle and comes to rest against the one before it, so the first ball potted sits at
 // the far end. Each ball keeps the orientation it dropped with and turns as it rolls (no slip: angle =
 // distance / R). Only the Model's `trays` decides what is in a tray: a ball spotted again or undone leaves it.
@@ -19,9 +19,9 @@ const V_IN = 0.5, E_STACK = 0.2, V_REST = 0.03;
 /** Seconds after the drop before the ball shows in the tray: the table's sink animation plays first. */
 const DELAY = 0.25;
 /**
- * Where the trays go, in pixels relative to the trays layer: horizontal under the table (the far ends are the
- * outer ends) or vertical beside a turned table (the far end is the bottom). `at` is each tray's top left.
- * @typedef {{ vertical: boolean, len: number, r: number, at: [{ x: number, y: number }, { x: number, y: number }] }} TrayLayout
+ * Where the trays go, in pixels relative to the trays layer: side by side under the table, the far ends are the
+ * outer ends. `at` is each tray's top left.
+ * @typedef {{ len: number, r: number, at: [{ x: number, y: number }, { x: number, y: number }] }} TrayLayout
  */
 
 /**
@@ -38,11 +38,6 @@ function rollY(Q, a) {
   const c = Math.cos(a), s = Math.sin(a);
   return [c*Q[0] + s*Q[6], c*Q[1] + s*Q[7], c*Q[2] + s*Q[8], Q[3], Q[4], Q[5], -s*Q[0] + c*Q[6], -s*Q[1] + c*Q[7], -s*Q[2] + c*Q[8]];
 }
-/** A rotation about world +x by `a` applied to Q (rolling along world y). @param {number[]} Q @param {number} a */
-function rollX(Q, a) {
-  const c = Math.cos(a), s = Math.sin(a);
-  return [Q[0], Q[1], Q[2], c*Q[3] - s*Q[6], c*Q[4] - s*Q[7], c*Q[5] - s*Q[8], s*Q[3] + c*Q[6], s*Q[4] + c*Q[7], s*Q[5] + c*Q[8]];
-}
 
 /** @param {HTMLElement} root the trays layer, laid over the table's box */
 export function createTrays(root) {
@@ -52,8 +47,8 @@ export function createTrays(root) {
     gully.setAttribute('aria-hidden', 'true');
     return { tray, who, gully, /** @type {Map<number, TrayBall>} */ balls: new Map(), label: '' };
   });
-  /** @type {{ key: string, R: number, k: number, len: number, vertical: boolean, set: BallSet | null }} */
-  let geo = { key: '', R: 0, k: 0, len: 0, vertical: false, set: null };
+  /** @type {{ key: string, R: number, k: number, len: number, set: BallSet | null }} */
+  let geo = { key: '', R: 0, k: 0, len: 0, set: null };
   let last = 0, fresh = true;
   const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // one query object, read each frame
   const reduced = () => !!motionQuery?.matches;
@@ -62,7 +57,7 @@ export function createTrays(root) {
   /** @param {TrayBall} t @param {number} seat */
   const place = (t, seat) => {
     const r = geo.R*geo.k, p = t.s*geo.k - r, L = geo.len*geo.k;   // p: the ball's edge nearest the far end, from the far end
-    t.v.ball.style.transform = geo.vertical ? `translate3d(0,${L - p - 2*r}px,0)` : `translate3d(${seat === 0 ? p : L - p - 2*r}px,0,0)`;
+    t.v.ball.style.transform = `translate3d(${seat === 0 ? p : L - p - 2*r}px,0,0)`;
     poseBall(t.v, t.Q, r);
   };
 
@@ -70,13 +65,13 @@ export function createTrays(root) {
     /** @param {Model} m @param {BallSet} SET @param {TrayLayout} lay */
     render(m, SET, lay) {
       const R = m.params.R, rPx = lay.r;
-      const key = [rPx, lay.len, lay.vertical, lay.at[0].x, lay.at[0].y, lay.at[1].x, lay.at[1].y, SET === geo.set].join();
+      const key = [rPx, lay.len, lay.at[0].x, lay.at[0].y, lay.at[1].x, lay.at[1].y, SET === geo.set].join();
       if (key !== geo.key) {   // size, place or ball set changed: rebuild every tray ball at rest in its slot
-        geo = { key, R, k: rPx/R, len: (lay.len - 4)/(rPx/R), vertical: lay.vertical, set: SET };   // inside the gully's 2 px wall
-        root.style.setProperty('--r', rPx + 'px'); root.toggleAttribute('data-vertical', lay.vertical);
+        geo = { key, R, k: rPx/R, len: (lay.len - 4)/(rPx/R), set: SET };   // inside the gully's 2 px wall
+        root.style.setProperty('--r', rPx + 'px');
         seats.forEach((st, seat) => {
           st.tray.style.left = lay.at[seat].x + 'px'; st.tray.style.top = lay.at[seat].y + 'px';
-          st.gully.style.width = lay.vertical ? '' : lay.len + 'px'; st.gully.style.height = lay.vertical ? lay.len + 'px' : '';
+          st.gully.style.width = lay.len + 'px';
           st.gully.innerHTML = ''; st.balls.clear();
         });
         fresh = true;   // balls already in a tray show at rest, not rolling in again
@@ -110,8 +105,8 @@ export function createTrays(root) {
             let ds = t.vel*dt;
             if (t.s - ds <= stop) { ds = t.s - stop; t.vel = t.vel > V_REST/E_STACK ? -E_STACK*t.vel : 0; }
             t.s -= ds;
-            // toward the far end: down the screen (world -y) beside a turned table, else world -x on the left and +x on the right
-            t.Q = geo.vertical ? rollX(t.Q, ds/R) : rollY(t.Q, (seat === 0 ? -ds : ds)/R);
+            // toward the far end: world -x on the left, +x on the right
+            t.Q = rollY(t.Q, (seat === 0 ? -ds : ds)/R);
             place(t, seat);
           }
           ahead = t.s;

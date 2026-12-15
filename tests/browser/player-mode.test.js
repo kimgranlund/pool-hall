@@ -17,6 +17,15 @@ test('upright phone: the table turns on its side and aiming follows the pointer'
     const box = await page.locator('#table').boundingBox();
     assert.ok(box.height > box.width * 1.5, `drawn tall: ${box.width} x ${box.height}`);
     assert.ok(box.x >= 0 && box.x + box.width <= 390 + 0.5, 'inside the screen');
+    // the trays sit under the turned table, side by side within its width, inside the table's column
+    const trays = await page.evaluate(() => [0, 1].map(s => { const r = document.querySelector(`.tray[data-seat="${s}"] .gully`).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+    const col = await page.locator('#tablewrap').boundingBox();
+    for (const t of trays) {
+      assert.ok(t.t >= box.y + box.height, `tray below the table: tray top ${t.t}, table bottom ${box.y + box.height}`);
+      assert.ok(t.l >= box.x - 0.5 && t.r <= box.x + box.width + 0.5, 'tray within the table\'s width');
+      assert.ok(t.b <= col.y + col.height + 1, `tray inside the column: ${t.b} vs ${col.y + col.height}`);
+    }
+    assert.ok(trays[0].r <= trays[1].l, 'player 1\'s tray on the left, player 2\'s on the right');
     // the head end is at the bottom: the cue ball (behind the head string) is below the rack
     const cue = await centre(page, '.ball[data-id="0"]'), one = await centre(page, '.ball[data-id="1"]');
     assert.ok(cue.y > one.y + 100, 'cue ball below the rack');
