@@ -4,7 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "node $(node --version)"
-npm ci --no-audit --no-fund >/dev/null && echo "npm ci: ok"
+npm ci --no-audit --no-fund >/dev/null || { echo "npm ci: FAILED (run npm ci to see why)"; exit 1; }
+echo "npm ci: ok"
 node -e "require('playwright').chromium.launch().then(b => b.close()).then(() => console.log('chromium: ok'))" \
   || { echo "chromium: FAILED (browser tests cannot run; in the cloud use the preinstalled Chromium, never playwright install)"; exit 1; }
 npm run verify >/dev/null 2>&1 && echo "verify: ok" || { echo "verify: FAILED (run npm run verify to see why)"; exit 1; }
