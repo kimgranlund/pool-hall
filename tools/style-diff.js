@@ -1,10 +1,11 @@
 // Compare how two checkouts of the page render: every element's computed style and a screenshot, in a set of
 // views (desktop, settings open, keys legend, end card, write-up, phone upright and on its side).
 //   node tools/style-diff.js <before-root> <after-root> [out-dir]
-// Exit 1 when any computed style or any pixel differs. Screenshots go to out-dir (default /tmp/style-diff) as
+// Exit 1 when any computed style differs; differing pixels are reported but do not fail the run. Screenshots go to out-dir (default /tmp/style-diff) as
 // <view>.before.png, <view>.after.png and, when they differ, <view>.diff.png. Use it for a change meant to leave
 // the look alone, such as moving values onto tokens.json tokens. The computed styles are the decisive check: text
-// antialiasing can vary by a few dozen pixels from run to run even between two copies of the same checkout.
+// can rasterize differently from run to run (hundreds to a few thousand pixels of glyphs) even between two copies of
+// the same checkout, so look at the diff images rather than trusting a pixel count.
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { serve } from '../tests/browser/serve.js';
@@ -59,7 +60,7 @@ try {
       const page = await ctx.newPage(); page.on('pageerror', e => console.log('  err', e.message));
       await page.addInitScript(() => { Math.random = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(); });
       await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');
-      await page.evaluate(() => document.fonts.ready); await page.evaluate(() => /** @type {any} */ (window).__pool.ai.setLevel(null));
+      await page.evaluate(async () => { await Promise.all(['500 16px Archivo', '700 16px Archivo', '800 16px Archivo', '400 16px Inter', '600 16px Inter', '400 16px "JetBrains Mono"'].map(f => document.fonts.load(f))); await document.fonts.ready; }); await page.evaluate(() => /** @type {any} */ (window).__pool.ai.setLevel(null));
       if (v.prep) await v.prep(page);
       await frame(page);
       got.push({ css: await styles(page), png: await page.screenshot() });
@@ -71,9 +72,9 @@ try {
     for (const k of new Set([...Object.keys(a.css), ...Object.keys(b.css)])) for (const p of new Set([...Object.keys(a.css[k] ?? {}), ...Object.keys(b.css[k] ?? {})]))
       if (a.css[k]?.[p] !== b.css[k]?.[p]) diffs.push(`${k} ${p}: ${a.css[k]?.[p]} -> ${b.css[k]?.[p]}`);
     const px = await pixelDiff(a.png, b.png, `${out}/${v.name}.diff.png`);
-    console.log(`${v.name}: ${Object.keys(a.css).length} elements, ${diffs.length} computed-style differences, ${px} pixels differ`);
+    console.log(`${v.name}: ${Object.keys(a.css).length} elements, ${diffs.length} computed-style differences, ${px < 0 ? 'screenshots differ in size' : `${px} pixels differ`}`);
     for (const d of diffs.slice(0, 10)) console.log('  ' + d);
-    if (diffs.length || px) bad++;
+    if (diffs.length || px < 0) bad++;
   }
 } finally { await browser.close(); for (const s of servers) await s.close(); }
 process.exit(bad ? 1 : 0);

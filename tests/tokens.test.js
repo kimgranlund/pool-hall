@@ -7,8 +7,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = (/** @type {string} */ p) => readFileSync(new URL(p, root), 'utf8');
-const html = read('index.html');
-const css = html.slice(html.indexOf('<style>') + 7, html.indexOf('</style>'));
+const page = read('index.html');
+const css = page.slice(page.indexOf('<style>') + 7, page.indexOf('</style>'));
 const doc = read('doc.html');
 /** @type {{ groups: { id: string, panel: string | null }[], tokens: { name: string, group: string, value: string, role: string }[], runtime: { name: string, set: string, role: string }[], material: { selectors: string[] } }} */
 const manifest = JSON.parse(read('tokens.json'));
@@ -20,17 +20,18 @@ const js = jsFiles().map(read).join('\n');
 
 const PANEL = ['chart colours', 'page colour', 'font', 'corners', 'text size'];
 const LITERAL = [
-  [/#[0-9a-fA-F]{3,8}\b/, 'a hex colour'], [/\b(rgba?|hsla?|oklch|lab|lch)\(/, 'a colour function'],
-  [/\b(Archivo|Inter|JetBrains|system-ui|sans-serif|monospace)\b/, 'a font family'],
-  [/border-radius\s*:[^;]*\d+px/, 'a pixel corner radius'], [/font-size\s*:[^;]*\d+px/, 'a pixel font size'],
-  [/(^|;)\s*font\s*:[^;]*\d+px/, 'a pixel font size'],
+  [/#[0-9a-fA-F]{3,8}\b/, 'a hex colour'], [/\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(/, 'a colour function'],
+  [/(?<![\w-])(white|black|red|green|blue|yellow|orange|gray|grey|silver|gold|navy|teal|purple|pink|brown|cyan|magenta)(?![\w-])/i, 'a named colour'],
+  [/\b(Archivo|Inter|JetBrains|system-ui|sans-serif|serif|monospace)\b/, 'a font family'], [/font-family\s*:\s*(?!var\()/, 'a font family'],
+  [/border(-\w+)*-radius\s*:[^;]*\d(px|rem)/, 'a length corner radius'], [/font-size\s*:[^;]*\d(px|rem)/, 'a length font size'],
+  [/(^|;)\s*font\s*:[^;]*\d(px|rem)/, 'a length font size'],
 ];
 
 /**
  * Every way the stylesheet, the write-up and the scripts can drift from the manifest.
- * @param {string} css @param {string} doc @param {typeof manifest} m @param {string} js @returns {string[]}
+ * @param {string} css @param {string} doc @param {typeof manifest} m @param {string} js @param {string} [html] the page around the stylesheet @returns {string[]}
  */
-function audit(css, doc, m, js) {
+function audit(css, doc, m, js, html = page) {
   /** @type {string[]} */ const out = [];
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const tokens = new Map(m.tokens.map(t => [t.name, t])), runtime = new Set(m.runtime.map(r => r.name));
@@ -47,7 +48,7 @@ function audit(css, doc, m, js) {
   for (const p of PANEL) if (m.groups.filter(g => g.panel === p).length !== 1) out.push(`tokens.json: panel setting "${p}" needs exactly one group`);
 
   // :root declares exactly the manifest
-  const rootRule = /(?:^|\})\s*:root\s*\{([^}]*)\}/.exec(clean);
+  const rootRule = /(?:^|\})\s*:root\s*,\s*::backdrop\s*\{([^}]*)\}/.exec(clean);
   /** @type {Map<string, string>} */ const declared = new Map();
   for (const [, n, v] of (rootRule?.[1] ?? '').matchAll(/(--[\w-]+)\s*:([^;]*)/g)) declared.set(n, v.trim());
   for (const t of m.tokens) {
@@ -57,22 +58,22 @@ function audit(css, doc, m, js) {
   for (const n of declared.keys()) if (!tokens.has(n)) out.push(`index.html :root: ${n} is declared but not in tokens.json`);
 
   // every token is used, every var() names a token or a runtime property, every property set at runtime is listed
-  const body = clean.replace(/:root\s*\{[^}]*\}/, '') + '\n' + doc + '\n' + js;
+  const body = clean.replace(/:root\s*,\s*::backdrop\s*\{[^}]*\}/, '') + '\n' + doc + '\n' + js;
   const used = new Set([...body.matchAll(/var\((--[\w-]+)/g), ...[...declared.values()].join(';').matchAll(/var\((--[\w-]+)/g)].map(x => x[1]));
   for (const t of m.tokens) if (!used.has(t.name)) out.push(`${t.name}: no rule, write-up or script uses it; drop it`);
   for (const [, n, fb] of (css + '\n' + doc + '\n' + js).matchAll(/var\((--[\w-]+)\s*(,[^)]*)?\)/g)) {
     if (!tokens.has(n) && !runtime.has(n)) out.push(`var(${n}) is neither a token nor a runtime property in tokens.json`);
     else if (fb && tokens.has(n)) out.push(`var(${n}${fb}): a token needs no fallback`);
   }
-  const setNames = [...js.matchAll(/setProperty\('(--[\w-]+)'|putStyle\([^,]+,\s*'(--[\w-]+)'|[;`'"]\s*(--[\w-]+)\s*:/g), ...clean.replace(/:root\s*\{[^}]*\}/, '').matchAll(/[{;]\s*(--[\w-]+)\s*:/g), ...html.matchAll(/style="[^"]*?(--[\w-]+)\s*:/g)]
+  const setNames = [...js.matchAll(/setProperty\('(--[\w-]+)'|putStyle\([^,]+,\s*'(--[\w-]+)'|[;`'"]\s*(--[\w-]+)\s*:/g), ...clean.replace(/:root\s*,\s*::backdrop\s*\{[^}]*\}/, '').matchAll(/[{;]\s*(--[\w-]+)\s*:/g), ...html.matchAll(/style="[^"]*?(--[\w-]+)\s*:/g)]
     .map(x => x[1] ?? x[2] ?? x[3]);
   for (const n of new Set(setNames)) if (!runtime.has(n)) out.push(`${n} is set outside :root but not listed under runtime in tokens.json`);
 
   // chrome rules use tokens; listed material rules may keep literals
   const material = new Set(m.material.selectors), seen = new Set();
   for (const [, rawSel, decls] of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const sel = rawSel.trim().replace(/^@media[^{]*$/, '');
-    if (/^@property|^:root$/.test(sel) || !decls.trim()) continue;
+    const sel = rawSel.trim();
+    if (/^@property|^:root\s*,\s*::backdrop$/.test(sel) || !decls.trim()) continue;
     const parts = sel.split(',').map(s => s.trim());
     parts.forEach(p => material.has(p) && seen.add(p));
     if (parts.every(p => material.has(p))) continue;
@@ -81,7 +82,11 @@ function audit(css, doc, m, js) {
   for (const s of material) if (!seen.has(s)) out.push(`tokens.json material: no rule in index.html has selector ${s}`);
 
   // the write-up's inline styles use tokens too
-  for (const [, s] of doc.matchAll(/style="([^"]*)"/g)) if (/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(s)) out.push(`doc.html style="${s}" has a literal colour`);
+  const body2 = html.slice(html.indexOf('</style>'));
+  for (const [f, text] of /** @type {const} */ ([['doc.html', doc], ['index.html', body2]])) {
+    for (const [, s] of text.matchAll(/style="([^"]*)"/g)) for (const [re, what] of LITERAL) { const hit = /** @type {RegExp} */ (re).exec(s); if (hit) out.push(`${f} style="${s}" uses ${what}`); }
+    for (const [a] of text.matchAll(/\s(fill|stroke|color|stop-color)="(?!none|currentColor|url\()[^"]+"/g)) out.push(`${f}:${a.trim()} is a literal colour attribute; use a class and a token`);
+  }
   return out;
 }
 
@@ -94,22 +99,26 @@ test('the panel groups cover the five Properties panel settings', () => {
 });
 
 // Negative controls: each planted fault must be reported, so a vacuous audit cannot pass the test above.
-/** @param {Partial<{ css: string, doc: string, m: typeof manifest, js: string }>} o */
-const findings = o => audit(o.css ?? css, o.doc ?? doc, o.m ?? manifest, o.js ?? js).join('\n');
+/** @param {Partial<{ css: string, doc: string, m: typeof manifest, js: string, html: string }>} o */
+const findings = o => audit(o.css ?? css, o.doc ?? doc, o.m ?? manifest, o.js ?? js, o.html ?? page).join('\n');
 const clone = () => /** @type {typeof manifest} */ (JSON.parse(JSON.stringify(manifest)));
 
 test('audit reports a literal colour, font, radius or font size in a chrome rule', () => {
   assert.match(findings({ css: css + '.x{color:#123456}' }), /\.x uses a hex colour/);
   assert.match(findings({ css: css + '.x{background:rgba(0,0,0,.5)}' }), /\.x uses a colour function/);
   assert.match(findings({ css: css + '.x{font:600 15px Inter,sans-serif}' }), /\.x uses a font family/);
-  assert.match(findings({ css: css + '.x{border-radius:12px}' }), /\.x uses a pixel corner radius/);
-  assert.match(findings({ css: css + '.x{font-size:17px}' }), /\.x uses a pixel font size/);
+  assert.match(findings({ css: css + '.x{border-radius:12px}' }), /\.x uses a length corner radius/);
+  assert.match(findings({ css: css + '.x{font-size:17px}' }), /\.x uses a length font size/);
+  assert.match(findings({ css: css + '.x{color:white}' }), /\.x uses a named colour/);
+  assert.match(findings({ css: css + '.x{color:color(srgb 1 0 0)}' }), /\.x uses a colour function/);
+  assert.match(findings({ css: css + '.x{font-family:Georgia}' }), /\.x uses a font family/);
+  assert.match(findings({ css: css + '.x{border-top-left-radius:.5rem}' }), /\.x uses a length corner radius/);
   assert.doesNotMatch(findings({ css: css + '.rail{color:#123456}' }), /\.rail uses/, 'a material rule may keep literals');
 });
 
 test('audit reports :root and the manifest disagreeing', () => {
   assert.match(findings({ css: css.replace('--gold:#ffe08a', '--gold:#ffe08b') }), /--gold is #ffe08b, tokens\.json says #ffe08a/);
-  assert.match(findings({ css: css.replace(':root{', ':root{--stray:1px;') }), /--stray is declared but not in tokens\.json/);
+  assert.match(findings({ css: css.replace(':root,::backdrop{', ':root,::backdrop{--stray:1px;') }), /--stray is declared but not in tokens\.json/);
   const m = clone(); m.tokens.push({ name: '--ghost', group: 'page', value: '#000', role: 'x' });
   assert.match(findings({ m }), /--ghost is in tokens\.json but not declared/);
   const g = clone(); g.groups = g.groups.filter(x => x.panel !== 'corners');
@@ -121,7 +130,10 @@ test('audit reports unused tokens, unknown var() names, fallbacks and unlisted r
   assert.match(findings({ css: css + '.x{color:var(--nope)}' }), /var\(--nope\) is neither a token nor a runtime property/);
   assert.match(findings({ css: css + '.x{color:var(--ink,#fff)}' }), /var\(--ink,#fff\): a token needs no fallback/);
   assert.match(findings({ js: js + "\nel.style.setProperty('--zz', '1');" }), /--zz is set outside :root/);
-  assert.match(findings({ doc: doc + '<i style="background:#5e6b75"></i>' }), /doc\.html style=.* has a literal colour/);
+  assert.match(findings({ doc: doc + '<i style="background:#5e6b75"></i>' }), /doc\.html style=.* uses a hex colour/);
+  assert.match(findings({ doc: doc + '<circle fill="#ff00ff"/>' }), /doc\.html:fill="#ff00ff" is a literal colour attribute/);
+  assert.match(findings({ html: page.replace('</body>', '<b style="font-size:13px"></b></body>') }), /index\.html style="font-size:13px" uses a length font size/);
+  assert.match(findings({ html: page.replace('</body>', '<b style="--zz2:1"></b></body>') }), /--zz2 is set outside :root/);
   const m = clone(); m.material.selectors.push('.gone');
   assert.match(findings({ m }), /no rule in index\.html has selector \.gone/);
 });
