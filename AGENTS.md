@@ -20,3 +20,16 @@ Rules for changes:
 - Use the vocabulary's preferred label in new UI text, comments and docs. A new term enters `vocabulary.json` with evidence (where it is used) in the same change. A code identifier named in a concept's evidence as `path#identifier` must still exist, or the check fails.
 - A new foul is a new `FoulKind` member plus its `FOUL_TEXT` entry plus a case in the foul taxonomy block of `tests/rules.test.js`.
 - `npm run verify` runs every check above. Run it before calling work done.
+
+## Working in a cloud thread
+
+- Start check: `tools/start-check.sh` (npm ci, Chromium launch, `npm run verify`). Project threads skip repo hooks, so run
+  it by hand at the start of a task and report any FAILED line before doing anything else.
+- Use the preinstalled Chromium; never run `playwright install`.
+- This repository is the source of truth. The project's shared `css-pool/` folder is a stale copy from before the repo
+  existed; do not edit it.
+- Push rule (set up with this repository on 2026-12-15; change it here if it should differ): push work to a `claude/<topic>` branch and open a pull request;
+  never push to `main`, never `--no-verify`, and merge only when Kim asks for that merge. Commit and push work in progress on long tasks.
+- Never use a `*_API_KEY` environment variable to call a model (Fable included) for reviews or development work. Those keys
+  are for the game's runtime only (Kim, 2026-12-15).
+- Skills: `.claude/skills/verify` before calling work done; `.claude/skills/profile-break` for any rendering change.
