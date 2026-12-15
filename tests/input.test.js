@@ -1,5 +1,5 @@
-// Input rules without a DOM: which tool the held keys select, and the one-tenth fine factor on
-// every drag tool.
+// Input rules without a DOM: which tool the held keys select, and the one-tenth fine factor and
+// the power drag gain.
 import { FINE, PULL_GAIN, aimTurn, isMac, modsOf, pullDelta, toolOf } from '../src/input/gestures.js';
 import { replayKey } from '../src/input/bindings.js';
 import { check } from './helpers.js';

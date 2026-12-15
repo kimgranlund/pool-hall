@@ -4,7 +4,7 @@
 // tests/bindings.test.js checks that no two contexts claim one key, that the keys handled elsewhere (replay,
 // player mode, the call key) answer to exactly the keys listed here, and that index.html holds no hand-written copy.
 //
-// dt strings: {shift} {alt} {stroke} print the platform's modifier name; [X] prints X as a key.
+// dt strings: {shift} {stroke} print the platform's modifier name; [X] prints X as a key.
 
 import { CUE_STEP, FINE, REPLAY_RATES, REPLAY_SCRUB, STEP } from './gestures.js';
 
@@ -114,8 +114,8 @@ export function replayKey(key, s, count) {
 /** @param {string} k */
 const keyName = k => ({ ' ': 'Space', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', enter: 'Enter', escape: 'Esc' })[k] ?? k.toUpperCase();
 const esc = (/** @type {string} */ s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-/** {alt} {stroke} {shift} and [X] to key markup; the view's setKeyNames prints the platform's names. @param {string} s */
-export const keyMarkup = s => esc(s).replace(/\{(alt|stroke|shift)\}/g, (_, k) => `<kbd data-key="${k}">${({ alt: 'Alt', stroke: 'Ctrl', shift: 'Shift' })[/** @type {'alt'} */ (k)]}</kbd>`).replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${k}</kbd>`);
+/** {stroke} {shift} and [X] to key markup; the view's setKeyNames prints the platform's names. @param {string} s */
+export const keyMarkup = s => esc(s).replace(/\{(stroke|shift)\}/g, (_, k) => `<kbd data-key="${k}">${({ stroke: 'Ctrl', shift: 'Shift' })[/** @type {'stroke'} */ (k)]}</kbd>`).replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${k}</kbd>`);
 
 /** The help term for a row: its dt, or its keys as key caps. @param {Binding} b */
 export function termOf(b) {

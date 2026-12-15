@@ -60,6 +60,9 @@ export function bindKeys(c, view, sh) {
   };
 
   window.addEventListener('keydown', e => {
+    // a Mac sends no keyup for a letter let go while Cmd is down, so Cmd ends a held C or V (holding V, then Cmd, is how a
+    // player moves from the cue angle to a stroke)
+    if (e.key === 'Meta') callDown = angleDown = false;
     if (!e.metaKey && !e.ctrlKey && !e.altKey && forGame(e)) { if (keyOf(e.key) === CALL_KEY) callDown = true; if (keyOf(e.key) === ANGLE_KEY) angleDown = true; }
     sh.setMods(modsOf(e, sh.mac, sh.held()));
     if (!forGame(e)) return;
@@ -89,7 +92,8 @@ export function bindKeys(c, view, sh) {
   });
   window.addEventListener('keyup', e => {
     if (keyOf(e.key) === CALL_KEY) callDown = false;
-    if (keyOf(e.key) === ANGLE_KEY) angleDown = false;
+    if (keyOf(e.key) === ANGLE_KEY || e.key === 'Meta') angleDown = false;
+    if (e.key === 'Meta') callDown = false;
     sh.setMods(modsOf(e, sh.mac, sh.held()));
   });
   window.addEventListener('blur', () => { callDown = angleDown = false; sh.setMods({ shift: false, stroke: false, call: false, angle: false }); });

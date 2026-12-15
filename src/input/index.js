@@ -16,9 +16,10 @@ import { helpHtml, legendHtml } from './bindings.js';
 /**
  * @typedef {object} Shared
  * @property {boolean} mac
- * @property {{ stroke: string, alt: string }} names   key names as this platform prints them
+ * @property {{ stroke: string }} names   key names as this platform prints them
  * @property {() => { call: boolean, angle: boolean }} held   the held letters: C calls, V sets the cue angle
  * @property {(m: Mods) => void} setMods
+ * @property {(t: null | 'power' | 'spin' | 'angle') => void} lock   while a drag runs, its tool holds whatever the modifiers do (Shift then only makes it fine)
  * @property {() => ToolState} tool
  */
 
@@ -26,14 +27,16 @@ import { helpHtml, legendHtml } from './bindings.js';
 export function bindInput(tableEl, c, view, nav) {
   const mac = isMac(nav);
   /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
+  /** @type {null | 'power' | 'spin' | 'angle'} */ let locked = null;
   /** @type {Shared} */
   const sh = {
-    mac, names: mac ? { stroke: 'Cmd', alt: 'Option' } : { stroke: 'Ctrl', alt: 'Alt' },
+    mac, names: mac ? { stroke: 'Cmd' } : { stroke: 'Ctrl' },
     held: () => ({ call: false, angle: false }),
     setMods(m) {
-      const t = toolOf(m);
+      const t = locked ? { tool: locked, fine: locked !== 'spin' && m.shift } : toolOf(m);
       if (t.tool !== tool.tool || t.fine !== tool.fine) { tool = t; view.setTool(t); }
     },
+    lock(t) { locked = t; },
     tool: () => tool,
   };
   // the help list and the legend are written from the bindings table, before the platform's key names go in

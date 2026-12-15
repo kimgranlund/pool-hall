@@ -83,8 +83,30 @@ test('table controls and keys', async () => {
     const loading = await model(page);
     assert.ok(loading.mode === 'pull' && loading.stroke.pull > 0.1 && loading.stroke.phi === before, `loading: ${JSON.stringify(loading.stroke)}`);
     assert.ok(await page.locator('.pod .pw').isVisible(), 'pod shows the power bar');
-    await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.up('Control');
+    // Shift pressed mid-stroke makes it fine; it does not turn the drag (or the pod) into spin
+    await page.keyboard.down('Shift'); await page.mouse.move(cue.x + 110, cue.y, { steps: 2 });
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'power', 'Shift mid-stroke keeps the stroke tool');
+    assert.equal(await page.locator('#table').getAttribute('data-fine'), 'true', 'Shift mid-stroke shows fine');
+    assert.ok(await page.locator('.pod .pw').isVisible(), 'the power bar stays up with Shift');
+    await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.up('Shift'); await page.keyboard.up('Control');
     assert.equal((await model(page)).mode, 'aim', 'Esc cancelled the stroke');
+    // Ctrl, press, then Shift before the pointer has really moved: that is Ctrl+Shift, a spin drag, and release shoots nothing
+    { const a0 = (await model(page)).stroke.a;
+      await page.keyboard.down('Control'); await page.mouse.move(cue.x + 200, cue.y); await page.mouse.down();
+      await page.keyboard.down('Shift'); await page.mouse.move(cue.x + 160, cue.y, { steps: 6 });
+      const mid = await model(page);
+      assert.ok(mid.mode === 'adjust' && mid.stroke.pull === 0, `late Shift: ${mid.mode}, pull ${mid.stroke.pull}`);
+      assert.equal(await page.locator('#table').getAttribute('data-tool'), 'spin');
+      await page.mouse.up(); await page.keyboard.up('Shift'); await page.keyboard.up('Control');
+      const after = await model(page);
+      assert.ok(after.mode === 'aim' && after.stroke.a < a0 - 0.2, `no shot, spin set: ${after.mode} a ${after.stroke.a.toFixed(2)}`);
+      await page.keyboard.press('Control+z'); }
+    // Cmd ends a held V (a Mac sends no keyup for V let go while Cmd is down)
+    await page.keyboard.down('v'); await page.mouse.move(cue.x + 150, cue.y + 120);
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'angle');
+    await page.keyboard.down('Meta'); await page.keyboard.up('Meta'); await page.mouse.move(cue.x + 151, cue.y + 120);
+    assert.equal(await page.locator('#table').getAttribute('data-tool'), 'aim', 'Cmd cleared the held V');
+    await page.keyboard.up('v');
 
     assert.equal(await page.locator('#presetsbtn').count(), 0, 'no Presets button');
 

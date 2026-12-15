@@ -35,6 +35,15 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
       return { cueLeft: cue.left, colLeft: col.left, hit: !!hit?.closest('.cue'), wide: document.documentElement.scrollWidth - innerWidth };
     });
     assert.ok(crop.cueLeft < crop.colLeft - 40 && crop.hit && crop.wide === 0, `cue crop ${JSON.stringify(crop)}`);
+    // the column still leaves room above the table for its focus ring (2 px at a 4 px offset), which the cue's clip must not
+    // cut; at 1920x1080 the table fills the column's height
+    await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(150);
+    const room = await page.evaluate(() => {
+      const col = document.querySelector('.center').getBoundingClientRect(), t = document.getElementById('table').getBoundingClientRect();
+      return { top: t.top - col.top, bottom: col.bottom - t.bottom };
+    });
+    assert.ok(room.top >= 6 && room.bottom >= 6, `focus ring room ${JSON.stringify(room)}`);
+    await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(150);
     const buttons = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].map(b => {
       const r = b.getBoundingClientRect(); return { id: b.id, name: b.getAttribute('aria-label') ?? '', w: r.width, h: r.height };
     }));

@@ -177,7 +177,7 @@ a{color:var(--cream)}
 .left,.right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:none}
 .left{justify-content:flex-end}
 .left>*,.right>*{flex-shrink:0}
-.center{position:relative;z-index:0;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow-x:visible;overflow-y:clip;overflow-clip-margin:12px}   /* the cue butt may run out over the side columns (under their controls) to the window edge, but not down over the text */
+.center{position:relative;z-index:0;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow-x:visible;overflow-y:clip;padding-block:12px;margin-block:-12px}   /* the cue butt may run out over the side columns (under their controls) to the window edge, but not down over the text; overflow-clip-margin needs both axes clipped, so the 12 px of room for the focus ring and the pod is padding */
 .left,.right,.toolbar{position:relative;z-index:1}
 #tablewrap{position:relative;display:grid;place-items:center;min-height:0;min-width:0}
 /* turned on its side (the view sets data-rot when that gives a bigger table): the drop shadow still falls down the screen */
@@ -273,7 +273,7 @@ button.ic svg .solid{fill:currentColor;stroke:none}
  .toolbar button.ic{width:44px;min-height:44px}
 }
 /* the key legend floats over the head of the table (the score line runs along its foot): shown by Keys, and by itself while a modifier changes what a drag does */
-#legend{position:absolute;left:50%;top:8px;translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
+#legend{position:absolute;left:50%;top:20px;translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
  background:var(--glass-legend);backdrop-filter:blur(6px);font-size:var(--text-m);color:var(--mute);pointer-events:none}
 #legend.open,.center:has(#table:is([data-tool=spin],[data-tool=angle],[data-tool=power],[data-tool=call],[data-fine=true])) #legend{display:flex}
 #legend span{transition:color .12s}#legend span.on{color:var(--amber)}
@@ -422,7 +422,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 @keyframes endfade{from{opacity:0}}
 /* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
 #writeup{content-visibility:auto;contain-intrinsic-size:auto 20000px}
-/* potted-ball trays: a faint metal tray per player under the table (flat or turned), balls rolling in from the middle */
+/* potted-ball trays: a plain row per player under the table, with no tray drawn (flat or turned), balls rolling in from the middle */
 #trays{position:absolute;inset:0;pointer-events:none}   /* a layer over the table's box; the view places each tray */
 .tray{position:absolute;display:grid;gap:3px;justify-items:start}.tray[data-seat="1"]{justify-items:end}
 .tray .who{font-size:var(--text-xs);line-height:14px;letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--amber)}
