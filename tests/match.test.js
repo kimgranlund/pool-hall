@@ -63,6 +63,18 @@ check('race: a race that is not a whole number of racks is refused', () => { try
 { const g = fresh('nine'); const out = RU.resolve(g.st, g.balls, shot({ brk: true, first: 1, railBalls: [1, 2, 3, 4], lowestBefore: 1 }), ctx);
   check('stats: the match state with stats and race still survives a structured clone', () => [JSON.stringify(structuredClone(out.state)) === JSON.stringify(out.state) && 'stats' in out.state.players[0]]); }
 
+{ let g = fresh('straight'); g.st.brk = false;
+  g = res(g, shot({ first: 3, pots: [pot(g, 5, 2)], calledBall: 3, calledPocket: 2 }));
+  const s = g.st.players[0].stats;
+  check('stats: 14.1, a ball that drops but is not the called one is spotted and does not count', () => [s.pots === 0 && s.made === 0 && s.bestRun === 0 && s.shots === 1, JSON.stringify(s)]); }
+{ let g = fresh('onepocket'); if (g.st.choice) g = choose(g, g.st.choice.options[0].id); g.st.brk = false; g.st.turn = 0;
+  const mine = g.st.players[0].pocket, theirs = g.st.players[1].pocket;
+  g = res(g, shot({ first: 2, pots: [pot(g, 2, theirs), pot(g, 4, mine)] }));
+  const s = g.st.players[0].stats;
+  check('stats: one-pocket credits only the balls in the shooter\'s own pocket', () => [s.pots === 1 && g.st.players[1].stats.pots === 0, `${JSON.stringify(s)} ${g.st.msg}`]); }
+{ let g = fresh('eight'); g = res(g, shot({ brk: true, first: 1, railBalls: [2, 3], lowestBefore: 1 })); g = choose(g, 'rerack');
+  check('stats: a rerack gives the breaker a clean rack again, so a run-out counts as a break and run', () => [g.st.clean === true && g.st.brk]); }
+
 // --- drills, scripted
 { const g = fresh('drill', { drill: 'stop' }), d = g.st.drill;
   const cue = ball(g, 0), obj = ball(g, 1), on = (x, y) => x > 2*P.R && x < P.L - 2*P.R && y > 2*P.R && y < P.W - 2*P.R;
@@ -89,6 +101,10 @@ check('race: a race that is not a whole number of racks is refused', () => { try
   check('stop shot: pocketed but the cue ball rolled off the ring is a miss and says how far', () => [k.st.drill.score === 0 && k.st.drill.tries === 1 && /2\.0 balls from the spot/.test(k.st.msg), k.st.msg]);
   let w = toG({ state: structuredClone(g.st), balls: structuredClone(g.balls) });
   w = res(w, shot({ first: 1, pots: [pot(w, 1, (d.pocket + 1) % 4)] }));
+  let j = toG({ state: structuredClone(g.st), balls: structuredClone(g.balls) });
+  Object.assign(ball(j, 0), { x: d.target.x, y: d.target.y });
+  j = res(j, shot({ first: 1, pots: [pot(j, 1, d.pocket)], jumped: [1] }));
+  check('stop shot: a ball off the table is a miss, even with the cue ball on the ring', () => [j.st.drill.score === 0 && /left the table/.test(j.st.msg), j.st.msg]);
   check('stop shot: the wrong pocket is a miss', () => [w.st.drill.score === 0 && /Wrong pocket/.test(w.st.msg), w.st.msg]); }
 { let g = fresh('drill', { drill: 'cut' });
   const cuts = [];

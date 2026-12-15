@@ -140,10 +140,11 @@ function judgeShot(st, d, board, shot, ctx) {
   const fouled = shot.scratch || shot.jumped.length > 0;
   let ok = potted && !fouled, msg;
   if (shot.scratch) msg = potted ? 'Pocketed, but the cue ball went in too.' : 'Scratch.';
+  else if (fouled) msg = 'A ball left the table.';
   else if (!potted) msg = shot.pots.length ? 'Wrong pocket.' : shot.first == null ? 'No ball hit.' : 'Missed the pocket.';
   else if (d.target) {
     const c = cueOf(board.balls), miss = Math.hypot(c.x - d.target.x, c.y - d.target.y), balls = (miss/(2*P.R)).toFixed(1);
-    ok = miss <= d.target.r;
+    ok = miss <= d.target.r;   // fouled shots were caught above
     msg = ok ? `Stopped ${balls} balls from the spot.` : `Pocketed, but the cue ball stopped ${balls} balls from the spot.`;
   } else msg = `Made the ${Math.round(cutAngle(d, P))}° cut.`;
   d.tries++;

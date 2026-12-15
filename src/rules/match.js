@@ -88,12 +88,23 @@ export function nextRack(prev, ctx, table) {
 }
 
 /**
+ * Balls this shot pocketed that count for the shooter. A points game (14.1, bank, one-pocket) credits what its
+ * score went up by, so a spotted ball, a ball in the opponent's pocket or a ball reracked does not count; a rack
+ * game credits the balls that stayed down (the 9 or 8 spotted after the break does not).
+ * @param {MatchState} prev @param {MatchState} st @param {ShotRecord} shot @param {Board} board
+ */
+function credited(prev, st, shot, board) {
+  if (GAMES[st.game].showRacks) return Math.max(0, st.players[prev.turn].score - prev.players[prev.turn].score);
+  return shot.pots.filter(p => board.balls.some(b => b.id === p.id && !b.on)).length;
+}
+
+/**
  * Count one shot into the shooter's match stats, and carry the visit's run and the break-and-run flag.
  * Reads the state before (`prev`) and after the game referee'd the shot (`st`, mutated).
- * @param {MatchState} prev @param {MatchState} st @param {ShotRecord} shot
+ * @param {MatchState} prev @param {MatchState} st @param {ShotRecord} shot @param {Board} board  the board after the game referee'd it
  */
-function tally(prev, st, shot) {
-  const me = st.players[prev.turn].stats, fouled = st.foul != null, n = fouled ? 0 : shot.pots.length, run = prev.run + n;
+function tally(prev, st, shot, board) {
+  const fouled = st.foul != null, n = fouled ? 0 : credited(prev, st, shot, board), me = st.players[prev.turn].stats, run = prev.run + n;
   me.shots++;
   if (fouled) me.fouls++;
   if (n) { me.made++; me.pots += n; }
@@ -114,7 +125,7 @@ export function applyChoice(prev, balls, id, ctx) {
   else if (id === 'accept') { st.brk = false; note(st, `${shooter(st).name} to shoot.`); }
   else if (id === 'next' || id === 'again') drillNext(st, board, ctx, id === 'next');
   else if (id === 'rerack') {
-    st.turn = other(st.turn); st.brk = true; st.inHand = 'kitchen';
+    st.turn = other(st.turn); st.brk = true; st.inHand = 'kitchen'; st.clean = true;   // the breaker breaks a fresh rack
     GAMES[st.game].rack(board, ctx, st); resetCue(board, ctx.params);
     note(st, `${shooter(st).name} breaks again.`);
   } else {
@@ -134,7 +145,7 @@ export function resolve(prev, balls, shot, ctx) {
   // WPA leaves a jumped ball off in 9-ball and 10-ball and loses 8-ball on a jumped 8; here it is spotted and the shot is a foul)
   for (const id of shot.jumped) if (board.balls.some(b => b.id === id && !b.on)) spot(board, id, ctx.params);
   GAMES[st.game].resolve(st, board, shot, ctx);
-  tally(prev, st, shot);
+  tally(prev, st, shot, board);
   return { state: st, balls: board.balls };
 }
 
