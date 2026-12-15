@@ -35,6 +35,18 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
       return { cueLeft: cue.left, colLeft: col.left, hit: !!hit?.closest('.cue'), wide: document.documentElement.scrollWidth - innerWidth };
     });
     assert.ok(crop.cueLeft < crop.colLeft - 40 && crop.hit && crop.wide === 0, `cue crop ${JSON.stringify(crop)}`);
+    // the table and its trays (with the score line) sit in the middle of the window, at 1280x800 and 1920x1080 (Kim, 2026-12-15: "center
+    // table on canvas"); --bar-h must be the toolbar's real height, or the centring drifts
+    for (const [w, h] of [[1280, 800], [1920, 1080]]) {
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(150);
+      const c = await page.evaluate(() => {
+        const t = document.getElementById('table').getBoundingClientRect(), low = Math.max(...[...document.querySelectorAll('.tray')].map(e => e.getBoundingClientRect().bottom));
+        const bar = document.querySelector('.toolbar').getBoundingClientRect().height, game = getComputedStyle(document.querySelector('.game'));
+        return { y: (t.top + low)/2 - innerHeight/2, x: (t.left + t.right)/2 - innerWidth/2, bar, barVar: parseFloat(game.getPropertyValue('--bar-h')) };
+      });
+      assert.ok(Math.abs(c.y) <= 3 && Math.abs(c.x) <= 1 && Math.abs(c.bar - c.barVar) < 0.5, `${w}x${h}: centring ${JSON.stringify(c)}`);
+    }
+    await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(150);
     // the column still leaves room above the table for its focus ring (2 px at a 4 px offset), which the cue's clip must not
     // cut; at 1920x1080 the table fills the column's height
     await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(150);

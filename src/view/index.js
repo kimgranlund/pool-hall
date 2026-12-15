@@ -58,7 +58,7 @@ export function createView(els) {
   let rot = false;
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
    *  and the ids on the table. @param {Model} m */
-  const buildKey = m => { const f = fit(m); return [box.w, box.h, f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
+  const buildKey = m => { const f = fit(m); return [box.w, box.h, innerWidth, innerHeight, f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
 
   /** @param {Model} m */
   function build(m) {
@@ -72,14 +72,19 @@ export function createView(els) {
     const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
     const rT = Math.min(M.r, (across/2 - 4 - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
     const extra = trays ? TRAY_GAP + TRAY_LABEL + thick : 0;
-    const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + TRAY_GAP;
+    // the table and trays centre on the window, not just the column, as far as the column's spare room allows (Kim,
+    // 2026-12-15: "center table on canvas"); the text and toolbar under the column would otherwise lift it ~100 px
+    const wr = els.wrap.getBoundingClientRect(), sx = (box.w - across)/2, sy = (box.h - down - extra)/2;
+    const clamp = (/** @type {number} */ v, /** @type {number} */ lim) => Math.max(-lim, Math.min(lim, v));
+    const dx = clamp(innerWidth/2 - (wr.left + box.w/2), sx), dy = clamp(innerHeight/2 - (wr.top + scrollY + box.h/2), sy);
+    const left = sx + dx, top = sy + dy, y = top + down + TRAY_GAP;
     trayLayout = { len: across/2 - 4, r: rT, at: [{ x: left, y }, { x: left + across/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width
     if (els.score) { const sc = els.score.style; sc.left = left + 'px'; sc.top = y + 'px'; sc.width = across + 'px'; sc.display = trays ? '' : 'none'; }
     rot = f.rot; root.toggleAttribute('data-rot', rot);
     // flat: the grid centres the table, moved up by half the trays' room; turned: a quarter turn anticlockwise about
     // the top left, moved back into view and placed at the same top
-    root.style.translate = !rot && extra ? `0 ${-extra/2}px` : '';
+    root.style.translate = !rot ? `${dx}px ${dy - extra/2}px` : '';
     root.style.position = rot ? 'absolute' : ''; root.style.transformOrigin = rot ? '0 0' : '';
     root.style.transform = rot ? `translateY(${Wt}px) rotate(-90deg)` : '';
     root.style.left = rot ? left + 'px' : ''; root.style.top = rot ? top + 'px' : '';
