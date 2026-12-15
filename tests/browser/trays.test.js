@@ -42,3 +42,38 @@ test('trays: a pot rolls into the shooter\'s tray and rests in its slot; undo ta
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+// Layout: at every screen the trays sit just under the table (flat or turned), within its width and inside the table's
+// column, and a full tray of fifteen fits inside its gully.
+test('trays: under the table at phone, tablet and desktop sizes, flat or turned; fifteen fit', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[1300, 800], [360, 640], [390, 844], [414, 896], [768, 1024], [844, 390]]) {
+      // reduced motion: tray balls take their slots at once instead of rolling in
+      const page = await browser.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce' });
+      await openTable(page, srv.url);
+      // fifteen balls in player 1's tray: the cue ball stays, every object ball is off and potted by seat 0
+      await page.evaluate(() => {
+        const c = window.__pool.controller, s0 = c.snapshot(), ids = Array.from({ length: 15 }, (_, i) => i + 1);
+        const balls = ids.map(id => s0.balls.find(b => b.id === id) ?? { ...s0.balls[1], id }).map(b => ({ ...b, on: false, pocket: 2 }));
+        c.restore({ ...s0, balls: [s0.balls.find(b => b.id === 0), ...balls], potted: ids.map(id => ({ id, seat: 0 })) });
+      });
+      await page.waitForFunction(() => document.querySelectorAll('.tray[data-seat="0"] .ball').length === 15);
+      const g = await page.evaluate(() => {
+        const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+        const t = document.querySelector('#table'), g0 = document.querySelector('.tray[data-seat="0"] .gully');
+        return { table: R(t), rot: t.hasAttribute('data-rot'), col: R(document.querySelector('#tablewrap')), g0: R(g0), g1: R(document.querySelector('.tray[data-seat="1"] .gully')),
+          balls: [...g0.querySelectorAll('.ball')].map(R) };
+      });
+      const at = `${w}x${h}${g.rot ? ' turned' : ''}`;
+      for (const k of /** @type {const} */ (['g0', 'g1'])) {
+        const gap = g[k].t - g.table.b;
+        assert.ok(gap >= 18 && gap <= 26, `${at}: ${k} sits just under the table (gap ${gap.toFixed(1)} px)`);
+        assert.ok(g[k].l >= g.table.l - 0.5 && g[k].r <= g.table.r + 0.5, `${at}: ${k} within the table's width`);
+        assert.ok(g[k].b <= g.col.b + 1 && g.table.t >= g.col.t - 1, `${at}: table and ${k} inside the column`);
+      }
+      for (const b of g.balls) assert.ok(b.l >= g.g0.l - 0.5 && b.r <= g.g0.r + 0.5, `${at}: every one of fifteen balls inside the gully`);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

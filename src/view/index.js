@@ -15,7 +15,7 @@ import { createTrays } from './tray.js';
 /** @typedef {import('../contracts').ToolState} ToolState */
 
 
-/** Turn the table on its side only when that makes it at least this much wider. */
+/** Turn the table on its side only when that makes it at least this much longer on screen. */
 const ROTATE_GAIN = 1.05;   // was 1.15 with the trays down the sides; with them under a turned table too, an upright phone gains about 9%
 /** Rack outline corner radius, in ball radii: a little rounding, like a worn wooden rack frame. */
 const RACK_CORNER = 0.6;
@@ -52,8 +52,9 @@ export function createView(els) {
     return turned > ROTATE_GAIN*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
   };
   let rot = false;
-  /** What a full rebuild depends on: size, turn, table cut, ball set and the ids on the table. @param {Model} m */
-  const buildKey = m => { const f = fit(m); return [f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
+  /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
+   *  and the ids on the table. @param {Model} m */
+  const buildKey = m => { const f = fit(m); return [box.w, box.h, f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
 
   /** @param {Model} m */
   function build(m) {
@@ -65,7 +66,7 @@ export function createView(els) {
     // trays: under the table, flat or turned, one per player side by side across the table's width on screen;
     // the table and the trays are centred together in the column
     const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
-    const rT = Math.min(M.r, (across/2 - 4)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;
+    const rT = Math.min(M.r, (across/2 - 4 - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
     const extra = trays ? TRAY_GAP + TRAY_LABEL + thick : 0;
     const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + TRAY_GAP;
     trayLayout = { len: across/2 - 4, r: rT, at: [{ x: left, y }, { x: left + across/2 + 4, y }] };
