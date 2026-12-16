@@ -22,10 +22,12 @@ export function createWorld(opts = {}) {
 // ---- event detection within a substep (constant-velocity TOI; substep is 0.5 ms) ----
 /** @param {Params} P @param {BallState} b1 @param {BallState} b2 @param {number} maxT */
 function toiBallBall(P, b1, b2, maxT) {
-  if (Math.abs(b1.z - b2.z) >= 2*P.R) return Infinity;           // one passes over the other (a jump); lower, the contact is taken as level
+  // with a ball in the air the distance is taken in 3D, the heights moving at their speed over the 0.5 ms substep
+  // (gravity moves a ball about 1 micrometre in it): it passes over another, or meets it on a tilted line
+  const air = isAirborne(b1) || isAirborne(b2), dz = air ? b2.z - b1.z : 0, wz = air ? b2.vz - b1.vz : 0;
   const dx = b2.x-b1.x, dy = b2.y-b1.y, wx = b2.vx-b1.vx, wy = b2.vy-b1.vy;
-  const bq = dx*wx + dy*wy; if (bq >= 0) return Infinity;      // not approaching
-  const a = wx*wx + wy*wy, c = dx*dx + dy*dy - 4*P.R*P.R;
+  const bq = dx*wx + dy*wy + dz*wz; if (bq >= 0) return Infinity;      // not approaching
+  const a = wx*wx + wy*wy + wz*wz, c = dx*dx + dy*dy + dz*dz - 4*P.R*P.R;
   if (c <= 0) return 0;
   const disc = bq*bq - a*c; if (disc < 0) return Infinity;
   const t = (-bq - Math.sqrt(disc))/a;

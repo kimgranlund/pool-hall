@@ -18,7 +18,7 @@ export const onepocket = {
   resolve(st, board, shot, ctx) {
     const me = shooter(st), op = st.players[other(st.turn)];
     /** @type {import('../../contracts').FoulKind | null} */
-    const f = shot.brk ? (shot.scratch ? 'scratch' : shot.first == null ? 'no-hit' : null) : basicFoul(shot);
+    const f = shot.brk ? (shot.scratch ? 'scratch' : shot.jumped.length ? 'jumped' : shot.first == null ? 'no-hit' : null) : basicFoul(shot);
     st.brk = false;
     let mine = 0;
     for (const p of shot.pots) {

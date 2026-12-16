@@ -136,7 +136,13 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
 { const g = fresh('bank'); g.st.brk = false;
   const ev = [ { type: 'ball', t: 0.1, ids: [0, 4] }, { type: 'cushion', t: 0.3, ids: [4] }, { type: 'cushion', t: 0.32, ids: [0] }, { type: 'pocket', t: 0.6, ids: [4], pocket: 2 } ];
   const s = RU.shotRecord(ev, g.st, { ball: 4, pocket: 2, push: false, lowestBefore: 1, legalBefore: [] });
-  check('shotRecord: first contact, rail, bank history, pocket', () => [s.first === 4 && s.railAfter && s.hist[4].cushions === 1 && !s.hist[4].kissed && s.pots[0].pocket === 2]); }
+  check('shotRecord: first contact, rail, bank history, pocket', () => [s.first === 4 && s.railAfter && s.hist[4].cushions === 1 && !s.hist[4].kissed && s.pots[0].pocket === 2]);
+  // a cue ball landing on top of its first ball meets it twice in one instant (the slate bounces it back): one hit, not a
+  // kiss (review of PR 43); the cue ball meeting it again later is a kiss, as before
+  const land = [ { type: 'ball', t: 0.1, ids: [0, 4] }, { type: 'ball', t: 0.1, ids: [4, 0] }, { type: 'cushion', t: 0.3, ids: [4] } ];
+  const s2 = RU.shotRecord(land, g.st, { ball: 4, pocket: 2, push: false, lowestBefore: 1, legalBefore: [] });
+  const s3 = RU.shotRecord([...land.slice(0, 1), { type: 'ball', t: 0.15, ids: [0, 4] }], g.st, { ball: 4, pocket: 2, push: false, lowestBefore: 1, legalBefore: [] });
+  check('shotRecord: two cue-ball contacts with the first ball at one instant are one hit; a later one is a kiss', () => [s2.first === 4 && !s2.hist[4].kissed && s3.hist[4].kissed]); }
 // --- the reducer never mutates its inputs, and its state survives a structured clone (undo, workers)
 { const g = fresh('nine'); const st0 = structuredClone(g.st), balls0 = structuredClone(g.balls);
   const out = RU.resolve(g.st, g.balls, shot({ brk: true, first: 1, railBalls: [1, 2, 3, 4], pots: [{ id: 4, pocket: 0 }], lowestBefore: 1 }), ctx);
@@ -241,3 +247,20 @@ for (const cfg of Object.values(PP.POCKETS)) {
   }
   check(`auto call (${cfg.name}): a ball hanging in a mouth, cut up to 80 deg, is called for that pocket`, () => [n > 150 && bad.length === 0, `${n} cases; ${bad.slice(0, 4).join('; ')}`]);
 }
+// a ball off the table on a break or a push out (issue #16): object balls can now leave the slate in a played shot, so
+// the breaks of 8-ball, bank and one-pocket and the 9/10-ball push out check for one too (WPA: a foul)
+{ const brkJump = (/** @type {string} */ game) => { const g = fresh(game); g.st.turn = 0; off(g, [5]); return res(g, shot({ brk: true, first: 1, jumped: [5], railBalls: [2, 3, 4, 6], railAfter: true })); };
+  const e = brkJump('eight'), e5 = ball(e, 5);
+  check('jumped on the break: 8-ball, a foul, ball in hand behind the head string, the ball spotted', () => [e.st.foul === 'jumped' && e.st.turn === 1 && e.st.inHand === 'kitchen' && !e.st.brk && e5.on, e.st.msg]);
+  const b = brkJump('bank');
+  check('jumped on the break: bank pool, a foul that owes a ball, the ball spotted', () => [b.st.foul === 'jumped' && b.st.turn === 1 && !b.st.brk && b.st.players[0].score === -1 && b.st.players[0].fouls === 1 && ball(b, 5).on, `${b.st.msg} score ${b.st.players[0].score}`]);
+  const o = brkJump('onepocket');
+  check('jumped on the break: one-pocket, a foul', () => [o.st.foul === 'jumped' && o.st.turn === 1, o.st.msg]);
+  for (const game of ['nine', 'ten']) {
+    const g = fresh(game); g.st.brk = false; g.st.turn = 0; g.st.pushAvail = true; off(g, [5]);
+    const p = res(g, shot({ push: true, first: null, jumped: [5], railAfter: false }));
+    check(`jumped on a push out: ${game}, a foul, not a push`, () => [p.st.foul === 'jumped' && p.st.turn === 1 && !p.st.choice, p.st.msg]);
+  }
+  const g = fresh('nine'); g.st.brk = false; g.st.turn = 0; g.st.pushAvail = true;
+  const clean = res(g, shot({ push: true, first: null, railAfter: false }));
+  check('push out (control): with nothing off the table it is still a legal push', () => [!clean.st.foul && !!clean.st.choice, clean.st.msg]); }

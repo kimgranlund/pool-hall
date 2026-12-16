@@ -82,7 +82,9 @@ export function shotRecord(ev, st, call) {
   for (const e of ev) {
     if (e.t < tFirst) continue;
     if (e.type === 'ball') {
-      const isFirst = !firstHitSeen && e.ids.includes(0) && first != null && e.ids.includes(first); if (isFirst) { firstHitSeen = true; continue; }
+      // the first contact, and any more cue-ball contacts with that ball at the same instant (a cue ball landing on top of
+      // it bounces it off the slate back into the cue ball within one impact), are one hit, not a kiss
+      const isFirst = e.ids.includes(0) && first != null && e.ids.includes(first) && (!firstHitSeen || e.t - tFirst < 1e-9); if (isFirst) { firstHitSeen = true; continue; }
       for (const id of e.ids) if (id !== 0) h(id).kissed = true;
     } else if (e.type === 'cushion') { const id = e.ids[0]; if (id !== 0) h(id).cushions++; }
   }

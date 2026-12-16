@@ -5,10 +5,11 @@
 // the physics uses Math.sin, cos, exp and atan2, which engines need not round alike, so a long
 // shot can drift in another browser.
 //
-// Format, version 4 (versions 1 to 3 are the same layout: 1 was recorded before the event solver became the
+// Format, version 5 (versions 1 to 4 are the same layout: 1 was recorded before the event solver became the
 // player and before the 010 jump and 011 rail changes, 2 before the issue #15 rail changes; they still open, but
 // their rest positions came from other physics, so `same` is rarely true. 3 was recorded before the drawn pocket holes
-// moved back to the slate lip; that changed no ball's path, so a version 3 code still replays the same), bytes in base32 (a-z, 2-7) after "shot-":
+// moved back to the slate lip; that changed no ball's path, so a version 3 code still replays the same. 4 was recorded before balls in the air met others on a tilted line
+// (issue #16), so a code whose shot has a ball land on or strike another from the air stops elsewhere), bytes in base32 (a-z, 2-7) after "shot-":
 //   u8 version, u8 cloth, u8 cue, u8 pockets (indexes into CLOTHS, CUES, POCKETS), u8 n;
 //   per ball: u8 id, u8 flags (1 on the table, 2 moving, 4 in the air), then f64 x, y if on,
 //     then f64 vx, vy, wx, wy, wz if moving, then f64 z, vz if in the air (a jump or massé off the
@@ -26,7 +27,7 @@ import { runShot } from '../physics/shot.js';
 
 export const PREFIX = 'shot-';
 /** The physics a code was recorded with; bumped by every physics change (.claude/rules/physics.md). */
-export const VERSION = 4;
+export const VERSION = 5;
 const ABC = 'abcdefghijklmnopqrstuvwxyz234567';
 /** How far a ball may stop from where the shot was recorded and still count as the same shot (m). */
 export const SAME_WITHIN = 0.001;

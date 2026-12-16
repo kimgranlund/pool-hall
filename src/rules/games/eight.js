@@ -32,6 +32,8 @@ export const eight = {
       const legalBreak = shot.pots.length > 0 || shot.railBalls.length >= 4;
       if (potted8) spot(board, 8, ctx.params);
       if (shot.scratch) return foul(st, 'break-scratch', 'kitchen');
+      // WPA 8-ball: an object ball jumped off the table on the break is a foul; it is spotted, ball in hand behind the head string
+      if (shot.jumped.length) { st.brk = false; return foul(st, 'jumped', 'kitchen'); }
       if (!legalBreak) return offerRebreak(st, 'Illegal break: fewer than four balls reached a rail');
       st.brk = false;
       if (shot.pots.some(p => p.id !== 8)) return keep(st, potted8 ? '8 on the break is spotted. Table is open; keep shooting.' : 'Table is open; keep shooting.');
