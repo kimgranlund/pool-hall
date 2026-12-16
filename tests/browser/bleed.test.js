@@ -1,4 +1,4 @@
-// The full-bleed layout (docs/mobile-full-bleed.md, step 1): in player mode on an upright touch phone, behind ?bleed, the
+// The full-bleed layout (docs/mobile-full-bleed.md, step 1): in player mode on an upright touch phone, behind ?bleed or the Settings choice, the
 // turned table fills the screen, cut at the back of the side cushions, or at the back of the end cushions on a short screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -88,6 +88,32 @@ test('full bleed: only with the flag, in player mode, on an upright touch phone'
   } finally { await browser.close(); await srv.close(); }
 });
 
+test('full bleed: the Settings choice switches it on without ?bleed, and this device remembers it', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page } = await open(browser, srv.url + '#play', 440, 956);
+    assert.equal((await state(page)).bleed, false, 'off by default');
+    const pick = async (/** @type {boolean} */ on) => {
+      if ((await state(page)).bleed) await page.keyboard.press('h');   // in full bleed the toolbar shows after a tap or H
+      await page.click('#settingsbtn'); await page.setChecked('#bleedset', on); await page.click('#closesettings'); await page.waitForTimeout(200);
+    };
+    await pick(true);
+    assert.ok((await state(page)).bleed, 'on from Settings');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.waitForTimeout(200);
+    assert.ok((await state(page)).bleed, 'remembered after a reload');
+    assert.ok(await page.isChecked('#bleedset'));
+    await pick(false);
+    assert.equal((await state(page)).bleed, false, 'off from Settings');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.waitForTimeout(200);
+    assert.equal((await state(page)).bleed, false, 'off remembered');
+    await ctx.close();
+    // ?bleed still switches it on, and the choice shows it
+    const b = await open(browser, srv.url + '?bleed#play', 440, 956);
+    assert.ok((await state(b.page)).bleed); assert.ok(await b.page.isChecked('#bleedset'));
+    await b.ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test('full bleed: a size change waits until the pointer lifts', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
@@ -112,6 +138,123 @@ test('full bleed: a size change waits until the pointer lifts', async () => {
     assert.match(await page.locator('meta[name=viewport]').getAttribute('content'), /viewport-fit=cover/);
     await page.keyboard.press('Backslash'); await page.waitForTimeout(200);
     assert.doesNotMatch(await page.locator('meta[name=viewport]').getAttribute('content'), /viewport-fit/);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/** Two fingers down and up together, by the DevTools touch events. @param {import('playwright').Page} page */
+async function twoFingers(page, x, y) {
+  const cdp = await page.context().newCDPSession(page);
+  // the first finger, then a second beside it, then each lifts in turn: a pointerdown and a pointerup for each
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }, { x: x + 60, y, id: 2 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x, y, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+/** A finger drag, by the DevTools touch events. @param {import('playwright').Page} page */
+async function fingerDrag(page, x, y, dx, dy) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let i = 1; i <= 4; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx*i/4, y: y + dy*i/4 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+test('full bleed: a tap shows and hides the controls; aiming, two fingers and pocket marks do not', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '?bleed#play', 440, 956);
+    await page.evaluate(() => localStorage.removeItem('pool.tapHint')); await page.reload(); await page.waitForSelector('.ball[data-id="0"]');
+    await page.evaluate(() => window.__pool.ai.setLevel(null)); await page.waitForTimeout(500);   // past the controls' 160 ms fade-out on entering full bleed
+    const controls = () => page.evaluate(() => document.querySelector('.game').dataset.controls ?? 'hidden');
+    const bar = () => page.locator('.toolbar').isVisible();
+    assert.equal(await controls(), 'hidden'); assert.equal(await bar(), false);
+    assert.ok(await page.locator('#taphint').isVisible(), 'the first-run hint shows');
+    // the opening rack has ball in hand: a press on the cue ball places it, which is no tap and leaves the hint up
+    const cue = await centre(page, '.ball[data-id="0"]');
+    await page.touchscreen.tap(cue.x, cue.y); await page.waitForTimeout(250);
+    assert.equal(await controls(), 'hidden', 'a press on the cue ball with ball in hand does not toggle');
+    assert.ok(await page.locator('#taphint').isVisible(), 'and the hint stays until a tap');
+    await page.touchscreen.tap(220, 600); await page.waitForTimeout(250);
+    assert.equal(await controls(), 'shown', 'a tap shows them');
+    assert.ok(await bar() && await page.locator('#scoreline').isVisible(), 'toolbar and score line visible');
+    assert.equal(await page.locator('#taphint').isVisible(), false, 'the hint is gone after the first tap');
+    assert.equal(await page.locator('#ctrlbtn').getAttribute('aria-expanded'), 'true');
+    await page.touchscreen.tap(220, 600); await page.waitForTimeout(250);
+    assert.equal(await controls(), 'hidden', 'a second tap hides them');
+    // a finger drag of 12 px aims and does not toggle; with the controls shown, it hides them
+    await page.touchscreen.tap(220, 600); await page.waitForTimeout(250);
+    const phi = await page.evaluate(() => window.__pool.model().stroke.phi);
+    await fingerDrag(page, 120, 400, 12, 0); await page.waitForTimeout(250);
+    assert.notEqual(await page.evaluate(() => window.__pool.model().stroke.phi), phi, 'the drag aimed');
+    assert.equal(await controls(), 'hidden', 'aiming hides the controls');
+    // a finger wobbling 6 px is still a tap and leaves the aim alone (a mouse would aim at 4 px)
+    const phi2 = await page.evaluate(() => window.__pool.model().stroke.phi);
+    await fingerDrag(page, 120, 400, 6, 0); await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(() => window.__pool.model().stroke.phi), phi2, 'a 6 px wobble does not aim');
+    assert.equal(await controls(), 'shown', 'and it counts as a tap');
+    // two fingers are a gesture, not a tap: counted by every change of the attribute, from shown
+    assert.equal(await controls(), 'shown');
+    await page.evaluate(() => { window.__flips = 0; new MutationObserver(() => window.__flips++).observe(document.querySelector('.game'), { attributes: true, attributeFilter: ['data-controls'] }); });
+    await twoFingers(page, 150, 500); await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(() => window.__flips), 0, 'two fingers do not toggle');
+    // a finger on the toolbar (another pointer on the page) and then a tap on the table: not a tap while the first is down
+    const cdp = await page.context().newCDPSession(page);
+    const undo = await centre(page, '#undo');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: undo.x, y: undo.y, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: undo.x, y: undo.y, id: 1 }, { x: 200, y: 500, id: 2 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: undo.x, y: undo.y, id: 1 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(() => window.__flips), 0, 'a tap with another finger down elsewhere does not toggle');
+    await page.touchscreen.tap(220, 600); await page.waitForTimeout(250);
+    assert.equal(await controls(), 'hidden');
+    // a finger on a side pocket's mark calls the pocket and does not toggle, even where the screen cuts the mark (14.1 shows the marks)
+    await page.evaluate(() => window.__pool.controller.newGame('straight')); await page.waitForTimeout(300);
+    const mark = await page.evaluate(() => { const r = document.querySelector('.pmark[data-pocket="4"]').getBoundingClientRect(); return { x: Math.min(r.right, innerWidth) - 6, y: r.top + r.height/2 }; });   // near the edge, where emulated touch retargets to the cushion
+    await page.touchscreen.tap(mark.x, mark.y); await page.waitForTimeout(250);
+    assert.equal(await page.evaluate(() => window.__pool.model().picks.pocket), 4, 'the pocket is called');
+    assert.equal(await controls(), 'hidden', 'a pocket mark does not toggle');
+    // a touch that the browser retargets to the cushion beside the mark still calls the pocket (found by position)
+    await page.evaluate(() => window.__pool.controller.callPocket(4));   // the same pocket again clears the call
+    assert.equal(await page.evaluate(() => window.__pool.model().picks.pocket), null);
+    await page.evaluate(() => {
+      const r = document.querySelector('.pmark[data-pocket="4"]').getBoundingClientRect(), x = r.left + r.width/2 - 4, y = r.top + r.height/2;
+      const cushion = document.querySelector('.cushion'), o = { pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0, bubbles: true };
+      cushion.dispatchEvent(new PointerEvent('pointerdown', o)); cushion.dispatchEvent(new PointerEvent('pointerup', o));
+    });
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => window.__pool.model().picks.pocket), 4, 'a retargeted touch calls the pocket');
+    assert.equal(await controls(), 'hidden', 'and does not toggle');
+    // H and the Game controls button do the same as a tap
+    await page.keyboard.press('h'); await page.waitForTimeout(100);
+    assert.equal(await controls(), 'shown', 'H shows them');
+    await page.keyboard.press('h'); await page.waitForTimeout(100);
+    assert.equal(await controls(), 'hidden', 'H hides them');
+    await page.locator('#ctrlbtn').focus();
+    const btn = await page.locator('#ctrlbtn').boundingBox();
+    assert.ok(btn && btn.width > 40, 'the button shows when it has focus');
+    await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    assert.equal(await controls(), 'shown', 'the button shows them');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('full bleed: hidden controls take no presses and no focus', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page } = await open(browser, srv.url + '?bleed#play', 440, 956);
+    // a tap where the hidden toolbar sits reaches the table (it toggles) instead of a button
+    const r = await page.evaluate(() => { const b = document.querySelector('#undo').getBoundingClientRect(); return { x: b.left + b.width/2, y: b.top + b.height/2 }; });
+    const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('.toolbar') ? 'toolbar' : 'table', r);
+    assert.equal(hit, 'table', 'the hidden toolbar is not hit');
+    await page.locator('#undo').focus();
+    assert.notEqual(await page.evaluate(() => document.activeElement?.id), 'undo', 'a hidden button takes no focus');
+    // outside full bleed, H does nothing and the button does not show
+    await page.keyboard.press('Backslash'); await page.waitForTimeout(200);
+    await page.keyboard.press('h');
+    assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.controls ?? 'none'), 'none');
+    assert.equal(await page.locator('#ctrlbtn').isVisible(), false);
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });

@@ -1,6 +1,6 @@
 # Plan: full-bleed upright phone UI
 
-Status: Kim approved the plan on 16 Dec 2026. Step 1 (crop geometry) is built, behind the `?bleed` flag. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
+Status: Kim approved the plan on 16 Dec 2026. Steps 1 (crop geometry) and 2 (tap toggle) are built, behind the `?bleed` flag or a Settings choice. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
 one with a bare table and one with the score line and toolbar shown. Tracking is issue #50, Kim's decisions are #51 and the device
 check is #52. "Controls layer" below means the layer that a tap shows and hides. The word overlay already names the on-table guides
 in `src/view/overlay.js`.
@@ -273,12 +273,14 @@ in `localStorage` keeps it from showing again.
 
 ## Order of work (each step one PR)
 
-Until step 4 lands, the bleed layout is switched on only by a `?bleed` query in the URL (`index.html?bleed#play`). Without the flag a phone would lose its only
-touch stroke and its toolbar.
+Until step 4 lands, the bleed layout is off by default. It is switched on by a `?bleed` query in the URL (`index.html?bleed#play`), or by
+Settings > View > "Table fills a phone screen", which the device remembers (`localStorage` key `pool.bleed`). The setting exists because the
+Claude app's artifact viewer gives no way to add a query, and Kim's device check (#52) runs there. On by default, a phone would lose its only
+touch stroke before step 4 adds the pull-back one.
 
 1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
-2. Tap detection with pointer ids, the toggle, the H key and its binding context, the Show controls button, hiding rules and the first-run hint.
+2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
 4. The touch stroke, as Kim decides. Then the flag is removed.
 5. A device check on an iPhone by Kim (#52).

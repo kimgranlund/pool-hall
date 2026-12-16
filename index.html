@@ -5,6 +5,7 @@
 <!-- the full-bleed layout adds viewport-fit=cover while it shows (src/view/index.js); the other layouts keep Safari's safe-area margins -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pool Hall</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag back to stroke; settings in a dialog, full-screen player mode, slow-motion replay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -14,9 +15,9 @@
 @property --dim { syntax: '<number>'; inherits: false; initial-value: 0; }
 :root,::backdrop{color-scheme:dark;
  /* page (panel: page colour) */
- --bg:#0b0d10;--bg2:#12161b;--ink:#ece6d8;--mute:#a39d90;--line:#262c33;--cream:#efe4c8;--cream-hover:#fff6df;--face:#1b2128;--face-hover:#232b33;--edge:#333b44;--edge-strong:#3a434c;--kbd-face:#151a20;--code-face:#0f1317;--code-ink:#d8d2c4;--dial-tick:#5a636c;--glass-pod:rgba(11,13,16,.74);--glass-legend:rgba(11,13,16,.86);--glass-card:rgba(18,22,27,.94);--scrim:rgba(0,0,0,.62);
+ --bg:#0b0d10;--bg2:#12161b;--ink:#ece6d8;--mute:#a39d90;--line:#262c33;--ivory:#f1ead2;--ivory-hover:#f8f4e8;--face:#1b2128;--face-hover:#232b33;--edge:#333b44;--edge-strong:#3a434c;--kbd-face:#151a20;--code-face:#0f1317;--code-ink:#d8d2c4;--dial-tick:#5a636c;--glass-pod:rgba(11,13,16,.74);--glass-legend:rgba(11,13,16,.86);--glass-card:rgba(18,22,27,.94);--scrim:rgba(0,0,0,.62);
  /* accent */
- --gold:#ffe08a;--gold-glow:rgba(255,224,138,.6);--gold-glow-strong:rgba(255,224,138,.7);--armed-face:#3a3218;--amber:#ffc450;--danger:#c4161c;--danger-soft:#ff6b5e;--focus:#6cf;
+ --accent:#f6b40e;--accent-glow:rgba(246,180,14,.6);--accent-glow-strong:rgba(246,180,14,.7);--armed-face:#362f19;--danger:#c4161c;--danger-soft:#ff6b5e;--focus:#6cf;
  /* chart (panel: chart colours) */
  --chart-accent:#e8c66b;--chart-known:#8fd3a6;--chart-inferred:var(--chart-accent);--chart-unverified:#ef8a72;--chart-ref:#5e6b75;--chart-cushion:#1f5a6c;--chart-cushion-edge:#2c7189;--chart-lamp:#f4e7b6;--chart-shadow:#000;
  /* font (panel: font) */
@@ -26,7 +27,7 @@
  /* corner (panel: corners) */
  --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-l:20px;--radius-pill:99px;
  /* shadow */
- --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-gold:0 0 8px var(--gold-glow);
+ --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
  /* depiction */
  --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;--jump-zone:#6496cc;--jump-zone-on:#b5d4f2;
 }
@@ -36,7 +37,7 @@ h1,h2,h3{font-family:var(--font-display);line-height:1.08;margin:0 0 .5em}
 h1{font-size:var(--text-h1);font-weight:800}
 h2{font-size:var(--text-h2);font-weight:800;margin-top:1.6em}
 h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
-a{color:var(--cream)}
+a{color:var(--ivory)}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
 .in{max-width:1240px;margin:0 auto}
 .lede{color:var(--mute);max-width:70ch;margin:0}
@@ -85,10 +86,10 @@ a{color:var(--cream)}
 .rackline{height:1px;transform-origin:0 50%;background:rgba(240,236,224,.42);box-shadow:0 0 1px rgba(240,236,224,.25)}
 .rackarc{position:absolute;box-sizing:border-box;border:1px solid rgba(240,236,224,.42);border-radius:50%;pointer-events:none}
 .headline{width:1px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.35) 0 5px,transparent 5px 10px)}
-.callring{width:calc(var(--r)*2.9);height:calc(var(--r)*2.9);border-radius:50%;border:2px solid var(--gold);box-shadow:var(--glow-gold)}
+.callring{width:calc(var(--r)*2.9);height:calc(var(--r)*2.9);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}   /* the accent on cloth is 1.7:1; the ink keyline on both sides gives it 10.6:1 at its edges */
 .pmark{border-radius:50%;cursor:pointer;z-index:3;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);transition:box-shadow .15s}
 .pmark:hover{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
-.pmark.on{box-shadow:inset 0 0 0 3px var(--gold),0 0 12px var(--gold-glow-strong)}
+.pmark.on{box-shadow:inset 0 0 0 3px var(--accent),0 0 12px var(--accent-glow-strong)}
 .ghost.bad{border-color:var(--danger-soft);border-style:dashed}
 .t.und{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:1px}
 .cloth{background:
@@ -144,8 +145,9 @@ a{color:var(--cream)}
  background:
   linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 35%,rgba(0,0,0,0) 60%,rgba(0,0,0,.45)),
   linear-gradient(90deg,#3b6fa8 0 .8%,#f2eee2 .8% 2.4%,#e9d3a4 2.4% 56%,#1b1b1b 56% 57%,#6b3a1c 57% 66%,#22140c 66% 70%,#2e2e2e 70% 88%,#141414 88%)}
-/* fine aim: the aim line turns amber while Shift holds it to a tenth */
-[data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(255,196,80,.95) 0 6px,transparent 6px 11px)}
+/* fine aim: the aim line turns the accent (the 1-ball yellow) while Shift holds it to a tenth */
+[data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(246,180,14,.95) 0 6px,transparent 6px 11px)}
+[data-fine=true] .guide:not(.ppath):not(.nothrow){box-shadow:0 0 0 1px rgba(11,13,16,.7)}   /* an ink keyline on the accent lines only (not the preview path or the faint no-throw line): the accent alone is 1.7:1 on the cloth */
 .guide.obj.nothrow{background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 6px)}   /* the line of centres, shown faintly when throw bends the real path off it */
 [data-tool=spin]{cursor:move}[data-tool=angle]{cursor:ns-resize}[data-tool=power]{cursor:grab}[data-tool=call]{cursor:pointer}
 /* the pod: mini controls beside the cue ball while a modifier is held */
@@ -157,13 +159,13 @@ a{color:var(--cream)}
 .pod .face::before{content:"";position:absolute;inset:calc(var(--r)*-.7);border-radius:50%;background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),transparent 0),conic-gradient(from 270deg,var(--edge-strong) 0 var(--j0,25deg),var(--jump-zone) 0 var(--j1,60deg),var(--edge-strong) 0 80deg,transparent 0);
  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4));mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4))}
 .pod .side{position:relative;width:calc(var(--r)*7);height:calc(var(--r)*5.4);border-radius:calc(var(--r)*.5)}
-[data-tool=spin] .pod .face,[data-tool=angle] .pod .side{box-shadow:0 0 0 2px var(--amber)}
-.pod .v{position:absolute;font:var(--text-xs)/1 var(--font-mono);color:var(--ink);white-space:nowrap}
+[data-tool=spin] .pod .face,[data-tool=angle] .pod .side{box-shadow:0 0 0 2px var(--accent)}
+.pod .v{position:absolute;font:600 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .pod .side .v{left:4px;top:4px}
 .pod[data-jump=true] .side .v{color:var(--jump-zone-on)}
 .pod .pw{position:relative;width:calc(var(--r)*1.3);height:100%;border-radius:var(--radius-pill);background:var(--face)}
 .pod .pw .v{left:calc(100% + 8px);bottom:0}
-.pod .fine{font:700 var(--text-xs)/1 var(--font-mono);color:var(--amber)}
+.pod .fine{font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
 /* shared drawings for the on-table pod: tip on the ball face, cue angle side view, power fill */
 .lim{position:absolute;inset:25%;border:1px dashed rgba(180,30,30,.7);border-radius:50%}
 .sd{position:absolute;width:22%;height:22%;margin:-11% 0 0 -11%;border-radius:50%;background:var(--chalk);border:2px solid var(--chalk-ring);box-shadow:var(--shadow-knob)}
@@ -195,29 +197,29 @@ a{color:var(--cream)}
  box-shadow:var(--shadow-sheet);text-align:center;backdrop-filter:blur(6px);animation:endin .35s .45s both}
 @keyframes endin{from{opacity:0;transform:translateY(10px) scale(.98)}}
 #endcard .kick{margin:0;font:600 var(--text-s) var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-#endtitle{margin:6px 0 4px;font:800 var(--text-xl)/1.1 var(--font-display);color:var(--gold)}
+#endtitle{margin:6px 0 4px;font:800 var(--text-xl)/1.1 var(--font-display);color:var(--accent)}
 #endhow{margin:0;color:var(--ink);font-size:var(--text-m)}
 .endscore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:16px 0 2px}
-.endscore .s{display:grid;gap:2px}.endscore .s b{font:800 var(--text-2xl)/1 var(--font-display);font-variant-numeric:tabular-nums}
-.endscore .s span{font-size:var(--text-m);color:var(--mute)}.endscore .s.w b{color:var(--gold)}.endscore .s.w span{color:var(--ink)}
+.endscore .s{display:grid;gap:2px}.endscore .s b{font:800 var(--text-2xl)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums}
+.endscore .s span{font-size:var(--text-m);color:var(--mute)}.endscore .s.w b{color:var(--accent)}.endscore .s.w span{color:var(--ink)}
 .endscore i{font-style:normal;color:var(--mute)}
 .endscore.one{grid-template-columns:1fr}
 /* match stats under the score: a label, then one column per player */
 .endstats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1px 16px;margin:12px 0 10px;padding:8px 0 0;border-top:1px solid var(--line);font-size:var(--text-s);line-height:1.5;text-align:left}
 .endstats span{color:var(--mute)}.endstats .h{color:var(--ink);font-weight:600;text-align:right;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.endstats .n{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.endstats .n{color:var(--ink);text-align:right;font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums}
 /* a drill's target: where the cue ball should stop */
-.drillring{border-radius:50%;border:2px dashed var(--gold);box-shadow:var(--glow-gold);pointer-events:none}
+.drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
 .endcap{margin:0 0 16px;font-size:var(--text-s);color:var(--mute)}
-.endxp{margin:0 0 6px;font:var(--text-s) var(--font-mono);color:var(--gold)}
+.endxp{margin:0 0 6px;font:var(--text-s) var(--font-mono);color:var(--accent)}
 .endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .endacts button:not(.primary){font-size:var(--text-m);padding:0 4px}
-.endacts .primary{grid-column:1/-1;background:var(--cream);color:var(--bg2);border-color:var(--cream)}
-.endacts .primary:hover{background:var(--cream-hover)}
+.endacts .primary{grid-column:1/-1;background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
+.endacts .primary:hover{background:var(--ivory-hover)}
 .endacts button{border-radius:var(--radius-pill)}
 .endx{position:absolute;top:10px;right:10px;min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;border-color:transparent;color:var(--mute);font-size:var(--text-l)}
 #tablewrap.endmin #endcard{display:none}#tablewrap:not(.endmin) #endshow{display:none}
-#endshow{align-self:start;justify-self:center;z-index:30;margin-top:10px;border-radius:var(--radius-pill);background:var(--glass-card);border-color:var(--gold);color:var(--gold)}
+#endshow{align-self:start;justify-self:center;z-index:30;margin-top:10px;border-radius:var(--radius-pill);background:var(--glass-card);border-color:var(--accent);color:var(--accent)}
 /* the score line: each player's name and detail at the ends of the trays' label row, the score and the game between them */
 /* --score-h is the row's height; the view leaves the same room (SCORE_H in src/view/index.js) and the trays' hidden name row plus its 3 px gap fill it */
 .game{--score-h:28px}
@@ -225,15 +227,15 @@ a{color:var(--cream)}
 #scoreline{position:absolute;left:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px;height:var(--score-h);font-size:var(--text-m);line-height:var(--score-h);pointer-events:none}
 #scoreline .pl{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
 #scoreline #p1{justify-content:flex-end}#p1::before{order:2}   /* player 2's turn dot sits at the outer edge, as player 1's does, so both names start the same distance in */
-/* the brand's type: names in Archivo narrowed, every number in its figure style (Archivo at 72% width, weight 800, tabular) */
+/* the brand's type: names in Archivo narrowed, every number in its figure style (Archivo, tabular: 72% width at weight 800 for scores, 88% at 600 for readouts; docs/brand.md) */
 .pl .nm{flex:none;max-width:100%;font:700 var(--text-l)/1 var(--font-display);font-stretch:88%;color:var(--mute);overflow:hidden;text-overflow:ellipsis}   /* the name keeps its width; the detail gives way first */
 .pl .det{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .pl .det:empty{display:none}
-/* the shooter: full ink and an amber dot (not brightness alone); the other player stays readable at --mute */
+/* the shooter: full ink and an accent dot (not brightness alone); the other player stays readable at --mute */
 .pl.turn .nm{color:var(--ink)}
 .pl::before{content:"";flex:none;align-self:center;width:7px;height:7px;border-radius:50%;background:transparent}
-.pl.turn::before{background:var(--amber)}
-.pl.won .nm{color:var(--gold)}
+.pl.turn::before{background:var(--accent)}
+.pl.won .nm{color:var(--accent)}
 #scoreline .mid{margin:0;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
 #scoreline .pts{font:800 var(--text-xl)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--ink)}
 #scoreline .gm{font:700 var(--text-l)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--mute)}
@@ -244,14 +246,14 @@ a{color:var(--cream)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* rules text under the table: the status line, a pending choice, push out (the hint is for screen readers). A fixed height, so the table never resizes as it changes */
 .info{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px;height:var(--info-h);overflow-y:auto;scrollbar-width:none;text-align:center}
-#status{flex-shrink:0;min-height:1.45em;color:var(--cream);font-size:var(--text-m);line-height:1.45;margin:0;max-width:80ch}
+#status{flex-shrink:0;min-height:1.45em;color:var(--ivory);font-size:var(--text-m);line-height:1.45;margin:0;max-width:80ch}
 #choice{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #choice:empty{display:none}
-#choice button{border-color:var(--cream);min-height:36px}
+#choice button{border-color:var(--ivory);min-height:36px}
 #push{min-height:36px}
-#push.armed{background:var(--armed-face);border-color:var(--gold)}
+#push.armed{background:var(--armed-face);border-color:var(--accent)}
 #hint{margin:0}   /* the target ball and what to do next: for screen readers only (Kim, 2026-12-15: "we don't need the text") */
-#thinking{margin:0;color:var(--cream);font-size:var(--text-m);animation:think 1.2s ease-in-out infinite alternate}
+#thinking{margin:0;color:var(--ivory);font-size:var(--text-m);animation:think 1.2s ease-in-out infinite alternate}
 @keyframes think{from{opacity:.45}to{opacity:1}}
 /* the toolbar: icon buttons in three groups (view | look and replay | rack and history) */
 .toolbar{justify-self:center;display:flex;align-items:center;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--bg2);border:1px solid var(--line)}
@@ -259,13 +261,13 @@ a{color:var(--cream)}
 .toolbar .grp+.grp{border-left:1px solid var(--edge);padding-left:3px;margin-left:1px}
 .toolbar button.ic{position:relative;width:40px;min-height:40px;border-radius:var(--radius-pill);background:transparent;border-color:transparent;color:var(--mute)}
 .toolbar button.ic:hover:not(:disabled){background:var(--face-hover);color:var(--ink)}
-.toolbar button.ic[aria-pressed=true],.toolbar button.ic[aria-expanded=true]{background:var(--face);border-color:var(--edge-strong);color:var(--cream)}
+.toolbar button.ic[aria-pressed=true],.toolbar button.ic[aria-expanded=true]{background:var(--face);border-color:var(--edge-strong);color:var(--ivory)}
 button.ic{padding:0;display:grid;place-items:center}
 button.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 button.ic svg .solid{fill:currentColor;stroke:none}
 #fullbtn .out,[data-player] #fullbtn .in{display:none}[data-player] #fullbtn .out{display:inline}
 #replaybtn .stop,#replaybtn[aria-pressed=true] .play{display:none}#replaybtn[aria-pressed=true] .stop{display:inline}
-#speedbtn .badge{position:absolute;right:3px;bottom:2px;font:700 var(--text-xs)/1 var(--font-ui);color:var(--amber)}
+#speedbtn .badge{position:absolute;right:3px;bottom:2px;font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
 /* tooltip: the button's own name, on hover (mouse) and on keyboard focus */
 .toolbar button.ic::after{content:attr(aria-label);position:absolute;left:50%;bottom:calc(100% + 8px);translate:-50% 0;z-index:40;padding:5px 9px;border-radius:var(--radius-xs);
  background:var(--glass-legend);border:1px solid var(--edge);color:var(--ink);font:600 var(--text-s)/1.2 var(--font-ui);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
@@ -290,16 +292,16 @@ button.ic svg .solid{fill:currentColor;stroke:none}
 #legend{position:absolute;left:50%;top:calc(20px - clamp(8px,1.4vw,18px));translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
  background:var(--glass-legend);backdrop-filter:blur(6px);font-size:var(--text-m);color:var(--mute);pointer-events:none}
 #legend.open,.center:has(#table:is([data-tool=spin],[data-tool=angle],[data-tool=power],[data-tool=call],[data-fine=true])) #legend{display:flex}
-#legend span{transition:color .12s}#legend span.on{color:var(--amber)}
+#legend span{transition:color .12s}#legend span.on{color:var(--accent)}
 kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);border-bottom-width:2px;border-radius:var(--radius-xs);padding:0 5px;color:var(--ink);background:var(--kbd-face)}
 .right h2{font:600 var(--text-m) var(--font-ui);color:var(--mute);margin:0 0 6px;text-align:center}
 /* replay: the scrub bar and speeds under the power bar, shown while a replay runs or a share note is up */
 #replay{display:grid;gap:6px;width:100%;max-width:240px;margin:0 auto}
 #replay .sharenote{margin:0;font-size:var(--text-s);line-height:1.3;color:var(--mute)}
-#scrub{width:100%;accent-color:var(--cream);margin:0;height:22px}
+#scrub{width:100%;accent-color:var(--ivory);margin:0;height:22px}
 #replay .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 #replay .rates button{min-height:32px;padding:0;font-size:var(--text-m)}
-#replay .rates button[aria-pressed=true]{background:var(--cream);color:var(--bg2);border-color:var(--cream)}
+#replay .rates button[aria-pressed=true]{background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
 /* spin and cue angle in one control: the ball seen down the cue, tilting as the cue rises, with the angle
    dial on its left rim (0° at 9 o'clock, 80° near 12). Lengths are in cqw of the control's width. --th is
    the angle, --s and --c its sine and cosine, written by the view. */
@@ -332,24 +334,24 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #sbwrap:hover .marks,#sbwrap.swiping .marks,#sbwrap.dragging .marks{opacity:1}
 .marks i,.marks b{left:55cqw;top:54cqw;transform:rotate(var(--t)) translateX(-42cqw) rotate(calc(-1*var(--t)))}
 .marks i{width:3.5cqw;height:1px;margin:0 0 0 -1.75cqw;background:var(--dial-tick);transform:rotate(var(--t)) translateX(-42cqw)}
-.marks b{font:500 var(--text-xs) var(--font-ui);color:var(--mute);margin:-.6em 0 0 -1em;width:2em;text-align:center;transform:rotate(var(--t)) translateX(-49cqw) rotate(calc(-1*var(--t)))}
-#angknob{left:55cqw;top:54cqw;width:8cqw;height:8cqw;margin:-4cqw;border-radius:50%;background:var(--cream);border:2px solid var(--bg);cursor:ns-resize;transform:rotate(var(--th)) translateX(-42cqw);touch-action:none}
+.marks b{font:600 var(--text-xs) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--mute);margin:-.6em 0 0 -1em;width:2em;text-align:center;transform:rotate(var(--t)) translateX(-49cqw) rotate(calc(-1*var(--t)))}
+#angknob{left:55cqw;top:54cqw;width:8cqw;height:8cqw;margin:-4cqw;border-radius:50%;background:var(--ivory);border:2px solid var(--bg);cursor:ns-resize;transform:rotate(var(--th)) translateX(-42cqw);touch-action:none}
 #tipv{text-align:center;text-wrap:balance;min-height:1.4em;margin-top:4px;font-size:var(--text-xs);line-height:1.3}
 .angrow{display:flex;justify-content:space-between;align-items:baseline}
 .angrow h2{text-align:left}
-#elevv{font:var(--text-m) var(--font-mono);white-space:nowrap}
+#elevv{font:600 var(--text-m) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* the power bar sits under the spin ball's centre: the ball is centred at 55% of the spin control's width */
 .powrow{flex:1 1 auto;min-height:120px;width:100%;max-width:240px;margin:0 auto;padding-left:10%;display:flex;flex-direction:column;align-items:center;gap:8px}
 #power{position:relative;flex:1;width:44px;border-radius:var(--radius-pill);background:var(--face);border:1px solid var(--edge);cursor:ns-resize;touch-action:none;max-height:340px;overflow:hidden}
 .powlab{display:flex;align-items:baseline;gap:8px}
 .powlab h2{margin:0}
-#pwv{font:var(--text-s) var(--font-mono);color:var(--ink)}
-#pad:focus-visible,#angle:focus-visible,#power:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
-.val{font:var(--text-m) var(--font-mono);color:var(--ink)}
+#pwv{font:600 var(--text-s) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink)}
+#pad:focus-visible,#angle:focus-visible,#power:focus-visible{outline:3px solid var(--ivory);outline-offset:3px}
+.val{font:600 var(--text-m) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink)}
 select,button{font:600 var(--text-m) var(--font-ui);color:var(--ink);background:var(--face);border:1px solid var(--edge);border-radius:var(--radius-s);min-height:44px;padding:0 14px}
 button:hover:not(:disabled){background:var(--face-hover)}
 button:disabled{opacity:.45}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cream);outline-offset:2px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
 [hidden]{display:none!important}
 /* settings */
 #settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-l);width:min(760px,94vw);max-height:88vh;padding:0}
@@ -372,9 +374,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .cuecard th[scope=row],.cuecard thead th:first-child{text-align:left;white-space:normal;min-width:10em}
 .cuecard th[scope=row]{color:var(--mute);font-weight:600}
 .cuecard th[scope=row] b{display:block;font-size:var(--text-m);color:var(--ink)}
-.cuecard th[scope=row] em{font:600 var(--text-xs) var(--font-ui);font-style:normal;color:var(--amber)}
+.cuecard th[scope=row] em{font:600 var(--text-xs) var(--font-ui);font-style:normal;color:var(--accent)}
 .cuecard td small{display:block;color:var(--mute)}
-.cuecard td.rt{font:800 var(--text-l)/1 var(--font-display);color:var(--gold)}
+.cuecard td.rt{font:800 var(--text-l)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--accent)}
 .cuecard tr.note td{text-align:left;white-space:normal;color:var(--mute);padding:0 0 8px;border-bottom:1px solid var(--line)}
 .cuecard p{margin:6px 0 0;color:var(--mute);font-size:var(--text-s);max-width:70ch}
 /* narrow screens: each cue's name takes a full row, its numbers the row under it */
@@ -422,12 +424,29 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 }
 
 /* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, behind ?bleed for now. The view sets data-bleed,
-   places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The chrome is hidden
-   (the tap-toggled controls come next); a referee choice still shows, and the rules text is still read out. */
+   places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The score line and
+   toolbar show only when a tap, H or the Score and toolbar button asks; the rest of the chrome waits for step 3. A referee
+   choice always shows, and the rules text is still read out. */
 .game[data-bleed]{padding:0;--lift:0px;overflow:clip}
 .game[data-bleed] .center{position:fixed;inset:0;padding:0;margin:0;overflow:clip}
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
-.game[data-bleed] :is(.left,.right,.toolbar,#trays,#legend){display:none}
+.game[data-bleed] :is(.left,.right,#trays,#legend){display:none}
+/* the controls: hidden until a tap, H or the Game controls button shows them (src/input/controls.js); a fade and an 8 px
+   slide, visibility switching at the end so hidden controls take no presses and no focus */
+.game[data-bleed] :is(.toolbar,#scoreline){position:fixed;z-index:3;opacity:0;visibility:hidden}
+.game[data-bleed][data-controls] :is(.toolbar,#scoreline){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
+.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+/* a pending choice stays above the toolbar while it shows */
+.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
+.game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
+.game[data-bleed][data-controls=shown] .toolbar{transform:none}
+.game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
+#ctrlbtn,#taphint{display:none}
+.game[data-bleed] #ctrlbtn{display:block;position:fixed;left:12px;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));z-index:4;border-radius:var(--radius-pill)}
+.game[data-bleed] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--nose-top) + 16px);z-index:2;
+ padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-legend);color:var(--ink);font-size:var(--text-s);pointer-events:none}
+@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline){transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>:not(#choice,#push){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game[data-bleed] #endshow{margin-top:calc(var(--nose-top) + 10px)}
@@ -443,10 +462,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .toc::-webkit-scrollbar{display:none}
 .toc a{color:var(--mute);text-decoration:none;padding:6px 12px;border-radius:var(--radius-pill)}
 .toc a:hover{color:var(--ink);background:var(--face)}
-.toc a[aria-current="true"]{color:var(--bg);background:var(--cream)}
+.toc a[aria-current="true"]{color:var(--bg);background:var(--ivory)}
 .doc [id]{scroll-margin-top:72px}
 .key{color:var(--mute);font-size:var(--text-m)}
-/* diagrams: inline SVG in currentColor, one accent (gold) for the element the caption is about */
+/* diagrams: inline SVG in currentColor, one accent (--chart-accent) for the element the caption is about */
 .fig{margin:18px 0 26px}
 .fig svg{display:block;width:100%;height:auto;color:var(--ink);font:var(--text-m) var(--font-body)}
 .fig.narrow svg{max-width:640px}
@@ -454,10 +473,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .fig text{fill:currentColor}.fig text.b{font-weight:600;font-size:var(--text-m)}.fig text.s{fill:var(--mute);font-size:var(--text-s)}.fig text.acc,.fig tspan.acc{fill:var(--chart-accent)}
 .fig .bx rect,.fig rect.bx{fill:var(--bg);stroke:var(--edge)}.fig .bx rect.hl{stroke:var(--chart-accent)}.fig .bx2 rect{fill:var(--face);stroke:var(--edge)}
 .fig .ln{fill:none;stroke:currentColor;stroke-width:1.5}.fig .ln.m{stroke:var(--mute);stroke-width:1}.fig .dash{stroke-dasharray:5 4}.fig .ln.acc{stroke:var(--chart-accent);stroke-width:2.2}
-.fig .dot{fill:var(--chart-accent)}.fig .cush{fill:var(--chart-cushion);stroke:var(--chart-cushion-edge)}.fig .lamp{fill:var(--chart-lamp)}.fig .ball{fill:var(--cream)}
+.fig .dot{fill:var(--chart-accent)}.fig .cush{fill:var(--chart-cushion);stroke:var(--chart-cushion-edge)}.fig .lamp{fill:var(--chart-lamp)}.fig .ball{fill:var(--ivory)}
 .fig .shadow{fill:var(--chart-shadow);opacity:.75}.fig .pen{fill:var(--chart-shadow);opacity:.3}
 .srcs{font-size:var(--text-m)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px 40px}
+/* the lock-up (docs/brand.md): the Pocket icon, a gap, then the wordmark; one yellow ball per lock-up, so the icon keeps it and the words carry none */
+.lockup{display:flex;align-items:center;gap:12px;margin:0 0 24px}.lockup svg{width:48px;height:48px;flex:none}
+.lockup .tile{fill:var(--bg)}.lockup .bed{fill:var(--ivory)}.lockup .one{fill:var(--accent)}
+.wordmark{font:800 var(--text-xl)/1 var(--font-display);font-stretch:80%;letter-spacing:-.02em;color:var(--ink)}
 .verdict{font-size:var(--text-lead);line-height:1.5;max-width:75ch;color:var(--ink)}
 .tag{display:inline-block;font-size:var(--text-m);padding:1px 8px;border-radius:var(--radius-pill);border:1px solid var(--edge-strong);color:var(--mute);margin-left:4px}
 .k{color:var(--chart-known)}.i{color:var(--chart-inferred)}.u{color:var(--chart-unverified)}
@@ -465,7 +488,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 table{border-collapse:collapse;width:100%;font-size:var(--text-m)}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--mute);font-weight:600}
-td.n{font-family:var(--font-mono);font-size:var(--text-m);white-space:nowrap}
+td.n{font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums;font-size:var(--text-m);white-space:nowrap}
 pre{background:var(--code-face);border:1px solid var(--line);border-radius:var(--radius-s);padding:14px;overflow-x:auto;font:var(--text-m)/1.55 var(--font-mono);color:var(--code-ink)}
 code{font-family:var(--font-mono);font-size:.9em;overflow-wrap:anywhere}
 .layers{display:grid;gap:6px;margin:14px 0}
@@ -473,7 +496,7 @@ code{font-family:var(--font-mono);font-size:.9em;overflow-wrap:anywhere}
 .layers div span:first-child{font-weight:600}
 .bars div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5em;gap:10px;align-items:center;font-size:var(--text-m);margin:5px 0}
 .bars i{display:block;height:12px;border-radius:var(--radius-xs);background:var(--felt)}
-.bars span:last-child{font-family:var(--font-mono);font-size:var(--text-m);text-align:right;white-space:nowrap}
+.bars span:last-child{font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums;font-size:var(--text-m);text-align:right;white-space:nowrap}
 footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line);margin-top:40px;padding-top:16px}
 @media(max-width:600px){.layers div{grid-template-columns:1fr}.bars div{grid-template-columns:minmax(0,1fr) auto}.bars i{grid-column:1/-1;grid-row:2}}
 @media(prefers-reduced-motion:reduce){.ball.sink{transition:none}#thinking{animation:none}#endcard{animation-name:endfade}}
@@ -483,7 +506,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 /* potted-ball trays: a plain row per player under the table, with no tray drawn (flat or turned), balls rolling in from the middle */
 #trays{position:absolute;inset:0;pointer-events:none}   /* a layer over the table's box; the view places each tray */
 .tray{position:absolute;display:grid;gap:3px;justify-items:start}.tray[data-seat="1"]{justify-items:end}
-.tray .who{font-size:var(--text-xs);line-height:calc(var(--score-h) - 3px);letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--amber)}
+.tray .who{font-size:var(--text-xs);line-height:calc(var(--score-h) - 3px);letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--accent)}
 .gully{position:relative;height:calc(var(--r)*2 + 4px);overflow:hidden}
 .gully .ball{position:absolute;left:2px;top:2px}
   #table:focus { outline: none; }
@@ -492,6 +515,9 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 </head>
 <body>
 <main class="game">
+<!-- full bleed only: the keyboard and screen-reader way to show the score line and toolbar (a tap on the table does the same) -->
+<button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar">Score and toolbar</button>
+<p id="taphint" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
 <aside class="left" aria-label="About">
  <a class="writeup-link" href="#writeup">How it works ↓</a>
@@ -556,7 +582,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
  <p id="thinking" hidden>Thinking…</p>
 </div>
 <!-- icon toolbar: every button is named by its aria-label, which the tooltip prints on hover and keyboard focus -->
-<nav class="toolbar" aria-label="Game controls">
+<nav class="toolbar" id="gamebar" aria-label="Game controls">
  <div class="grp">
   <button id="settingsbtn" class="ic" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
   <button id="fullbtn" class="ic" aria-label="Full screen (\)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
@@ -605,6 +631,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div class="set"><label for="previewlen">Aim preview<small>Where the balls go if you shoot now</small></label><select id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></div>
   <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><input type="checkbox" id="guide" checked></div>
   <div class="set"><label for="trace">Trace cue ball path</label><input type="checkbox" id="trace"></div>
+  <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset"></div>
   <h3>Controls</h3>
   <dl class="keys" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
  </div>

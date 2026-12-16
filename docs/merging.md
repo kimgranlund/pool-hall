@@ -44,9 +44,12 @@ too before asking Kim to merge. Never skip or weaken a test to get a pull reques
 The workflow runs on `pull_request_target`, so for a pull request into `main` it and the gate script come from `main`,
 and it never runs the pull request's code. It reads the pull request's live state, and runs again when CI finishes and
 when someone turns auto-merge on, so a pull request marked ready right after a push is still judged on what it is now.
-Auto-merge is pinned to the head commit the gate judged. If any step fails, the gate turns auto-merge off. After a
-merge it starts CI on `main`, because a merge made by auto-merge fires no push workflows. `tests/pr-gate.test.js`
-plants each case.
+Auto-merge is pinned to the head commit the gate judged. If any step fails, the gate turns auto-merge off.
+`tests/pr-gate.test.js` plants each case.
+
+A merge made by auto-merge fires no workflows, not even CI's push run on `main`. `.github/workflows/main-ci.yml`
+therefore starts CI on `main`'s head when that commit has no CI run yet: after each CI or gate run, and every 30
+minutes as the backstop for merges that land after those.
 
 ## Pull requests
 

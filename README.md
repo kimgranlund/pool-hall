@@ -2,7 +2,7 @@
 
 A pool table drawn with DOM and CSS only, on a physics engine and a rules engine for six games.
 The write-up is `doc.html` (the page loads it under the table); this file only says how to work on the code.
-AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses.
+AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses. `icon.svg` is the favicon, the Pocket mark cut for small sizes (`docs/brand.md`).
 
 ## Layout
 
@@ -24,7 +24,7 @@ src/rng.js           the seeded random source
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/               the checks npm run verify runs, the merge gate, and the benches and profilers
 docs/                guides AGENTS.md routes to (adding a game, merging)
-.github/             CI, the PR gate and stale workflows, the PR template, the ruleset for main
+.github/             CI, the PR gate, CI-on-main and stale workflows, the PR template, the ruleset for main
 .claude/             rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```
 
