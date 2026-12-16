@@ -106,9 +106,26 @@ test('CI on main: starts only when main\'s head has no CI run, one at a time', (
   const wf = read('.github/workflows/main-ci.yml'), gate = read('.github/workflows/pr-gate.yml');
   assert.ok(wf.indexOf('head_sha=$head') > 0 && wf.indexOf('head_sha=$head') < wf.indexOf('gh workflow run ci.yml'), 'checks for a run before starting one');
   assert.match(wf, /if \[ "\$runs" -eq 0 \]; then\s+gh workflow run ci\.yml/);
-  assert.match(wf, /group: main-ci\s+cancel-in-progress: false/);
-  assert.match(wf, /schedule:/);
+  assert.match(wf, /group: main-ci-start\s+cancel-in-progress: false/);
+  assert.match(wf, /cron: '\d+ \* \* \* \*'/, 'the backstop runs at most hourly');
   assert.doesNotMatch(wf, /pull-requests: write|contents: write/);
   assert.match(read('.github/workflows/ci.yml'), /workflow_dispatch:/, 'ci.yml must accept a dispatch');
   assert.doesNotMatch(gate, /schedule:/, 'the gate never runs on a schedule, where it has no pull request');
+});
+
+test('CI on main: which runs start CI, and which report a red main', () => {
+  const wf = read('.github/workflows/main-ci.yml');
+  const start = wf.slice(wf.indexOf('\n  start:'), wf.indexOf('\n  report:')), report = wf.slice(wf.indexOf('\n  report:'));
+  const cond = (/** @type {string} */ job) => (/^ {4}if: (.+)$/m.exec(job) ?? [])[1];
+  assert.equal(cond(start), "github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_dispatch')");
+  assert.equal(cond(report), "github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.head_branch == github.event.repository.default_branch && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out' || github.event.workflow_run.conclusion == 'startup_failure')");
+  assert.match(wf, /^permissions: \{\}$/m, 'write permissions are per job');
+  assert.match(report, /pull-requests: read/);
+  assert.match(report, /if \[ "\$SHA" != "\$head" \]; then .*exit 0; fi/, 'reports only the current head');
+  const dedupe = report.indexOf('grep -qxF "$title"'), create = report.indexOf('gh issue create');
+  assert.ok(dedupe > 0 && dedupe < create, 'checks for an open issue on the commit before filing');
+  assert.match(report, /gh label create ci /);
+  assert.match(report, /gh issue create --repo "\$REPO" --label ci --label "needs Kim" --assignee "\$OWNER"/);
+  for (const job of [start, report]) assert.match(job, /issues\?state=open&labels=ci&per_page=100" --jq '\.\[\] \| select\(\.pull_request \| not\)/, 'issue lookups use the label the report files with, and skip pull requests');
+  assert.match(start, /= success \]; then[\s\S]*gh issue close/, 'a green head closes the red-main issues');
 });
