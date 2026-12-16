@@ -220,13 +220,24 @@ export function bindPanel(c, view, sh) {
   // ---- cue rack: four cues per seat; the pickers list the cues each slot may hold, the card shows what each does
   const rack = c.cueRack(), seatSel = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cueseat')));
   const slotSel = (/** @type {CueSlot} */ k) => /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cue-' + k)));
-  for (const k of rack.slots) slotSel(k).replaceChildren(...rack.options(k).map(id => new Option(rack.sheet(id).build.name, id)));
+  // a cue still locked is listed, greyed, with the points it needs (issue #37)
+  const fillOptions = (/** @type {number | null} */ xp) => {
+    for (const k of rack.slots) slotSel(k).replaceChildren(...rack.options(k).map(id => {
+      const b = rack.sheet(id).build, locked = xp != null && xp < b.unlockXp;
+      const o = new Option(locked ? `${b.name} · ${b.unlockXp} XP` : b.name, id); o.disabled = locked; return o;
+    }));
+  };
   const seat = () => /** @type {Seat} */ (+seatSel.value === 1 ? 1 : 0);
   const fmt = (/** @type {number} */ v, /** @type {number} */ d) => v.toFixed(d).replace('-', '\u2212');
   const esc = (/** @type {string} */ t) => t.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
   function renderRack() {
     const m = c.model(), l = m.loadouts[seat()], who = esc(m.match.players[seat()]?.name ?? `Player ${seat() + 1}`);
+    fillOptions(m.xp ? m.xp.xp : null);
     for (const k of rack.slots) slotSel(k).value = l[k];
+    const x = m.xp, xpEl = $('#xpline');
+    xpEl.hidden = !x;
+    if (x) xpEl.textContent = `${x.xp} XP. ` + (x.next ? `${x.next.name} unlocks at ${x.next.at} XP.` : 'Every cue is unlocked.')
+      + ' Points come from time at the table, racks and matches won, and english, kicks, banks, combinations, jumps and massés on legal shots. The computer earns none.';
     const names = m.match.players.map((p, i) => p?.name ?? `Player ${i + 1}`);
     [...seatSel.options].forEach((o, i) => { if (names[i]) o.textContent = names[i]; });
     const cell = (/** @type {string} */ what, /** @type {string} */ v, /** @type {string} */ score, /** @type {number} */ n) =>

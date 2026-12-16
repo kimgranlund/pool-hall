@@ -31,28 +31,34 @@ const PLAYING = /** @type {const} */ (['game', 'straight']);
 /** @param {Omit<CueBuild, 'jumpKeep'> & { jumpKeep?: number }} c @returns {CueBuild} */
 const cue = c => Object.freeze({ jumpKeep: PLAY_KEEP, ...c, slots: Object.freeze([...c.slots]) });
 
-/** Every cue in the rack, by id. The order is the order the pickers list them. */
+/**
+ * Every cue in the rack, by id. The order is the order the pickers list them. `unlockXp` is the experience points
+ * that unlock a cue (src/app/progress.js; issue #37): both seats' starting racks, the house cue and the practice
+ * cue are there from the start, the rest unlock one or two at a time, the rarest woods and the lowest-squirt shaft
+ * last. The thresholds are a design choice: at about 50 points a rack won against the computer, the last cue comes
+ * after some 50 racks.
+ */
 export const CUE_BUILDS = Object.freeze(/** @type {Record<string, CueBuild>} */ (Object.fromEntries([
-  cue({ id: 'brk-predator', name: 'Predator BK Rush', slots: ['break'], shaft: 'carbon', tip: 'phenolic', oz: 19, blurb: 'Low-squirt shaft and a phenolic tip: a hard break that still goes where it is aimed. Modelled as a low-deflection phenolic break cue; not Predator\'s published specs.' }),
-  cue({ id: 'brk-maple', name: 'Maple break', slots: ['break'], shaft: 'standard', tip: 'phenolic', oz: 20, blurb: 'Plain maple with a phenolic tip, an ounce heavier.' }),
-  cue({ id: 'brk-hickory', name: 'Hickory break', slots: ['break'], shaft: 'hickory', tip: 'phenolic', oz: 21, blurb: 'Heaviest break: the most speed, and the most squirt off a side hit.' }),
-  cue({ id: 'brk-leather', name: 'Leather-tip break', slots: ['break'], shaft: 'standard', tip: 'hard', oz: 20, blurb: 'A break cue with a hard leather tip: about 6% less ball speed than phenolic.' }),
-  cue({ id: 'jmp-predator', name: 'Predator Air Rush', slots: ['jump'], shaft: 'carbon', tip: 'phenolic', oz: 9, jumpKeep: JUMP_KEEP, blurb: 'Short, light, low-squirt shaft, phenolic tip. Modelled as a 9 oz jump cue; not Predator\'s published specs.' }),
-  cue({ id: 'jmp-maple', name: 'Maple jump', slots: ['jump'], shaft: 'standard', tip: 'phenolic', oz: 10, jumpKeep: JUMP_KEEP, blurb: 'Short and light with a maple shaft.' }),
-  cue({ id: 'jmp-ld', name: 'Low-deflection jump', slots: ['jump'], shaft: 'ld', tip: 'phenolic', oz: 9, jumpKeep: JUMP_KEEP, blurb: 'Short and light with a low-deflection maple shaft.' }),
-  cue({ id: 'pl-meucci-carbon', name: 'Meucci Carbon Pro', slots: PLAYING, shaft: 'carbon', tip: 'medium', oz: 19, blurb: 'Carbon shaft, medium tip: low squirt for fast, spin-heavy rotation play. Modelled as a carbon playing cue; not Meucci\'s published specs.' }),
-  cue({ id: 'pl-meucci-maple', name: 'Meucci Pro (maple)', slots: PLAYING, shaft: 'standard', tip: 'soft', oz: 19, blurb: 'Solid maple, soft tip: a soft hit for delicate position play. Modelled as a maple playing cue; not Meucci\'s published specs.' }),
-  cue({ id: 'pl-carbon', name: 'Carbon playing cue', slots: PLAYING, shaft: 'carbon', tip: 'hard', oz: 19, blurb: 'Carbon shaft, hard leather tip.' }),
-  cue({ id: 'pl-house', name: 'House cue', slots: PLAYING, shaft: 'standard', tip: 'hard', oz: 19, blurb: 'Plain maple, hard tip: the engine\'s reference cue.' }),
-  cue({ id: 'pl-ld', name: 'Low-deflection maple', slots: PLAYING, shaft: 'ld', tip: 'medium', oz: 19, blurb: 'Laminated maple with a light front end.' }),
-  cue({ id: 'pl-kielwood', name: 'Kielwood', slots: PLAYING, shaft: 'kielwood', tip: 'medium', oz: 19, blurb: 'Torrefied maple: lighter than plain maple, so a little less squirt.' }),
-  cue({ id: 'pl-ash', name: 'Ash', slots: PLAYING, shaft: 'ash', tip: 'soft', oz: 18, blurb: 'European ash, the snooker wood, with a soft tip.' }),
-  cue({ id: 'pl-birch', name: 'Yellow birch', slots: PLAYING, shaft: 'birch', tip: 'medium', oz: 19, blurb: 'A touch lighter than maple.' }),
-  cue({ id: 'pl-hickory', name: 'Hickory', slots: PLAYING, shaft: 'hickory', tip: 'hard', oz: 20, blurb: 'Dense and heavy: firm hit, more squirt.' }),
-  cue({ id: 'pl-locust', name: 'Black locust', slots: PLAYING, shaft: 'locust', tip: 'medium', oz: 20, blurb: 'Dense hardwood, between maple and hickory.' }),
-  cue({ id: 'pl-purpleheart', name: 'Purpleheart', slots: PLAYING, shaft: 'purpleheart', tip: 'supersoft', oz: 20, blurb: 'The densest shaft here: the most squirt, with a super soft tip.' }),
-  cue({ id: 'pl-xld', name: 'Lowest squirt', slots: PLAYING, shaft: 'xld', tip: 'medium', oz: 19, blurb: 'A shaft at the low end of measured squirt.' }),
-  cue({ id: 'pl-nosquirt', name: 'No-squirt practice cue', slots: PLAYING, shaft: 'none', tip: 'hard', oz: 19, blurb: 'Not a real cue: the ball always leaves on the aim line.' }),
+  cue({ id: 'brk-predator', unlockXp: 0, name: 'Predator BK Rush', slots: ['break'], shaft: 'carbon', tip: 'phenolic', oz: 19, blurb: 'Low-squirt shaft and a phenolic tip: a hard break that still goes where it is aimed. Modelled as a low-deflection phenolic break cue; not Predator\'s published specs.' }),
+  cue({ id: 'brk-maple', unlockXp: 0, name: 'Maple break', slots: ['break'], shaft: 'standard', tip: 'phenolic', oz: 20, blurb: 'Plain maple with a phenolic tip, an ounce heavier.' }),
+  cue({ id: 'brk-hickory', unlockXp: 800, name: 'Hickory break', slots: ['break'], shaft: 'hickory', tip: 'phenolic', oz: 21, blurb: 'Heaviest break: the most speed, and the most squirt off a side hit.' }),
+  cue({ id: 'brk-leather', unlockXp: 150, name: 'Leather-tip break', slots: ['break'], shaft: 'standard', tip: 'hard', oz: 20, blurb: 'A break cue with a hard leather tip: about 6% less ball speed than phenolic.' }),
+  cue({ id: 'jmp-predator', unlockXp: 0, name: 'Predator Air Rush', slots: ['jump'], shaft: 'carbon', tip: 'phenolic', oz: 9, jumpKeep: JUMP_KEEP, blurb: 'Short, light, low-squirt shaft, phenolic tip. Modelled as a 9 oz jump cue; not Predator\'s published specs.' }),
+  cue({ id: 'jmp-maple', unlockXp: 0, name: 'Maple jump', slots: ['jump'], shaft: 'standard', tip: 'phenolic', oz: 10, jumpKeep: JUMP_KEEP, blurb: 'Short and light with a maple shaft.' }),
+  cue({ id: 'jmp-ld', unlockXp: 500, name: 'Low-deflection jump', slots: ['jump'], shaft: 'ld', tip: 'phenolic', oz: 9, jumpKeep: JUMP_KEEP, blurb: 'Short and light with a low-deflection maple shaft.' }),
+  cue({ id: 'pl-meucci-carbon', unlockXp: 0, name: 'Meucci Carbon Pro', slots: PLAYING, shaft: 'carbon', tip: 'medium', oz: 19, blurb: 'Carbon shaft, medium tip: low squirt for fast, spin-heavy rotation play. Modelled as a carbon playing cue; not Meucci\'s published specs.' }),
+  cue({ id: 'pl-meucci-maple', unlockXp: 0, name: 'Meucci Pro (maple)', slots: PLAYING, shaft: 'standard', tip: 'soft', oz: 19, blurb: 'Solid maple, soft tip: a soft hit for delicate position play. Modelled as a maple playing cue; not Meucci\'s published specs.' }),
+  cue({ id: 'pl-carbon', unlockXp: 1200, name: 'Carbon playing cue', slots: PLAYING, shaft: 'carbon', tip: 'hard', oz: 19, blurb: 'Carbon shaft, hard leather tip.' }),
+  cue({ id: 'pl-house', unlockXp: 0, name: 'House cue', slots: PLAYING, shaft: 'standard', tip: 'hard', oz: 19, blurb: 'Plain maple, hard tip: the engine\'s reference cue.' }),
+  cue({ id: 'pl-ld', unlockXp: 150, name: 'Low-deflection maple', slots: PLAYING, shaft: 'ld', tip: 'medium', oz: 19, blurb: 'Laminated maple with a light front end.' }),
+  cue({ id: 'pl-kielwood', unlockXp: 500, name: 'Kielwood', slots: PLAYING, shaft: 'kielwood', tip: 'medium', oz: 19, blurb: 'Torrefied maple: lighter than plain maple, so a little less squirt.' }),
+  cue({ id: 'pl-ash', unlockXp: 300, name: 'Ash', slots: PLAYING, shaft: 'ash', tip: 'soft', oz: 18, blurb: 'European ash, the snooker wood, with a soft tip.' }),
+  cue({ id: 'pl-birch', unlockXp: 300, name: 'Yellow birch', slots: PLAYING, shaft: 'birch', tip: 'medium', oz: 19, blurb: 'A touch lighter than maple.' }),
+  cue({ id: 'pl-hickory', unlockXp: 800, name: 'Hickory', slots: PLAYING, shaft: 'hickory', tip: 'hard', oz: 20, blurb: 'Dense and heavy: firm hit, more squirt.' }),
+  cue({ id: 'pl-locust', unlockXp: 1200, name: 'Black locust', slots: PLAYING, shaft: 'locust', tip: 'medium', oz: 20, blurb: 'Dense hardwood, between maple and hickory.' }),
+  cue({ id: 'pl-purpleheart', unlockXp: 1800, name: 'Purpleheart', slots: PLAYING, shaft: 'purpleheart', tip: 'supersoft', oz: 20, blurb: 'The densest shaft here: the most squirt, with a super soft tip.' }),
+  cue({ id: 'pl-xld', unlockXp: 2500, name: 'Lowest squirt', slots: PLAYING, shaft: 'xld', tip: 'medium', oz: 19, blurb: 'A shaft at the low end of measured squirt.' }),
+  cue({ id: 'pl-nosquirt', unlockXp: 0, name: 'No-squirt practice cue', slots: PLAYING, shaft: 'none', tip: 'hard', oz: 19, blurb: 'Not a real cue: the ball always leaves on the aim line.' }),
 ].map(c => [c.id, c]))));
 
 /** Each seat's cues at the start: player 1 Predator break and jump cues and Meucci playing cues, one carbon, one wood (Kim, 2026-12-16). */
@@ -61,6 +67,13 @@ export const DEFAULT_LOADOUTS = Object.freeze([
   Object.freeze({ break: 'brk-predator', jump: 'jmp-predator', game: 'pl-meucci-carbon', straight: 'pl-meucci-maple' }),
   Object.freeze({ break: 'brk-maple', jump: 'jmp-maple', game: 'pl-house', straight: 'pl-house' }),
 ]);
+
+/** The cues in unlock order (ties in rack order). @type {readonly CueBuild[]} */
+export const UNLOCK_ORDER = Object.freeze(Object.values(CUE_BUILDS).filter(c => c.unlockXp > 0).sort((a, b) => a.unlockXp - b.unlockXp));
+/** Whether `xp` points unlock a cue. @param {CueBuild} c @param {number} xp */
+export const isUnlocked = (c, xp) => xp >= c.unlockXp;
+/** Whether every cue a loadout carries is unlocked at `xp`. @param {CueLoadout} l @param {number} xp */
+export const loadoutUnlocked = (l, xp) => SLOTS.every(k => isUnlocked(buildIn(l, k), xp));
 
 /** The cues that may fill a slot, in rack order. @param {CueSlot} slot @returns {CueBuild[]} */
 export const cuesFor = slot => Object.values(CUE_BUILDS).filter(c => c.slots.includes(slot));

@@ -27,7 +27,7 @@
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-gold:0 0 8px var(--gold-glow);
  /* depiction */
- --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;
+ --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;--jump-zone:#2b4a6e;--jump-zone-on:#7fb2e5;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body)/1.6 var(--font-body);overflow-x:clip}
@@ -153,12 +153,13 @@ a{color:var(--cream)}
 [data-tool=spin] .pod>.face,[data-tool=spin] .pod>.side,[data-tool=angle] .pod>.face,[data-tool=angle] .pod>.side,[data-tool=power] .pod>.pw,[data-fine=true] .pod>.fine{display:block}
 .pod .face{position:relative;width:calc(var(--r)*8);aspect-ratio:1;border-radius:50%;background:var(--cueball-dots),var(--cueball-face)}   /* the dotted cue ball, as on the table and in the brand foundation */
 /* the cue angle on the face's upper-left rim, as on the spin control: 0° at 9 o'clock, 80° near 12 */
-.pod .face::before{content:"";position:absolute;inset:calc(var(--r)*-.7);border-radius:50%;background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),var(--edge-strong) 0 80deg,transparent 0);
+.pod .face::before{content:"";position:absolute;inset:calc(var(--r)*-.7);border-radius:50%;background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),transparent 0),conic-gradient(from 270deg,var(--edge-strong) 0 var(--j0,25deg),var(--jump-zone) 0 var(--j1,60deg),var(--edge-strong) 0 80deg,transparent 0);
  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4));mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4))}
 .pod .side{position:relative;width:calc(var(--r)*7);height:calc(var(--r)*5.4);border-radius:calc(var(--r)*.5)}
 [data-tool=spin] .pod .face,[data-tool=angle] .pod .side{box-shadow:0 0 0 2px var(--amber)}
 .pod .v{position:absolute;font:var(--text-xs)/1 var(--font-mono);color:var(--ink);white-space:nowrap}
 .pod .side .v{left:4px;top:4px}
+.pod[data-jump=true] .side .v{color:var(--jump-zone-on)}
 .pod .pw{position:relative;width:calc(var(--r)*1.3);height:100%;border-radius:var(--radius-pill);background:var(--face)}
 .pod .pw .v{left:calc(100% + 8px);bottom:0}
 .pod .fine{font:700 var(--text-xs)/1 var(--font-mono);color:var(--amber)}
@@ -207,6 +208,7 @@ a{color:var(--cream)}
 /* a drill's target: where the cue ball should stop */
 .drillring{border-radius:50%;border:2px dashed var(--gold);box-shadow:var(--glow-gold);pointer-events:none}
 .endcap{margin:0 0 16px;font-size:var(--text-s);color:var(--mute)}
+.endxp{margin:0 0 6px;font:var(--text-s) var(--font-mono);color:var(--gold)}
 .endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .endacts button:not(.primary){font-size:var(--text-m);padding:0 4px}
 .endacts .primary{grid-column:1/-1;background:var(--cream);color:var(--bg2);border-color:var(--cream)}
@@ -314,7 +316,11 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 /* the dial: a ring of radius 42cqw about the ball's centre (55cqw, 54cqw), clipped to its upper left */
 #angle{left:calc(55cqw - 46cqw);top:calc(54cqw - 46cqw);width:92cqw;aspect-ratio:1;border-radius:50%;cursor:ns-resize;clip-path:polygon(0 0,58% 0,58% 58%,0 58%)}
 #angle .track,#angle .prog{inset:2cqw;border-radius:50%;--m:radial-gradient(closest-side,transparent calc(100% - 4cqw),#000 calc(100% - 4cqw));-webkit-mask:var(--m);mask:var(--m)}
-#angle .track{background:conic-gradient(from 270deg,var(--line) 0 80deg,transparent 0)}
+/* the jump zone: the cue angles that pick up the jump cue (--j0 to --j1, written by the view from the cue rack) */
+#angle .track{background:conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--jump-zone) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0)}
+#shot[data-jump=true] #angle .prog{background:conic-gradient(from 270deg,var(--maple) 0 var(--j0,25deg),var(--jump-zone-on) 0 var(--th),transparent 0)}
+#shot[data-jump=true] #angknob{background:var(--jump-zone-on)}
+#shot[data-jump=true] #elevv{color:var(--jump-zone-on)}
 #angle .prog{inset:2.75cqw;background:conic-gradient(from 270deg,var(--maple) 0 var(--th),transparent 0);--m:radial-gradient(closest-side,transparent calc(100% - 2.5cqw),#000 calc(100% - 2.5cqw))}
 .marks{inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
 #sbwrap:hover .marks,#sbwrap.swiping .marks,#sbwrap.dragging .marks{opacity:1}
@@ -325,7 +331,7 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #tipv{text-align:center;text-wrap:balance;min-height:1.4em;margin-top:4px;font-size:var(--text-xs);line-height:1.3}
 .angrow{display:flex;justify-content:space-between;align-items:baseline}
 .angrow h2{text-align:left}
-#elevv{font:var(--text-m) var(--font-mono)}
+#elevv{font:var(--text-m) var(--font-mono);white-space:nowrap}
 /* the power bar sits under the spin ball's centre: the ball is centred at 55% of the spin control's width */
 .powrow{flex:1 1 auto;min-height:120px;width:100%;max-width:240px;margin:0 auto;padding-left:10%;display:flex;flex-direction:column;align-items:center;gap:8px}
 #power{position:relative;flex:1;width:44px;border-radius:var(--radius-pill);background:var(--face);border:1px solid var(--edge);cursor:ns-resize;touch-action:none;max-height:340px;overflow:hidden}
@@ -351,6 +357,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .set small{display:block;color:var(--mute);font-size:var(--text-s)}
 .set select{min-width:min(220px,40vw)}
 .set input[type=checkbox]{width:22px;height:22px;accent-color:var(--felt);justify-self:end}
+.xpline{margin:4px 0 8px;font-size:var(--text-s);color:var(--mute)}
 .cuecard{padding:8px 0;border-bottom:1px solid var(--line)}
 .cuecard table{width:100%;border-collapse:collapse;font-size:var(--text-s);font-variant-numeric:tabular-nums}
 .cuecard caption{text-align:left;color:var(--mute);padding:0 0 6px}
@@ -481,6 +488,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
    <p id="endhow"></p>
    <div class="endscore" id="endscore"></div>
    <div class="endstats" id="endstats" role="group" aria-label="Match stats"></div>
+   <p class="endxp" id="endxp" hidden></p>
    <p class="endcap" id="endcap"></p>
    <div class="endacts">
     <button id="endnext" class="primary"></button>
@@ -565,8 +573,9 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div class="set"><label for="metal">Castings</label><select id="metal"><option value="bronze">Bronze</option><option value="nickel">Nickel</option></select></div>
   <h3>Cues</h3>
   <div class="set"><label for="cueseat">Cue rack<small>Each player carries four cues; the game picks one for each stroke</small></label><select id="cueseat"><option value="0">Player 1</option><option value="1">Player 2</option></select></div>
+  <p id="xpline" class="xpline" hidden></p>
   <div class="set"><label for="cue-break">Break cue<small>For the break</small></label><select id="cue-break" data-slot="break"></select></div>
-  <div class="set"><label for="cue-jump">Jump cue<small>When the cue angle is 25° up to 60° (a massé stays with the playing cue)</small></label><select id="cue-jump" data-slot="jump"></select></div>
+  <div class="set"><label for="cue-jump">Jump cue<small>Picked up when the cue angle enters the jump zone, 25° up to 60°, marked on the angle dial (a massé stays with the playing cue)</small></label><select id="cue-jump" data-slot="jump"></select></div>
   <div class="set"><label for="cue-game">8, 9 and 10-ball cue<small>Every other stroke in 8, 9 and 10-ball, one-pocket and bank pool</small></label><select id="cue-game" data-slot="game"></select></div>
   <div class="set"><label for="cue-straight">14.1 cue<small>Every other stroke in straight pool</small></label><select id="cue-straight" data-slot="straight"></select></div>
   <div id="cuecard" class="cuecard"><!-- generated: the four cues' metrics and scores (src/input/panel.js) --></div>

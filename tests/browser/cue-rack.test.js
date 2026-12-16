@@ -11,6 +11,8 @@ test('cue rack: the Settings pickers set the cue the strike uses, and the card s
   try {
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
+    // a profile with every cue unlocked (issue #37): this test is about the pickers reaching the strike
+    await page.addInitScript(() => localStorage.setItem('poolhall.profile', JSON.stringify({ v: 1, counts: { seconds: 0, racks: 400, matches: 0, breakAndRuns: 0, feats: { english: 0, kick: 0, bank: 0, combo: 0, jump: 0, masse: 0 } }, loadouts: null })));
     await openTable(page, srv.url);
     const now = () => page.evaluate(() => { const m = window.__pool.model(); return { slot: m.cueSlot, id: m.cueBuild.id, oz: m.params.cueOz, tip: m.params.tip, cue: m.params.cue }; });
     assert.deepEqual(await now(), { slot: 'break', id: 'brk-predator', oz: 19, tip: 'phenolic', cue: 'carbon' }, 'the break starts with player 1\'s break cue');
@@ -53,5 +55,40 @@ test('cue rack: a break played at a jump-steep cue angle keeps the referee messa
     const { msg, slot } = await page.evaluate(() => ({ msg: window.__pool.model().match.msg, slot: window.__pool.model().cueSlot }));
     assert.equal(slot, 'jump', 'the next shooter holds the jump cue');
     assert.equal(await page.locator('#status').textContent(), msg);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('cue unlocks: a fresh profile greys out locked cues with their points, a set rack survives a reload, and the dial shows the jump zone', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await openTable(page, srv.url);
+    await inSettings(page, async dlg => {
+      const hick = dlg.locator('#cue-break option[value="brk-hickory"]');
+      assert.equal(await hick.getAttribute('disabled'), '', 'a locked cue is listed but cannot be picked');
+      assert.match(await hick.textContent(), /Hickory break · 800 XP/);
+      assert.equal(await dlg.locator('#cue-break option[value="brk-maple"]').getAttribute('disabled'), null);
+      assert.match(await dlg.locator('#xpline').textContent(), /^0 XP\. .+ unlocks at \d+ XP\./);
+      await dlg.locator('#cue-break').selectOption('brk-maple');
+    });
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('poolhall.profile')).loadouts[0].break), 'brk-maple', 'the rack is saved');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]');
+    assert.equal(await page.evaluate(() => window.__pool.model().loadouts[0].break), 'brk-maple', 'and comes back on the next visit');
+    // the jump zone: a band on the dial from the cue rack's range; inside it the readout names the jump cue
+    await page.click('#spinbtn');
+    const track = await page.evaluate(() => { const w = document.querySelector('#sbwrap'); return { j0: w.style.getPropertyValue('--j0'), j1: w.style.getPropertyValue('--j1'), bg: getComputedStyle(document.querySelector('#angle .track')).backgroundImage }; });
+    assert.equal(track.j0, '25deg'); assert.equal(track.j1, '60deg');
+    assert.match(track.bg, /conic-gradient/);
+    await page.evaluate(() => { const c = window.__pool.controller; c.setAim(0); c.setPower(0.3); c.fire(); });   // the break is always the break cue
+    await page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 30000 });
+    await page.evaluate(() => window.__pool.controller.setElevation(35));
+    await page.waitForFunction(() => document.querySelector('#shot').dataset.jump === 'true');
+    assert.equal(await page.locator('#elevv').textContent(), '35° jump');
+    assert.equal(await page.locator('#angle').getAttribute('aria-valuetext'), '35°, jump cue');
+    await page.evaluate(() => window.__pool.controller.setElevation(65));
+    await page.waitForFunction(() => document.querySelector('#shot').dataset.jump === 'false');
+    assert.equal(await page.locator('#elevv').textContent(), '65°', 'a massé angle is past the zone: the playing cue');
+    assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

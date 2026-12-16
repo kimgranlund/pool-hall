@@ -6,7 +6,7 @@
 // returns the next resting table. The controller never reaches past the SimPort into a world.
 
 import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBallSpeed, cloneBall, predictContact, tipContact, withCloth, withCueBuild } from '../physics/index.js';
-import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, SLOTS, SLOT_NAMES, SLOT_RATING, buildIn, cueMetrics, cueParts, cueScores, cuesFor, slotFor, withSlot } from './cues.js';
+import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, SLOTS, SLOT_NAMES, SLOT_RATING, buildIn, cueMetrics, cueParts, cueScores, cuesFor, isUnlocked, loadoutUnlocked, slotFor, withSlot } from './cues.js';
 import { GAMES, applyChoice, buildCall, callType, headSpot, matchOver, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
 import { inThreadSim } from './sim-port.js';
 import { seeded, newSeed } from '../rng.js';
@@ -41,6 +41,7 @@ import { seeded, newSeed } from '../rng.js';
 /** Undo point and hot-reload payload: plain data only. */
 /** A ball in a player's tray: potted by `seat`, in the order the balls dropped. */
 /** @typedef {{ id: number, seat: import('../contracts').Seat }} TrayBall */
+/** @typedef {import('../contracts').Seat} Seat */
 /** The cues are a setting, not table state: undo leaves them as they are. */
 /** @typedef {{ balls: BallState[], match: MatchState, pockets: PocketKey, cloth: ClothKey, potted?: TrayBall[] }} Snapshot */
 
@@ -74,6 +75,8 @@ import { seeded, newSeed } from '../rng.js';
  * @property {CueBuild} cueBuild             the cue in hand: the shooter's cue for this stroke's slot
  * @property {CueSlot} cueSlot               which of the shooter's four cues that is (break, jump, game, 14.1)
  * @property {readonly [CueLoadout, CueLoadout]} loadouts  each seat's four cues
+ * @property {readonly [number, number]} jumpZone  cue angles, degrees, that pick up the jump cue (the jump zone on the angle dial)
+ * @property {import('../contracts').XpSummary | null} xp  experience points and cue unlocks, or null when the controller keeps no profile
  */
 
 /** Drag for full power, in world metres (~45% of the table width: long enough to be precise). */
@@ -98,12 +101,14 @@ export const GUIDE_PULL = PULL_MAX/2;
 const HISTORY = 50;
 
 /**
- * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout] }} [opts]
+ * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout], progress?: import('./progress.js').Progress }} [opts]
+ *   progress: the saved profile (experience points, cue unlocks, the saved racks); without one every cue is open and nothing is counted
  */
 export function createController(opts = {}) {
   let pocketKey = opts.pockets ?? /** @type {PocketKey} */ ('regulation');
   /** Params without a cue: the cloth. The cue in hand is added by `equip`. */
   let base = withCloth(DEFAULT_PARAMS, opts.cloth ?? 't860');
+  const progress = opts.progress ?? null;
   /** @type {[CueLoadout, CueLoadout]} */ let loadouts = checkLoadouts(opts.loadouts ?? DEFAULT_LOADOUTS);
   /** @type {CueSlot} */ let slot = 'game';
   let build = buildIn(loadouts[0], slot);
@@ -120,6 +125,11 @@ export function createController(opts = {}) {
   /** @type {Snapshot[]} */ let history = [];   // states before each shot or restart, oldest first
   /** @type {Snapshot[]} */ let future = [];    // states undone, most recent last
   /** @type {Call | null} */ let pending = null;
+  /** The stroke as played, for the profile: spin and the cue angle are reset after the stroke, the record comes at rest. */
+  /** @type {{ tag: number, seat: Seat, a: number, b: number, elevationDeg: number, slot: CueSlot } | null} */ let played = null;
+  /** Each shot gets a tag; the snapshot before it (in history) and after it (in future, once undone) carry it, so the
+   *  profile can take a shot's points back on undo and give them again on redo. */
+  let shotTag = 0; const tags = /** @type {WeakMap<Snapshot, number>} */ (new WeakMap());
   /** @type {Call | null} */ let lastCall = null;
   /** @type {LastStrike | null} */ let lastStrike = null;
   let live = /** @type {readonly BallState[] | null} */ (null);
@@ -204,8 +214,12 @@ export function createController(opts = {}) {
   function settle() {
     balls = (live ?? balls).map(cloneBall); live = null; mode = 'aim';
     notePots(balls);
-    if (match.winner == null && pending) take(resolve(match, balls, shotRecord(sim.events(), match, pending), ctx()));
-    pending = null;
+    if (match.winner == null && pending) {
+      const before = match, record = shotRecord(sim.events(), match, pending);
+      take(resolve(match, balls, record, ctx()));
+      if (progress && played) progress.shot(played.tag, { facts: { record, foul: match.foul, a: played.a, b: played.b, elevationDeg: played.elevationDeg, slot: played.slot }, shooter: played.seat, before, after: match });
+    }
+    pending = null; played = null;
     aimAtNext();
   }
 
@@ -241,7 +255,7 @@ export function createController(opts = {}) {
         legal: match.winner == null ? game().legalFirst(match, now) : [],
         aim, contact: guide(now, aim),
         tip: tipContact(params, stroke).r,
-        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]],
+        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, jumpZone: JUMP_ELEVATION,
         trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
         canUndo: history.length > 0 && mode !== 'run', canRedo: future.length > 0 && mode !== 'run',
       };
@@ -357,7 +371,8 @@ export function createController(opts = {}) {
       const c = cue();
       if (match.choice || match.winner != null || !c || !c.on || mode === 'run') return false;
       const V = cueSpeed(stroke.pull, match.brk);
-      remember();
+      remember(); tags.set(/** @type {Snapshot} */ (history.at(-1)), ++shotTag);
+      played = { tag: shotTag, seat: match.turn, a: stroke.a, b: stroke.b, elevationDeg: stroke.theta*180/Math.PI, slot };
       pending = lastCall = buildCall(game(), match, balls, aimQuery(params, balls, stroke.phi), picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
       const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
@@ -373,13 +388,15 @@ export function createController(opts = {}) {
     /** Step back one shot or restart. */
     undo() {
       const s = history.at(-1); if (!s || mode === 'run') return false;
-      future.push(snapshot()); history.pop(); api.restore(s); match = { ...match, msg: 'Shot undone.' };
+      const tag = tags.get(s), after = snapshot(); future.push(after); history.pop(); api.restore(s); match = { ...match, msg: 'Shot undone.' };
+      if (tag != null) { tags.set(after, tag); progress?.undo(tag); }
       return true;
     },
     /** Replay the step undo took back (the recorded result, not a new simulation). */
     redo() {
       const s = future.at(-1); if (!s || mode === 'run') return false;
-      history.push(snapshot()); future.pop(); api.restore(s);
+      const tag = tags.get(s), before = snapshot(); history.push(before); future.pop(); api.restore(s);
+      if (tag != null) { tags.set(before, tag); progress?.redo(tag); }
       return true;
     },
     /** @param {Snapshot} s */
@@ -416,9 +433,17 @@ export function createController(opts = {}) {
      * Put a cue in one of a seat's four slots (it must be a cue for that slot); the shooter's hand follows at once.
      * @param {import('../contracts').Seat} seat @param {CueSlot} s @param {string} id @returns {CueBuild}
      */
-    setCueSlot(seat, s, id) { loadouts[seat] = withSlot(loadouts[seat], s, id); equip(); return buildIn(loadouts[seat], s); },
-    /** Both seats' cues at once (a saved rack). @param {readonly [CueLoadout, CueLoadout]} l */
-    setLoadouts(l) { loadouts = checkLoadouts(l); equip(); },
+    setCueSlot(seat, s, id) {
+      const next = withSlot(loadouts[seat], s, id), b = buildIn(next, s);
+      if (progress && !isUnlocked(b, progress.xp())) throw new Error(`${b.name} unlocks at ${b.unlockXp} XP`);
+      loadouts[seat] = next; equip(); progress?.saveLoadouts(loadouts); return b;
+    },
+    /** Both seats' cues at once (a saved rack); throws, changing neither, if a cue is unknown or still locked. @param {readonly [CueLoadout, CueLoadout]} l */
+    setLoadouts(l) {
+      const next = checkLoadouts(l), xp = progress?.xp();
+      if (xp != null && !next.every(r => loadoutUnlocked(r, xp))) throw new Error('a cue in that rack is still locked');
+      loadouts = next; equip(); progress?.saveLoadouts(loadouts);
+    },
     /** The cue rack for the settings: slots, the cues each may hold, and every cue's metrics and scores. */
     cueRack,
     /** @param {PocketKey} key */

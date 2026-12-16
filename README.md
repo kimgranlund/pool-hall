@@ -13,6 +13,8 @@ src/physics/         engine: params, balls, table, collisions, strike, world ste
 src/rules/           reducer: games, racks, shot record, call
 src/app/             controller (modes, shot lifecycle, undo/redo); SimPorts: in-thread (sim-port.js)
                      and worker (worker-sim.js plays back what sim-worker.js simulates ahead)
+                     cues.js (the cue rack, the jump zone, unlock points); progress.js (experience points and
+                     the profile saved on the device: what earns points, the saved cue racks)
 src/app/ai/          computer player: geometry (pots, banks, combos, 1- and 2-rail kicks, leave), evaluate (simulate + referee +
                      score), plan (search and levels), pool (AI workers, ai-worker.js), driver (plays a seat)
 src/view/            DOM writer: table (turned on its side when that fits a tall box better), balls, overlays and

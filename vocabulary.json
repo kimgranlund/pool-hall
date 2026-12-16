@@ -32,7 +32,7 @@
       "definition": "A shot where the cue ball reaches a rail (or a jaw) before it touches any ball. With a pocket picked and no ball, the call takes the first ball the cue ball hits.",
       "scopeNote": "Bank pool needs the ball called at the stroke as well, so a kick called by pocket alone never scores there.",
       "scheme": "pool",
-      "evidence": ["src/contracts.d.ts#calledAtContact", "src/contracts.d.ts#kickNeedsBall", "src/view/hud.js: 'Kick: click a pocket'"]
+      "evidence": ["src/contracts.d.ts#calledAtContact", "src/contracts.d.ts#kickNeedsBall", "src/contracts.d.ts#kick", "src/view/hud.js: 'Kick: click a pocket'"]
     },
     {
       "id": "pull",
@@ -93,9 +93,9 @@
       "id": "cue-rack",
       "prefLabel": "cue rack",
       "altLabel": ["cues", "loadout"],
-      "definition": "The four cues each player carries: a break cue, a jump cue, an 8, 9 and 10-ball cue and a 14.1 cue. The game hands the shooter one for each stroke: the break cue on a break, the jump cue at a cue angle of 25° up to 60°, otherwise the game's playing cue.",
+      "definition": "The four cues each player carries: a break cue, a jump cue, an 8, 9 and 10-ball cue and a 14.1 cue. The game hands the shooter one for each stroke: the break cue on a break, the jump cue at a cue angle of 25° up to 60° (the jump zone), otherwise the game's playing cue. Cues past the starting racks unlock with experience points.",
       "scopeNote": "A cue is a shaft (its end mass sets squirt), a tip (its restitution and miscue limit) and a weight. 'Loadout' is the code's word (CueLoadout); the UI says cue rack.",
-      "related": ["squirt", "tip-offset", "cue-elevation"],
+      "related": ["squirt", "tip-offset", "cue-elevation", "experience-points", "jump-zone"],
       "scheme": "pool",
       "evidence": ["src/contracts.d.ts#CueLoadout", "src/contracts.d.ts#CueBuild", "src/app/cues.js#slotFor", "index.html: 'Cue rack'"]
     },
@@ -250,6 +250,43 @@
       "scopeNote": "Code treats a drill as the game 'drill' with the drill in MatchState.drill; the UI names each drill and never calls it a game.",
       "scheme": "pool",
       "evidence": ["src/rules/drills.js#DRILLS", "src/contracts.d.ts#DrillKey", "src/rules/drills.js#drillNext"]
+    },
+    {
+      "id": "experience-points",
+      "prefLabel": "experience points",
+      "altLabel": ["XP"],
+      "definition": "Points a device's players earn from time at the table, racks and matches won, break and runs, and advanced shots (english, kicks, banks, combinations, jumps, massés) on legal shots. They unlock cues in the cue rack.",
+      "scopeNote": "Saved per device as counts, never as points: the points are computed from the counts with the XP weights. The computer seat earns none. Undo takes a shot's points back, except the time spent.",
+      "related": ["cue-rack", "bank", "combination"],
+      "scheme": "pool",
+      "evidence": ["src/app/progress.js#XP", "src/contracts.d.ts#XpCounts", "src/contracts.d.ts#unlockXp", "src/input/panel.js: 'unlocks at'"]
+    },
+    {
+      "id": "jump-zone",
+      "prefLabel": "jump zone",
+      "definition": "The band of cue angles, 25° up to 60°, that picks up the jump cue, drawn on the cue-angle dial and the pod's rim; inside it the angle readout says 'jump'.",
+      "scopeNote": "No control changes cues: raising the cue into the zone picks the jump cue up and leaving it puts it back. The break always uses the break cue.",
+      "related": ["cue-rack", "cue-elevation"],
+      "scheme": "pool",
+      "evidence": ["src/app/cues.js#JUMP_ELEVATION", "src/view/hud.js#renderElevation", "index.html: 'the jump zone'"]
+    },
+    {
+      "id": "bank",
+      "prefLabel": "bank",
+      "altLabel": ["bank shot"],
+      "definition": "A shot where the ball hit first goes into a pocket off a cushion.",
+      "scopeNote": "Bank pool scores more strictly (no kiss, the ball and pocket called); this is the meaning experience points use.",
+      "related": ["kick", "cushion"],
+      "scheme": "pool",
+      "evidence": ["src/app/progress.js#featsOf"]
+    },
+    {
+      "id": "combination",
+      "prefLabel": "combination",
+      "altLabel": ["combo"],
+      "definition": "A shot that pockets a ball other than the one the cue ball hit first.",
+      "scheme": "pool",
+      "evidence": ["src/app/progress.js#featsOf", "src/contracts.d.ts#Feat"]
     }
   ]
 }
