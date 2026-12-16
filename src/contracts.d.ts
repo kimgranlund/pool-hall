@@ -103,7 +103,8 @@ export interface Segment {
 export interface JawPoint { x: number; y: number; r: number; }
 export interface Pocket {
   i: number; name: string; kind: 'corner' | 'side';
-  /** drawing centre and radius */
+  /** drawn hole: centre and radius; its nearest edge is the slate lip (centre shelf + r behind the mouth chord, on the axis). The
+   * drop rule also reads the centre, to credit a pot to the nearest pocket. */
   x: number; y: number; r: number;
   /** mouth centre, axis into the pocket, slate-lip shelf depth, mouth half-width */
   mx: number; my: number; ax: number; ay: number; shelf: number; half: number;
@@ -178,6 +179,7 @@ export type Seat = 0 | 1;
 
 /** What the shooter called, fixed at the moment of the stroke. */
 export interface Call {
+  /** null with a pocket set: a kick's ball is taken at contact (ShotRecord.calledAtContact) */
   ball: number | null;
   pocket: number | null;
   push: boolean;
@@ -202,7 +204,10 @@ export interface ShotRecord {
   railBalls: number[];
   /** per object ball after first contact */
   hist: Record<number, BallHistory>;
+  /** the Call's ball; on a kick (cue ball to a rail before any ball) with a pocket but no ball called, the first ball hit */
   calledBall: number | null;
+  /** calledBall was taken from the first ball hit on a kick, not called at the stroke */
+  calledAtContact: boolean;
   calledPocket: number | null;
   push: boolean;
   lowestBefore: number;
@@ -312,6 +317,8 @@ export interface GameDef {
   rack(board: Board, ctx: RuleCtx, st: MatchState): void;
   /** the rack places the cue ball itself (a drill); otherwise it goes on the head spot */
   placesCue?: boolean;
+  /** a kick with only a pocket picked does not score: the ball must be called at the stroke too (bank pool) */
+  kickNeedsBall?: boolean;
   /** what the shooter must call; `push` when a push out is armed */
   call(st: MatchState, push: boolean): CallType;
   legalFirst(st: MatchState, balls: readonly BallState[]): number[];
