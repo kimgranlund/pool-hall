@@ -248,3 +248,31 @@ check('rack points: undo of a new rack brings the finished rack\'s points back, 
   c.newGame('nine'); const fresh = c.model().xp.rack; c.undo(); const back = c.model().xp.rack; c.redo(); const again = c.model().xp.rack;
   return [fresh === 0 && back === XP.rack && again === 0, `${fresh} ${back} ${again}`];
 });
+{ // fifth review: a cue ball that clips a nearer ball, lands and then hops into the aim-line ball is no jump
+  const P0 = PP.DEFAULT_PARAMS, y = P0.W/2, R = P0.R, seen = []; const p = createProgress({ now: () => 0 });
+  const c = createController({ game: 'eight', seed: 9, progress: { ...p, shot: (t, o) => { seen.push(o); return p.shot(t, o); } } });
+  const s = c.snapshot(), keep = s.balls.filter(b => b.id === 0 || b.id === 1 || b.id === 2);
+  for (const b of keep) Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, z: 0, wx: 0, wy: 0, wz: 0, pocket: null });
+  const [cb, b1, b2] = [0, 1, 2].map(id => keep.find(b => b.id === id));
+  Object.assign(cb, { x: 1.0, y }); Object.assign(b1, { x: 1.15, y: y + 2.02*R }); Object.assign(b2, { x: 1.6, y });
+  c.restore({ ...s, balls: keep, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } });
+  c.setAim(0); c.setElevation(40); c.setTip(-0.4, 0); c.setPower(0.75); c.fire(); play(c);
+  const o = seen[0];
+  check('controller: a clip of a nearer ball first stops the watch, so no jump is counted', () => [o.facts.record.first === 1 && o.facts.aimHit === 2 && !o.facts.over && p.counts().feats.jump === 0, JSON.stringify({ first: o.facts.record.first, aimHit: o.facts.aimHit, over: o.facts.over })]);
+}
+check('two tabs: a failed write after a merge does not add the other tab\'s counts again', () => {
+  const s = memStore(), a = createProgress({ storage: s, now: () => 0 }), b = createProgress({ storage: s, now: () => 0, warn: () => {} });
+  for (let i = 1; i <= 5; i++) a.shot(i, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
+  const set = s.setItem; s.setItem = () => { throw new Error('quota'); };
+  for (let i = 1; i <= 4; i++) b.shot(i, { facts: facts({ foul: 'scratch' }), shooter: 0, earning: BOTH, before: st(), after: st({ foul: 'scratch' }) });
+  const during = b.xp(); s.setItem = set; b.saveLoadouts([DEFAULT_LOADOUTS[0], DEFAULT_LOADOUTS[1]]);
+  return [during === 5*XP.feat.kick && JSON.parse(s.m.get(PROFILE_KEY)).counts.feats.kick === 5, `${during} ${s.m.get(PROFILE_KEY)}`];
+});
+check('two tabs: a rack change whose save failed is still written on the next good save', () => {
+  const s = memStore(), a = createProgress({ storage: s }), b = createProgress({ storage: s, warn: () => {} });
+  a.saveLoadouts([{ ...DEFAULT_LOADOUTS[0], game: 'pl-house' }, DEFAULT_LOADOUTS[1]]);
+  const set = s.setItem; s.setItem = () => { throw new Error('quota'); };
+  b.saveLoadouts([{ ...DEFAULT_LOADOUTS[0], game: 'pl-meucci-maple' }, DEFAULT_LOADOUTS[1]]);
+  s.setItem = set; b.shot(1, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() });
+  return [JSON.parse(s.m.get(PROFILE_KEY)).loadouts[0].game === 'pl-meucci-maple'];
+});

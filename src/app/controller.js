@@ -126,7 +126,7 @@ export function createController(opts = {}) {
   /** @type {Snapshot[]} */ let future = [];    // states undone, most recent last
   /** @type {Call | null} */ let pending = null;
   /** The stroke as played, for the profile: spin and the cue angle are reset after the stroke, the record comes at rest. */
-  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, over: boolean, cue: { x: number, y: number, z: number } | null } | null} */ let played = null;
+  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, over: boolean, done: boolean, cue: { x: number, y: number, z: number } | null } | null} */ let played = null;
   /** Each shot gets a tag; the snapshot before it (in history) and after it (in future, once undone) carry it, so the
    *  profile can take a shot's points back on undo and give them again on redo. */
   let shotTag = 0; const tags = /** @type {WeakMap<Snapshot, number>} */ (new WeakMap());
@@ -233,11 +233,15 @@ export function createController(opts = {}) {
   /**
    * The jump feat's evidence, from the shot itself (fourth review of PR 57): the cue ball off the cloth while it passes
    * within two radii, in plan, of the ball that was on its aim line at the stroke. Checked on the segment between
-   * frames, so a fast frame cannot step over the window. A cue ball that swerves round the ball stays on the cloth.
+   * frames, so a fast frame cannot step over the window. A cue ball that swerves round the ball stays more than 2R from
+   * it. Watching stops at the first contact (any object ball moving), so a hop after the cue ball clipped another ball,
+   * or across the spot of a ball already knocked away, is not a jump (fifth review of PR 57).
    * @param {readonly BallState[]} now
    */
   function watchOver(now) {
-    const p = played; if (!p || p.over || p.aimHit == null) return;
+    const p = played; if (!p || p.over || p.done || p.aimHit == null) return;
+    // by position, not velocity: the worker's played-back samples need not carry velocities
+    if (now.some(b => { const s = b.id !== 0 && balls.find(o => o.id === b.id); return !!s && s.on && (!b.on || Math.hypot(b.x - s.x, b.y - s.y) > 1e-4 || b.z > 1e-4); })) { p.done = true; return; }
     const c = now.find(b => b.id === 0), o = balls.find(b => b.id === p.aimHit); if (!c || !o) return;
     const prev = p.cue ?? { x: c.x, y: c.y, z: c.z }; p.cue = { x: c.x, y: c.y, z: c.z };
     const dx = c.x - prev.x, dy = c.y - prev.y, L2 = dx*dx + dy*dy;
@@ -415,7 +419,7 @@ export function createController(opts = {}) {
       // side cannot squirt or swerve round it: hitting another ball first means it went over (profile: the jump feat)
       const ux = Math.cos(stroke.phi), uy = Math.sin(stroke.phi);
       const aimFull = !!hb && Math.abs((hb.y - c.y)*ux - (hb.x - c.x)*uy) <= params.R;
-      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, over: false, cue: { x: c.x, y: c.y, z: c.z } };
+      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, over: false, done: false, cue: { x: c.x, y: c.y, z: c.z } };
       pending = lastCall = buildCall(game(), match, balls, aim, picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
       const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });

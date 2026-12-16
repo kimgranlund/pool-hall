@@ -197,11 +197,12 @@ export function createProgress(opts = {}) {
           const before = xpOf(profile.counts);
           profile = { ...profile, counts: addCounts(r.profile.counts, mine, 1) };
           rackBase += xpOf(profile.counts) - before;
+          synced = structuredClone(r.profile.counts);   // taken in now: a failed write below must not add it again next time
         }
         if (!racksDirty && r.profile.loadouts) profile = { ...profile, loadouts: r.profile.loadouts };
       } else if (text != null) store.setItem(PROFILE_KEY + '.bak', text);   // written since we loaded, and unreadable here (a newer version): keep it
-      racksDirty = false;
       store.setItem(PROFILE_KEY, JSON.stringify(profile));
+      racksDirty = false;   // only once written: a rack change whose save failed is still this tab's to write
       synced = structuredClone(profile.counts); saved = true;
     } catch (e) { warn(`cannot save: ${e}`); saved = false; }
   }
