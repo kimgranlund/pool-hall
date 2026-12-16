@@ -34,8 +34,10 @@ export const straight = {
     if (calledMade(shot)) {
       me.score += shot.pots.length;
       if (me.score >= st.goal) return win(st, st.turn, `${me.name} reaches ${st.goal}`);
-      rerack14(st, board, ctx);
-      return keep(st, `+${shot.pots.length}`);
+      const racked = rerack14(st, board, ctx), inHand = st.inHand;   // keep() clears inHand, so read it first
+      keep(st, `+${shot.pots.length}${racked ? '. Rerack.' : ''}`);
+      if (inHand === 'kitchen-rerack') { st.inHand = inHand; note(st, `${st.msg} Ball in hand behind the head string.`); }
+      return;
     }
     spotAll(board, shot.pots, P);
     return pass(st, shot.pots.length ? 'Called ball missed; pocketed balls are spotted.' : 'Miss.');
