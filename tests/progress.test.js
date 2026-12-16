@@ -276,3 +276,20 @@ check('two tabs: a rack change whose save failed is still written on the next go
   s.setItem = set; b.shot(1, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() });
   return [JSON.parse(s.m.get(PROFILE_KEY)).loadouts[0].game === 'pl-meucci-maple'];
 });
+check('controller: a jump landing on a ball close behind the one it cleared counts at 20 frames a second as at 60 (sixth review)', () => {
+  const P0 = PP.DEFAULT_PARAMS, y = P0.W/2, R = P0.R, rows = [];
+  const run = (gap, dt) => {
+    const seen = []; const p = createProgress({ now: () => 0 });
+    const c = createController({ game: 'eight', seed: 9, progress: { ...p, shot: (t, o) => { seen.push(o); return p.shot(t, o); } } });
+    const s = c.snapshot(), keep = s.balls.filter(b => b.id === 0 || b.id === 1 || b.id === 2);
+    for (const b of keep) Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, z: 0, wx: 0, wy: 0, wz: 0, pocket: null });
+    const [cb, b1, b2] = [0, 1, 2].map(id => keep.find(b => b.id === id));
+    Object.assign(cb, { x: 0.5, y }); Object.assign(b2, { x: 0.5 + gap, y }); Object.assign(b1, { x: 0.5 + gap + 2*R + 1e-4, y });
+    c.restore({ ...s, balls: keep, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } });
+    c.setAim(0); c.setElevation(50); c.setPower(0.9); c.fire(); let n = 0; while (c.model().mode === 'run' && n++ < 4000) c.tick(dt);
+    return seen[0] ? p.counts().feats.jump : -1;
+  };
+  for (let gap = 0.5; gap <= 1.0; gap += 0.05) rows.push([gap.toFixed(2), run(gap, 1/240), run(gap, 0.05)]);
+  const jumps = rows.filter(r => r[1] === 1).length;
+  return [jumps > 0 && rows.every(r => r[1] === r[2]), JSON.stringify(rows)];
+});

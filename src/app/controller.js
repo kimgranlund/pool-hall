@@ -241,7 +241,13 @@ export function createController(opts = {}) {
   function watchOver(now) {
     const p = played; if (!p || p.over || p.done || p.aimHit == null) return;
     // by position, not velocity: the worker's played-back samples need not carry velocities
-    if (now.some(b => { const s = b.id !== 0 && balls.find(o => o.id === b.id); return !!s && s.on && (!b.on || Math.hypot(b.x - s.x, b.y - s.y) > 1e-4 || b.z > 1e-4); })) { p.done = true; return; }
+    const moved = now.filter(b => { const s = b.id !== 0 && balls.find(o => o.id === b.id); return !!s && s.on && (!b.on || Math.hypot(b.x - s.x, b.y - s.y) > 1e-4 || b.z > 1e-4); });
+    if (moved.length) {
+      p.done = true;
+      // the frame that holds the first contact may also hold the pass over the ball (a slow frame): still check its
+      // segment, unless the ball struck is the one on the aim line, which the cue ball then did not clear
+      if (moved.some(b => b.id === p.aimHit)) return;
+    }
     const c = now.find(b => b.id === 0), o = balls.find(b => b.id === p.aimHit); if (!c || !o) return;
     const prev = p.cue ?? { x: c.x, y: c.y, z: c.z }; p.cue = { x: c.x, y: c.y, z: c.z };
     const dx = c.x - prev.x, dy = c.y - prev.y, L2 = dx*dx + dy*dy;
