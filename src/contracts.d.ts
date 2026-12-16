@@ -62,7 +62,7 @@ export interface Params {
   readonly muS: number; readonly muR: number; readonly spinDecel: number;
   readonly eBall: number;
   readonly muBall: readonly [number, number, number];
-  readonly eSlate: number; readonly jumpKeep: number; readonly vzSettle: number; readonly eCushM: number; readonly eCushSlow: number; readonly eCushV0: number; readonly eCushV1: number; readonly eCushOblique: number; readonly cushObliqueDeg: number; readonly cushRoll: number; readonly muCushM: number; readonly muCushSlip: number; readonly muCushSlip0: number; readonly muCushMax: number; readonly muSlateM: number; readonly cushH: number;
+  readonly eSlate: number; readonly jumpKeep: number; readonly vzSettle: number; readonly eCushM: number; readonly eCushSlow: number; readonly eCushV0: number; readonly eCushV1: number; readonly eCushOblique: number; readonly cushRunLoss: number; readonly cushObliqueDeg: number; readonly cushRoll: number; readonly muCushM: number; readonly muCushSlip: number; readonly muCushSlip0: number; readonly muCushMax: number; readonly muSlateM: number; readonly cushH: number;
   readonly cueM: number; readonly eTip: number; readonly endMass: number; readonly miscue: number;
   readonly L: number; readonly W: number;
   readonly cloth: ClothKey;
