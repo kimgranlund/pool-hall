@@ -214,6 +214,24 @@ for (const [a, want] of [[0.5/3, 1], [1/3, 2]]) {
 { const sqAt = (/** @type {import('../src/contracts').CueKey} */ k) => PP.strike(PP.withCue(P, k), PP.makeBall(0, 0.5, 0.635), { phi: 0, theta: 0, a: 0.5, b: 0, V: 2 }).squirtDeg;
   const xld = sqAt('xld'), ld = sqAt('ld'), std = sqAt('standard'), none = sqAt('none');
   check('cue shafts: lowest 0.8, low-deflection 1.8, standard 2.5 +- 0.1 deg, none 0 at R/2', () => [Math.abs(xld - 0.8) < 0.01 && Math.abs(ld - 1.8) < 0.01 && Math.abs(std - 2.5) <= 0.1 && none === 0 && P.cue === 'standard', `${ld.toFixed(3)} ${std.toFixed(3)} ${none}`]); }
+// the cue rack's shafts and tips (src/physics/params.js CUES, TIPS)
+{ const sqAt = (/** @type {import('../src/contracts').CueKey} */ k) => PP.strike(PP.withCue(P, k), PP.makeBall(0, 0.5, 0.635), { phi: 0, theta: 0, a: 0.4, b: 0, V: 2 }).squirtDeg;
+  check('cue shafts: shot links store a shaft by index, so the first four keep their places', () => [Object.keys(PP.CUES).slice(0, 4).join() === 'xld,ld,standard,none', Object.keys(PP.CUES).join()]);
+  const byDensity = ['kielwood', 'birch', 'standard', 'ash', 'locust', 'hickory', 'purpleheart'].map(k => sqAt(/** @type {any} */ (k)));
+  check('cue shafts: squirt rises with the wood\'s density (kielwood < birch < maple < ash < locust < hickory < purpleheart)', () => [byDensity.every((v, i) => i === 0 || v > byDensity[i - 1]), byDensity.map(v => v.toFixed(2)).join(' ')]);
+  check('cue shafts: every shaft says whether its endmass is known or inferred', () => [Object.values(PP.CUES).every(c => /^(known|inferred|a practice aid)/.test(c.basis)), '']);
+  check('cue shafts: carbon sits with low-deflection maple (Alciatore 2019: Revo level with Z-2)', () => [Math.abs(sqAt('carbon') - sqAt('ld')) < 1e-12, sqAt('carbon').toFixed(3)]);
+  const T = PP.TIPS, leather = [T.supersoft, T.soft, T.medium, T.hard];
+  check('cue tips: leather restitution inside Alciatore and Jewett\'s 0.71-0.75, rising with hardness; phenolic inside 0.81-0.87', () => [leather.every((t, i) => t.eTip >= 0.71 && t.eTip <= 0.75 && (i === 0 || t.eTip > leather[i - 1].eTip)) && T.phenolic.eTip >= 0.81 && T.phenolic.eTip <= 0.87, leather.map(t => t.eTip).join(' ')]);
+  check('cue tips: leather grips to R/2; phenolic miscues sooner', () => [leather.every(t => t.miscue === 0.5) && T.phenolic.miscue < 0.5, String(T.phenolic.miscue)]);
+  check('cue tips: the hard tip is the engine default (golden runs unchanged)', () => [P.tip === 'hard' && P.eTip === T.hard.eTip && P.miscue === T.hard.miscue, `${P.eTip} ${P.miscue}`]);
+  const at = (/** @type {import('../src/contracts').TipKey} */ tip) => { const Pm = PP.withCueBuild(P, { shaft: 'standard', tip, oz: 19, jumpKeep: 0.6 }), b = PP.makeBall(0, 0.5, 0.635); PP.strike(Pm, b, { phi: 0, theta: 0, a: 0, b: 0, V: 5 }); return b.vx; };
+  check('cue tips: a phenolic break tip sends the ball off about 6% faster than a hard leather one', () => { const r = at('phenolic')/at('hard') - 1; return [r > 0.04 && r < 0.08, `${(100*r).toFixed(1)}%`]; });
+  const bad = (/** @type {any} */ c) => { try { PP.withCueBuild(P, c); return false; } catch { return true; } };
+  check('cue builds: an unknown shaft or tip, a weight outside 7-22 oz or a jumpKeep outside (0, 1] throws', () => [bad({ shaft: 'oak', tip: 'hard', oz: 19, jumpKeep: 0.6 }) && bad({ shaft: 'standard', tip: 'felt', oz: 19, jumpKeep: 0.6 }) && bad({ shaft: 'standard', tip: 'hard', oz: 30, jumpKeep: 0.6 }) && bad({ shaft: 'standard', tip: 'hard', oz: 19, jumpKeep: 0 }), '']);
+  const jump = (/** @type {number} */ oz, /** @type {number} */ jk) => { const Pm = PP.withCueBuild(P, { shaft: 'carbon', tip: 'phenolic', oz, jumpKeep: jk }), b = PP.makeBall(0, 0.5, 0.635); PP.strike(Pm, b, { phi: 0, theta: Math.PI/4, a: 0, b: 0, V: 4 }); return 1000*b.vz*b.vz/(2*Pm.g); };
+  const play = jump(19, P.jumpKeep), jc = jump(9, 0.9);
+  check('jump cue: a 9 oz jump cue that keeps 0.9 of the rebound jumps a 45 degree 4 m/s stroke higher than a playing cue', () => [jc > 1.4*play, `${play.toFixed(0)} vs ${jc.toFixed(0)} mm`]); }
 // purity: params are frozen and a cloth change builds a new value
 check('params are immutable; withCloth returns a new value', () => {
   const worn = PP.withCloth(P, 'worn');

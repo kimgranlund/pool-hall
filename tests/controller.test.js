@@ -94,14 +94,37 @@ const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c
   check('spin resets to a centre hit after each shot', () => [fired && s.a === 0 && s.b === 0 && Math.abs(c.elevation() - 12) < 1e-9, `a ${s.a}, b ${s.b}, elevation ${c.elevation()}`]);
   check('the shot itself used the spin that was set', () => [c.model().lastStrike && c.model().lastStrike.squirtDeg > 0, String(c.model().lastStrike?.squirtDeg)]);
 }
-{ // cue shaft: lowest-squirt by default, switchable, and undo brings back the shaft the shot was played with
+{ // the cue rack: four cues per seat, the stroke picks one (break, jump, the game's playing cue), undo leaves them be
   const c = createController({ game: 'nine', seed: 14 });
-  const shot = () => { c.setTip(0.5, 0); c.setAim(0); c.setPower(0.6); c.fire(); play(c); return c.model().lastStrike?.squirtDeg ?? NaN; };
-  const xld = shot(); c.undo(); c.setCue('ld'); const ld = shot(); c.undo(); c.setCue('standard'); const std = shot(); c.undo(); c.setCue('none'); const none = shot(); c.undo();
-  check('the game plays the lowest-squirt shaft by default (0.8 deg at R/2)', () => [Math.abs(xld - 0.8) < 0.02, xld.toFixed(3)]);
-  check('the low-deflection shaft gives 1.8 deg at R/2 (Alciatore, Predator Z)', () => [Math.abs(ld - 1.8) < 0.02, ld.toFixed(3)]);
-  check('the cue setting changes squirt: standard 2.57 deg, none 0', () => [Math.abs(std - 2.57) < 0.02 && none === 0, `${std.toFixed(3)} ${none}`]);
-  check('undo restores the shaft the undone shot was played with', () => [c.model().params.cue === 'none', c.model().params.cue]);
+  const m0 = c.model();
+  check('cue rack: player 1 starts with the Predator break and jump cues and Meucci playing cues (Kim)', () => [m0.loadouts[0].break === 'brk-predator' && m0.loadouts[0].jump === 'jmp-predator' && m0.loadouts[0].game === 'pl-meucci-carbon' && m0.loadouts[0].straight === 'pl-meucci-maple', JSON.stringify(m0.loadouts[0])]);
+  check('cue rack: the break is played with the break cue', () => [m0.cueSlot === 'break' && m0.cueBuild.id === 'brk-predator' && m0.params.tip === 'phenolic' && m0.params.eTip === 0.85, `${m0.cueSlot} ${m0.cueBuild.id} ${m0.params.eTip}`]);
+  c.setTip(0.5, 0);
+  check('cue rack: a phenolic tip grips to 0.45 R, so the tip stops there', () => [Math.abs(Math.hypot(c.model().stroke.a, c.model().stroke.b) - 0.45) < 1e-12, String(c.model().stroke.a)]);
+  const shot = () => { c.setTip(0.4, 0); c.setAim(0); c.setPower(0.6); c.fire(); play(c); return /** @type {any} */ (c.model().lastStrike); };
+  const pred = shot(); c.undo(); c.setCueSlot(0, 'break', 'brk-hickory'); const hick = shot();
+  check('cue rack: the strike names the cue and slot it was played with', () => [pred.cue === 'Predator BK Rush' && pred.slot === 'break' && hick.cue === 'Hickory break', `${pred.cue} ${hick.cue}`]);
+  check('cue rack: a denser shaft squirts more (hickory over the low-deflection break)', () => [hick.squirtDeg > pred.squirtDeg + 0.5, `${pred.squirtDeg.toFixed(2)} vs ${hick.squirtDeg.toFixed(2)} deg`]);
+  check('cue rack: a 21 oz break sends the ball off faster than a 19 oz one at the same stroke', () => [hick.launch > pred.launch, `${pred.launch.toFixed(3)} vs ${hick.launch.toFixed(3)} m/s`]);
+  c.undo();
+  check('cue rack: undo leaves the rack as set', () => [c.model().loadouts[0].break === 'brk-hickory', c.model().loadouts[0].break]);
+  check('cue rack: a cue cannot fill a slot it is not made for', () => { try { c.setCueSlot(0, 'break', 'jmp-predator'); return [false, 'accepted']; } catch { return [true, '']; } });
+  check('cue rack: an unknown cue throws', () => { try { c.setCueSlot(0, 'game', 'nope'); return [false, 'accepted']; } catch { return [true, '']; } });
+  // past the break: the shooter's own cues, and the jump cue for a jump-steep cue angle only
+  c.setCueSlot(1, 'game', 'pl-hickory'); shot();
+  const m1 = c.model(), seat = m1.match.turn, mine = m1.loadouts[seat];
+  check('cue rack: after the break each shooter plays their own game cue', () => [!m1.match.brk && m1.cueSlot === 'game' && m1.cueBuild.id === mine.game, `turn ${seat}, ${m1.cueBuild.id}`]);
+  c.setTip(0.5, 0); c.setElevation(30);
+  check('cue rack: 30 degrees picks up the jump cue (light, phenolic, keeps more of the rebound)', () => [c.model().cueSlot === 'jump' && c.model().params.cueOz <= 10 && c.model().params.jumpKeep > PP.DEFAULT_PARAMS.jumpKeep, `${c.model().cueSlot} ${c.model().params.cueOz} oz`]);
+  check('cue rack: picking up a phenolic jump cue pulls the tip inside its miscue limit', () => [Math.hypot(c.model().stroke.a, c.model().stroke.b) <= 0.45 + 1e-12, String(c.model().stroke.a)]);
+  c.setElevation(70);
+  check('cue rack: a massé (70 degrees) is played with the playing cue', () => [c.model().cueSlot === 'game', c.model().cueSlot]);
+  c.setElevation(10);
+  check('cue rack: a little elevation keeps the playing cue', () => [c.model().cueSlot === 'game', c.model().cueSlot]);
+  const c2 = createController({ game: 'straight', seed: 3 }); c2.setAim(0); c2.setPower(0.5); c2.fire(); play(c2);
+  check('cue rack: 14.1 plays the 14.1 cue after the break', () => [c2.model().cueSlot === 'straight' && c2.model().cueBuild.id === c2.model().loadouts[c2.model().match.turn].straight, `${c2.model().cueSlot} ${c2.model().cueBuild.id}`]);
+  const rack = c.cueRack(), sheet = rack.sheet('pl-purpleheart');
+  check('cue rack: every slot lists cues, and each sheet carries metrics, scores and a slot rating', () => [rack.slots.every(k => rack.options(k).length >= 2) && sheet.metrics.squirt > 0 && sheet.scores.accuracy >= 0 && sheet.rating.game != null && /inferred/.test(sheet.basis), sheet.basis]);
 }
 { // the start of a turn points the cue at the one legal first ball: the break, after a shot, a new rack
   const c = createController({ game: 'nine', seed: 15 });
@@ -155,14 +178,12 @@ import { simplifyPath } from '../src/view/overlay.js';
   check('rack corners: a radius too big for the edges throws', () => { try { roundCorners(poly, 10*P.R); return [false, 'no throw']; } catch { return [true, '']; } }); }
 
 // cue weight: a heavier cue sends the ball off faster at the same stroke; spin per ball speed is unchanged; unknown weights throw
-{ const c = createController({ game: 'nine', seed: 6 }), launch = () => { const P = c.model().params; return (1 + P.eTip)/(1 + P.m/P.cueM); };
-  c.setCueWeight(18); const l18 = launch(); c.setCueWeight(21); const l21 = launch();
+{ const launch = (/** @type {number} */ oz) => { const P = PP.withCueBuild(PP.DEFAULT_PARAMS, { shaft: 'standard', tip: 'hard', oz, jumpKeep: 0.6 }); return (1 + P.eTip)/(1 + P.m/P.cueM); };
+  const l18 = launch(18), l21 = launch(21);
   check('cue weight: 21 oz sends a centre hit off faster than 18 oz (about 1% per ounce)', () => [l21 > l18 && l21/l18 - 1 > 0.02 && l21/l18 - 1 < 0.06, `${l18.toFixed(3)} → ${l21.toFixed(3)} × cue speed`]);
-  const PP = await import('../src/physics/index.js');
   const spinRatio = (/** @type {number} */ oz) => { const P = PP.withCueWeight(PP.DEFAULT_PARAMS, oz), b = PP.makeBall(0, 1, 0.6); PP.strike(P, b, { phi: 0, theta: 0, a: 0, b: 0.4, V: 2 }); return b.wy*P.R/b.vx; };
   check('cue weight: spin per ball speed does not depend on it', () => [Math.abs(spinRatio(18) - spinRatio(21)) < 1e-12, spinRatio(21).toFixed(4)]);
-  check('cue weight: an unknown weight throws', () => { try { c.setCueWeight(30); return [false, 'accepted 30 oz']; } catch { return [true, '']; } });
-  check('cue weight: the model shows the weight set', () => [c.model().params.cueOz === 21, String(c.model().params.cueOz)]); }
+  check('cue weight: a weight outside the cue range throws', () => { try { launch(30); return [false, 'accepted 30 oz']; } catch { return [true, '']; } }); }
 
 { // potted-ball trays: one per player, in the order the balls dropped, and only while the ball is off the table
   const c = createController({ game: 'nine', seed: 5 });

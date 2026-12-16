@@ -12,7 +12,8 @@ import { DRAG_PX, ELEV_PX, FINE, STEP, SWIPE_LINGER, WHEEL_PX } from './gestures
 /** @typedef {import('./index.js').Shared} Shared */
 /** @typedef {import('../contracts').GameKey} GameKey */
 /** @typedef {import('../contracts').ClothKey} ClothKey */
-/** @typedef {import('../contracts').CueKey} CueKey */
+/** @typedef {import('../contracts').CueSlot} CueSlot */
+/** @typedef {import('../contracts').Seat} Seat */
 /** @typedef {import('../contracts').PocketKey} PocketKey */
 /** @typedef {import('../contracts').ChoiceId} ChoiceId */
 
@@ -216,9 +217,34 @@ export function bindPanel(c, view, sh) {
     view.status(race ? `New match: first to ${race}.` : 'New match: open play.');
   });
   $('#pockets').addEventListener('change', e => c.setPockets(/** @type {PocketKey} */ (/** @type {HTMLSelectElement} */ (e.target).value)));
-  $('#cueoz').addEventListener('change', e => { const oz = Number(/** @type {HTMLSelectElement} */ (e.target).value); c.setCueWeight(oz); const P = c.model().params;
-    view.status(`${oz} oz cue: a centre hit sends the ball off at ${((1 + P.eTip)/(1 + P.m/P.cueM)).toFixed(3)} × the cue speed.`); });
-  $('#cue').addEventListener('change', e => { const cu = c.setCue(/** @type {CueKey} */ (/** @type {HTMLSelectElement} */ (e.target).value)); view.status(`${cu.name}: ${cu.endMass ? `endmass ${cu.endMass*1000} g` : 'the ball leaves on the aim line'}.`); });
+  // ---- cue rack: four cues per seat; the pickers list the cues each slot may hold, the card shows what each does
+  const rack = c.cueRack(), seatSel = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cueseat')));
+  const slotSel = (/** @type {CueSlot} */ k) => /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cue-' + k)));
+  for (const k of rack.slots) slotSel(k).replaceChildren(...rack.options(k).map(id => new Option(rack.sheet(id).build.name, id)));
+  const seat = () => /** @type {Seat} */ (+seatSel.value === 1 ? 1 : 0);
+  const fmt = (/** @type {number} */ v, /** @type {number} */ d) => v.toFixed(d).replace('-', '\u2212');
+  const esc = (/** @type {string} */ t) => t.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+  function renderRack() {
+    const m = c.model(), l = m.loadouts[seat()], who = esc(m.match.players[seat()]?.name ?? `Player ${seat() + 1}`);
+    for (const k of rack.slots) slotSel(k).value = l[k];
+    const rows = rack.slots.map(k => {
+      const sh = rack.sheet(l[k]), x = sh.metrics, sc = sh.scores, hand = m.match.turn === seat() && m.cueSlot === k;
+      return `<tr${hand ? ' class="hand"' : ''}><th scope="row">${rack.names[k]}<b>${sh.build.name}</b><span>${sh.parts}. ${sh.build.blurb}</span></th>`
+        + `<td>${fmt(x.squirt, 2)}°<small>${sc.accuracy}</small></td><td>${fmt(x.reach, 2)} R<small>${sc.spin}</small></td>`
+        + `<td>${fmt(x.launch, 2)}×<small>${sc.power}</small></td><td>${fmt(x.jumpMm, 0)} mm<small>${sc.jump}</small></td><td class="rt">${sh.rating[k]}</td></tr>`;
+    }).join('');
+    $('#cuecard').innerHTML = `<table><caption>${who}'s cues</caption><thead><tr><th scope="col">Cue</th><th scope="col">Squirt</th><th scope="col">Spin</th><th scope="col">Power</th><th scope="col">Jump</th><th scope="col">Rating</th></tr></thead><tbody>${rows}</tbody></table>`
+      + '<p>Squirt: how far the cue ball leaves off the aim line with the tip 0.4 R to the side (lower is more accurate). Spin: the largest tip offset before a miscue. '
+      + 'Power: ball speed per unit of cue speed on a centre hit. Jump: peak height of a 45° stroke at 4 m/s. The small numbers are scores out of 100; the rating weighs them for the slot. '
+      + 'Squirt for maple and low-deflection shafts is measured; for the other woods it is estimated from their density, and the named cues are modelled, not the makers\' specs.</p>';
+  }
+  seatSel.addEventListener('change', renderRack);
+  for (const k of rack.slots) slotSel(k).addEventListener('change', () => {
+    const b = c.setCueSlot(seat(), k, slotSel(k).value); renderRack();
+    view.status(`${rack.names[k]}: ${b.name} (${rack.sheet(b.id).parts}).`);
+  });
+  const openRack = () => { seatSel.value = String(c.model().match.turn); renderRack(); };
+  $('#settingsbtn').addEventListener('click', openRack); $('#endchange').addEventListener('click', openRack); renderRack();
   $('#cloth').addEventListener('change', e => { const cl = c.setCloth(/** @type {ClothKey} */ (/** @type {HTMLSelectElement} */ (e.target).value)); view.status(`${cl.name}: slide μ ${cl.muS}, roll μ ${cl.muR}.`); });
   $('#metal').addEventListener('change', e => view.setMetal(/** @type {HTMLSelectElement} */ (e.target).value));
   $('#railfin').addEventListener('change', e => view.setRail(/** @type {HTMLSelectElement} */ (e.target).value));

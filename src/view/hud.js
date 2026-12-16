@@ -44,7 +44,7 @@ export function renderBoard(m, game) {
   $('#restart').setAttribute('aria-label', restart);
   $('#restart').toggleAttribute('disabled', m.mode === 'run');
   // settings pickers follow the model
-  syncValue('#game', drill ? `drill:${drill.key}` : st.game); syncValue('#goal', String(st.goal)); syncValue('#race', String(st.race)); syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth); syncValue('#cue', m.params.cue); syncValue('#cueoz', String(m.params.cueOz));
+  syncValue('#game', drill ? `drill:${drill.key}` : st.game); syncValue('#goal', String(st.goal)); syncValue('#race', String(st.race)); syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth);
   $('#goalwrap').hidden = st.game !== 'straight';
   $('#racewrap').hidden = !!drill;
   $('#racelabel').textContent = game.showRacks ? 'Games to win' : 'Race to';

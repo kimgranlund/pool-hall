@@ -6,6 +6,9 @@
 /** @typedef {import('../contracts').ClothKey} ClothKey */
 /** @typedef {import('../contracts').Cue} Cue */
 /** @typedef {import('../contracts').CueKey} CueKey */
+/** @typedef {import('../contracts').Tip} Tip */
+/** @typedef {import('../contracts').TipKey} TipKey */
+/** @typedef {import('../contracts').CueBuild} CueBuild */
 /** @typedef {import('../contracts').PocketCut} PocketCut */
 /** @typedef {import('../contracts').PocketKey} PocketKey */
 
@@ -22,13 +25,46 @@ export const CLOTHS = Object.freeze({
  * shaft and 1.8 deg for a low-deflection (Predator Z) shaft (Billiards Digest Sept 2007, TP B.7).
  * 8 g gives 2.57 deg and 5.4 g gives 1.80 deg at R/2 with the formula in `strike`. Shepard's survey puts
  * cues between about 0.5 and 2.3 deg; 2.3 g gives 0.80 deg, near the low end.
+ *
+ * The keys after `none` are the wood and carbon shafts of the cue rack. Append only: a shot link stores a
+ * shaft by its index in this table. No published squirt test covers these woods, so their endmass is the
+ * standard maple shaft's 8 g scaled by the wood's density against hard maple's 705 kg/m3 (same taper, same
+ * ferrule: endmass is mostly the last few inches of wood). That is `inferred`, and `basis` says so.
+ * Stiffness is left out: squirt follows endmass, and stiffness changes it far less (Alciatore, TP A-31).
  */
+const MAPLE = 705;   // hard maple, kg/m3 (average dried weight)
+/** @param {string} name @param {number} density kg/m3 @param {string} basis */
+const wood = (name, density, basis) => Object.freeze({ name, endMass: +(0.008*density/MAPLE).toFixed(5), basis });
 /** @type {Readonly<Record<CueKey, Cue>>} */
 export const CUES = Object.freeze({
-  xld: Object.freeze({ name: 'Lowest-squirt shaft', endMass: 0.0023 }),
-  ld: Object.freeze({ name: 'Low-deflection shaft', endMass: 0.0054 }),
-  standard: Object.freeze({ name: 'Standard shaft', endMass: 0.008 }),
-  none: Object.freeze({ name: 'No squirt', endMass: 0 }),
+  xld: Object.freeze({ name: 'Lowest-squirt shaft', endMass: 0.0023, basis: 'known: near the low end of Shepard\'s survey (0.5-2.3 deg)' }),
+  ld: Object.freeze({ name: 'Low-deflection maple', endMass: 0.0054, basis: 'known: Alciatore, 1.8 deg at R/2 (Predator Z)' }),
+  standard: Object.freeze({ name: 'Hard rock maple', endMass: 0.008, basis: 'known: Alciatore, 2.5 deg at R/2 (standard maple shaft)' }),
+  none: Object.freeze({ name: 'No squirt', endMass: 0, basis: 'a practice aid: no real shaft' }),
+  kielwood: Object.freeze({ name: 'Kielwood (torrefied maple)', endMass: 0.0068, basis: 'inferred: torrefied maple shafts weigh about 3.3-3.5 oz against about 4 oz for plain maple, so 0.85 of maple\'s endmass' }),
+  ash: wood('European ash', 710, 'inferred: density 710 kg/m3 against maple 705'),
+  birch: wood('Yellow birch', 690, 'inferred: density 690 kg/m3 against maple 705'),
+  hickory: wood('Hickory', 830, 'inferred: density 830 kg/m3 against maple 705'),
+  locust: wood('Black locust', 770, 'inferred: density 770 kg/m3 against maple 705'),
+  purpleheart: wood('Purpleheart', 905, 'inferred: density 905 kg/m3 against maple 705'),
+  carbon: Object.freeze({ name: 'Carbon fibre', endMass: 0.0054, basis: 'inferred: Alciatore\'s 2019 test put a carbon shaft (Revo) level with a low-deflection maple one (Z-2), 1.8 deg' }),
+});
+
+/**
+ * Cue tips: restitution (how much of the stroke reaches the ball) and the miscue limit (the largest tip
+ * offset, as a fraction of R, that a chalked tip grips). Alciatore and Jewett measured restitution 0.71-0.75
+ * for leather playing tips and 0.81-0.87 for phenolic break and jump tips (cue efficiency tests; TP B.22 uses
+ * 0.73 and 0.85). Where each leather hardness falls inside 0.71-0.75 is `inferred` (softer tips lose more).
+ * The miscue limit of about R/2 holds for any chalked leather tip; that a phenolic tip holds chalk less and
+ * miscues sooner is `inferred` from players' reports, not measured.
+ */
+/** @type {Readonly<Record<TipKey, Tip>>} */
+export const TIPS = Object.freeze({
+  supersoft: Object.freeze({ name: 'Super soft leather', eTip: 0.71, miscue: 0.5 }),
+  soft: Object.freeze({ name: 'Soft leather', eTip: 0.72, miscue: 0.5 }),
+  medium: Object.freeze({ name: 'Medium leather', eTip: 0.73, miscue: 0.5 }),
+  hard: Object.freeze({ name: 'Hard leather', eTip: 0.75, miscue: 0.5 }),
+  phenolic: Object.freeze({ name: 'Phenolic', eTip: 0.85, miscue: 0.45 }),
 });
 
 /** Pocket mouths in inches, measured jaw point to jaw point (WPA spec section 9). */
@@ -71,12 +107,13 @@ export const DEFAULT_PARAMS = Object.freeze({
   cushH: 0.635 * 2 * R, // cushion nose height (WPA: 63.5% of ball diameter)
   cueM: 19*0.0283495,   // cue mass, kg (19 oz; withCueWeight sets 18-21)
   cueOz: 19,
-  eTip: 0.75,           // leather tip restitution (Alciatore: 0.71-0.75)
+  eTip: 0.75,           // leather tip restitution (Alciatore: 0.71-0.75; the hard tip, see TIPS)
   endMass: 0.008,       // effective cue end mass for squirt, kg (standard shaft, see CUES)
   miscue: 0.5,          // max tip offset / R before miscue (tip friction ~0.6, Cross 2021 bound)
   L: 2.54, W: 1.27,     // 9 ft playing surface (WPA)
   cloth: 't860',
   cue: 'standard',
+  tip: 'hard',
 });
 
 /**
@@ -111,6 +148,22 @@ export const OZ = 0.0283495;
 export function withCueWeight(params, oz) {
   if (!CUE_WEIGHTS.includes(/** @type {any} */ (oz))) throw new Error(`cue weight ${oz} oz is not one of ${CUE_WEIGHTS.join(', ')}`);
   return Object.freeze({ ...params, cueM: oz*OZ, cueOz: oz });
+}
+
+/** Cue weights a cue build may have, ounces: a 40 in jump cue at 8 up to a 21 oz break cue. */
+export const CUE_OZ_RANGE = /** @type {const} */ ([7, 22]);
+/**
+ * A new Params for a whole cue: its shaft's endmass, its tip's restitution and miscue limit, its weight,
+ * and how much of the slate's rebound a ball struck down into the bed keeps (`jumpKeep`, see DEFAULT_PARAMS).
+ * @param {Params} params @param {CueBuild} c @returns {Params}
+ */
+export function withCueBuild(params, c) {
+  const s = CUES[c.shaft], t = TIPS[c.tip];
+  if (!s) throw new Error(`unknown cue shaft ${c.shaft}`);
+  if (!t) throw new Error(`unknown cue tip ${c.tip}`);
+  if (!(c.oz >= CUE_OZ_RANGE[0] && c.oz <= CUE_OZ_RANGE[1])) throw new Error(`cue weight ${c.oz} oz is outside ${CUE_OZ_RANGE.join('-')}`);
+  if (!(c.jumpKeep > 0 && c.jumpKeep <= 1)) throw new Error(`jumpKeep ${c.jumpKeep} is outside (0, 1]`);
+  return Object.freeze({ ...params, endMass: s.endMass, cue: c.shaft, eTip: t.eTip, miscue: t.miscue, tip: c.tip, cueM: c.oz*OZ, cueOz: c.oz, jumpKeep: c.jumpKeep });
 }
 
 /**
