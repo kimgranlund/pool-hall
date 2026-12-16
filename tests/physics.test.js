@@ -203,6 +203,15 @@ function cut(rolling, speed, cutDeg = 30) {
   check('airborne contact: a thin cut by a hopping cue ball kicks nothing extra (horizontal momentum kept)', () => [Math.abs(h1.vx + h2.vx - hp[0]) < 1e-12 && Math.abs(h1.vy + h2.vy - hp[1]) < 1e-12, `${(h1.vx + h2.vx).toFixed(6)} ${(h1.vy + h2.vy).toFixed(6)}`]);
   const l1 = PP.makeBall(0, 0.5, 0.6), l2 = PP.makeBall(1, 0.5 + 2*P.R, 0.6); l1.vx = 2; PP.resolveBallBall(P, l1, l2);
   check('airborne contact (control): a level contact on the cloth still moves nothing up or down', () => [l1.vz === 0 && l2.vz === 0 && l1.z === 0 && l2.z === 0, `${l1.vz} ${l2.vz}`]); }
+// a ball at rest against a rail with a speed into it left over from rounding (issue #44: vy = -1.9e-28 m/s) stops: it
+// is not a hit, logs no cushion event, and the solvers do not spin on it (they froze the whole table before)
+{ const rest = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 0.9999934729685686, 0.02857447127323373), w = PP.createWorld({ params: P, balls: [b] });
+    Object.assign(b, { vx: -1.5495174761962534e-12, vy: -1.897611617446627e-28, wx: 1.498053831161978e-32, wy: -1.2232537840338793e-16, wz: -2.056060647094037e-11 });
+    let n = 0; for (; n < 2000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); }
+    return { n, rail: w.events.filter(e => e.type === 'cushion').length, moving: PP.anyMoving(w) };
+  });
+  check('rail: a ball resting against a rail with a rounding-sized speed into it stops, with no cushion event, in both solvers', () => [rest.every(r => !r.moving && r.n < 50 && r.rail === 0), JSON.stringify(rest)]); }
 // squirt direction: right english (a > 0) deflects the ball LEFT of the aim line (Alciatore TP A-31); size matches OpenBilliards' TP A-31 eq 13 kernel (2.150 deg at a = 0.375, ratio 20)
 { const w = soloW(0.5, 0.635), b = w.balls[0]; const r = strike(b, { phi: 0, theta: 0, a: 0.375, b: 0, V: 2 });
   check('squirt: right english deflects the ball left (+y for a +x shot)', () => [b.vy > 0 && r.squirtDeg > 0, `vy=${b.vy.toFixed(4)} squirt=${r.squirtDeg.toFixed(3)} deg`]);

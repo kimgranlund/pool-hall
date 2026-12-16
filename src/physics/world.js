@@ -88,8 +88,8 @@ export function step(world, h = H) {
     if (ev) {
       const e = /** @type {Contact} */ (ev);   // TS loses the narrowing of a let assigned in loops
       if (e.k === 'bb') { for (const [a, b] of resolveCluster(P, balls, e.b, e.c, world.stats)) world.events.push({ type: 'ball', t: world.time + t, ids: [a.id, b.id] }); }
-      else if (e.k === 'seg') { if (resolveCushion(P, e.b, e.s.nx, e.s.ny)) world.stats.cushionClamps++; world.events.push({ type: 'cushion', t: world.time + t, ids: [e.b.id] }); }
-      else { const dx = e.b.x-e.p.x, dy = e.b.y-e.p.y, d = Math.hypot(dx, dy); if (resolveCushion(P, e.b, dx/d, dy/d)) world.stats.cushionClamps++; world.events.push({ type: 'jaw', t: world.time + t, ids: [e.b.id] }); }
+      else if (e.k === 'seg') { const r = resolveCushion(P, e.b, e.s.nx, e.s.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [e.b.id] }); }
+      else { const dx = e.b.x-e.p.x, dy = e.b.y-e.p.y, d = Math.hypot(dx, dy); const r = resolveCushion(P, e.b, dx/d, dy/d); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'jaw', t: world.time + t, ids: [e.b.id] }); }
     }
   }
   dropPocketed(world);
