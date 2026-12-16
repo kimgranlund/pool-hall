@@ -1,5 +1,5 @@
 // Every key and pointer binding, once. The keyboard dispatches from this table (keys.js), the replay keys are
-// read from it (replayKey, below), the help list in Settings and the legend over the table are generated from it
+// read from it (replayKey, below), the help list in Settings and the key legend at the top of the window are generated from it
 // (helpHtml, legendHtml), and the step sizes in the help are printed from the constants the keys use.
 // tests/bindings.test.js checks that no two contexts claim one key, that the keys handled elsewhere (replay,
 // player mode, the call key) answer to exactly the keys listed here, and that index.html holds no hand-written copy.
@@ -88,7 +88,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'replay', keys: { '[': 'slower', ']': 'faster' }, dt: '[[] []]', help: `Replay speed (${REPLAY_RATES.map(r => `${FRACTION[r] ?? num(r)}×`).join(', ')})` },
   { ctx: 'replaying', keys: { ' ': 'pause', arrowleft: 'back', arrowright: 'forward', escape: 'stop' }, dt: 'During a replay', help: `[Space] pauses, [←] [→] scrub ${FRACTION[REPLAY_SCRUB] ?? num(REPLAY_SCRUB)} s, [Esc] returns to the table` },
   { ctx: 'player', keys: ['\\'], dt: '[\\] or the full-screen button', help: 'Player mode: the game alone, full screen where the browser allows it (on an iPhone it fills the window). [Esc] leaves browser full screen; [\\] or the button leaves player mode. A link ending in #play opens in it' },
-  { ctx: 'note', dt: 'Keys button', help: 'Shows the key legend over the table; it also shows by itself while a modifier is held' },
+  { ctx: 'note', dt: 'Keys button', help: 'Shows the key legend at the top of the window; it also shows by itself while a modifier is held' },
   { ctx: 'note', dt: 'Toolbar', help: 'Under the table (down the left side on a phone on its side): Settings, Full screen; Keys, Spin and power, Playback speed (steps through the speeds in Settings), Replay, Copy link; Restart, Undo, Redo. Hover or tab to a button to see its name. Holding {stroke} shows the power bar while the spin and power controls are hidden' },
   { ctx: 'note', dt: 'Upright phone or tall window', help: 'The table turns on its side when that makes it at least 15% longer (5% on a tablet held upright, and on a phone held upright unless that makes it more than 15% shorter), with the head end at the bottom; the trays stay under it' },
 ]));
@@ -155,5 +155,5 @@ export function termOf(b) {
 
 /** The Settings help list, as `<dt>`/`<dd>` markup. @param {readonly Binding[]} [rows] */
 export const helpHtml = (rows = BINDINGS) => rows.map(b => `<dt>${keyMarkup(termOf(b))}</dt><dd>${keyMarkup(b.help)}</dd>`).join('');
-/** The legend over the table: the rows that name a drag tool. @param {readonly Binding[]} [rows] */
+/** The key legend at the top of the window: the rows that name a drag tool. @param {readonly Binding[]} [rows] */
 export const legendHtml = (rows = BINDINGS) => rows.flatMap(b => 'legend' in b && b.legend ? [`<span data-k="${b.legend.k}">${keyMarkup(b.legend.text)}</span>`] : []).join('\n');

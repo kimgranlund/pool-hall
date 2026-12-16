@@ -33,7 +33,13 @@ const RACK_CORNER = 0.6;
  *  The gap is 24 px (Kim, 2026-12-15: "the text is still too close to the table" at 16 px), 6 px on a phone on its side,
  *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table is narrow and the score
  *  line under it needs the height. */
-const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
+const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_WALL = 4, TRAY_SLOTS = 15;
+/** The score line's height, which is the trays' name row and its 3 px gap: --score-h in index.html, 28 px, and 17 px
+ *  (the row's height before, as the table needs every pixel) on a phone or a short window on its side (SMALL_SCORE, the
+ *  same media query as the CSS). The score line
+ *  is set larger, in the brand's type (Kim, 2026-12-16: "this text should be bigger and use the design"). */
+const SCORE_H = 28, SCORE_H_SMALL = 17;
+const SMALL_SCORE = '(max-width:600px), (max-height:520px) and (orientation:landscape)';
 /** Each tray starts this far in from its edge of the score row (the table's width, or SCORE_ROW) so its first ball lines up with the player's name, past the 7 px
  *  turn dot and its 6 px of space (a 6 px gap, or 4 px plus a 2 px margin on a phone; less the gully's 2 px wall); the
  *  same on both sides (Kim, 2026-12-15). */
@@ -65,12 +71,14 @@ export function createView(els) {
   const upright = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
   const short = typeof matchMedia === 'function' ? matchMedia(SHORT) : null;
   const trayGap = () => short?.matches ? TRAY_GAP_SHORT : upright?.matches ? TRAY_GAP_UPRIGHT : TRAY_GAP;
+  const smallScore = typeof matchMedia === 'function' ? matchMedia(SMALL_SCORE) : null;
+  const trayLabel = () => smallScore?.matches ? SCORE_H_SMALL : SCORE_H;
   /** Fitted table width (its long side) and whether it is turned. @param {Model} m @returns {{ w: number, rot: boolean }} */
   // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
   // one ball's width, 2R in table units.
   const fit = m => {
     const P = m.params, Lb = P.L + 2*B, Wb = P.W + 2*B, h = box.h || Infinity;
-    const below = trays ? trayGap() + TRAY_LABEL + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
+    const below = trays ? trayGap() + trayLabel() + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
     const flat = Math.min(box.w, (h - below)/(Wb + ball)*Lb);
     const turned = box.h ? Math.min(box.w/Wb*Lb, (box.h - below)/(Lb + ball)*Lb) : 0;
     const gain = !upright?.matches ? ROTATE_GAIN : box.w <= PHONE_COLUMN ? ROTATE_GAIN_PHONE : ROTATE_GAIN_UPRIGHT;
@@ -79,7 +87,7 @@ export function createView(els) {
   let rot = false;
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
    *  and the ids on the table. @param {Model} m */
-  const buildKey = m => { const f = fit(m); return [box.w, box.h, trayGap(), f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
+  const buildKey = m => { const f = fit(m); return [box.w, box.h, trayGap(), trayLabel(), f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
 
   /** @param {Model} m */
   function build(m) {
@@ -94,7 +102,7 @@ export function createView(els) {
     const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
     const row = Math.min(box.w, Math.max(across, SCORE_ROW));   // the score line's and the trays' width, centred under the table
     const rT = Math.min(M.r, (row/2 - 4 - TRAY_INSET - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
-    const extra = trays ? trayGap() + TRAY_LABEL + thick : 0;
+    const extra = trays ? trayGap() + trayLabel() + thick : 0;
     const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + trayGap(), rowLeft = (box.w - row)/2;
     trayLayout = { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width (or SCORE_ROW, under a narrow turned table)
