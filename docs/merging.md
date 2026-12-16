@@ -49,8 +49,9 @@ Auto-merge is pinned to the head commit the gate judged. If any step fails, the 
 
 A merge made by auto-merge fires no workflows, not even CI's push run on `main`. `.github/workflows/main-ci.yml`
 therefore starts CI on `main`'s head when that commit has no CI run yet: after a green CI or gate run on a pull request,
-and hourly as the backstop for merges that land after those. When CI on `main` ends red it opens one `needs Kim` issue
-for that commit (labelled `ci`, naming the merged pull request and the run), and closes it when `main` is green again.
+and hourly as the backstop for merges that land after those. When CI on `main`'s head ends red (failed, timed out or
+failed to start) it opens one `needs Kim` issue for that commit, labelled `ci` and assigned to Kim, naming the merged
+pull request and the run; the next check that finds `main`'s head green closes it.
 
 ## Pull requests
 
