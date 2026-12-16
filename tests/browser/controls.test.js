@@ -140,6 +140,11 @@ test('table controls and keys', async () => {
     const tb = await centre(page, `.ball[data-id="${target}"]`);
     await page.keyboard.down('c'); await page.mouse.click(tb.x, tb.y); await page.keyboard.up('c');
     assert.equal((await model(page)).picks.ball, target, 'C+click called the ball');
+    // the call ring is centred on the called ball and its strokes (2 px ring, 1 px inner keyline) clear it by 3 px
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const fit = await page.evaluate(id => { const r = document.querySelector('.callring').getBoundingClientRect(), b = document.querySelector(`.ball[data-id="${id}"]`).getBoundingClientRect();
+      return { dx: r.x + r.width/2 - (b.x + b.width/2), dy: r.y + r.height/2 - (b.y + b.height/2), gap: r.width/2 - 3 - b.width/2 }; }, target);
+    assert.ok(Math.abs(fit.dx) < 0.5 && Math.abs(fit.dy) < 0.5 && fit.gap >= 2.5, `call ring centred and clear of the ball: ${JSON.stringify(fit)}`);
 
     // settings: Escape closes the dialog, and shot keys are ignored while it is open
     await page.click('#settingsbtn');
