@@ -10,11 +10,12 @@ Read this first, then only the file the task needs. README.md has the layout and
 | What a pool term means and which word to use (cue angle or elevation, cushion or rail, stroke or shot) | `vocabulary.json` | `node tools/check-context.js` |
 | Which fouls exist and how each is worded | `FoulKind` in `src/contracts.d.ts`, `FOUL_TEXT` in `src/rules/outcome.js` | `npm run check`, `tests/rules.test.js` |
 | What each key and drag modifier does | `src/input/bindings.js` (the one table: keys dispatch from it, the help list and legend are generated from it); step sizes in `src/input/gestures.js` | `tests/bindings.test.js` |
+| What a new game needs (types, rules module, rack, menu, tests, write-up) | `docs/add-a-game.md` | `npm run check`, the real-break loop in `tests/rules.test.js`, `tests/browser/smoke.test.js` |
 | A number the write-up quotes | `tools/figures.js` | `node tools/doc-figures.js` |
 | Which layer may import which | README.md, Layout | `tests/boundaries.test.js` |
 | How the physics and rules work, and how sure we are of each claim | `doc.html` | `npm run verify` |
 | A colour, font, corner radius, font size or shadow of the page chrome (design tokens) | `tokens.json`, declared in the `:root` rule of `index.html` | `tests/tokens.test.js`; `node tools/style-diff.js <before> <after>` for a change meant to look the same |
-| What a physics change owes: the source it is compared with, the golden fixture, the shot-link version | `.claude/rules/physics.md` | `tests/golden.test.js` and `tests/shotcode.test.js` (a changed fixture needs a new shot-code version; presets the golden scenarios skip are not covered); the source is checked in review |
+| What a physics change owes: the source it is compared with, the golden fixture, the shot-link version | `.claude/rules/physics.md` | `tests/golden.test.js` and `tests/shotcode.test.js` (a changed fixture needs a new shot-link version; presets the golden scenarios skip are not covered); the source is checked in review |
 | How to animate and render the table without wasted layout, paint or compositing (CSS, `src/view/`) | `.claude/rules/css-motion.md` | `tests/css-motion.test.js` |
 
 Rules for changes:

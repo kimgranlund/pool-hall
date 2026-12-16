@@ -42,7 +42,7 @@ function base32(bytes) {
 function unbase32(s) {
   const out = [], acc = { v: 0, bits: 0 };
   for (const ch of s) {
-    const i = ABC.indexOf(ch); if (i < 0) throw new Error(`bad character ${ch} in shot code`);
+    const i = ABC.indexOf(ch); if (i < 0) throw new Error(`bad character ${ch} in shot link`);
     acc.v = ((acc.v << 5) | i) & 0xffff; acc.bits += 5;
     if (acc.bits >= 8) { out.push((acc.v >>> (acc.bits - 8)) & 255); acc.bits -= 8; }
   }
@@ -63,7 +63,7 @@ function writer() {
 /** @param {Uint8Array} bytes */
 function reader(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); let n = 0;
-  const need = (/** @type {number} */ k) => { if (n + k > v.byteLength) throw new Error('shot code is cut short'); };
+  const need = (/** @type {number} */ k) => { if (n + k > v.byteLength) throw new Error('shot link is cut short'); };
   return {
     u8() { need(1); return v.getUint8(n++); },
     f32() { need(4); const x = v.getFloat32(n, true); n += 4; return x; },
@@ -99,9 +99,9 @@ export function encodeShot(tape, pockets) {
 /** Read a code. Throws on anything that isn't one. @param {string} code @returns {DecodedShot} */
 export function decodeShot(code) {
   const s = code.replace(/^#/, '');
-  if (!s.startsWith(PREFIX)) throw new Error('not a shot code');
+  if (!s.startsWith(PREFIX)) throw new Error('not a shot link');
   const r = reader(unbase32(s.slice(PREFIX.length)));
-  const version = r.u8(); if (version < 1 || version > VERSION) throw new Error(`shot code version ${version} is not supported`);
+  const version = r.u8(); if (version < 1 || version > VERSION) throw new Error(`shot link version ${version} is not supported`);
   const cloth = keyAt(CLOTHS, r.u8()), cue = keyAt(CUES, r.u8()), pockets = keyAt(POCKETS, r.u8()), n = r.u8();
   /** @type {BallState[]} */ const balls = [];
   for (let i = 0; i < n; i++) {

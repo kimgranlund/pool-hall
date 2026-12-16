@@ -23,7 +23,7 @@ function breakTape() {
   return { params: P, table, balls: struck, chunks, end, pockets: 'tv' };
 }
 
-test('shot code: a break round-trips exactly, in about half a kilobyte of plain letters and digits', () => {
+test('shot link: a break round-trips exactly, in about half a kilobyte of plain letters and digits', () => {
   const t = breakTape(), code = encodeShot(t, 'tv'), d = decodeShot(code);
   assert.ok(code.startsWith(PREFIX) && /^shot-[a-z2-7]+$/.test(code), 'only a-z and 2-7 after the prefix');
   assert.ok(code.length < 800, `${code.length} characters`);
@@ -34,14 +34,14 @@ test('shot code: a break round-trips exactly, in about half a kilobyte of plain 
   }
 });
 
-test('shot code: opening a code plays the same shot again, ball for ball', () => {
+test('shot link: opening a code plays the same shot again, ball for ball', () => {
   const t = breakTape(), r = replayShot(decodeShot(encodeShot(t, 'tv')));
   assert.ok(r.same && r.worst < 1e-6, `worst ${r.worst}`);
   assert.equal(r.tape.end.steps, t.end.steps);
   assert.deepEqual(r.tape.end.balls.map(b => [b.id, b.on, b.x, b.y]), t.end.balls.map(b => [b.id, b.on, b.x, b.y]));
 });
 
-test('shot code: a code changed in transit is not taken for the recorded shot, and junk is refused', () => {
+test('shot link: a code changed in transit is not taken for the recorded shot, and junk is refused', () => {
   const code = encodeShot(breakTape(), 'tv');
   // flip a letter in the cue ball's spin: the rerun differs from the recorded rest positions
   const d = decodeShot(code), cue = /** @type {any} */ (d.balls.find(b => b.id === 0));
@@ -49,7 +49,7 @@ test('shot code: a code changed in transit is not taken for the recorded shot, a
   assert.equal(replayShot(d).same, false);
   assert.throws(() => decodeShot('shot-abc1'), /bad character/);
   assert.throws(() => decodeShot(code.slice(0, 60)), /cut short/);
-  assert.throws(() => decodeShot('hello'), /not a shot code/);
+  assert.throws(() => decodeShot('hello'), /not a shot link/);
 });
 
 test('replay: code() gives the last shot\'s code and open() plays it as the newest shot', () => {
@@ -74,7 +74,7 @@ function withVersion(code, v) {
   return PREFIX + out;
 }
 
-test('shot code: older version codes still open, marked as older physics; a newer version is refused', () => {
+test('shot link: older version codes still open, marked as older physics; a newer version is refused', () => {
   const code = encodeShot(breakTape(), 'tv'), d = decodeShot(code);
   assert.equal(d.version, VERSION);
   assert.equal(replayShot(d).older, false, 'control: a current code is not older');
@@ -86,11 +86,11 @@ test('shot code: older version codes still open, marked as older physics; a newe
   assert.throws(() => decodeShot(withVersion(code, 0)), /version 0 is not supported/);
 });
 
-test('shot code: the golden fixture was recorded under the current VERSION', () => {
+test('shot link: the golden fixture was recorded under the current VERSION', () => {
   const golden = JSON.parse(readFileSync(new URL('./fixtures/physics-golden.json', import.meta.url), 'utf8'));
   assert.equal(golden.shotCodeVersion, VERSION, 'the golden fixture and VERSION in src/app/shotcode.js disagree: re-record the fixture after bumping VERSION (.claude/rules/physics.md)');
 });
-test('shot code: a golden re-record that changes the output is refused unless VERSION moved (planted faults)', () => {
+test('shot link: a golden re-record that changes the output is refused unless VERSION moved (planted faults)', () => {
   const g = { a: 1, b: [2], shotCodeVersion: 3 };
   assert.match(recordRefusal(g, { ...g, a: 2 }, 3) ?? '', /bump VERSION/, 'changed output, same VERSION');
   assert.match(recordRefusal({ a: 1 }, { a: 2 }, 3) ?? '', /bump VERSION/, 'changed output, fixture field deleted');
@@ -100,7 +100,7 @@ test('shot code: a golden re-record that changes the output is refused unless VE
   assert.equal(recordRefusal(g, { ...g, c: 5 }, 3), null, 'a new scenario only adds an entry');
 });
 
-test('shot code: a shot played with a cue rack shaft (index past the first four) names it and replays the same', () => {
+test('shot link: a shot played with a cue rack shaft (index past the first four) names it and replays the same', () => {
   const Pc = PP.withCueBuild(PP.withCloth(PP.DEFAULT_PARAMS, 't860'), { shaft: 'hickory', tip: 'phenolic', oz: 21, jumpKeep: 0.6 }), tb = PP.buildTable(Pc, PP.POCKETS.regulation);
   const balls = newGame('nine', { params: Pc, rng: seeded(9) }, tb).balls;
   const w = PP.createWorld({ params: Pc, table: tb, balls: balls.map(PP.cloneBall) });

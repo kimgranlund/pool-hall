@@ -201,6 +201,48 @@
       "evidence": ["src/contracts.d.ts#breakAndRuns", "src/rules/match.js#tally"]
     },
     {
+      "id": "shot-link",
+      "prefLabel": "shot link",
+      "hiddenLabel": ["shot code"],
+      "definition": "A URL that carries one shot, the table before it and the balls' state just after the strike, so another browser can replay it.",
+      "scopeNote": "The module and its tests are named shotcode (one word, an identifier); prose, UI and error text say shot link. The VERSION byte is the shot-link version that a physics change bumps.",
+      "scheme": "pool",
+      "evidence": ["src/app/shotcode.js#encodeShot", "src/app/shotcode.js#VERSION", "src/input/player.js"]
+    },
+    {
+      "id": "pot",
+      "prefLabel": "pot",
+      "altLabel": ["potted", "pocketed"],
+      "definition": "To send an object ball into a pocket so it drops; the ball is then potted.",
+      "scopeNote": "Both pot and pocket (as a verb) are accepted: rule text follows the WPA's 'pocketed', and the trays and UI say potted. Pocket alone is the hole.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#pots", "src/app/controller.js#notePots"]
+    },
+    {
+      "id": "push-out",
+      "prefLabel": "push out",
+      "definition": "In 9- and 10-ball, the shot after the break that the shooter may declare a push: no ball need be hit or reach a rail, and the opponent then chooses who shoots next.",
+      "scopeNote": "Only a scratch is a foul on a push out. The state field is pushAvail; the stroke's flag is push.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#pushAvail", "src/rules/games/rotation.js"]
+    },
+    {
+      "id": "aim-preview",
+      "prefLabel": "aim preview",
+      "definition": "The simulated paths of the balls if the shot were played now, drawn short or in full, or switched off in Settings.",
+      "excludes": [{ "neighbor": "aim-guide", "statement": "The aim preview runs the physics; the aim guide is geometry (the ghost ball and the object ball's line). They are separate settings and must not be merged." }],
+      "scheme": "pool",
+      "evidence": ["src/app/preview.js#previewPaths", "index.html: 'Aim preview'"]
+    },
+    {
+      "id": "aim-guide",
+      "prefLabel": "aim guide",
+      "definition": "The ghost ball at contact and the object ball's line from it, including throw, drawn from the aim alone.",
+      "excludes": [{ "neighbor": "aim-preview", "statement": "The aim guide does not simulate the shot; the aim preview does." }],
+      "scheme": "pool",
+      "evidence": ["src/view/index.js#setGuide", "index.html: 'Aim guide'"]
+    },
+    {
       "id": "drill",
       "prefLabel": "drill",
       "altLabel": ["practice"],

@@ -1,7 +1,7 @@
 // Bit-for-bit lock on the physics: every scenario must reproduce tests/fixtures/physics-golden.json
 // exactly. It was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
 // re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js, after bumping the
-// shot-code VERSION (.claude/rules/physics.md; recordRefusal in tests/helpers.js refuses otherwise)
+// shot-link VERSION (.claude/rules/physics.md; recordRefusal in tests/helpers.js refuses otherwise)
 // (last: drawn pocket holes start at the slate lip, so table.pockets x and y moved; every scenario reproduced unchanged). Each scenario is pinned twice: the stepper, the reference, and the
 // event solver in 2 ms calls, which the game plays.
 import { test } from 'node:test';

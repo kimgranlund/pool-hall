@@ -26,7 +26,7 @@ export const hasEvent = (w, type) => w.events.some(e => e.type === type);
 
 /**
  * The golden fixture's guard (.claude/rules/physics.md): a re-record whose output differs from the recorded one, in
- * any entry the fixture already had, moves where shared shots stop, so it needs a new shot-code VERSION. A new
+ * any entry the fixture already had, moves where shared shots stop, so it needs a new shot-link VERSION. A new
  * scenario adds entries and changes none, so it is allowed. A fixture without the field counts as recorded under
  * the current VERSION. Returns why the re-record is refused, or null.
  * @param {Record<string, unknown>} before @param {Record<string, unknown>} after @param {number} version
@@ -34,7 +34,7 @@ export const hasEvent = (w, type) => w.events.some(e => e.type === type);
 export function recordRefusal(before, after, version) {
   const changed = Object.keys(before).filter(k => k !== 'shotCodeVersion' && JSON.stringify(before[k]) !== JSON.stringify(after[k]));
   if (!changed.length || (before.shotCodeVersion ?? version) !== version) return null;
-  return `the recorded output changed (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', ...' : ''}) but shot-code VERSION is still ${version}: `
+  return `the recorded output changed (${changed.slice(0, 3).join(', ')}${changed.length > 3 ? ', ...' : ''}) but shot-link VERSION is still ${version}: `
     + 'bump VERSION in src/app/shotcode.js and say why in its format comment. Re-recording again on a branch that already bumped it: '
     + 'restore the fixture first (git checkout origin/main -- tests/fixtures/physics-golden.json).';
 }

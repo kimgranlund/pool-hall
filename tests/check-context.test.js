@@ -40,6 +40,8 @@ const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
   ['vocabulary evidence names an identifier the code lost', dir => {
     const f = join(dir, 'src/rules/layout.js'); writeFileSync(f, readFileSync(f, 'utf8').replaceAll('kitchenX', 'kitchenAt'));
   }, /kitchen: src\/rules\/layout\.js no longer has kitchenX/],
+  ['a file in tools/ is missing from README Layout', dir => writeFileSync(join(dir, 'tools/new-tool.js'), '// new\n'), /README\.md Layout does not list tools\/new-tool\.js/],
+  ['README Layout lists a tool that is gone', dir => rmSync(join(dir, 'tools/rail-matrix.js')), /README\.md Layout lists tools\/rail-matrix\.js, which does not exist/],
   ['a retired label in the code', dir => {
     const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
     v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['bumper'];

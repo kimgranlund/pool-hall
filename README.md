@@ -22,6 +22,11 @@ src/input/           table drags by held modifier, keys, shot controls, settings
 src/main.js          wiring and the frame loop
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/figures.js     every engine figure the write-up quotes, computed
+tools/doc-figures.js checks (or with --write, rewrites) the figures and test counts in doc.html against tools/figures.js
+tools/check-context.js the vocabulary, the routes in AGENTS.md, rules and skills, and this Layout's tools list, against the repo
+tools/solver-compare.js the stepper and the event solver on the same shots: node tools/solver-compare.js
+tools/golden-from-v1.cjs recorded tests/fixtures/physics-golden.json from the pre-module engine (history; not run)
+tools/ai-node-worker.js the AI worker for Node, used by tools/ai-bench.js
 tools/rail-matrix.js the engine against OpenBilliards' measured angled-rail matrix, read as the footage was: node tools/rail-matrix.js
 tools/ai-bench.js    computer against computer, headless: node tools/ai-bench.js nine 4 pro strong 4
 tools/perf-break.js  frame cost of a break under phone emulation, per CSS variant: node tools/perf-break.js base,cv 3
@@ -40,8 +45,8 @@ other layer at runtime (they take what they need from the controller); main.js w
 ```
 npm ci                 TypeScript (type check only) and Playwright (browser tests)
 npm run check          tsc --checkJs, strict, over src/
-npm test               headless checks (physics, golden runs, pockets, rules, match, controller, boundaries, design tokens)
-npm run test:browser   a break in every game, every table control and key, the spin control, the end-of-rack card and a race won, a drill set, and the stale-call regression
+npm test               every tests/*.test.js, headless (no browser)
+npm run test:browser   every tests/browser/*.test.js in Chromium (doc.html, Validation, says what they cover)
 npm run docs           recompute the figures and check counts in doc.html
 npm run verify         check + test + fail if doc.html, vocabulary.json or the paths AGENTS.md, rules and skills name disagree with the code
 ```
