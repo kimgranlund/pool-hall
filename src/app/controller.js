@@ -126,7 +126,7 @@ export function createController(opts = {}) {
   /** @type {Snapshot[]} */ let future = [];    // states undone, most recent last
   /** @type {Call | null} */ let pending = null;
   /** The stroke as played, for the profile: spin and the cue angle are reset after the stroke, the record comes at rest. */
-  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, beyond: number[] } | null} */ let played = null;
+  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, over: boolean, cue: { x: number, y: number, z: number } | null } | null} */ let played = null;
   /** Each shot gets a tag; the snapshot before it (in history) and after it (in future, once undone) carry it, so the
    *  profile can take a shot's points back on undo and give them again on redo. */
   let shotTag = 0; const tags = /** @type {WeakMap<Snapshot, number>} */ (new WeakMap());
@@ -226,8 +226,24 @@ export function createController(opts = {}) {
     if (mode !== 'run') return;
     const f = sim.advance(tick, scale);
     live = f.balls; simDt = f.simDt; cuePath = f.cuePath;
+    watchOver(live);
     notePots(live);
     if (!f.moving) settle();
+  }
+  /**
+   * The jump feat's evidence, from the shot itself (fourth review of PR 57): the cue ball off the cloth while it passes
+   * within two radii, in plan, of the ball that was on its aim line at the stroke. Checked on the segment between
+   * frames, so a fast frame cannot step over the window. A cue ball that swerves round the ball stays on the cloth.
+   * @param {readonly BallState[]} now
+   */
+  function watchOver(now) {
+    const p = played; if (!p || p.over || p.aimHit == null) return;
+    const c = now.find(b => b.id === 0), o = balls.find(b => b.id === p.aimHit); if (!c || !o) return;
+    const prev = p.cue ?? { x: c.x, y: c.y, z: c.z }; p.cue = { x: c.x, y: c.y, z: c.z };
+    const dx = c.x - prev.x, dy = c.y - prev.y, L2 = dx*dx + dy*dy;
+    const t = L2 > 0 ? Math.max(0, Math.min(1, ((o.x - prev.x)*dx + (o.y - prev.y)*dy)/L2)) : 0;
+    const near = Math.hypot(prev.x + t*dx - o.x, prev.y + t*dy - o.y) < 2*params.R;
+    if (near && Math.max(prev.z, c.z) > 0.1*params.R) p.over = true;
   }
   function settle() {
     balls = (live ?? balls).map(cloneBall); live = null; mode = 'aim';
@@ -236,7 +252,7 @@ export function createController(opts = {}) {
       const before = match, record = shotRecord(sim.events(), match, pending);
       take(resolve(match, balls, record, ctx()));
       const p = played;
-      try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull, beyond: p.beyond }, shooter: p.seat, earning: p.earning, before, after: match }); }
+      try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull, over: p.over }, shooter: p.seat, earning: p.earning, before, after: match }); }
       finally { pending = null; played = null; aimAtNext(); }
       return;
     }
@@ -397,11 +413,9 @@ export function createController(opts = {}) {
       const aim = aimQuery(params, balls, stroke.phi), hb = aim.hit == null ? undefined : balls.find(b => b.id === aim.hit);
       // aimFull: the aim line runs within R of that ball's centre (a half-ball hit or fuller), so a cue ball with little
       // side cannot squirt or swerve round it: hitting another ball first means it went over (profile: the jump feat)
-      const ux = Math.cos(stroke.phi), uy = Math.sin(stroke.phi), along = (/** @type {BallState} */ b) => (b.x - c.x)*ux + (b.y - c.y)*uy;
+      const ux = Math.cos(stroke.phi), uy = Math.sin(stroke.phi);
       const aimFull = !!hb && Math.abs((hb.y - c.y)*ux - (hb.x - c.x)*uy) <= params.R;
-      // beyond: balls farther along the aim line than that ball, by more than a ball: a jump has to land on one of them
-      const beyond = hb ? balls.filter(b => b.id !== 0 && b.on && along(b) > along(hb) + 2*params.R).map(b => b.id) : [];
-      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, beyond };
+      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, over: false, cue: { x: c.x, y: c.y, z: c.z } };
       pending = lastCall = buildCall(game(), match, balls, aim, picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
       const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });

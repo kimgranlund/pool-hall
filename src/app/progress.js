@@ -37,8 +37,6 @@ export const GAP_CAP_S = 90;
 export const ENGLISH_MIN = 0.3;
 /** A massé: the cue at or above the jump cue's range with the tip at least this far to the side (/ R): side is what curves it. */
 export const MASSE_TIP = 0.2;
-/** A jump: at most this much side (/ R), so squirt and swerve cannot take the cue ball round a ball it was aimed fully at. */
-export const JUMP_SIDE_MAX = 0.15;
 
 /** Where the profile is saved, and its shape's version (Profile.v). */
 export const PROFILE_KEY = 'poolhall.profile';
@@ -57,8 +55,8 @@ export const xpOf = c => Math.floor(c.seconds/60)*XP.minute + c.racks*XP.rack + 
  * The stroke as it was played and what the referee made of it. elevationDeg is rounded as the controller rounds it to
  * pick the cue (cues.js elevationDegOf), so the slot and the feats agree at the zone's edges; aimHit is the first ball
  * on the straight aim line at the stroke (no jump, no curve), or null, and aimFull whether that line runs within R of its
- * centre (half-ball or fuller); beyond: the balls farther along that line than it by more than a ball.
- * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, beyond: readonly number[] }} ShotFacts
+ * centre (half-ball or fuller); over: the cue ball was seen off the cloth while passing within 2R of it in plan.
+ * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, over: boolean }} ShotFacts
  */
 
 /**
@@ -67,8 +65,8 @@ export const xpOf = c => Math.floor(c.seconds/60)*XP.minute + c.racks*XP.rack + 
  * english: |side| >= ENGLISH_MIN on a shot that pockets; kick: cue ball to a cushion first, then a ball;
  * bank: the ball hit first is pocketed after a cushion; combo: a ball pocketed that was not hit first and that another
  * ball struck (the record cannot tell the cue ball's second contact from an object ball's, so a carom counts too);
- * jump: a jump-cue stroke with at most JUMP_SIDE_MAX side, aimed half-ball or fuller at a ball, whose cue ball,
- * without a cushion, first hits a ball beyond it on the aim line (it went over the one in its way); masse: the cue above the jump
+ * jump: a jump-cue stroke whose cue ball, without a cushion, was in the air as it passed the ball on its aim line and
+ * then first hit another ball (it went over the one in its way; the controller watches the flight); masse: the cue above the jump
  * zone with at least MASSE_TIP side, and the cue ball, without a cushion, first hits a ball off its straight aim line
  * when that line held no ball or held one fully (it curved round it).
  * @param {ShotFacts} s @returns {Feat[]}
@@ -83,7 +81,7 @@ export function featsOf(s) {
   if (r.kick) out.push('kick');
   if (r.pots.some(p => p.id === r.first && (r.hist[p.id]?.cushions ?? 0) > 0)) out.push('bank');
   if (r.pots.some(p => p.id !== r.first && r.hist[p.id]?.kissed)) out.push('combo');
-  if (s.slot === 'jump' && Math.abs(s.a) <= JUMP_SIDE_MAX && s.aimHit != null && s.aimFull && r.first != null && s.beyond.includes(r.first)) out.push('jump');
+  if (s.slot === 'jump' && !r.kick && s.aimHit != null && s.over && r.first !== s.aimHit) out.push('jump');
   if (s.slot !== 'jump' && s.elevationDeg >= JUMP_ELEVATION[1] && Math.abs(s.a) >= MASSE_TIP && offLine && (s.aimHit == null || s.aimFull)) out.push('masse');
   return out;
 }
