@@ -16,8 +16,12 @@ import { createTrays } from './tray.js';
 
 
 /** Turn the table on its side only when that makes it at least this much longer on screen: 15% in the three-column
- *  layout, 5% in the single-column one (an upright phone, where a turned table gains about 9% with the trays under it). */
-const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05;
+ *  layout, 5% in the single-column one (a narrow tablet held upright). On a phone held upright (the single column, at
+ *  most PHONE_COLUMN px wide; the widest phone, a Pro Max, has a 424 px column) the table stands upright unless that makes it more than 15% shorter: a flat table there
+ *  leaves most of the tall column empty. Inside the Claude app's viewer a Pro Max's column is about 424 x 444 px under
+ *  the viewer's top bar, where the turned table is 6% shorter than a flat one (Kim, 2026-12-16: "Orientation on iPhone
+ *  pro max should be vertical"); a 16:9 phone (360 x 640, a 344 x 304 column) still lies flat. */
+const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05, ROTATE_GAIN_PHONE = 0.85, PHONE_COLUMN = 480;
 /** The single-column layout: the same media query as index.html's "upright phones and narrow tablets" rule. */
 const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
 /** A phone on its side: index.html's short landscape layout (the toolbar beside the table) on a touch screen. A short
@@ -27,13 +31,17 @@ const SHORT = '(max-height:520px) and (orientation:landscape) and (pointer:coars
 const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray.
  *  The gap is 24 px (Kim, 2026-12-15: "the text is still too close to the table" at 16 px), 6 px on a phone on its side,
- *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table's width is the score line's
- *  and the players' details need it. */
+ *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table is narrow and the score
+ *  line under it needs the height. */
 const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
-/** Each tray starts this far in from its table edge so its first ball lines up with the player's name, past the 7 px
+/** Each tray starts this far in from its edge of the score row (the table's width, or SCORE_ROW) so its first ball lines up with the player's name, past the 7 px
  *  turn dot and its 6 px of space (a 6 px gap, or 4 px plus a 2 px margin on a phone; less the gully's 2 px wall); the
  *  same on both sides (Kim, 2026-12-15). */
 const TRAY_INSET = 11;
+/** The narrowest the score line and trays get: a turned table on a phone can be under 250 px wide, which cut a 9-ball
+ *  match's details short ("0 ra..."), so the row runs past the table's edges, centred on it, up to the column's width.
+ *  A drill's longer details ("0 of 10 · best streak 0") still need more than 320 px and are cut with an ellipsis. */
+const SCORE_ROW = 320;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
@@ -65,7 +73,8 @@ export function createView(els) {
     const below = trays ? trayGap() + TRAY_LABEL + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
     const flat = Math.min(box.w, (h - below)/(Wb + ball)*Lb);
     const turned = box.h ? Math.min(box.w/Wb*Lb, (box.h - below)/(Lb + ball)*Lb) : 0;
-    return turned > (upright?.matches ? ROTATE_GAIN_UPRIGHT : ROTATE_GAIN)*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
+    const gain = !upright?.matches ? ROTATE_GAIN : box.w <= PHONE_COLUMN ? ROTATE_GAIN_PHONE : ROTATE_GAIN_UPRIGHT;
+    return turned > gain*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
   };
   let rot = false;
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
@@ -79,15 +88,17 @@ export function createView(els) {
     root.innerHTML = '';
     const Wt = (P.L + 2*B)*k, Ht = (P.W + 2*B)*k;
     root.style.width = Wt + 'px'; root.style.height = Ht + 'px';
-    // trays: under the table, flat or turned, one per player side by side across the table's width on screen;
+    // trays: under the table, flat or turned, one per player side by side across the score row (the table's width on
+    // screen, or SCORE_ROW under a narrow turned table);
     // the table and the trays are centred together in the column
     const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
-    const rT = Math.min(M.r, (across/2 - 4 - TRAY_INSET - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
+    const row = Math.min(box.w, Math.max(across, SCORE_ROW));   // the score line's and the trays' width, centred under the table
+    const rT = Math.min(M.r, (row/2 - 4 - TRAY_INSET - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
     const extra = trays ? trayGap() + TRAY_LABEL + thick : 0;
-    const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + trayGap();
-    trayLayout = { len: across/2 - 4 - TRAY_INSET, r: rT, at: [{ x: left + TRAY_INSET, y }, { x: left + across/2 + 4, y }] };
-    // the score line runs along the trays' label row, across the table's width
-    if (els.score) { const sc = els.score.style; sc.left = left + 'px'; sc.top = y + 'px'; sc.width = across + 'px'; sc.display = trays ? '' : 'none'; }
+    const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + trayGap(), rowLeft = (box.w - row)/2;
+    trayLayout = { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
+    // the score line runs along the trays' label row, across the table's width (or SCORE_ROW, under a narrow turned table)
+    if (els.score) { const sc = els.score.style; sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays ? '' : 'none'; }
     rot = f.rot; root.toggleAttribute('data-rot', rot);
     // flat: the grid centres the table, moved up by half the trays' room; turned: a quarter turn anticlockwise about
     // the top left, moved back into view and placed at the same top

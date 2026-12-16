@@ -1,5 +1,5 @@
 // Profile a 9-ball break in Chromium (Playwright), 4x CPU throttle, per CSS variant; prints per-second main-thread
-// and compositor time, frame rate and layer count. usage: node tools/perf-break.js [variant,...] [runs] [phone|desktop]
+// and compositor time, frame rate and layer count. usage: node tools/perf-break.js [variant,...] [runs] [phone|viewer|desktop]
 import { chromium } from 'playwright';
 import { serve } from '../tests/browser/serve.js';
 
@@ -22,8 +22,9 @@ const out = {};
 for (const name of names) {
   out[name] = [];
   for (let run = 0; run < runs; run++) {
-    const ctx = dev === 'phone'
-      ? await browser.newContext({ viewport: { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+    // viewer: a Pro Max upright inside the Claude app's artifact viewer (about 440 x 815 under its top bar; 780 tall leaves a margin)
+    const ctx = dev === 'phone' || dev === 'viewer'
+      ? await browser.newContext({ viewport: dev === 'viewer' ? { width: 440, height: 780 } : { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
       : await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');

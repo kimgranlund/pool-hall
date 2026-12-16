@@ -62,10 +62,10 @@ check('bindings: the replay answers to exactly the replay keys in the table, bot
 check('bindings: player mode reads its key from the table', () => [/PLAYER_KEYS/.test(playerJs) && !/e\.key !== '\\\\'/.test(playerJs), '']);
 check('bindings: the turn note quotes the view\'s turn thresholds, and the view\'s upright query is the single-column layout\'s', () => {
   const viewJs = readFileSync(new URL('../src/view/index.js', import.meta.url), 'utf8');
-  const g = viewJs.match(/const ROTATE_GAIN = ([\d.]+), ROTATE_GAIN_UPRIGHT = ([\d.]+);/), q = viewJs.match(/const UPRIGHT = '([^']+)';/);
-  if (!g || !q) return [false, 'ROTATE_GAIN, ROTATE_GAIN_UPRIGHT or UPRIGHT not found in src/view/index.js'];
+  const g = viewJs.match(/const ROTATE_GAIN = ([\d.]+), ROTATE_GAIN_UPRIGHT = ([\d.]+), ROTATE_GAIN_PHONE = ([\d.]+), PHONE_COLUMN = \d+;/), q = viewJs.match(/const UPRIGHT = '([^']+)';/);
+  if (!g || !q) return [false, 'ROTATE_GAIN, ROTATE_GAIN_UPRIGHT, ROTATE_GAIN_PHONE or UPRIGHT not found in src/view/index.js'];
   const pc = x => `${Math.round((+x - 1)*100)}%`, note = BINDINGS.find(b => b.dt === 'Upright phone or tall window')?.help ?? '';
-  const bad = [!note.includes(`at least ${pc(g[1])} longer (${pc(g[2])} on an upright phone)`) && `note says "${note}"`,
+  const bad = [!note.includes(`at least ${pc(g[1])} longer (${pc(g[2])} on a tablet held upright, and on a phone held upright unless that makes it more than ${pc(2 - +g[3])} shorter)`) && `note says "${note}"`,
     !html.includes(`@media${q[1]}{`) && `index.html has no @media${q[1]} rule`].filter(Boolean);
   return [bad.length === 0, bad.join('; ')];
 });
