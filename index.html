@@ -231,7 +231,7 @@ a{color:var(--cream)}
 #scoreline .pts{font:800 var(--text-m)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink)}
 #scoreline .gm{color:var(--mute)}
 #gamename.vh+#gamerace .rv:empty::before{content:"–";font-weight:600}   /* between the scores: the race as "(5)", or a dash with no race to show */
-@media(max-width:600px){#gamename:not(.vh){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#scoreline{column-gap:6px}#scoreline .pl{gap:4px}#p0::before{margin-right:2px}#p1::before{margin-left:2px}#scoreline .mid{gap:6px}#gamerace .rv{display:none}#gamename.vh+#gamerace::before{content:"–";font-weight:600}}   /* a phone: the names and details need the row, so a dash stands between the scores; the race and a drill's name are for screen readers only */
+@media(max-width:600px){#gamename:not(.vh){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#scoreline{column-gap:4px}#scoreline .pl{gap:4px}#p0::before{margin-right:2px}#p1::before{margin-left:2px}#scoreline .mid{gap:6px}#gamerace .rv{display:none}#gamename.vh+#gamerace::before{content:"–";font-weight:600}}   /* a phone: the names and details need the row, so a dash stands between the scores; the race and a drill's name are for screen readers only */
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* rules text under the table: the status line, a pending choice, push out (the hint is for screen readers). A fixed height, so the table never resizes as it changes */
