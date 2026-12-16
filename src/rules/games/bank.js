@@ -7,7 +7,7 @@ import { basicFoul, calledMade, foul, keep, offerRebreak, other, owe, pass, rera
 
 /** @type {GameDef} */
 export const bank = {
-  name: 'Bank pool', short: 'Bank', showRacks: true, rackOutline: null,
+  name: 'Bank pool', short: 'Bank', kickNeedsBall: true, showRacks: true, rackOutline: null,
   target: () => 'First to 5 banks (9-ball rack)',
   rack: (board, ctx) => racks.bank9(board, ctx),
   call: st => st.brk ? 'none' : 'ball',
@@ -31,7 +31,7 @@ export const bank = {
     if (f) { owe(me, board, ctx); me.fouls++; if (me.fouls >= 3) { st.foul = f; return win(st, other(st.turn), `${me.name} loses: three consecutive fouls`); } return foul(st, f, shot.scratch ? 'kitchen' : 'none', { cost: '−1 ball' }); }
     me.fouls = 0;
     if (isBank) { me.score++; if (me.score >= st.goal) return win(st, st.turn, `${me.name} banks ${st.goal}`); if (!objOn(board.balls).length) rerackSpotted(board, ctx); return keep(st, 'Bank!'); }
-    const why = !calledMade(shot) ? 'No bank.' : shot.first !== shot.calledBall ? 'Cue ball must hit the called ball first.' : h && h.kissed ? 'Kiss: the called ball touched another ball.' : 'Not a bank: the ball must touch a cushion first.';
+    const why = shot.calledAtContact ? 'Kick: in bank pool call the ball as well as the pocket.' : !calledMade(shot) ? 'No bank.' : shot.first !== shot.calledBall ? 'Cue ball must hit the called ball first.' : h && h.kissed ? 'Kiss: the called ball touched another ball.' : 'Not a bank: the ball must touch a cushion first.';
     return pass(st, why);
   },
 };

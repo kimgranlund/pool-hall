@@ -63,7 +63,17 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   let b = fresh('bank'); b.st.brk = false; b.st.turn = 0;
   const bev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 4] }, { type: 'cushion', t: 0.3, ids: [4] }, { type: 'pocket', t: 0.6, ids: [4], pocket: 2 }];
   off(b, [4]); b = res(b, RU.shotRecord(bev, b.st, pk));
-  check('bank: a kick with only a pocket picked is not a called bank', () => [b.st.players[0].score === 0 && b.st.turn === 1, b.st.msg]); }
+  check('bank: a kick with only a pocket picked is not a called bank, and says to call the ball', () => [b.st.players[0].score === 0 && b.st.turn === 1 && b.st.msg.includes('call the ball'), b.st.msg]);
+  const late = RU.shotRecord([{ type: 'ball', t: 0.2, ids: [0, 3] }, { type: 'cushion', t: 0.3, ids: [0] }, { type: 'pocket', t: 0.5, ids: [3], pocket: 2 }], u.st, pk);
+  check('a cue-ball rail after first contact is not a kick', () => [late.calledBall === null && !late.calledAtContact]);
+  const jaw = RU.shotRecord([{ type: 'jaw', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 3] }, { type: 'pocket', t: 0.5, ids: [3], pocket: 2 }], u.st, pk);
+  check('a jaw before first contact counts as a kick', () => [jaw.calledBall === 3 && jaw.calledAtContact]);
+  const named = RU.shotRecord([{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 3] }, { type: 'pocket', t: 0.5, ids: [3], pocket: 2 }], u.st, { ...pk, ball: 5 });
+  check('a kick keeps a ball called at the stroke', () => [named.calledBall === 5 && !named.calledAtContact]);
+  let s = fresh('straight', { goal: 150 }); s.st.brk = false; s.st.turn = 0;
+  const sev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 6] }, { type: 'pocket', t: 0.5, ids: [6], pocket: 4 }];
+  off(s, [6]); s = res(s, RU.shotRecord(sev, s.st, { ...pk, pocket: 4 }));
+  check('14.1: a kick into the picked pocket scores', () => [s.st.players[0].score === 1 && s.st.turn === 0, s.st.msg]); }
 // --- 9-ball
 { let g = fresh('nine');
   g = res(g, shot({ brk: true, first: 1, pots: [pot(g, 4, 0)], lowestBefore: 1 })); const a = g.st;

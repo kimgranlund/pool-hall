@@ -289,6 +289,8 @@ export interface GameDef {
   rack(board: Board, ctx: RuleCtx, st: MatchState): void;
   /** the rack places the cue ball itself (a drill); otherwise it goes on the head spot */
   placesCue?: boolean;
+  /** a kick with only a pocket picked does not score: the ball must be called at the stroke too (bank pool) */
+  kickNeedsBall?: boolean;
   /** what the shooter must call; `push` when a push out is armed */
   call(st: MatchState, push: boolean): CallType;
   legalFirst(st: MatchState, balls: readonly BallState[]): number[];

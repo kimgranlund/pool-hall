@@ -128,7 +128,10 @@ function hintText(m, game) {
   if (st.inHand !== 'none') parts.push(st.inHand === 'anywhere' ? 'Ball in hand: drag the cue ball anywhere, or move it with I J K L.' : 'Ball in hand: drag the cue ball behind the head string (dashed line), or move it with I J K L.');
   const g = game.hint(st, m.legal); if (g) parts.push(g);
   if (ct === 'pocket') parts.push(m.picks.pocket == null ? (m.aim.hit == null ? 'Kick: click a pocket or press O to call it; the first ball the cue ball hits is the called ball.' : 'Pocket is called from your aim (click a pocket or press O to choose another).') : `Called: ${pocketName(m.picks.pocket)}.`);
-  if (ct === 'ball') parts.push(m.picks.pocket == null && m.picks.ball == null ? 'Shot is called from your aim (click a pocket or press O; hold C and click a ball, or press B, to choose another).'
+  const kick = m.aim.hit == null && m.picks.ball == null;
+  if (ct === 'ball') parts.push(kick && game.kickNeedsBall ? 'Kick: hold C and click a ball, or press B, and click a pocket or press O, to call it.'
+    : kick && m.picks.pocket == null ? 'Kick: click a pocket or press O to call it; the first ball the cue ball hits is the called ball.'
+    : m.picks.pocket == null && m.picks.ball == null ? 'Shot is called from your aim (click a pocket or press O; hold C and click a ball, or press B, to choose another).'
     : `Called: ${m.picks.ball ?? m.aim.hit ?? 'the first ball the cue ball hits'} in the ${m.picks.pocket == null ? 'pocket on the aim line' : pocketName(m.picks.pocket)}.`);
   if (m.pushArmed) parts.push('Push out armed.');
   return parts.join(' ');
