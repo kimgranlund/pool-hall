@@ -86,7 +86,7 @@ a{color:var(--ivory)}
 .rackline{height:1px;transform-origin:0 50%;background:rgba(240,236,224,.42);box-shadow:0 0 1px rgba(240,236,224,.25)}
 .rackarc{position:absolute;box-sizing:border-box;border:1px solid rgba(240,236,224,.42);border-radius:50%;pointer-events:none}
 .headline{width:1px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.35) 0 5px,transparent 5px 10px)}
-.callring{--ring:max(calc(var(--r)*2.9),calc(var(--r)*2 + 12px));width:var(--ring);height:var(--ring);margin:calc(var(--ring)/-2) 0 0 calc(var(--ring)/-2);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}   /* the accent on cloth is 1.7:1; the ink keyline on both sides gives it 10.6:1 at its edges. At least 2r + 12 px across, so a 2 px gap, the 1 px inner keyline, the 2 px ring and the outer keyline clear a phone's 4.5 px ball; centred on the ball by its margin */
+.callring{--ring:max(calc(var(--r)*2.9),calc(var(--r)*2 + 12px));width:var(--ring);height:var(--ring);margin:calc(var(--ring)/-2) 0 0 calc(var(--ring)/-2);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}   /* the accent on cloth is 1.7:1; the ink keyline on both sides gives it 10.6:1 at its edges. At least 2r + 12 px across (the outer keyline draws 1 px beyond it), so a 3 px gap, the 1 px inner keyline and the 2 px ring clear a phone's 4.5 to 4.7 px ball; centred on the ball by its margin */
 .pmark{border-radius:50%;cursor:pointer;z-index:3;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);transition:box-shadow .15s}
 .pmark:hover{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
 .pmark.on{box-shadow:inset 0 0 0 3px var(--accent),0 0 12px var(--accent-glow-strong)}
@@ -147,7 +147,7 @@ a{color:var(--ivory)}
   linear-gradient(90deg,#3b6fa8 0 .8%,#f2eee2 .8% 2.4%,#e9d3a4 2.4% 56%,#1b1b1b 56% 57%,#6b3a1c 57% 66%,#22140c 66% 70%,#2e2e2e 70% 88%,#141414 88%)}
 /* fine aim: the aim line turns the accent (the 1-ball yellow) while Shift holds it to a tenth */
 [data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(246,180,14,.95) 0 6px,transparent 6px 11px)}
-[data-fine=true] .guide:not(.ppath):not(.nothrow){box-shadow:0 0 0 .5px rgba(11,13,16,.7)}   /* an ink keyline on the accent lines only (not the preview path or the faint no-throw line): the accent alone is 1.7:1 on the cloth */
+[data-fine=true] .guide:not(.ppath):not(.nothrow){box-shadow:0 0 0 .5px #0b0d10}   /* an ink keyline on the accent lines only (not the preview path or the faint no-throw line): the accent alone is 1.7:1 on the cloth */
 .guide.obj.nothrow{background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 6px)}   /* the line of centres, shown faintly when throw bends the real path off it */
 [data-tool=spin]{cursor:move}[data-tool=angle]{cursor:ns-resize}[data-tool=power]{cursor:grab}[data-tool=call]{cursor:pointer}
 /* the pod: mini controls beside the cue ball while a modifier is held */
@@ -465,7 +465,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .fig .shadow{fill:var(--chart-shadow);opacity:.75}.fig .pen{fill:var(--chart-shadow);opacity:.3}
 .srcs{font-size:var(--text-m)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px 40px}
-/* the lock-up (docs/brand.md): the Pocket icon, one ball width, then the wordmark; one yellow ball per lock-up, so the icon keeps it and the words carry none */
+/* the lock-up (docs/brand.md): the bare Pocket mark, one ball width, then the wordmark; one yellow ball per lock-up, so the mark keeps it and the words carry none */
 .lockup{display:flex;align-items:baseline;gap:7px;margin:0 0 24px}.lockup svg{width:26px;height:26px;flex:none}   /* the bed is the cap height plus the ball (0.685 em + 0.26 of the bed: 26 px at 28 px), the gap one ball, the bed on the baseline */
 .lockup .bed{fill:var(--ivory)}.lockup .one{fill:var(--accent)}
 .wordmark{font:800 var(--text-xl)/1 var(--font-display);font-stretch:80%;letter-spacing:-.02em;color:var(--ink)}

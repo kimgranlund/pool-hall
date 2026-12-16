@@ -29,8 +29,9 @@ Measured with the WCAG 2 ratio and APCA (text on ground), `#f6b40e`:
 On ink the accent passes for text at any size. On cloth it is below the 3:1 that WCAG 1.4.11 asks of a graphic that
 carries meaning (the softer gold it replaced was 2.4:1 there). So wherever the accent lies on the cloth it carries an
 ink keyline: `--keyline` (1 px of `--bg` outside and inside) on the call ring and the drill ring, and a 0.5 px ink
-shadow on the fine-aim line (1 device pixel at 2× and 3×). Their long edges then meet ink at 10.6:1; the drill ring is dashed, so its dash ends
-still meet cloth. The call ring is at least 2r + 12 px across, so on a phone's 4.5 px ball its strokes still leave a 2 px gap.
+shadow on the fine-aim line (1 device pixel at 2×, 1.5 at 3×, antialiased at 1×). Their long edges then meet ink at 10.6:1; the drill ring is dashed, so its dash ends
+still meet cloth. The call ring is at least 2r + 12 px across (its outer keyline draws 1 px beyond), so on a phone, where the ball
+measures 4.5 to 4.7 px in radius, its strokes still leave a 3 px gap.
 The called pocket's ring sits on the dark pocket and needs none. The pod's held-tool ring sits against the ivory cue-ball face at 1.5:1 and reads against its
 outer edge, which is ink.
 
