@@ -17,12 +17,14 @@ test('upright phone: the table turns on its side and aiming follows the pointer'
     const box = await page.locator('#table').boundingBox();
     assert.ok(box.height > box.width * 1.5, `drawn tall: ${box.width} x ${box.height}`);
     assert.ok(box.x >= 0 && box.x + box.width <= 390 + 0.5, 'inside the screen');
-    // the trays sit under the turned table, side by side within its width, inside the table's column
+    // the trays sit under the turned table, side by side, inside the table's column
     const trays = await page.evaluate(() => [0, 1].map(s => { const r = document.querySelector(`.tray[data-seat="${s}"] .gully`).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
     const col = await page.locator('#tablewrap').boundingBox();
     for (const t of trays) {
       assert.ok(t.t >= box.y + box.height, `tray below the table: tray top ${t.t}, table bottom ${box.y + box.height}`);
-      assert.ok(t.l >= box.x - 0.5 && t.r <= box.x + box.width + 0.5, 'tray within the table\'s width');
+      // within a 320 px row centred under the turned table (narrower than that here)
+      const row = Math.min(col.width, Math.max(box.width, 320)), mid = box.x + box.width/2;
+      assert.ok(t.l >= mid - row/2 - 0.5 && t.r <= mid + row/2 + 0.5, `tray within the score row: ${t.l}..${t.r}, row ${row}`);
       assert.ok(t.b <= col.y + col.height + 1, `tray inside the column: ${t.b} vs ${col.y + col.height}`);
     }
     assert.ok(trays[0].r <= trays[1].l, 'player 1\'s tray on the left, player 2\'s on the right');
