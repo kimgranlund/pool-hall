@@ -27,8 +27,9 @@ const SHORT = '(max-height:520px) and (orientation:landscape) and (pointer:coars
 const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray.
  *  The gap is 24 px (Kim, 2026-12-15: "the text is still too close to the table" at 16 px), 6 px on a phone on its side,
- *  where every pixel goes to the table. */
-const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
+ *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table's width is the score line's
+ *  and the players' details need it. */
+const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
@@ -51,7 +52,7 @@ export function createView(els) {
   let box = { w: els.wrap.clientWidth, h: els.wrap.clientHeight };
   const upright = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
   const short = typeof matchMedia === 'function' ? matchMedia(SHORT) : null;
-  const trayGap = () => short?.matches ? TRAY_GAP_SHORT : TRAY_GAP;
+  const trayGap = () => short?.matches ? TRAY_GAP_SHORT : upright?.matches ? TRAY_GAP_UPRIGHT : TRAY_GAP;
   /** Fitted table width (its long side) and whether it is turned. @param {Model} m @returns {{ w: number, rot: boolean }} */
   // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
   // one ball's width, 2R in table units.
