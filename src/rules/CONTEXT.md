@@ -19,15 +19,14 @@
 
 - Drills are not games: they share the `drill` `GameKey`, so there are seven keys and six games.
 - Every foul has one wording, in `FOUL_TEXT`; a game names the `FoulKind`, never its own text.
-- Status lines are in the brand voice (`docs/brand.md`, Voice): short, dry, true to the room ("Racking.",
-  "Break and run."). The foul wording above is not part of that rewrite; the rules tests own it.
+- New or rewritten status lines follow the voice in `docs/brand.md`. The foul wording above is not part of that
+  rewrite; the rules tests own it.
 
 ## Traps
 
-- `st.msg` holds one line and the last `note()` wins, so a helper that sets it before `keep()` or `pass()` is
-  silently overwritten. The 14.1 rerack line was lost that way; `rerack14` now returns whether it racked and the
-  game words the line.
-
+- `keep()` and `pass()` reset `st.inHand` and `st.msg`, so a helper that sets either before them is silently
+  overwritten. The 14.1 rerack lost both its line and its ball in hand that way; `rerack14` now returns whether it
+  racked, and `straight.js` reads `inHand` before `keep()` and sets it again after.
 - `tests/rules.test.js` runs a real break for every key of `GAMES`, so a game that registers but racks wrongly fails
   there, not in its own scripted cases.
 - A wrong default race or points goal (`goalFor`, `raceFor` in `src/rules/match.js`) is barely tested;
