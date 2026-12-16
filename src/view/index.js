@@ -86,7 +86,8 @@ export function createView(els) {
   const trayLabel = () => smallScore?.matches ? SCORE_H_SMALL : SCORE_H;
   // the full-bleed layout reads the viewport, not the column: entering it removes the column's padding
   const bleedQ = typeof matchMedia === 'function' ? matchMedia(BLEED) : null;
-  const bleedFlag = typeof location === 'object' && new URLSearchParams(location.search).has('bleed');
+  // switched on by ?bleed in the address or by the Settings choice (setBleed, src/input/panel.js); off by default until step 4
+  let bleedFlag = typeof location === 'object' && new URLSearchParams(location.search).has('bleed');
   const game = /** @type {HTMLElement | null} */ (els.wrap.closest('.game'));
   let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };
   const bleeding = () => bleedFlag && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
@@ -250,6 +251,10 @@ export function createView(els) {
     /** @param {boolean} on */ setSpots(on) { root.classList.toggle('nospots', !on); },
     /** @param {string} r */ setRail(r) { opts.rail = r; root.dataset.rail = r; },
     /** @param {string} m */ setMetal(m) { opts.metal = m; root.dataset.metal = m; },
+    /** Allow the full-bleed phone layout; the next render enters it when the screen fits. @param {boolean} on */
+    setBleed(on) { bleedFlag = on; },
+    /** Whether the full-bleed layout is allowed (it applies only when the screen fits too). */
+    bleedAllowed() { return bleedFlag; },
     /** Re-measure the centre column; the next render rebuilds when the fitted size moved by more than 2 px. */
     resize() {
       const c = column(); if (Math.abs(c.w - box.w) > 2 || Math.abs(c.h - box.h) > 2) box = c;

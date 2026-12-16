@@ -1,4 +1,4 @@
-// The full-bleed layout (docs/mobile-full-bleed.md, step 1): in player mode on an upright touch phone, behind ?bleed, the
+// The full-bleed layout (docs/mobile-full-bleed.md, step 1): in player mode on an upright touch phone, behind ?bleed or the Settings choice, the
 // turned table fills the screen, cut at the back of the side cushions, or at the back of the end cushions on a short screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -85,6 +85,32 @@ test('full bleed: only with the flag, in player mode, on an upright touch phone'
     await page.keyboard.press('Backslash'); await page.waitForTimeout(200);
     assert.equal((await state(page)).bleed, false, 'player mode off');
     await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('full bleed: the Settings choice switches it on without ?bleed, and this device remembers it', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page } = await open(browser, srv.url + '#play', 440, 956);
+    assert.equal((await state(page)).bleed, false, 'off by default');
+    const pick = async (/** @type {boolean} */ on) => {
+      if ((await state(page)).bleed) await page.keyboard.press('h');   // in full bleed the toolbar shows after a tap or H
+      await page.click('#settingsbtn'); await page.setChecked('#bleedset', on); await page.click('#closesettings'); await page.waitForTimeout(200);
+    };
+    await pick(true);
+    assert.ok((await state(page)).bleed, 'on from Settings');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.waitForTimeout(200);
+    assert.ok((await state(page)).bleed, 'remembered after a reload');
+    assert.ok(await page.isChecked('#bleedset'));
+    await pick(false);
+    assert.equal((await state(page)).bleed, false, 'off from Settings');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.waitForTimeout(200);
+    assert.equal((await state(page)).bleed, false, 'off remembered');
+    await ctx.close();
+    // ?bleed still switches it on, and the choice shows it
+    const b = await open(browser, srv.url + '?bleed#play', 440, 956);
+    assert.ok((await state(b.page)).bleed); assert.ok(await b.page.isChecked('#bleedset'));
+    await b.ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
 
