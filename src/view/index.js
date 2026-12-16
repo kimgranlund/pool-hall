@@ -1,7 +1,7 @@
 // The view: reads a controller Model each frame and writes the DOM. Imports no app, rules or
 // physics code at runtime (types only); everything it shows arrives in the Model.
 
-import { Mapping, SETS, B, lamps, line, arc, roundCorners } from './scene.js';
+import { Mapping, SETS, B, CUSH, lamps, line, arc, roundCorners } from './scene.js';
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
@@ -48,6 +48,14 @@ const TRAY_INSET = 11;
  *  match's details short ("0 ra..."), so the row runs past the table's edges, centred on it, up to the column's width.
  *  A drill's longer details ("0 of 10 · best streak 0") still need more than 320 px and are cut with an ellipsis. */
 const SCORE_ROW = 320;
+/** The full-bleed layout (docs/mobile-full-bleed.md): in player mode on an upright touch phone, the turned table fills the
+ *  viewport, cut at the back of the side cushions (or at the back of the end cushions when the screen is too short for that).
+ *  A touch screen held upright, at most PHONE_COLUMN wide and at least BLEED_ASPECT tall for its width: at 1.6 the whole
+ *  width with its wood still fits (2.64 / 1.642 m). Behind the ?bleed flag until the touch stroke lands (issue #50). */
+const BLEED = '(orientation:portrait) and (pointer:coarse)', BLEED_ASPECT = 1.6;
+/** In the full-bleed layout a pocket mark cut by the screen edge keeps at least this many px on screen to press (WCAG 2.5.8
+ *  asks for 24): left where it is, a side pocket's mark shows a strip about 15 px wide, and a corner's about 23 px on a mini. */
+const MARK_SHOW = 28;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
@@ -62,7 +70,7 @@ export function createView(els) {
   /** @type {HTMLElement[]} */ let rackLines = [];
   /** @type {HTMLElement[]} */ let rackArcs = [];
   /** @type {GameDef['rackOutline'] | undefined | null} */ let rackDrawn = null;
-  let builtFor = '', boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '', slotTurn = '';
+  let boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '', slotTurn = '';
   /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
 
   // the table fits the centre column in both directions, turned on its side when that makes it clearly bigger
@@ -76,10 +84,36 @@ export function createView(els) {
   const trayGap = () => short?.matches ? TRAY_GAP_SHORT : upright?.matches ? TRAY_GAP_UPRIGHT : TRAY_GAP;
   const smallScore = typeof matchMedia === 'function' ? matchMedia(SMALL_SCORE) : null;
   const trayLabel = () => smallScore?.matches ? SCORE_H_SMALL : SCORE_H;
-  /** Fitted table width (its long side) and whether it is turned. @param {Model} m @returns {{ w: number, rot: boolean }} */
+  // the full-bleed layout reads the viewport, not the column: entering it removes the column's padding
+  const bleedQ = typeof matchMedia === 'function' ? matchMedia(BLEED) : null;
+  const bleedFlag = typeof location === 'object' && new URLSearchParams(location.search).has('bleed');
+  const game = /** @type {HTMLElement | null} */ (els.wrap.closest('.game'));
+  let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };
+  const bleeding = () => bleedFlag && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
+    && vp.w > 0 && vp.w <= PHONE_COLUMN && vp.h/vp.w >= BLEED_ASPECT;
+  // in full bleed a size change waits while a pointer is down (iOS collapsing its toolbar mid-drag must not rebuild the table
+  // under the finger). Pointers by id, forgotten when the window loses focus or is hidden, so a lost pointerup (a context
+  // menu, a system gesture) cannot hold a rebuild for good
+  const down = new Set();
+  if (typeof addEventListener === 'function') {
+    addEventListener('pointerdown', e => { down.add(e.pointerId); }, true);
+    for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => { down.delete(/** @type {PointerEvent} */ (e).pointerId); }, true);
+    addEventListener('blur', () => down.clear());
+    document.addEventListener('visibilitychange', () => down.clear());
+    addEventListener('resize', () => { vp = { w: innerWidth, h: innerHeight }; });
+  }
+  /** The viewport meta: viewport-fit=cover only while in full bleed, so the other layouts keep Safari's safe-area margins. */
+  const vpMeta = typeof document === 'object' ? document.querySelector('meta[name=viewport]') : null;
+  const vpPlain = vpMeta?.getAttribute('content') ?? '';
+  /** Fitted table width (its long side), whether it is turned, and whether it fills the viewport.
+   *  @param {Model} m @returns {{ w: number, rot: boolean, bleed?: boolean }} */
   // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
   // one ball's width, 2R in table units.
   const fit = m => {
+    if (bleeding()) {   // px per metre that puts the cushion backs at the screen's sides, or at its ends on a short screen
+      const k = Math.min(vp.w/(m.params.W + 2*CUSH), vp.h/(m.params.L + 2*CUSH));
+      return { w: (m.params.L + 2*B)*k, rot: true, bleed: true };
+    }
     const P = m.params, Lb = P.L + 2*B, Wb = P.W + 2*B, h = box.h || Infinity;
     const below = trays ? trayGap() + trayLabel() + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
     const flat = Math.min(box.w, (h - below)/(Wb + ball)*Lb);
@@ -89,12 +123,14 @@ export function createView(els) {
   };
   let rot = false;
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
-   *  and the ids on the table. @param {Model} m */
-  const buildKey = m => { const f = fit(m); return [box.w, box.h, trayGap(), trayLabel(), f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
+   *  and the ids on the table. The size part waits while a pointer is down; the rest rebuilds at once. @param {Model} m */
+  const sizeKey = (/** @type {Model} */ m) => { const f = fit(m); return [f.bleed ? `${vp.w}x${vp.h}` : `${box.w}x${box.h}`, trayGap(), trayLabel(), f.w, f.rot, !!f.bleed].join('|'); };
+  const contentKey = (/** @type {Model} */ m) => [m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|');
+  let builtSize = '', builtContent = '', builtBleed = false;
 
   /** @param {Model} m */
   function build(m) {
-    const P = m.params, f = fit(m), k = f.w / (P.L + 2*B);
+    const P = m.params, f = fit(m), k = f.w / (P.L + 2*B), bleed = !!f.bleed;
     M = new Mapping(P, k); LAMPS = lamps(P);
     root.innerHTML = '';
     const Wt = (P.L + 2*B)*k, Ht = (P.W + 2*B)*k;
@@ -106,10 +142,20 @@ export function createView(els) {
     const row = Math.min(box.w, Math.max(across, SCORE_ROW));   // the score line's and the trays' width, centred under the table
     const rT = Math.min(M.r, (row/2 - 4 - TRAY_INSET - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
     const extra = trays ? trayGap() + trayLabel() + thick : 0;
-    const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + trayGap(), rowLeft = (box.w - row)/2;
-    trayLayout = { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
+    // full bleed: centred on the viewport (the column is the viewport then), no trays; otherwise centred in the column with the trays
+    const left = bleed ? (vp.w - across)/2 : (box.w - across)/2, top = bleed ? (vp.h - down)/2 : (box.h - down - extra)/2;
+    const y = top + down + trayGap(), rowLeft = (box.w - row)/2;
+    trayLayout = bleed ? null : { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width (or SCORE_ROW, under a narrow turned table)
-    if (els.score) { const sc = els.score.style; sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays ? '' : 'none'; }
+    if (els.score) { const sc = els.score.style; sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays && !bleed ? '' : 'none'; }
+    // the cushion noses on screen, for the chrome that lines up with them (the end card's show button; the controls in step 3)
+    if (vpMeta && builtBleed !== bleed) vpMeta.setAttribute('content', bleed ? vpPlain + ', viewport-fit=cover' : vpPlain);
+    builtBleed = bleed;
+    if (game) {
+      game.toggleAttribute('data-bleed', bleed);
+      game.style.setProperty('--nose-top', bleed ? top + B*k + 'px' : '');
+      game.style.setProperty('--nose-bottom', bleed ? top + (P.L + B)*k + 'px' : '');
+    }
     rot = f.rot; root.toggleAttribute('data-rot', rot);
     // flat: the grid centres the table, moved up by half the trays' room; turned: a quarter turn anticlockwise about
     // the top left, moved back into view and placed at the same top
@@ -124,17 +170,22 @@ export function createView(els) {
     const SET = SETS[opts.set];
     const Mb = M;
     views = new Map(m.balls.map(b => [b.id, makeBallView(b.id, Mb, SET, amb, lampGroups)]));   // shadows join the light map before the overlay
-    ov = buildOverlay(root, M, m, lampGroups);
+    // on screen, world y runs from W/2 + half the screen's width (left edge) to W/2 - that (right edge), and world x from
+    // L/2 + half its height (top) to L/2 - that (bottom)
+    const hw = vp.w/2/k, hh = vp.h/2/k;
+    ov = buildOverlay(root, M, m, lampGroups, bleed ? { xmin: P.L/2 - hh, xmax: P.L/2 + hh, ymin: P.W/2 - hw, ymax: P.W/2 + hw, show: MARK_SHOW } : null);
     for (const v of views.values()) root.appendChild(v.ball);
     buildCue(ov, root);
-    builtFor = buildKey(m);
+    builtSize = sizeKey(m); builtContent = contentKey(m);
     for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, M, m.table, LAMPS, 0, true); }
   }
 
   return {
     /** @param {Model} m @param {GameDef} game @param {{ V: number, launch: number, fraction: number }} power */
     render(m, game, power) {
-      if (buildKey(m) !== builtFor) build(m);
+      // leaving full bleed: the column was the viewport until now, so measure it again before fitting
+      if (builtBleed && !bleeding()) box = column();
+      if (contentKey(m) !== builtContent || (sizeKey(m) !== builtSize && !(builtBleed && bleeding() && down.size))) build(m);
       const Mp = /** @type {Mapping} */ (M), o = /** @type {Overlay} */ (ov);
       if (game.rackOutline !== rackDrawn) {   // the game's rack outline, once per game and per build
         rackDrawn = game.rackOutline; const poly = game.rackOutline?.(m.params);
@@ -195,7 +246,10 @@ export function createView(els) {
     /** @param {string} r */ setRail(r) { opts.rail = r; root.dataset.rail = r; },
     /** @param {string} m */ setMetal(m) { opts.metal = m; root.dataset.metal = m; },
     /** Re-measure the centre column; the next render rebuilds when the fitted size moved by more than 2 px. */
-    resize() { const c = column(); if (Math.abs(c.w - box.w) > 2 || Math.abs(c.h - box.h) > 2) box = c; },
+    resize() {
+      const c = column(); if (Math.abs(c.w - box.w) > 2 || Math.abs(c.h - box.h) > 2) box = c;
+      vp = { w: innerWidth, h: innerHeight };
+    },
   };
 }
 /** @typedef {ReturnType<typeof createView>} View */

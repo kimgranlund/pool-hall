@@ -215,6 +215,11 @@ export function resolveCushion(P, b, nInx, nIny) {
   const Vin = Vy;                                         // > 0: approach speed into the cushion
   const ee = P.eCushM;
   const st = (P.cushH - R)/R, ct = Math.sqrt(1 - st*st), k = 5/(2*M*R);
+  // how much the ball's sidespin (english) slows or speeds its slide along the rubber's nose, as a share of its speed
+  // along the rail: 1 with no sidespin, above 1 with reverse, below with running english (0 when the sidespin alone
+  // would carry the nose contact along with the rail). Only the english counts: a draw or follow ball with no sidespin
+  // reads 1, so its rebound is unchanged; sidespin picked up from an earlier rail counts as english.
+  const noseSlip = Math.abs(Vx) > 1e-9 ? (Vx - wz*R*ct)/Vx : 1;
   /** @param {number} dP */
   const update = dP => {
     const vxI = Vx + wy*R*st - wz*R*ct, vyI = -Vy*st + wx*R;
@@ -265,8 +270,13 @@ export function resolveCushion(P, b, nInx, nIny) {
   // (cushRoll), so less of the rebound is lost sliding on the cloth afterwards. This is a fit, not a mechanism: grip at
   // the nose alone can take the roll to about stun, not past it. It can leave more spin energy than the rigid model
   // would, never more than the ball brought in. It fades out with cushionE's speed ramp, so fast banks and kicks keep Mathavan's spin.
+  // - A ball with running english (struck, or picked up from an earlier rail) takes only cushRunLoss of that oblique
+  //   loss once its sidespin alone would carry the nose contact along with the rail, the full loss with no sidespin, and
+  //   a straight ramp between (issue #48). No sidespin and reverse english keep the full loss. The data has only
+  //   0.4 R of running english and no english; the ramp between is a choice.
   const inc = Math.atan2(Math.abs(Vx), Vin);
-  const fN = cushionE(P, Vin)/P.eCushM*obliqueF, fT = 1 - (1 - obliqueF)*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
+  const lossO = (1 - obliqueF)*(P.cushRunLoss + (1 - P.cushRunLoss)*Math.max(0, Math.min(1, noseSlip)));
+  const fN = cushionE(P, Vin)/P.eCushM*(1 - lossO), fT = 1 - lossO*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
   Vx *= fT; Vy *= fN; wx *= fN; wy *= fT; wz *= fT;
   const roll = P.cushRoll*(1 - smooth((Vin - P.eCushV0)/(P.eCushV1 - P.eCushV0)));
   wx -= roll*(Vy + wx*R)/R;                               // toward wx = -Vy/R: rolling straight out

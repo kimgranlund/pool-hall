@@ -101,3 +101,14 @@ test('docs/merging.md lists every Kim path', () => {
   const doc = read('docs/merging.md');
   for (const f of KIM_PATHS) assert.ok(doc.includes(`\`${f}\``), `docs/merging.md does not name ${f}`);
 });
+
+test('CI on main: starts only when main\'s head has no CI run, one at a time', () => {
+  const wf = read('.github/workflows/main-ci.yml'), gate = read('.github/workflows/pr-gate.yml');
+  assert.ok(wf.indexOf('head_sha=$head') > 0 && wf.indexOf('head_sha=$head') < wf.indexOf('gh workflow run ci.yml'), 'checks for a run before starting one');
+  assert.match(wf, /if \[ "\$runs" -eq 0 \]; then\s+gh workflow run ci\.yml/);
+  assert.match(wf, /group: main-ci\s+cancel-in-progress: false/);
+  assert.match(wf, /schedule:/);
+  assert.doesNotMatch(wf, /pull-requests: write|contents: write/);
+  assert.match(read('.github/workflows/ci.yml'), /workflow_dispatch:/, 'ci.yml must accept a dispatch');
+  assert.doesNotMatch(gate, /schedule:/, 'the gate never runs on a schedule, where it has no pull request');
+});

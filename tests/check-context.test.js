@@ -40,10 +40,28 @@ const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
   ['vocabulary evidence names an identifier the code lost', dir => {
     const f = join(dir, 'src/rules/layout.js'); writeFileSync(f, readFileSync(f, 'utf8').replaceAll('kitchenX', 'kitchenAt'));
   }, /kitchen: src\/rules\/layout\.js no longer has kitchenX/],
-  ['a file in tools/ is missing from README Layout', dir => writeFileSync(join(dir, 'tools/new-tool.js'), '// new\n'), /README\.md Layout does not list tools\/new-tool\.js/],
-  ['the row of a tool is deleted though another row mentions it', dir => { const f = join(dir, 'README.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/^tools\/ai-bench\.js.*\n/m, '')); }, /README\.md Layout does not list tools\/ai-bench\.js/],
+  ['a file in tools/ is missing from its INDEX.md', dir => writeFileSync(join(dir, 'tools/new-tool.js'), '// new\n'), /tools\/INDEX\.md does not list new-tool\.js/],
+  ['the row of a tool is deleted though another row mentions it', dir => { const f = join(dir, 'tools/INDEX.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/^- `ai-bench\.js`.*\n/m, '')); }, /tools\/INDEX\.md does not list ai-bench\.js/],
+  ['a new folder is missing from its parent INDEX.md', dir => { mkdirSync(join(dir, 'src/physics/extra')); writeFileSync(join(dir, 'src/physics/extra/a.js'), ''); }, /src\/physics\/INDEX\.md does not list extra\//],
+  ['an INDEX.md in a subfolder lists a file that is gone', dir => rmSync(join(dir, 'src/rules/games/bank.js')), /src\/rules\/games\/INDEX\.md lists bank\.js, which is not in src\/rules\/games\//],
+  ['an INDEX.md names a folder without its slash', dir => { const f = join(dir, 'src/app/INDEX.md'); writeFileSync(f, readFileSync(f, 'utf8').replace('- `ai/`', '- `ai`')); }, /src\/app\/INDEX\.md lists ai, which is not in src\/app\/ \(a folder: write ai\/\)/],
+  ['an INDEX.md lists a file twice', append('docs/INDEX.md', '\n- `merging.md`: again.\n'), /docs\/INDEX\.md lists merging\.md twice/],
+  ['a required folder has no CONTEXT.md', dir => rmSync(join(dir, 'src/view/CONTEXT.md')), /src\/view\/ has no CONTEXT\.md/],
+  ['a required folder has no INDEX.md', dir => rmSync(join(dir, 'tests/INDEX.md')), /tests\/ has no INDEX\.md/],
+  ['a subfolder loses its INDEX.md', dir => rmSync(join(dir, 'src/app/ai/INDEX.md')), /src\/app\/ai\/ has no INDEX\.md/],
+  ['a new layer folder appears under src/', dir => { mkdirSync(join(dir, 'src/audio')); writeFileSync(join(dir, 'src/audio/a.js'), ''); }, /src\/INDEX\.md does not list audio\//],
+  ['an INDEX.md lists two files twice', append('docs/INDEX.md', '\n- `merging.md`: again.\n- `add-a-game.md`: again.\n'), /docs\/INDEX\.md lists add-a-game\.md twice/],
+  ['a CONTEXT.md routes to a missing file', append('src/physics/CONTEXT.md', '\nSee `src/physics/gone.js`.\n'), /src\/physics\/CONTEXT\.md routes to src\/physics\/gone\.js/],
+  ['an INDEX.md routes to a missing file', append('tests/INDEX.md', '\nSee `tools/gone.js`.\n'), /tests\/INDEX\.md routes to tools\/gone\.js/],
+  ['README Layout drops a required folder', dir => { const f = join(dir, 'README.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/^src\/input\/.*\n/m, '')); }, /README\.md Layout does not list src\/input\//],
+  ['README Layout names a path that is gone', dir => { const f = join(dir, 'README.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/^src\/rng\.js/m, 'src/gone.js')); }, /README\.md Layout lists src\/gone\.js, which does not exist/],
   ['a guide in docs/ routes to a missing file', append('docs/add-a-game.md', '\nSee `src/rules/games/gone.js`.\n'), /add-a-game\.md routes to src\/rules\/games\/gone\.js/],
-  ['README Layout lists a tool that is gone', dir => rmSync(join(dir, 'tools/rail-matrix.js')), /README\.md Layout lists tools\/rail-matrix\.js, which does not exist/],
+  ['tools/INDEX.md lists a tool that is gone', dir => rmSync(join(dir, 'tools/rail-matrix.js')), /tools\/INDEX\.md lists rail-matrix\.js, which is not in tools\//],
+  ['a retired label in a CONTEXT.md', dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['bumper'];
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'src/view/CONTEXT.md'), '\nThe bumper.\n');
+  }, /src\/view\/CONTEXT\.md:\d+: retired label "bumper"/],
   ['a retired label in the code', dir => {
     const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
     v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['bumper'];
@@ -63,3 +81,8 @@ test('text that is not a repo path is not a route', () => {
 });
 
 test('a dotfile in tools/ (.DS_Store) is not a tool', () => { const r = runPlanted(dir => writeFileSync(join(dir, 'tools/.DS_Store'), '')); assert.equal(r.code, 0, r.out); });
+
+test('in an INDEX.md, a bullet that does not open with a backticked name, and a fenced block, are not rows', () => {
+  const r = runPlanted(append('docs/INDEX.md', '\n- plain prose, naming `gone.js` later\n```\n- `gone.js`: in a fence\n```\n'));
+  assert.equal(r.code, 0, r.out);
+});
