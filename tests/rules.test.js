@@ -104,7 +104,7 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   g = choose(g, 'accept');
   const t = g.st.turn;
   g = res(g, shot({ first: 2, pots: [pot(g, 2, 0), pot(g, 7, 1)], calledBall: 2, calledPocket: 0 })); const b = g.st;
-  check('14.1: called ball scores every ball made', () => [b.players[t].score === 2 && b.turn === t]);
+  check('14.1: called ball scores every ball made, and the status gives the points alone', () => [b.players[t].score === 2 && b.turn === t && b.msg === '+2', b.msg]);
   for (const x of g.balls) if (x.id !== 0 && x.id !== 15 && x.on) x.on = false;
   g = res(g, shot({ first: 3, pots: [{ id: 3, pocket: 1 }], calledBall: 3, calledPocket: 1 }));
   check('14.1: reaching the goal wins', () => [g.st.winner === t]); }
@@ -112,7 +112,13 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   for (const x of g.balls) if (x.id > 2) x.on = false;
   g = res(g, shot({ first: 1, pots: [pot(g, 1, 0)], calledBall: 1, calledPocket: 0 }));
   const n = g.balls.filter(b => b.on && b.id).length;
-  check('14.1: last-but-one ball triggers a 14-ball rerack', () => [n === 15, n + ' balls']); }
+  check('14.1: last-but-one ball triggers a 14-ball rerack, and the status says so', () => [n === 15 && g.st.msg === '+1. Rerack.' && g.st.inHand === 'none', `${n} balls; ${g.st.msg}`]); }
+{ let g = fresh('straight', { goal: 150 }); g.st.brk = false;
+  const slot = { x: ball(g, 5).x, y: ball(g, 5).y };   // a rack slot the rerack fills
+  for (const x of g.balls) if (x.id > 2) x.on = false;
+  Object.assign(ball(g, 0), slot);
+  g = res(g, shot({ first: 1, pots: [pot(g, 1, 0)], calledBall: 1, calledPocket: 0 }));
+  check('14.1: a cue ball in the rack area at the rerack gives ball in hand behind the head string', () => [g.st.inHand === 'kitchen-rerack' && g.st.turn === 0 && g.st.msg === '+1. Rerack. Ball in hand behind the head string.', `${g.st.inHand}; ${g.st.msg}`]); }
 { let g = fresh('straight', { goal: 150 }); g.st.brk = false;
   for (let i = 0; i < 3; i++) { g.st.turn = 0; g = res(g, shot({ first: 1, railAfter: false })); }
   check('14.1: third consecutive foul costs 1 + 1 + 16 and forces a re-break', () => [g.st.players[0].score === -18 && g.st.brk, String(g.st.players[0].score)]); }

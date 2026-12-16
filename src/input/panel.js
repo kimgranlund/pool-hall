@@ -19,6 +19,8 @@ import { DRAG_PX, ELEV_PX, FINE, STEP, SWIPE_LINGER, WHEEL_PX } from './gestures
 
 /** @param {string} sel */
 const $ = sel => /** @type {HTMLInputElement} */ (document.querySelector(sel));
+/** localStorage key: the full-bleed phone layout is switched on in Settings. */
+const BLEED_KEY = 'pool.bleed';
 
 /**
  * A pointer slider: absolute while plain, relative (and a tenth as fast) from the moment Shift is held.
@@ -268,6 +270,14 @@ export function bindPanel(c, view, sh) {
   $('#guide').addEventListener('change', e => view.setGuide(/** @type {HTMLInputElement} */ (e.target).checked));
   $('#trace').addEventListener('change', e => view.setTrace(/** @type {HTMLInputElement} */ (e.target).checked));
   $('#spots').addEventListener('change', e => view.setSpots(/** @type {HTMLInputElement} */ (e.target).checked));
+  // the full-bleed phone layout (docs/mobile-full-bleed.md): on by default (Kim, 16 Dec 2026); this choice turns it off, remembered on this device
+  const bleed = /** @type {HTMLInputElement} */ ($('#bleedset'));
+  let keep = true; try { keep = localStorage.getItem(BLEED_KEY) !== '0'; } catch { /* no storage: on, the default */ }
+  bleed.checked = view.bleedAllowed() || keep; view.setBleed(bleed.checked);
+  bleed.addEventListener('change', () => {
+    view.setBleed(bleed.checked);
+    try { localStorage.setItem(BLEED_KEY, bleed.checked ? '1' : '0'); } catch { /* storage refused: this visit only */ }
+  });
   $('#set').addEventListener('change', e => {
     const v = /** @type {'aramith' | 'traditional'} */ (/** @type {HTMLSelectElement} */ (e.target).value);
     view.setBallSet(v); $('#spots').checked = v === 'aramith'; view.setSpots(v === 'aramith');

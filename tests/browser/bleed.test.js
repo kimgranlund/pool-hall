@@ -1,4 +1,4 @@
-// The full-bleed layout (docs/mobile-full-bleed.md, step 1): in player mode on an upright touch phone, behind ?bleed, the
+// The full-bleed layout (docs/mobile-full-bleed.md, step 1): in player mode on an upright touch phone, on by default (Settings turns it off), the
 // turned table fills the screen, cut at the back of the side cushions, or at the back of the end cushions on a short screen.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,11 +68,11 @@ test('full bleed: aiming lands where the pointer is', async () => {
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('full bleed: only with the flag, in player mode, on an upright touch phone', async () => {
+test('full bleed: only in player mode, on an upright touch phone', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     for (const [name, url, w, h, touch] of /** @type {[string, string, number, number, boolean][]} */ ([
-      ['no flag', '#play', 440, 956, true], ['not player mode', '?bleed', 440, 956, true],
+      ['not player mode', '?bleed', 440, 956, true],
       ['no touch', '?bleed#play', 440, 956, false], ['on its side', '?bleed#play', 956, 440, true], ['a tablet', '?bleed#play', 768, 1024, true],
       ['wider than a phone, tall', '?bleed#play', 500, 1000, true], ['a phone, too squat', '?bleed#play', 440, 660, true]])) {
       const { ctx, page } = await open(browser, srv.url + url, w, h, touch);
@@ -84,6 +84,49 @@ test('full bleed: only with the flag, in player mode, on an upright touch phone'
     assert.ok((await state(page)).bleed);
     await page.keyboard.press('Backslash'); await page.waitForTimeout(200);
     assert.equal((await state(page)).bleed, false, 'player mode off');
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('full bleed: on by default on a phone; the Settings choice turns it off, and this device remembers it', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page } = await open(browser, srv.url + '#play', 440, 956);
+    assert.ok((await state(page)).bleed, 'on by default');
+    assert.ok(await page.isChecked('#bleedset'));
+    const pick = async (/** @type {boolean} */ on) => {
+      if ((await state(page)).bleed) await page.keyboard.press('h');   // in full bleed the toolbar shows after a tap or H
+      await page.click('#settingsbtn'); await page.setChecked('#bleedset', on); await page.click('#closesettings'); await page.waitForTimeout(200);
+    };
+    await pick(false);
+    assert.equal((await state(page)).bleed, false, 'off from Settings');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.waitForTimeout(200);
+    assert.equal((await state(page)).bleed, false, 'off remembered after a reload');
+    assert.equal(await page.isChecked('#bleedset'), false);
+    await pick(true);
+    assert.ok((await state(page)).bleed, 'on again from Settings');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.waitForTimeout(200);
+    assert.ok((await state(page)).bleed, 'on remembered');
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('full bleed: the controls bring spin and power, and the power bar shoots', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
+    assert.ok((await state(page)).bleed);
+    assert.equal(await page.locator('#power').isVisible(), false, 'hidden with the controls');
+    await page.keyboard.press('h'); await page.waitForTimeout(300);
+    assert.ok(await page.locator('#power').isVisible() && await page.locator('#pad').isVisible(), 'spin and power show with the controls');
+    const bar = await page.locator('#power').boundingBox(), tb = await page.locator('.toolbar').boundingBox();
+    assert.ok(bar.y + bar.height <= tb.y, 'the shot controls sit above the toolbar');
+    await page.evaluate(() => window.__pool.controller.setTip(0.3, 0));
+    await page.mouse.move(bar.x + bar.width/2, bar.y + 4); await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width/2, bar.y + bar.height*0.4, { steps: 4 });
+    await page.mouse.up();
+    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'run', 'the release shoots');
+    assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });

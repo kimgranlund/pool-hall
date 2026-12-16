@@ -194,3 +194,9 @@ test('the chrome takes its accent and ivory from the ball set and borrows no oth
   const i = clone(); /** @type {any} */ (i.tokens.find(t => t.name === '--ivory')).value = '#efe4c8';
   assert.match(brandAudit(i).join('\n'), /--ivory is #efe4c8/);
 });
+
+test('the favicon draws in the brand fields: ink tile, ivory bed, 1-ball accent', () => {
+  const icon = read('icon.svg'), value = (/** @type {string} */ n) => manifest.tokens.find(t => t.name === n)?.value.toLowerCase();
+  const fills = [...icon.matchAll(/fill="(#[0-9a-f]{6})"/gi)].map(x => x[1].toLowerCase());
+  assert.deepEqual(fills, [value('--bg'), value('--ivory'), value('--accent')], 'icon.svg: tile, bed and ball, in that order');
+});
