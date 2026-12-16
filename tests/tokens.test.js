@@ -176,7 +176,7 @@ const CHROME = new Set(['page', 'accent', 'shadow']);
 function brandAudit(m) {
   /** @type {string[]} */ const out = [];
   const modern = ballSet('aramith'), balls = new Set([...modern.colors, ...ballSet('traditional').colors]);
-  if (modern.colors.length !== 8) out.push('src/view/scene.js: could not read the aramith ball set');
+  for (const set of ['aramith', 'traditional']) if (ballSet(set).colors.length !== 8) out.push(`src/view/scene.js: could not read the ${set} ball set`);
   const value = (/** @type {string} */ n) => m.tokens.find(t => t.name === n)?.value.toLowerCase();
   if (value('--accent') !== modern.one) out.push(`--accent is ${value('--accent')}, the 1 ball is ${modern.one}`);
   if (value('--ivory') !== modern.ivory) out.push(`--ivory is ${value('--ivory')}, the cue ball's ivory is ${modern.ivory}`);

@@ -143,8 +143,8 @@ a{color:var(--ivory)}
  background:
   linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 35%,rgba(0,0,0,0) 60%,rgba(0,0,0,.45)),
   linear-gradient(90deg,#3b6fa8 0 .8%,#f2eee2 .8% 2.4%,#e9d3a4 2.4% 56%,#1b1b1b 56% 57%,#6b3a1c 57% 66%,#22140c 66% 70%,#2e2e2e 70% 88%,#141414 88%)}
-/* fine aim: the aim line turns amber while Shift holds it to a tenth */
-[data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(255,196,80,.95) 0 6px,transparent 6px 11px)}
+/* fine aim: the aim line turns the accent (the 1-ball yellow) while Shift holds it to a tenth */
+[data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(246,180,14,.95) 0 6px,transparent 6px 11px)}
 .guide.obj.nothrow{background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 6px)}   /* the line of centres, shown faintly when throw bends the real path off it */
 [data-tool=spin]{cursor:move}[data-tool=angle]{cursor:ns-resize}[data-tool=power]{cursor:grab}[data-tool=call]{cursor:pointer}
 /* the pod: mini controls beside the cue ball while a modifier is held */
@@ -222,11 +222,11 @@ a{color:var(--ivory)}
 #scoreline{position:absolute;left:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px;height:var(--score-h);font-size:var(--text-m);line-height:var(--score-h);pointer-events:none}
 #scoreline .pl{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
 #scoreline #p1{justify-content:flex-end}#p1::before{order:2}   /* player 2's turn dot sits at the outer edge, as player 1's does, so both names start the same distance in */
-/* the brand's type: names in Archivo narrowed, every number in its figure style (Archivo at 72% width, weight 800, tabular) */
+/* the brand's type: names in Archivo narrowed, every number in its figure style (Archivo, tabular: 72% width at weight 800 for scores, 88% at 600 for readouts; docs/brand.md) */
 .pl .nm{flex:none;max-width:100%;font:700 var(--text-l)/1 var(--font-display);font-stretch:88%;color:var(--mute);overflow:hidden;text-overflow:ellipsis}   /* the name keeps its width; the detail gives way first */
 .pl .det{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .pl .det:empty{display:none}
-/* the shooter: full ink and an amber dot (not brightness alone); the other player stays readable at --mute */
+/* the shooter: full ink and an accent dot (not brightness alone); the other player stays readable at --mute */
 .pl.turn .nm{color:var(--ink)}
 .pl::before{content:"";flex:none;align-self:center;width:7px;height:7px;border-radius:50%;background:transparent}
 .pl.turn::before{background:var(--accent)}
@@ -262,7 +262,7 @@ button.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:
 button.ic svg .solid{fill:currentColor;stroke:none}
 #fullbtn .out,[data-player] #fullbtn .in{display:none}[data-player] #fullbtn .out{display:inline}
 #replaybtn .stop,#replaybtn[aria-pressed=true] .play{display:none}#replaybtn[aria-pressed=true] .stop{display:inline}
-#speedbtn .badge{position:absolute;right:3px;bottom:2px;font:700 var(--text-xs)/1 var(--font-ui);color:var(--accent)}
+#speedbtn .badge{position:absolute;right:3px;bottom:2px;font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
 /* tooltip: the button's own name, on hover (mouse) and on keyboard focus */
 .toolbar button.ic::after{content:attr(aria-label);position:absolute;left:50%;bottom:calc(100% + 8px);translate:-50% 0;z-index:40;padding:5px 9px;border-radius:var(--radius-xs);
  background:var(--glass-legend);border:1px solid var(--edge);color:var(--ink);font:600 var(--text-s)/1.2 var(--font-ui);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
@@ -320,7 +320,7 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #sbwrap:hover .marks,#sbwrap.swiping .marks,#sbwrap.dragging .marks{opacity:1}
 .marks i,.marks b{left:55cqw;top:54cqw;transform:rotate(var(--t)) translateX(-42cqw) rotate(calc(-1*var(--t)))}
 .marks i{width:3.5cqw;height:1px;margin:0 0 0 -1.75cqw;background:var(--dial-tick);transform:rotate(var(--t)) translateX(-42cqw)}
-.marks b{font:500 var(--text-xs) var(--font-ui);color:var(--mute);margin:-.6em 0 0 -1em;width:2em;text-align:center;transform:rotate(var(--t)) translateX(-49cqw) rotate(calc(-1*var(--t)))}
+.marks b{font:600 var(--text-xs) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--mute);margin:-.6em 0 0 -1em;width:2em;text-align:center;transform:rotate(var(--t)) translateX(-49cqw) rotate(calc(-1*var(--t)))}
 #angknob{left:55cqw;top:54cqw;width:8cqw;height:8cqw;margin:-4cqw;border-radius:50%;background:var(--ivory);border:2px solid var(--bg);cursor:ns-resize;transform:rotate(var(--th)) translateX(-42cqw);touch-action:none}
 #tipv{text-align:center;text-wrap:balance;min-height:1.4em;margin-top:4px;font-size:var(--text-xs);line-height:1.3}
 .angrow{display:flex;justify-content:space-between;align-items:baseline}
@@ -423,7 +423,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .toc a[aria-current="true"]{color:var(--bg);background:var(--ivory)}
 .doc [id]{scroll-margin-top:72px}
 .key{color:var(--mute);font-size:var(--text-m)}
-/* diagrams: inline SVG in currentColor, one accent (gold) for the element the caption is about */
+/* diagrams: inline SVG in currentColor, one accent (--chart-accent) for the element the caption is about */
 .fig{margin:18px 0 26px}
 .fig svg{display:block;width:100%;height:auto;color:var(--ink);font:var(--text-m) var(--font-body)}
 .fig.narrow svg{max-width:640px}
