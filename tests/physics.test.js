@@ -466,7 +466,8 @@ check('params are immutable; withCloth returns a new value', () => {
   check('rail matrix: reverse english at 30° comes off at least 6° narrower than none, slow and fast (measured 8-10°)', () => [now.rev30.every(d => d <= -6), now.rev30.map(d => d.toFixed(1)).join(', ')]);
   check('rail matrix (control): with the grip starting at slip ratio 2 it does not', () => [late.rev30.every(d => d > -6), late.rev30.map(d => d.toFixed(1)).join(', ')]);
   // issue #48: running english keeps its speed off the rail within 2 sd of every running cell, while a ball with no
-  // sidespin (stun, draw, follow, rolling) or with reverse english is left exactly as it was
+  // sidespin (stun, draw, follow, rolling) or with reverse english does not depend on cushRunLoss (the golden runs hold the
+  // rest of the rail model)
   const runCells = (/** @type {any} */ Pm) => matrix(Pm).filter(r => r.eng === 'run').map(r => (r.r.fit.ratio - r.m[4])/r.m[5]);
   const runNow = runCells(P), runFull = runCells({ ...P, cushRunLoss: 1 });
   check('rail matrix: running english keeps its speed within 2 sd in all four running cells', () => [runNow.every(z => Math.abs(z) <= 2), runNow.map(z => z.toFixed(1)).join(', ')]);
