@@ -221,6 +221,14 @@ function cut(rolling, speed, cutDeg = 30) {
     return Math.hypot(b.x - x0, b.y - y0);
   });
   check('rail: a ball running along a jaw facing with a rounding residue into it keeps rolling (no freeze), in both solvers', () => [facing.every(d => d > 0.1), facing.map(d => d.toFixed(3)).join(' ')]);
+  // a ball at rest touching a rail with spin into it (wx = 30): the event solver let it roll 15 mm into the rail before
+  // its first contact, because it only looked for a contact that was already closing; both now keep it out
+  const spun = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 1, P.R), w = PP.createWorld({ params: P, balls: [b] }); b.wx = 30; let deep = 0;
+    for (let n = 0; n < 400 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.0005); else PP.step(w); deep = Math.max(deep, P.R - b.y); }
+    return { deep, n: w.events.length, moving: PP.anyMoving(w) };
+  });
+  check('rail: a ball touching a rail with spin into it stays out of the rail in both solvers', () => [spun.every(r => r.deep < 1e-5 && r.n < 50 && !r.moving), JSON.stringify(spun)]);
   // control: a slow real hit just above the floor is still a rail contact
   const slow = PP.makeBall(1, 1, P.R + 1e-9), ws = PP.createWorld({ params: P, balls: [slow] }); slow.vy = -1e-5;
   PP.step(ws);

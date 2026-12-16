@@ -170,6 +170,11 @@ export function advance(world, h, opts = {}) {
           if (proj >= 0 && proj <= s.len && (tt < best || (tt === 0 && !fire))) { best = tt; const bb = b, ss = s; fire = () => { const r = resolveCushion(P, bb, ss.nx, ss.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [bb.id] }); }; }
           break;
         }
+        if (Math.abs(d0 - P.R) < 1e-9 && vn > -V_TOUCH && an < 0 && b.z < P.cushH) {   // touching, not yet closing, but its spin
+          // or slide is turning it into the rail: the contact is when it starts to close (the stepper finds it a substep in)
+          const tt = (-V_TOUCH - vn)/an, px = b.x + b.vx*tt + 0.5*pb.ax*tt*tt - s.ax, py = b.y + b.vy*tt + 0.5*pb.ay*tt*tt - s.ay, proj = px*s.tx + py*s.ty;
+          if (tt < best && proj >= 0 && proj <= s.len) { best = tt; const bb = b, ss = s; fire = () => { const r = resolveCushion(P, bb, ss.nx, ss.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [bb.id] }); }; }
+        }
         if (d0 <= P.R && d0 >= -P.R && vn < -V_TOUCH && b.z < P.cushH) {   // already touching and closing: the stepper's t = 0 contact
           const proj = (b.x - s.ax)*s.tx + (b.y - s.ay)*s.ty;
           if (proj >= 0 && proj <= s.len && !fire) { best = 0; const bb = b, ss = s; fire = () => { const r = resolveCushion(P, bb, ss.nx, ss.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [bb.id] }); }; }
