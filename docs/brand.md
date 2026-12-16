@@ -44,7 +44,16 @@ outer edge, which is ink.
 
 The play screen shows no wordmark: every pixel there goes to the table.
 
+## Voice
+
+Recommended in issue #68 and applied; Kim may reverse it. A knowing regular at the rail: quiet, exact, dry. A status
+line says what happened in as few words as the table needs, and never shouts or sells ("EPIC SHOT!!!" and "Unlock
+the Golden Cue" are what it won't say). The first lines rewritten are the 14.1 rerack and the break and run in
+`src/rules/`, checked in `tests/rules.test.js` and `tests/match.test.js`; other lines ("Bank!", "Good shot.") have
+not been reviewed yet. The foul wording stays in `FOUL_TEXT` (`src/rules/outcome.js`), guarded by
+`tests/rules.test.js`.
+
 ## Open
 
-- Voice: the status lines in the brand voice (issue #68).
+- Voice: the rest of the status lines (issue #68).
 - No check on a real phone screen.
