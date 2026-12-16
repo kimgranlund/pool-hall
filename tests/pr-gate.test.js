@@ -115,16 +115,21 @@ test('CI on main: starts only when main\'s head has no CI run, one at a time', (
 
 test('CI on main: which runs wake it, and how it reports a red main', () => {
   const wf = read('.github/workflows/main-ci.yml');
-  assert.equal((/^ {4}if: (.+)$/m.exec(wf) ?? [])[1], "github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'workflow_dispatch')");
-  assert.doesNotMatch(wf, /\n {2}report:/, 'a dispatched CI run fires no workflow_run, so no job may wait for one');
+  assert.equal((/^ {4}if: (.+)$/m.exec(wf) ?? [])[1], "github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'");
+  assert.deepEqual([...wf.matchAll(/^ {2}([\w-]+):\s*$/gm)].map(m => m[1]).filter(j => wf.indexOf(`\n  ${j}:`) > wf.indexOf('\njobs:')), ['start'], 'one job: a dispatched CI run fires no workflow_run, so none may wait for one');
+  assert.match(wf, /jq '\[\.\[\] \| select\(\.conclusion != "cancelled"\)\]' all\.json > runs\.json/, 'cancelled runs do not count');
+  assert.match(wf, /latest=\$\(jq -r '\.conclusion \/\/ ""' latest\.json\); url=\$\(jq -r '\.html_url \/\/ ""' latest\.json\)/, 'latest and url come from one run');
+  assert.match(wf, /if \[ "\$runs" -eq 0 \] && \[ "\$cancelled" -ge 2 \]; then\s+latest=cancelled_repeatedly/, 'repeated cancels count as red, not as a reason to start CI again');
+  assert.match(wf, /issues\?state=all&labels=ci/, 'a closed issue for the commit is not filed again');
   assert.match(wf, /^permissions: \{\}$/m, 'write permissions are per job');
   assert.match(wf, /pull-requests: read/);
-  assert.match(wf, /latest=\$\(jq -r '\[\.\[\] \| select\(\.status == "completed"\)\]\[0\]\.conclusion/, 'judges the newest finished run on the head');
+  assert.match(wf, /jq '\[\.\[\] \| select\(\.status == "completed"\)\]\[0\] \/\/ \{\}' runs\.json > latest\.json/, 'judges the newest finished run on the head');
   const dedupe = wf.indexOf('grep -qxF "$title"'), create = wf.indexOf('gh issue create');
   assert.ok(dedupe > 0 && dedupe < create, 'checks for an open issue on the commit before filing');
-  assert.match(wf, /failure\|timed_out\|startup_failure\)/);
+  assert.match(wf, /failure\|timed_out\|startup_failure\|cancelled_repeatedly\)/);
   assert.match(wf, /gh label create ci /);
   assert.match(wf, /gh issue create --repo "\$REPO" --label ci --label "needs Kim" --assignee "\$OWNER"/);
   assert.match(wf, /issues\?state=open&labels=ci&per_page=100" --jq '\.\[\] \| select\(\.pull_request \| not\)/, 'issue lookups use the label the report files with, and skip pull requests');
-  assert.match(wf, /success\)\s+for n in \$\(open_red \.number\)[\s\S]*gh issue close/, 'a green head closes the red-main issues');
+  assert.match(wf, /titles=\$\(gh api [^\n]*\n\s+if printf '%s\\n' "\$titles" \| grep -qxF "\$title"/, 'a failed lookup stops the step instead of filing');
+  assert.match(wf, /success\)\s+numbers=\$\(open_red \.number\)\s+for n in \$numbers[\s\S]*gh issue close/, 'a green head closes the red-main issues');
 });
