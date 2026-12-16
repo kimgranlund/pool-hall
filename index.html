@@ -410,23 +410,27 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 }
 
 /* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, behind ?bleed for now. The view sets data-bleed,
-   places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The chrome is hidden
-   (the tap-toggled controls come next); a referee choice still shows, and the rules text is still read out. */
+   places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The score line and
+   toolbar show only when a tap, H or the Score and toolbar button asks; the rest of the chrome waits for step 3. A referee
+   choice always shows, and the rules text is still read out. */
 .game[data-bleed]{padding:0;--lift:0px;overflow:clip}
 .game[data-bleed] .center{position:fixed;inset:0;padding:0;margin:0;overflow:clip}
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
 .game[data-bleed] :is(.left,.right,#trays,#legend){display:none}
 /* the controls: hidden until a tap, H or the Game controls button shows them (src/input/controls.js); a fade and an 8 px
    slide, visibility switching at the end so hidden controls take no presses and no focus */
-.game[data-bleed] :is(.toolbar,#scoreline){position:fixed;z-index:3;opacity:0;visibility:hidden;transition:opacity .16s,transform .16s,visibility 0s .16s}
+.game[data-bleed] :is(.toolbar,#scoreline){position:fixed;z-index:3;opacity:0;visibility:hidden}
+.game[data-bleed][data-controls] :is(.toolbar,#scoreline){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
 .game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+/* a pending choice stays above the toolbar while it shows */
+.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
 .game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
 .game[data-bleed][data-controls=shown] .toolbar{transform:none}
-.game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 12px));transform:translateY(-8px)}
+.game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
 #ctrlbtn,#taphint{display:none}
 .game[data-bleed] #ctrlbtn{display:block;position:fixed;left:12px;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));z-index:4;border-radius:var(--radius-pill)}
 .game[data-bleed] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 16px);z-index:2;
+.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--nose-top) + 16px);z-index:2;
  padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-legend);color:var(--ink);font-size:var(--text-s);pointer-events:none}
 @media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline){transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
@@ -494,7 +498,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 <body>
 <main class="game">
 <!-- full bleed only: the keyboard and screen-reader way to show the score line and toolbar (a tap on the table does the same) -->
-<button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar">Game controls</button>
+<button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar">Score and toolbar</button>
 <p id="taphint" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
 <aside class="left" aria-label="About">

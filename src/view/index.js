@@ -150,7 +150,7 @@ export function createView(els) {
       if (bleed) { sc.left = sc.top = sc.width = ''; sc.display = ''; }
       else { sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays ? '' : 'none'; }
     }
-    // the cushion noses on screen, for the chrome that lines up with them (the end card's show button; the controls in step 3)
+    // the cushion noses on screen, for the chrome that lines up with them (the end card's show button, the score line, the toolbar)
     if (vpMeta && builtBleed !== bleed) vpMeta.setAttribute('content', bleed ? vpPlain + ', viewport-fit=cover' : vpPlain);
     builtBleed = bleed;
     if (game) {

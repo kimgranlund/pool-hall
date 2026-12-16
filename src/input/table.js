@@ -1,6 +1,6 @@
 // Pointer on the table, turned into controller commands. What a press does depends on the keys
 // held at that moment (gestures.toolOf):
-//   drag: aim (once the pointer has moved DRAG_PX, the cue points at it and follows, turning at most AIM_CAP
+//   drag: aim (once the pointer has moved DRAG_PX with a mouse, TAP_PX with a finger, the cue points at it and follows, turning at most AIM_CAP
 //         per pixel near the cue ball; a click alone leaves the aim where it was)
 //         Shift: one tenth, turning from the current aim; the refinement stays when Shift is let go
 //   Cmd+Shift (Ctrl+Shift) drag: tip offset (english, follow, draw)     V held + drag: cue elevation (Shift: a tenth)
@@ -9,6 +9,7 @@
 //   C + click a ball: call it     click a pocket mark: call it
 //   press the cue ball with ball in hand: place it
 
+import { markAt } from './controls.js';
 import { AIM_SNAP, ELEV_PX, FINE, SPIN_PX, aimFine, aimFollow, armPx, modsOf, pullDelta, snapsOnArm, wrap } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -35,8 +36,8 @@ export function bindTable(tableEl, c, view, sh) {
     sh.setMods(modsOf(e, sh.mac, sh.held()));
     if (m.mode !== 'aim') return;
     const { tool, fine } = sh.tool();
-    const pm = /** @type {HTMLElement} */ (e.target).closest('.pmark');
-    if (pm instanceof HTMLElement && tool === 'aim' && !fine) { sh.acted(); c.callPocket(Number(pm.dataset.pocket)); return; }
+    const pm = markAt(tableEl, e);
+    if (pm && tool === 'aim' && !fine) { sh.acted(); c.callPocket(Number(pm.dataset.pocket)); return; }
     if (m.match.choice) { view.status('Choose an option first.'); return; }
     const p = world(e);
     e.preventDefault();
