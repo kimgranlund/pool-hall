@@ -271,16 +271,19 @@ export interface Profile {
   /** each seat's cue rack as last set, or null for the defaults */
   loadouts: [CueLoadout, CueLoadout] | null;
 }
-/** Experience points for the view: the total, the next cue to unlock, and what the last resolved shot earned. */
+/** Experience points for the view: the total, the next cue to unlock, this rack's points and the last unlock notice. */
 export interface XpSummary {
   xp: number;
   /** the next cue still locked and the points it needs, or null when every cue is unlocked */
   next: { id: string; name: string; at: number } | null;
-  /** points earned this rack (since the last break), and the cues the last resolved shot unlocked */
+  /** points earned since this rack, match or drill set started */
   rack: number;
+  /** the cues named by the latest unlock notice (kept until the next one) */
   unlocked: string[];
-  /** counts up each time `unlocked` gets new cues, so a view can say so once */
+  /** counts up with each unlock notice, so a view can say so once */
   seq: number;
+  /** false when the device refused storage: the points last only for this visit */
+  saved: boolean;
 }
 
 /** A drill in progress: one player, a set of attempts, a score. */

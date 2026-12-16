@@ -237,7 +237,7 @@ export function bindPanel(c, view, sh) {
     const x = m.xp, xpEl = $('#xpline');
     xpEl.hidden = !x;
     if (x) xpEl.textContent = `${x.xp} XP. ` + (x.next ? `${x.next.name} unlocks at ${x.next.at} XP.` : 'Every cue is unlocked.')
-      + ' Points come from time at the table, racks and matches won, and english, kicks, banks, combinations, jumps and massés on legal shots. The computer earns none.';
+      + (x.saved ? '' : ' This device does not let the game save, so points last only for this visit.');
     const names = m.match.players.map((p, i) => p?.name ?? `Player ${i + 1}`);
     [...seatSel.options].forEach((o, i) => { if (names[i]) o.textContent = names[i]; });
     const cell = (/** @type {string} */ what, /** @type {string} */ v, /** @type {string} */ score, /** @type {number} */ n) =>

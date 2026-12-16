@@ -73,7 +73,7 @@ test('cue unlocks: a fresh profile greys out locked cues with their points, a se
       await dlg.locator('#cue-break').selectOption('brk-maple');
     });
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('poolhall.profile')).loadouts[0].break), 'brk-maple', 'the rack is saved');
-    await page.reload(); await page.waitForSelector('.ball[data-id="0"]');
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.evaluate(() => window.__pool.ai.setLevel(null));   // a reload brings the default computer back
     assert.equal(await page.evaluate(() => window.__pool.model().loadouts[0].break), 'brk-maple', 'and comes back on the next visit');
     // the jump zone: a band on the dial from the cue rack's range; inside it the readout names the jump cue
     await page.click('#spinbtn');
@@ -84,11 +84,39 @@ test('cue unlocks: a fresh profile greys out locked cues with their points, a se
     await page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 30000 });
     await page.evaluate(() => window.__pool.controller.setElevation(35));
     await page.waitForFunction(() => document.querySelector('#shot').dataset.jump === 'true');
-    assert.equal(await page.locator('#elevv').textContent(), '35° jump');
+    assert.equal(await page.locator('#elevv').textContent(), '35°');
     assert.equal(await page.locator('#angle').getAttribute('aria-valuetext'), '35°, jump cue');
+    const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.jz')).color);
     await page.evaluate(() => window.__pool.controller.setElevation(65));
     await page.waitForFunction(() => document.querySelector('#shot').dataset.jump === 'false');
-    assert.equal(await page.locator('#elevv').textContent(), '65°', 'a massé angle is past the zone: the playing cue');
+    assert.equal(await page.locator('#angle').getAttribute('aria-valuetext'), '65°', 'a massé angle is past the zone: the playing cue');
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('.jz')).color), lit, 'the zone label lights up only inside the zone');
+    assert.equal(await page.locator('.jz').textContent(), 'jump', 'the zone is named, not shown by colour alone');
+    // the computer seat earns nothing: who earns follows Player 2's setting
+    await page.evaluate(() => window.__pool.ai.setLevel(null));
+    assert.deepEqual(await page.evaluate(() => window.__pool.progress.earning()), [true, true]);
+    await page.evaluate(() => window.__pool.ai.setLevel('club'));
+    assert.deepEqual(await page.evaluate(() => window.__pool.progress.earning()), [true, false]);
+    await page.evaluate(() => window.__pool.ai.setLevel(null));
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('jump zone: entering it does not move the angle control on a phone, upright or on its side (review of PR 57)', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const viewport of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+      const page = await browser.newPage({ viewport, hasTouch: true, isMobile: true });
+      await openTable(page, srv.url);
+      await page.evaluate(() => { const c = window.__pool.controller; c.setAim(0); c.setPower(0.3); c.fire(); });
+      await page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 30000 });
+      const at = async deg => { await page.evaluate(d => window.__pool.controller.setElevation(d), deg); await page.waitForTimeout(100);
+        return page.evaluate(() => ({ top: document.querySelector('#sbwrap').getBoundingClientRect().top, over: document.querySelector('#shot').scrollWidth - document.querySelector('#shot').clientWidth, jump: document.querySelector('#shot').dataset.jump })); };
+      const out = await at(20), inn = await at(35);
+      assert.equal(inn.jump, 'true', `${viewport.width}: 35° is in the zone`);
+      assert.equal(inn.top, out.top, `${viewport.width}x${viewport.height}: the dial stays put entering the zone`);
+      assert.ok(inn.over <= 0, `${viewport.width}x${viewport.height}: nothing overflows the shot controls (${inn.over} px)`);
+      await page.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });

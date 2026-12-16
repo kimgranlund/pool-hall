@@ -109,9 +109,9 @@ function renderEnd(m, game) {
     show.textContent = `${w.name} won · show result`;
   }
   $('#endhow').textContent = st.msg;
-  // experience points this rack and the next unlock (issue #37); a drill earns from its shots too
+  // experience points this rack (a drill set earns time only) and the next unlock (issue #37)
   const x = m.xp, xpEl = $('#endxp'); xpEl.hidden = !x;
-  if (x) xpEl.textContent = `+${x.rack} XP · ${x.xp} XP` + (x.next ? ` · ${x.next.name} at ${x.next.at}` : ' · every cue unlocked');
+  if (x) xpEl.textContent = `+${x.rack} XP ${d ? 'this set' : `this ${u}`}. ${x.xp} XP in all.` + (x.next ? ` ${x.next.name} unlocks at ${x.next.at} XP.` : ' Every cue is unlocked.');
   const shownKey = `${racks}|${d ? d.tries : ''}`;
   if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
     card.dataset.shown = shownKey;
@@ -194,5 +194,5 @@ export function renderElevation(deg, zone, jump) {
   const v = deg.toFixed(deg < 10 && deg % 1 ? 1 : 0) + '°';
   putAttr($('#angle'), 'aria-valuenow', deg.toFixed(1));
   putAttr($('#angle'), 'aria-valuetext', jump ? `${v}, jump cue` : v);
-  putText($('#elevv'), jump ? `${v} jump` : v);   // short: the readout shares a narrow row with its heading
+  putText($('#elevv'), v);   // the same width in and out of the zone: the dial's 'jump' label and colours say it (review of PR 57)
 }

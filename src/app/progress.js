@@ -52,43 +52,52 @@ export const xpOf = c => Math.floor(c.seconds/60)*XP.minute + c.racks*XP.rack + 
   + FEATS.reduce((s, f) => s + c.feats[f]*XP.feat[f], 0);
 
 /**
- * The stroke as it was played and what the referee made of it.
- * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot }} ShotFacts
+ * The stroke as it was played and what the referee made of it. elevationDeg is rounded as the controller rounds it to
+ * pick the cue (cues.js elevationDegOf), so the slot and the feats agree at the zone's edges; aimHit is the first ball
+ * on the straight aim line at the stroke (no jump, no curve), or null.
+ * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null }} ShotFacts
  */
 
 /**
- * The advanced shots in one stroke. None on a break or a foul: a feat has to be a legal shot.
+ * The advanced shots in one stroke. None on a break, a push out or a foul: a feat has to be a legal shot that did
+ * something the cue setting alone does not prove (review of PR 57: a jump or massé paid for the cue angle alone).
  * english: |side| >= ENGLISH_MIN on a shot that pockets; kick: cue ball to a cushion first, then a ball;
- * bank: the ball hit first is pocketed after a cushion; combo: a ball pocketed that was not the one hit first;
- * jump: a stroke with the jump cue that hits a ball; masse: the cue at or above the top of the jump range
- * with the tip at least MASSE_TIP off centre, hitting a ball.
+ * bank: the ball hit first is pocketed after a cushion; combo: a ball pocketed that was not hit first and was struck
+ * by another ball; jump: a jump-cue stroke whose cue ball, without a cushion, first hits a ball other than the one
+ * on its straight aim line (it went over that one); masse: the cue above the jump zone with the tip at least
+ * MASSE_TIP off centre, and the cue ball, without a cushion, first hits a ball off its straight aim line (it curved).
  * @param {ShotFacts} s @returns {Feat[]}
  */
 export function featsOf(s) {
   const r = s.record;
-  if (r.brk || s.foul != null || r.first == null) return [];
+  if (r.brk || r.push || s.foul != null || r.first == null) return [];
+  const offLine = !r.kick && r.first !== s.aimHit;
   /** @type {Feat[]} */ const out = [];
   const potted = r.pots.length > 0;
   if (potted && Math.abs(s.a) >= ENGLISH_MIN) out.push('english');
   if (r.kick) out.push('kick');
   if (r.pots.some(p => p.id === r.first && (r.hist[p.id]?.cushions ?? 0) > 0)) out.push('bank');
-  if (r.pots.some(p => p.id !== r.first)) out.push('combo');
-  if (s.slot === 'jump') out.push('jump');
-  if (s.elevationDeg >= JUMP_ELEVATION[1] && Math.hypot(s.a, s.b) >= MASSE_TIP) out.push('masse');
+  if (r.pots.some(p => p.id !== r.first && r.hist[p.id]?.kissed)) out.push('combo');
+  if (s.slot === 'jump' && s.aimHit != null && offLine) out.push('jump');
+  if (s.slot !== 'jump' && s.elevationDeg >= JUMP_ELEVATION[1] && Math.hypot(s.a, s.b) >= MASSE_TIP && offLine) out.push('masse');
   return out;
 }
 
 /**
  * What one resolved shot adds to the counts (time aside). The shooter's feats count when the shooter earns; a rack,
- * match or break and run counts for its winner when the winner earns. The computer never earns, so it unlocks nothing.
- * @param {{ facts: ShotFacts, shooter: Seat, before: MatchState, after: MatchState, earns: (s: Seat) => boolean }} o
+ * match or break and run counts for its winner when the winner earns. `earning` is who earned when the stroke was
+ * played, so switching Player 2 while the balls roll changes nothing. The computer never earns, so it unlocks nothing.
+ * A drill earns no feats and no wins: a missed attempt is no foul and the same layout can be set again, so it would
+ * pay for repeating one stroke (review of PR 57); it earns time only.
+ * @param {{ facts: ShotFacts, shooter: Seat, earning: readonly [boolean, boolean], before: MatchState, after: MatchState }} o
  * @returns {XpCounts}
  */
 export function shotCounts(o) {
   const d = noCounts();
-  if (o.earns(o.shooter)) for (const f of featsOf({ ...o.facts, foul: o.after.foul })) d.feats[f]++;
+  if (o.after.game === 'drill') return d;
+  if (o.earning[o.shooter]) for (const f of featsOf({ ...o.facts, foul: o.after.foul })) d.feats[f]++;
   const w = o.after.winner;
-  if (o.before.winner == null && w != null && o.after.game !== 'drill' && o.earns(w)) {
+  if (o.before.winner == null && w != null && o.earning[w]) {
     d.racks = 1;
     if (matchOver(o.after) && o.after.race > 1) d.matches = 1;
     d.breakAndRuns = Math.max(0, o.after.players[w].stats.breakAndRuns - o.before.players[w].stats.breakAndRuns);
@@ -96,11 +105,12 @@ export function shotCounts(o) {
   return d;
 }
 
-/** a + k*b, counts by counts. @param {XpCounts} a @param {XpCounts} b @param {1 | -1} k @returns {XpCounts} */
-function addCounts(a, b, k) {
+/** a + k*b, counts by counts; `floor` keeps each count at 0 or more. @param {XpCounts} a @param {XpCounts} b @param {1 | -1} k @returns {XpCounts} */
+function addCounts(a, b, k, floor = true) {
+  const f0 = (/** @type {number} */ v) => floor ? Math.max(0, v) : v;
   const feats = /** @type {Record<Feat, number>} */ ({});
-  for (const f of FEATS) feats[f] = Math.max(0, a.feats[f] + k*b.feats[f]);
-  return { seconds: Math.max(0, a.seconds + k*b.seconds), racks: Math.max(0, a.racks + k*b.racks), matches: Math.max(0, a.matches + k*b.matches), breakAndRuns: Math.max(0, a.breakAndRuns + k*b.breakAndRuns), feats };
+  for (const f of FEATS) feats[f] = f0(a.feats[f] + k*b.feats[f]);
+  return { seconds: f0(a.seconds + k*b.seconds), racks: f0(a.racks + k*b.racks), matches: f0(a.matches + k*b.matches), breakAndRuns: f0(a.breakAndRuns + k*b.breakAndRuns), feats };
 }
 
 const isCount = (/** @type {unknown} */ v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -137,68 +147,100 @@ export const unlockedBetween = (from, to) => UNLOCK_ORDER.filter(c => !isUnlocke
 
 /**
  * The live profile: counts shots as the controller resolves them, takes them back on undo and gives them again on
- * redo (by the shot's tag), and saves after each change. Storage that throws (a sandboxed frame, a full quota)
- * leaves the profile in memory for this visit.
+ * redo (by the shot's tag), and saves after each change. Each save first reads what is stored and adds only this
+ * page's own change since its last save, so two tabs add up instead of overwriting each other. A stored profile that
+ * cannot be read (another version, malformed) is copied to PROFILE_KEY.bak before it is replaced. Storage that throws
+ * (a sandboxed frame, a full quota) leaves the profile in memory for this visit, and summary().saved says so.
  * @param {{ storage?: Store | null, earns?: (s: Seat) => boolean, now?: () => number, warn?: (msg: string) => void }} [opts]
  */
 export function createProgress(opts = {}) {
   const store = opts.storage ?? null, earns = opts.earns ?? (() => true), now = opts.now ?? (() => Date.now());
   const warn = opts.warn ?? (m => console.warn(`profile: ${m}`));
   /** @type {Profile} */ let profile = newProfile();
+  let saved = !!store;
   if (store) {
-    let text = null;
-    try { text = store.getItem(PROFILE_KEY); } catch (e) { warn(`cannot read: ${e}`); }
-    const r = parseProfile(text); profile = r.profile; if (r.problem) warn(r.problem);
+    /** @type {string | null} */ let text = null;
+    try { text = store.getItem(PROFILE_KEY); } catch (e) { warn(`cannot read: ${e}`); saved = false; }
+    const r = parseProfile(text); profile = r.profile;
+    if (r.problem) {
+      warn(r.problem);
+      if (text != null) try { store.setItem(PROFILE_KEY + '.bak', text); } catch (e) { warn(`cannot back up: ${e}`); }
+    }
   }
+  /** the counts as last read from or written to storage: a save adds only what changed here since */
+  let synced = structuredClone(profile.counts);
   /** shot tag -> what it added, so undo takes back exactly that @type {Map<number, XpCounts>} */
   const ledger = new Map();
   /** @type {Set<number>} tags whose counts are in the profile now */ const applied = new Set();
   /** @type {number | null} */ let lastStroke = null;
   let rackBase = xpOf(profile.counts), seq = 0;
   /** @type {string[]} */ let unlocked = [];
+  /** @type {XpSummary | null} */ let cached = null;
 
   function save() {
+    cached = null;
     if (!store) return;
-    try { store.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (e) { warn(`cannot save: ${e}`); }
+    try {
+      const r = parseProfile(store.getItem(PROFILE_KEY));
+      if (!r.problem && JSON.stringify(r.profile.counts) !== JSON.stringify(synced)) {
+        // another tab saved since: its counts plus this page's change since our last save
+        const mine = addCounts(profile.counts, synced, -1, false);
+        const before = xpOf(profile.counts);
+        profile = { ...profile, counts: addCounts(r.profile.counts, mine, 1) };
+        rackBase += xpOf(profile.counts) - before;
+      }
+      store.setItem(PROFILE_KEY, JSON.stringify(profile));
+      synced = structuredClone(profile.counts); saved = true;
+    } catch (e) { warn(`cannot save: ${e}`); saved = false; }
   }
-  /** @param {XpCounts} d @param {1 | -1} k */
+  /** @param {XpCounts} d @param {1 | -1} k @returns {string[]} cue names this change unlocks */
   function apply(d, k) {
     const from = xpOf(profile.counts);
     profile = { ...profile, counts: addCounts(profile.counts, d, k) };
-    const got = unlockedBetween(from, xpOf(profile.counts));
-    if (got.length) { unlocked = got; seq++; }
     save();
+    return unlockedBetween(from, xpOf(profile.counts));
   }
+  /** @param {string[]} names */
+  const announce = names => { if (names.length) { unlocked = names; seq++; cached = null; } };
 
   return {
     xp: () => xpOf(profile.counts),
     counts: () => structuredClone(profile.counts),
-    /** @returns {XpSummary} */
-    summary() { const xp = xpOf(profile.counts); return { xp, next: nextUnlock(xp), rack: Math.max(0, xp - rackBase), unlocked: [...unlocked], seq }; },
+    /** Which seats earn now; the controller takes this at the stroke. @returns {[boolean, boolean]} */
+    earning: () => [earns(0), earns(1)],
+    /** Cached until the profile changes: the view reads it every frame. @returns {XpSummary} */
+    summary() {
+      if (!cached) { const xp = xpOf(profile.counts); cached = { xp, next: nextUnlock(xp), rack: Math.max(0, xp - rackBase), unlocked: [...unlocked], seq, saved }; }
+      return cached;
+    },
+    /** A new rack, match or drill set starts: the end card's "this rack" counts from here. */
+    rackStart() { rackBase = xpOf(profile.counts); cached = null; },
     /** The saved cue racks, or null for the defaults. */
     loadouts: () => profile.loadouts && /** @type {[CueLoadout, CueLoadout]} */ ([{ ...profile.loadouts[0] }, { ...profile.loadouts[1] }]),
     /** @param {readonly [CueLoadout, CueLoadout]} l */
     saveLoadouts(l) { profile = { ...profile, loadouts: [{ ...l[0] }, { ...l[1] }] }; save(); },
     /**
-     * Count a resolved shot under its tag (a tag counts once).
-     * @param {number} tag @param {{ facts: ShotFacts, shooter: Seat, before: MatchState, after: MatchState }} o
+     * Count a resolved shot under its tag (a tag counts once). `earning`: who earned when the stroke was played.
+     * @param {number} tag @param {{ facts: ShotFacts, shooter: Seat, earning: readonly [boolean, boolean], before: MatchState, after: MatchState }} o
      */
     shot(tag, o) {
       if (ledger.has(tag)) throw new Error(`shot ${tag} is already counted`);
-      if (o.before.brk) rackBase = xpOf(profile.counts);
-      const d = shotCounts({ ...o, earns });
+      const d = shotCounts(o);
       ledger.set(tag, d); applied.add(tag);
-      if (earns(o.shooter)) {   // time at the table: not taken back by undo, the time was spent
-        const t = now(); if (lastStroke != null) apply({ ...noCounts(), seconds: Math.min(GAP_CAP_S, Math.max(0, (t - lastStroke)/1000)) }, 1);
-        lastStroke = t;
+      const t = noCounts();
+      if (o.earning[o.shooter]) {   // time at the table: not taken back by undo, the time was spent
+        const at = now(); if (lastStroke != null) t.seconds = Math.min(GAP_CAP_S, Math.max(0, (at - lastStroke)/1000));
+        lastStroke = at;
       }
-      apply(d, 1);
+      const from = xpOf(profile.counts);
+      profile = { ...profile, counts: addCounts(profile.counts, t, 1) };
+      announce([...unlockedBetween(from, xpOf(profile.counts)), ...apply(d, 1)]);   // one notice per shot, saved once more
     },
     /** Undo took a counted shot back. @param {number} tag */
     undo(tag) { const d = ledger.get(tag); if (d && applied.delete(tag)) apply(d, -1); },
-    /** Redo played it again from the record. @param {number} tag */
+    /** Redo played it again from the record; a cue it unlocks again is not announced again. @param {number} tag */
     redo(tag) { const d = ledger.get(tag); if (d && !applied.has(tag)) { applied.add(tag); apply(d, 1); } },
-    /** For tests and a reset: the whole profile. */
+    /** For tests: the whole profile. */
     profile: () => structuredClone(profile),
   };
 }

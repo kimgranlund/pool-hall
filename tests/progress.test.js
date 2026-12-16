@@ -9,7 +9,8 @@ import { seeded } from '../src/rng.js';
 import { P, check } from './helpers.js';
 
 const rec = (o = {}) => ({ brk: false, first: 3, pots: [], scratch: false, jumped: [], railAfter: true, railBalls: [], hist: {}, calledBall: 3, calledAtContact: false, kick: false, calledPocket: 2, push: false, lowestBefore: 1, legalBefore: [], ...o });
-const facts = (o = {}, r = {}) => ({ record: rec(r), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', ...o });
+const facts = (o = {}, r = {}) => ({ record: rec(r), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', aimHit: 3, ...o });
+const BOTH = [true, true], P1 = [true, false];
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 // --- the cues' unlock data
@@ -32,9 +33,17 @@ check('feats: english is side spin on a shot that pockets', () => [same(featsOf(
 check('feats: a kick that hits a ball', () => [same(featsOf(facts({}, { kick: true })), ['kick'])]);
 check('feats: a bank is the ball hit first pocketed off a cushion', () => [same(featsOf(facts({}, { pots: [{ id: 3, pocket: 2 }], hist: { 3: { cushions: 1, kissed: false } } })), ['bank'])
   && featsOf(facts({}, { pots: [{ id: 3, pocket: 2 }], hist: { 3: { cushions: 0, kissed: false } } })).length === 0]);
-check('feats: a combination pockets a ball other than the one hit first', () => [same(featsOf(facts({}, { first: 3, pots: [{ id: 5, pocket: 1 }] })), ['combo'])]);
-check('feats: a jump is a stroke with the jump cue that hits a ball', () => [same(featsOf(facts({ slot: 'jump', elevationDeg: 35 })), ['jump']) && featsOf(facts({ slot: 'jump' }, { first: null })).length === 0]);
-check('feats: a massé is the cue at the top of the jump range or above with the tip off centre', () => [same(featsOf(facts({ elevationDeg: JUMP_ELEVATION[1], b: -0.3 })), ['masse']) && featsOf(facts({ elevationDeg: 70 })).length === 0]);
+check('feats: a combination pockets a ball, not the one hit first, that another ball struck; two balls dropping apart is not one', () => [same(featsOf(facts({}, { first: 3, pots: [{ id: 5, pocket: 1 }], hist: { 5: { cushions: 0, kissed: true } } })), ['combo'])
+  && featsOf(facts({}, { first: 3, pots: [{ id: 5, pocket: 1 }], hist: { 5: { cushions: 0, kissed: false } } })).length === 0]);
+check('feats: a jump is a jump-cue stroke that first hits a ball past the one on its aim line; the cue angle alone earns nothing (review of PR 57)', () => [
+  same(featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 4 })), ['jump'])
+  && featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 3 })).length === 0
+  && featsOf(facts({ slot: 'jump', aimHit: 4 }, { first: null })).length === 0
+  && featsOf(facts({ slot: 'jump', aimHit: 4 }, { kick: true })).every(f => f !== 'jump')]);
+check('feats: a massé is the cue above the zone, the tip off centre, and a first hit off the aim line (it curved)', () => [
+  same(featsOf(facts({ elevationDeg: JUMP_ELEVATION[1], b: -0.3, aimHit: null })), ['masse'])
+  && featsOf(facts({ elevationDeg: 70, b: -0.3, aimHit: 3 })).length === 0 && featsOf(facts({ elevationDeg: 70, aimHit: null })).length === 0]);
+check('feats: none on a push out', () => [featsOf(facts({ a: 0.4 }, { push: true, kick: true, pots: [{ id: 3, pocket: 2 }] })).length === 0]);
 check('feats: none on a foul or a break', () => [featsOf(facts({ foul: 'scratch', a: 0.4 }, { kick: true, pots: [{ id: 3, pocket: 2 }] })).length === 0 && featsOf(facts({ a: 0.4 }, { brk: true, pots: [{ id: 3, pocket: 2 }] })).length === 0]);
 check('feats: every feat has a weight', () => [FEATS.every(f => XP.feat[f] > 0)]);
 
@@ -42,18 +51,17 @@ check('feats: every feat has a weight', () => [FEATS.every(f => XP.feat[f] > 0)]
 const ctx = { params: P, rng: seeded(7) }, table = PP.buildTable(P);
 const st = (o = {}) => ({ ...RU.newGame('nine', ctx, table, { race: 3 }).state, brk: false, ...o });
 const won = (seat, o = {}) => { const s = st(o); s.winner = seat; s.players[seat].racks = o.racks ?? 1; return s; };
-check('wins: a rack won by a player counts', () => { const d = shotCounts({ facts: facts(), shooter: 0, before: st(), after: won(0), earns: () => true }); return [d.racks === 1 && d.matches === 0]; });
-check('wins: the rack that wins the race counts the match too', () => { const d = shotCounts({ facts: facts(), shooter: 0, before: st(), after: won(0, { racks: 3 }), earns: () => true }); return [d.racks === 1 && d.matches === 1]; });
+check('wins: a rack won by a player counts', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0), earning: BOTH }); return [d.racks === 1 && d.matches === 0]; });
+check('wins: the rack that wins the race counts the match too', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0, { racks: 3 }), earning: BOTH }); return [d.racks === 1 && d.matches === 1]; });
 check('wins: a break and run counts on top', () => {
   const a = won(0); a.players[0].stats = { ...a.players[0].stats, breakAndRuns: 1 };
-  return [shotCounts({ facts: facts(), shooter: 0, before: st(), after: a, earns: () => true }).breakAndRuns === 1];
+  return [shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: a, earning: BOTH }).breakAndRuns === 1];
 });
 check('wins: the computer seat earns nothing, its feats included', () => {
-  const earns = s => s === 0;
-  const d = shotCounts({ facts: facts({}, { kick: true }), shooter: 1, before: st(), after: won(1), earns });
+  const d = shotCounts({ facts: facts({}, { kick: true }), shooter: 1, earning: P1, before: st(), after: won(1) });
   return [xpOf(d) === 0, JSON.stringify(d)];
 });
-check('wins: a finished drill is not a rack won', () => { const d = shotCounts({ facts: facts(), shooter: 0, before: st({ game: 'drill' }), after: won(0, { game: 'drill' }), earns: () => true }); return [d.racks === 0]; });
+check('drills earn no feats and no wins: a miss is no foul and a layout can be set again (review of PR 57)', () => { const d = shotCounts({ facts: facts({ slot: 'jump', aimHit: 4 }, { kick: true, pots: [{ id: 3, pocket: 2 }], hist: { 3: { cushions: 1, kissed: false } } }), shooter: 0, earning: BOTH, before: st({ game: 'drill' }), after: won(0, { game: 'drill' }) }); return [xpOf(d) === 0, JSON.stringify(d)]; });
 
 // --- the saved profile
 check('profile: a saved profile reads back as it was', () => {
@@ -73,33 +81,33 @@ check('profile: a rack naming a cue that no longer exists is dropped, the counts
 const memStore = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; };
 check('progress: each shot is saved, and a new session reads it back', () => {
   const s = memStore(), p = createProgress({ storage: s, now: () => 0 });
-  p.shot(1, { facts: facts({}, { kick: true }), shooter: 0, before: st(), after: st() });
+  p.shot(1, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
   const q = createProgress({ storage: s });
   return [q.xp() === XP.feat.kick && JSON.parse(s.m.get(PROFILE_KEY)).counts.feats.kick === 1, String(q.xp())];
 });
 check('progress: time at the table is the gap between strokes, each gap capped', () => {
   let t = 0; const p = createProgress({ now: () => t });
-  const go = (tag, at) => { t = at; p.shot(tag, { facts: facts(), shooter: 0, before: st(), after: st() }); };
+  const go = (tag, at) => { t = at; p.shot(tag, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() }); };
   go(1, 0); go(2, 30_000); go(3, 30_000 + 10*60_000);
   return [p.counts().seconds === 30 + GAP_CAP_S, String(p.counts().seconds)];
 });
 check('progress: undo takes a shot\'s points back, redo gives them again, once', () => {
   const p = createProgress({ now: () => 0 });
-  p.shot(7, { facts: facts({}, { kick: true }), shooter: 0, before: st(), after: won(0) });
+  p.shot(7, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: won(0) });
   const full = p.xp(); p.undo(7); const undone = p.xp(); p.undo(7); p.redo(7); p.redo(7);
   return [full === XP.feat.kick + XP.rack && undone === 0 && p.xp() === full, `${full} ${undone} ${p.xp()}`];
 });
-check('progress: a shot tag counts once', () => { const p = createProgress(); p.shot(1, { facts: facts(), shooter: 0, before: st(), after: st() }); try { p.shot(1, { facts: facts(), shooter: 0, before: st(), after: st() }); return [false]; } catch { return [true]; } });
+check('progress: a shot tag counts once', () => { const p = createProgress(); p.shot(1, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() }); try { p.shot(1, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() }); return [false]; } catch { return [true]; } });
 check('progress: storage that throws keeps the profile in memory and warns', () => {
   const warned = []; const s = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
   const p = createProgress({ storage: s, warn: m => warned.push(m) });
-  p.shot(1, { facts: facts({}, { kick: true }), shooter: 0, before: st(), after: st() });
+  p.shot(1, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
   return [p.xp() === XP.feat.kick && warned.length === 2, warned.join('; ')];
 });
 check('progress: crossing a threshold names the cue unlocked, once', () => {
   const first = UNLOCK_ORDER[0], p = createProgress(), racks = Math.ceil(first.unlockXp/XP.rack);
   let tag = 0; const seqs = [];
-  for (let i = 0; i < racks + 1; i++) { p.shot(++tag, { facts: facts(), shooter: 0, before: st(), after: won(0) }); seqs.push(p.summary().seq); }
+  for (let i = 0; i < racks + 1; i++) { p.shot(++tag, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0) }); seqs.push(p.summary().seq); }
   const s = p.summary();
   return [s.unlocked.includes(first.name) && seqs.filter(q => q === 1).length === 2 && seqs.at(-1) === 1, `${s.unlocked} ${seqs}`];
 });
@@ -138,3 +146,62 @@ check('controller: without a profile every cue is open and model.xp is null', ()
   const x1 = p2.xp(); c2.undo(); const x0 = p2.xp(); c2.redo(); const x2 = p2.xp(); c2.undo(); c2.undo();
   check('controller: undo takes the shot\'s points back and redo gives them again', () => [x1 === XP.rack && x0 === 0 && x2 === x1 && p2.xp() === 0, `${x1} ${x0} ${x2} ${p2.xp()}`]);
 }
+
+// --- review of PR 57
+{ // who earns is taken at the stroke: switching Player 2 while the balls roll moves nothing
+  let p2human = false; const seen = [];
+  const p = createProgress({ now: () => 0, earns: s => s === 0 || p2human });
+  const c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => { seen.push(o.earning); return p.shot(t, o); } } });
+  c.setAim(0); c.setPower(0.6); c.fire(); p2human = true; play(c);
+  check('earning: fixed when the stroke is played, not when the balls stop', () => [JSON.stringify(seen[0]) === '[true,false]', JSON.stringify(seen[0])]);
+}
+{ // a cue unlocked by a shot leaves the rack when undo takes those points back, and a saved rack is checked on load
+  const first = UNLOCK_ORDER[0], slot = first.slots[0];
+  const p = createProgress({ now: () => 0 });
+  const c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => p.shot(t, { ...o, after: won(0) }) } });
+  for (let i = 0; i < Math.ceil(first.unlockXp/XP.rack); i++) { c.setAim(0); c.setPower(0.6); c.fire(); play(c); c.nextRack(); }
+  const at = p.xp(); c.setCueSlot(0, slot, first.id);
+  c.undo(); c.undo();   // the next rack, then the shot that crossed the threshold
+  check('undo: a cue whose points are taken back goes back to the seat\'s starting cue, and the rack is saved so', () => [at >= first.unlockXp && p.xp() < first.unlockXp && c.model().loadouts[0][slot] === DEFAULT_LOADOUTS[0][slot] && p.loadouts()?.[0][slot] === DEFAULT_LOADOUTS[0][slot], `${at} -> ${p.xp()}, ${c.model().loadouts[0][slot]}`]);
+  const s = memStore(), q = createProgress({ storage: s }); q.saveLoadouts([{ ...DEFAULT_LOADOUTS[0], [slot]: first.id }, DEFAULT_LOADOUTS[1]]);
+  const c2 = createController({ game: 'nine', seed: 5, progress: createProgress({ storage: s }), loadouts: createProgress({ storage: s }).loadouts() });
+  check('load: a saved rack holding a cue still locked starts with the seat\'s starting cue there', () => [c2.model().loadouts[0][slot] === DEFAULT_LOADOUTS[0][slot]]);
+}
+check('massé at exactly the top of the zone: the controller\'s rounded angle reaches the profile (59.999... would miss it)', () => {
+  const seen = []; const p = createProgress({ now: () => 0 });
+  const c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => { seen.push(o.facts); return p.shot(t, o); } } });
+  c.setElevation(JUMP_ELEVATION[1]); c.setAim(0); c.setPower(0.3); c.fire(); play(c);
+  return [seen[0].elevationDeg === JUMP_ELEVATION[1] && seen[0].slot === 'break', String(seen[0].elevationDeg)];
+});
+check('rack points: counted from the start of each rack, match or drill set', () => {
+  const p = createProgress({ now: () => 0 }), c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => p.shot(t, { ...o, after: won(0) }) } });
+  c.setAim(0); c.setPower(0.6); c.fire(); play(c);
+  const r1 = c.model().xp.rack; c.newGame('drill', undefined, { drill: 'stop' });
+  return [r1 === XP.rack && c.model().xp.rack === 0, `${r1} ${c.model().xp.rack}`];
+});
+check('two tabs: each save adds its own change to what the other saved', () => {
+  const s = memStore(), a = createProgress({ storage: s, now: () => 0 }), b = createProgress({ storage: s, now: () => 0 });
+  a.shot(1, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
+  b.shot(1, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
+  b.undo(1); b.redo(1);
+  return [JSON.parse(s.m.get(PROFILE_KEY)).counts.feats.kick === 2 && b.xp() === 2*XP.feat.kick, s.m.get(PROFILE_KEY)];
+});
+check('a profile that cannot be read is backed up before it is replaced', () => {
+  const s = memStore(); s.setItem(PROFILE_KEY, JSON.stringify({ v: 2, counts: {} }));
+  const p = createProgress({ storage: s, warn: () => {} }); p.saveLoadouts([DEFAULT_LOADOUTS[0], DEFAULT_LOADOUTS[1]]);
+  return [JSON.parse(s.m.get(PROFILE_KEY + '.bak')).v === 2 && JSON.parse(s.m.get(PROFILE_KEY)).v === 1];
+});
+check('saved: false when storage refuses, true when it works', () => {
+  const bad = createProgress({ storage: { getItem() { throw new Error('no'); }, setItem() { throw new Error('no'); } }, warn: () => {} });
+  return [!bad.summary().saved && createProgress({ storage: memStore() }).summary().saved && !createProgress().summary().saved];
+});
+check('unlock notice: time at the table that crosses a threshold names the cue, once per shot', () => {
+  const c1 = UNLOCK_ORDER[0], s = memStore(), base = newProfile();
+  base.counts.seconds = (c1.unlockXp/XP.minute - 1)*60;   // one minute short
+  s.setItem(PROFILE_KEY, JSON.stringify(base));
+  let t = 0; const p = createProgress({ storage: s, now: () => t });
+  p.shot(1, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() });
+  const before = p.summary().seq; t = 60_000;
+  p.shot(2, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
+  const sm = p.summary(); return [before === 0 && sm.seq === 1 && sm.unlocked.includes(c1.name), `${before} ${sm.seq} ${sm.unlocked}`];
+});

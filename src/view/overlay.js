@@ -200,8 +200,8 @@ export function renderPod(o, M, m, t, power, table) {
     pod.dot.style.left = (50 + a*50) + '%'; pod.dot.style.top = (50 - b*50) + '%';
     pod.dot.classList.toggle('bad', Math.hypot(a, b) > m.params.miscue);
     pod.box.style.setProperty('--th', deg.toFixed(2) + 'deg');   // the side view and the face's rim both read it
-    pod.box.style.setProperty('--j0', m.jumpZone[0] + 'deg'); pod.box.style.setProperty('--j1', m.jumpZone[1] + 'deg');   // the jump zone on the rim
-    const jump = m.cueSlot === 'jump'; pod.box.dataset.jump = String(jump);
+    pod.box.style.setProperty('--j0', m.jumpZone[0] + 'deg'); pod.box.style.setProperty('--j1', m.jumpZone[1] + 'deg');   // the jump zone on the rim (cssText above resets the box's style each frame)
+    const jump = m.cueSlot === 'jump'; if (pod.box.dataset.jump !== String(jump)) pod.box.dataset.jump = String(jump);
     pod.sideV.textContent = deg.toFixed(deg < 10 && deg % 1 ? 1 : 0) + '°' + (jump ? ' jump' : '');
   }
   if (t.tool === 'power') { pod.pw.style.setProperty('--f', String(Math.min(1, power.fraction))); pod.pwV.textContent = powerText(power); }

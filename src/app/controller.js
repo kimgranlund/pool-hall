@@ -6,7 +6,7 @@
 // returns the next resting table. The controller never reaches past the SimPort into a world.
 
 import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBallSpeed, cloneBall, predictContact, tipContact, withCloth, withCueBuild } from '../physics/index.js';
-import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, SLOTS, SLOT_NAMES, SLOT_RATING, buildIn, cueMetrics, cueParts, cueScores, cuesFor, isUnlocked, loadoutUnlocked, slotFor, withSlot } from './cues.js';
+import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, SLOTS, SLOT_NAMES, SLOT_RATING, buildIn, cueMetrics, cueParts, cueScores, cuesFor, elevationDegOf, isUnlocked, loadoutUnlocked, slotFor, withSlot } from './cues.js';
 import { GAMES, applyChoice, buildCall, callType, headSpot, matchOver, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
 import { inThreadSim } from './sim-port.js';
 import { seeded, newSeed } from '../rng.js';
@@ -126,7 +126,7 @@ export function createController(opts = {}) {
   /** @type {Snapshot[]} */ let future = [];    // states undone, most recent last
   /** @type {Call | null} */ let pending = null;
   /** The stroke as played, for the profile: spin and the cue angle are reset after the stroke, the record comes at rest. */
-  /** @type {{ tag: number, seat: Seat, a: number, b: number, elevationDeg: number, slot: CueSlot } | null} */ let played = null;
+  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null } | null} */ let played = null;
   /** Each shot gets a tag; the snapshot before it (in history) and after it (in future, once undone) carry it, so the
    *  profile can take a shot's points back on undo and give them again on redo. */
   let shotTag = 0; const tags = /** @type {WeakMap<Snapshot, number>} */ (new WeakMap());
@@ -152,13 +152,27 @@ export function createController(opts = {}) {
    * at a jump's elevation, else the game's playing cue. A tip offset past the new tip's miscue limit is pulled in.
    */
   function equip() {
-    slot = slotFor({ brk: match.brk, game: match.game, elevationDeg: Math.round(stroke.theta*180/Math.PI*1e6)/1e6 });   // radians to degrees lands 60 at 59.999...
+    slot = slotFor({ brk: match.brk, game: match.game, elevationDeg: elevationDegOf(stroke.theta) });
     const b = buildIn(loadouts[match.turn], slot);
     if (b !== build || params.cloth !== base.cloth) { build = b; params = withCueBuild(base, b); }
     const n = Math.hypot(stroke.a, stroke.b), m = params.miscue;
     if (n > m) { stroke.a *= m/n; stroke.b *= m/n; }
   }
 
+  /**
+   * Put a seat's default cue back in any slot holding a cue still locked: after undo takes back the points that
+   * unlocked it, or a saved rack read under weights that now price it higher (review of PR 57).
+   */
+  function dropLocked() {
+    if (!progress) return;
+    const xp = progress.xp(); let changed = false;
+    loadouts = /** @type {[CueLoadout, CueLoadout]} */ (loadouts.map((l, seat) => {
+      let out = l;
+      for (const k of SLOTS) if (!isUnlocked(buildIn(out, k), xp)) { out = withSlot(out, k, DEFAULT_LOADOUTS[seat][k]); changed = true; }
+      return out;
+    }));
+    if (changed) { equip(); progress.saveLoadouts(loadouts); }
+  }
   const game = () => GAMES[match.game];
   const cue = () => balls.find(b => b.id === 0);
   const ballsNow = () => live ?? balls;
@@ -217,7 +231,7 @@ export function createController(opts = {}) {
     if (match.winner == null && pending) {
       const before = match, record = shotRecord(sim.events(), match, pending);
       take(resolve(match, balls, record, ctx()));
-      if (progress && played) progress.shot(played.tag, { facts: { record, foul: match.foul, a: played.a, b: played.b, elevationDeg: played.elevationDeg, slot: played.slot }, shooter: played.seat, before, after: match });
+      if (progress && played) progress.shot(played.tag, { facts: { record, foul: match.foul, a: played.a, b: played.b, elevationDeg: played.elevationDeg, slot: played.slot, aimHit: played.aimHit }, shooter: played.seat, earning: played.earning, before, after: match });
     }
     pending = null; played = null;
     aimAtNext();
@@ -242,7 +256,7 @@ export function createController(opts = {}) {
     return guideMemo.value;
   }
 
-  equip(); aimAtNext();   // the first turn too
+  dropLocked(); equip(); aimAtNext();   // the first turn too (and a saved rack holding a cue no longer unlocked)
 
   const api = {
     // ---- reads
@@ -372,7 +386,8 @@ export function createController(opts = {}) {
       if (match.choice || match.winner != null || !c || !c.on || mode === 'run') return false;
       const V = cueSpeed(stroke.pull, match.brk);
       remember(); tags.set(/** @type {Snapshot} */ (history.at(-1)), ++shotTag);
-      played = { tag: shotTag, seat: match.turn, a: stroke.a, b: stroke.b, elevationDeg: stroke.theta*180/Math.PI, slot };
+      // who earns is fixed now: switching Player 2 while the balls roll must not move this shot's points
+      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aimQuery(params, balls, stroke.phi).hit };
       pending = lastCall = buildCall(game(), match, balls, aimQuery(params, balls, stroke.phi), picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
       const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
@@ -389,7 +404,7 @@ export function createController(opts = {}) {
     undo() {
       const s = history.at(-1); if (!s || mode === 'run') return false;
       const tag = tags.get(s), after = snapshot(); future.push(after); history.pop(); api.restore(s); match = { ...match, msg: 'Shot undone.' };
-      if (tag != null) { tags.set(after, tag); progress?.undo(tag); }
+      if (tag != null) { tags.set(after, tag); progress?.undo(tag); dropLocked(); }
       return true;
     },
     /** Replay the step undo took back (the recorded result, not a new simulation). */
@@ -416,13 +431,13 @@ export function createController(opts = {}) {
      */
     newGame(g, goal, more = {}) {
       if (mode === 'run') return;
-      remember(); potted = []; take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) }));
+      remember(); potted = []; take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) })); progress?.rackStart();
       mode = 'aim'; stroke.phi = 0; stroke.pull = 0; equip(); aimAtNext();
     },
     /** Start this match (or drill) again from 0–0, keeping its game, goal and race. */
     restart() { api.newGame(match.game, match.goal, { race: match.race, drill: match.drill?.key }); },
     /** After a rack: the next one; after the match: a rematch; after a drill: the same drill again. */
-    nextRack() { if (match.winner == null || mode === 'run') return; remember(); potted = []; take(nextRack(match, ctx(), table)); stroke.phi = 0; stroke.pull = 0; aimAtNext(); },
+    nextRack() { if (match.winner == null || mode === 'run') return; remember(); potted = []; take(nextRack(match, ctx(), table)); progress?.rackStart(); stroke.phi = 0; stroke.pull = 0; aimAtNext(); },
     /** @param {ChoiceId} id */
     choose(id) { if (mode === 'run') return; take(applyChoice(match, balls, id, ctx())); aimAtNext(); },
 

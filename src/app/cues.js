@@ -23,6 +23,12 @@ export const SLOTS = Object.freeze(['break', 'jump', 'game', 'straight']);
  */
 export const JUMP_ELEVATION = /** @type {const} */ ([25, 60]);
 
+/**
+ * A stroke's cue angle in degrees, rounded to 1e-6 so radians to degrees lands 60 at 60, not 59.999...: the cue the
+ * controller picks and the feats the profile counts both read it. @param {number} theta radians
+ */
+export const elevationDegOf = theta => Math.round(theta*180/Math.PI*1e6)/1e6;
+
 /** A light jump cue leaves the ball sooner, so the struck ball keeps more of the slate's rebound (inferred, tuned). */
 const JUMP_KEEP = 0.9;
 const PLAY_KEEP = DEFAULT_PARAMS.jumpKeep;

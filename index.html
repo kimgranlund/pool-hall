@@ -27,7 +27,7 @@
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-gold:0 0 8px var(--gold-glow);
  /* depiction */
- --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;--jump-zone:#2b4a6e;--jump-zone-on:#7fb2e5;
+ --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;--jump-zone:#6496cc;--jump-zone-on:#b5d4f2;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body)/1.6 var(--font-body);overflow-x:clip}
@@ -321,6 +321,11 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #shot[data-jump=true] #angle .prog{background:conic-gradient(from 270deg,var(--maple) 0 var(--j0,25deg),var(--jump-zone-on) 0 var(--th),transparent 0)}
 #shot[data-jump=true] #angknob{background:var(--jump-zone-on)}
 #shot[data-jump=true] #elevv{color:var(--jump-zone-on)}
+/* the zone's name beside its band, so it is not colour alone; it makes way for the angle marks on hover */
+.jz{left:55cqw;top:54cqw;width:4em;margin:-.6em 0 0 -2em;text-align:center;font:600 var(--text-xs) var(--font-ui);color:var(--jump-zone);pointer-events:none;transition:opacity .2s;
+ transform:rotate(calc((var(--j0,25deg) + var(--j1,60deg))/2)) translateX(-55cqw) rotate(calc(-1*(var(--j0,25deg) + var(--j1,60deg))/2))}
+#sbwrap:hover .jz,#sbwrap.swiping .jz,#sbwrap.dragging .jz{opacity:0}
+#shot[data-jump=true] .jz{color:var(--jump-zone-on)}
 #angle .prog{inset:2.75cqw;background:conic-gradient(from 270deg,var(--maple) 0 var(--th),transparent 0);--m:radial-gradient(closest-side,transparent calc(100% - 2.5cqw),#000 calc(100% - 2.5cqw))}
 .marks{inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
 #sbwrap:hover .marks,#sbwrap.swiping .marks,#sbwrap.dragging .marks{opacity:1}
@@ -518,6 +523,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
    <div class="marks" aria-hidden="true"><i style="--t:0deg"></i><i style="--t:10deg"></i><i style="--t:20deg"></i><i style="--t:30deg"></i><i style="--t:40deg"></i><i style="--t:50deg"></i><i style="--t:60deg"></i><i style="--t:70deg"></i><i style="--t:80deg"></i><b style="--t:0deg">0°</b><b style="--t:40deg">40°</b><b style="--t:80deg">80°</b></div>
    <div id="pad" tabindex="0" role="slider" aria-label="Cue tip on the ball"><i class="eq"></i><i class="surface foot"></i><div class="lim"></div><div id="paddot"></div></div>
    <i id="angknob" aria-hidden="true"></i>
+   <b class="jz" aria-hidden="true">jump</b>
   </div>
   <div class="val" id="tipv"></div>
  </div>
@@ -574,8 +580,9 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <h3>Cues</h3>
   <div class="set"><label for="cueseat">Cue rack<small>Each player carries four cues; the game picks one for each stroke</small></label><select id="cueseat"><option value="0">Player 1</option><option value="1">Player 2</option></select></div>
   <p id="xpline" class="xpline" hidden></p>
+  <p class="xpline">Experience points come from time at the table, racks and matches won, and english, kicks, banks, combinations, jumps and massés on legal shots. They unlock more cues. The computer earns none.</p>
   <div class="set"><label for="cue-break">Break cue<small>For the break</small></label><select id="cue-break" data-slot="break"></select></div>
-  <div class="set"><label for="cue-jump">Jump cue<small>Picked up when the cue angle enters the jump zone, 25° up to 60°, marked on the angle dial (a massé stays with the playing cue)</small></label><select id="cue-jump" data-slot="jump"></select></div>
+  <div class="set"><label for="cue-jump">Jump cue<small>Picked up in the jump zone, 25° to 60° on the angle dial; a massé stays with the playing cue</small></label><select id="cue-jump" data-slot="jump"></select></div>
   <div class="set"><label for="cue-game">8, 9 and 10-ball cue<small>Every other stroke in 8, 9 and 10-ball, one-pocket and bank pool</small></label><select id="cue-game" data-slot="game"></select></div>
   <div class="set"><label for="cue-straight">14.1 cue<small>Every other stroke in straight pool</small></label><select id="cue-straight" data-slot="straight"></select></div>
   <div id="cuecard" class="cuecard"><!-- generated: the four cues' metrics and scores (src/input/panel.js) --></div>
