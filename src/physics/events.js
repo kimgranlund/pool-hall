@@ -192,12 +192,13 @@ export function advance(world, h, opts = {}) {
         if (tt < Infinity && zAt(P, b, tt) >= P.cushH) tt = Infinity;
         if (tt < Infinity) { const tx = dx + b.vx*tt + 0.5*pb.ax*tt*tt, ty = dy + b.vy*tt + 0.5*pb.ay*tt*tt; if (tx*(b.vx + pb.ax*tt) + ty*(b.vy + pb.ay*tt) > -V_TOUCH*Math.hypot(tx, ty)) tt = Infinity; }
         if (tt < Infinity && (tt < best || (tt === 0 && !fire))) { best = tt; const bb = b, pp = p; fire = () => { const ex = bb.x - pp.x, ey = bb.y - pp.y, d = Math.hypot(ex, ey); const r = resolveCushion(P, bb, ex/d, ey/d); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'jaw', t: world.time + t, ids: [bb.id] }); }; }
+        // (ar is the rate at t = 0 only, so a ball already clear of the point by then has no contact)
         // touching the jaw point, not yet closing, but turning into it (its acceleration toward the point beats the
         // curvature of its path round it): the contact is when it starts to close, as on a rail
         const dd = Math.hypot(dx, dy), vr = (dx*b.vx + dy*b.vy)/dd;
         if (tt === Infinity && dd <= rr + 1e-9 && dd >= rr - TOUCH_D && vr >= -V_TOUCH && b.z < P.cushH) {
           const vt2 = b.vx*b.vx + b.vy*b.vy - vr*vr, ar = (dx*pb.ax + dy*pb.ay)/dd + vt2/dd;
-          if (ar < 0 && (vr <= 0 || dd + vr*vr/(-2*ar) <= rr + 1e-9)) { const t1 = (-2*V_TOUCH - vr)/ar; if (t1 < best) { best = t1; const bb = b, pp = p; fire = () => { const ex = bb.x - pp.x, ey = bb.y - pp.y, d = Math.hypot(ex, ey); const r = resolveCushion(P, bb, ex/d, ey/d); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'jaw', t: world.time + t, ids: [bb.id] }); }; } }
+          if (ar < 0 && (vr <= 0 || dd + vr*vr/(-2*ar) <= rr + 1e-9)) { const t1 = (-2*V_TOUCH - vr)/ar, qx = dx + b.vx*t1 + 0.5*pb.ax*t1*t1, qy = dy + b.vy*t1 + 0.5*pb.ay*t1*t1; if (t1 < best && Math.hypot(qx, qy) <= rr + 1e-9) { best = t1; const bb = b, pp = p; fire = () => { const ex = bb.x - pp.x, ey = bb.y - pp.y, d = Math.hypot(ex, ey); const r = resolveCushion(P, bb, ex/d, ey/d); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'jaw', t: world.time + t, ids: [bb.id] }); }; } }
         }
       }
       // a ball over the nose coming down into the cushion's band (|d0| <= R, closing): the contact is at the moment its

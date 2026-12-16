@@ -252,6 +252,15 @@ function cut(rolling, speed, cutDeg = 30) {
     return w.events.length ? w.events[0].t : NaN;
   });
   check('rail: a ball that leaves a rail and is spun back meets it when it returns, in both solvers', () => [Math.abs(back[0] - back[1]) < 1e-3 && back[0] > 0.2, back.map(t => t.toFixed(4)).join(' ')]);
+  // third review of PR 45: a ball touching a jaw point and turning in at first, but clear of it a moment later, logs no
+  // contact in one long call (the AI and the preview make those); it logged one 2 cm clear
+  {
+    const one = PP.makeBall(1, 1.3242007302076222, 0.025118005741844154), w1 = PP.createWorld({ params: P, balls: [one] });
+    Object.assign(one, { vx: -9.057797894687532e-10, vy: -4.2374989438339833e-10, wx: -40.71933984155198, wy: 89.167538681271 }); PP.advance(w1, 3);
+    check('rail: a ball turning off a jaw point logs no contact once clear of it, in one long call', () => [w1.events.every(e => e.type !== 'jaw' || e.t < 0.01), w1.events.map(e => `${e.type}@${e.t.toFixed(4)}`).join(' ')]); }
+  // the backstop: resolveCushion answers a speed into the rail under V_TOUCH with null and stops it moving in
+  { const b = PP.makeBall(1, 1, P.R); b.vx = 0.5; b.vy = -5e-7; const r = PP.resolveCushion(P, b, 0, 1);
+    check('rail: resolveCushion takes a speed into the rail under 1 um/s as a touch (null, that speed set to zero)', () => [r === null && b.vy === 0 && b.vx === 0.5, `${r} ${b.vy}`]); }
   // control: a slow real hit just above the floor is still a rail contact, in both solvers
   const slow = ['st', 'ev'].map(solver => {
     const b = PP.makeBall(1, 1, P.R), w = PP.createWorld({ params: P, balls: [b] }); b.vy = -1e-5;
