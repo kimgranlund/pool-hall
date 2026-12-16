@@ -48,8 +48,8 @@ test('trays: a pot rolls into the shooter\'s tray and rests in its slot; undo ta
 test('trays: under the table at phone, tablet and desktop sizes, flat or turned as expected; fifteen fit in either tray', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    // [width, height, turned]: upright phones turn, a Pro Max inside the Claude app's viewer (440 x 780 below its top bar) too; desktops (a near-square one too), tablets and a phone on its side stay flat
-    const sizes = /** @type {const} */ ([[1300, 800, false], [1280, 1024, false], [360, 640, false], [390, 844, true], [414, 896, true], [440, 780, true], [768, 1024, false], [844, 390, false]]);
+    // [width, height, turned]: upright phones turn, a Pro Max inside the Claude app's viewer (about 440 x 815 below its top bar, 780 with a margin) too; a 608 px wide window is no phone and stays flat; desktops (a near-square one too), tablets and a phone on its side stay flat
+    const sizes = /** @type {const} */ ([[1300, 800, false], [1280, 1024, false], [360, 640, false], [390, 844, true], [414, 896, true], [440, 780, true], [440, 815, true], [608, 900, false], [768, 1024, false], [844, 390, false]]);
     for (const [i, [w, h, turned]] of sizes.entries()) {
       const seat = i % 2;   // fill each player's tray in turn: seat 1's balls are placed from the far end
       // reduced motion: tray balls take their slots at once instead of rolling in

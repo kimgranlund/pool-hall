@@ -22,7 +22,7 @@ const out = {};
 for (const name of names) {
   out[name] = [];
   for (let run = 0; run < runs; run++) {
-    // viewer: a Pro Max upright inside the Claude app's artifact viewer (its top bar and the home indicator take ~176 px)
+    // viewer: a Pro Max upright inside the Claude app's artifact viewer (about 440 x 815 under its top bar; 780 tall leaves a margin)
     const ctx = dev === 'phone' || dev === 'viewer'
       ? await browser.newContext({ viewport: dev === 'viewer' ? { width: 440, height: 780 } : { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
       : await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 });

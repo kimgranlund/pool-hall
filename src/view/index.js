@@ -17,11 +17,11 @@ import { createTrays } from './tray.js';
 
 /** Turn the table on its side only when that makes it at least this much longer on screen: 15% in the three-column
  *  layout, 5% in the single-column one (a narrow tablet held upright). On a phone held upright (the single column, at
- *  most PHONE_COLUMN px wide) the table stands upright unless that makes it more than 15% shorter: a flat table there
+ *  most PHONE_COLUMN px wide; the widest phone, a Pro Max, has a 424 px column) the table stands upright unless that makes it more than 15% shorter: a flat table there
  *  leaves most of the tall column empty. Inside the Claude app's viewer a Pro Max's column is about 424 x 444 px under
  *  the viewer's top bar, where the turned table is 6% shorter than a flat one (Kim, 2026-12-16: "Orientation on iPhone
  *  pro max should be vertical"); a 16:9 phone (360 x 640, a 344 x 304 column) still lies flat. */
-const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05, ROTATE_GAIN_PHONE = 0.85, PHONE_COLUMN = 600;
+const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05, ROTATE_GAIN_PHONE = 0.85, PHONE_COLUMN = 480;
 /** The single-column layout: the same media query as index.html's "upright phones and narrow tablets" rule. */
 const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
 /** A phone on its side: index.html's short landscape layout (the toolbar beside the table) on a touch screen. A short
@@ -31,15 +31,16 @@ const SHORT = '(max-height:520px) and (orientation:landscape) and (pointer:coars
 const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray.
  *  The gap is 24 px (Kim, 2026-12-15: "the text is still too close to the table" at 16 px), 6 px on a phone on its side,
- *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table's width is the score line's
- *  and the players' details need it. */
+ *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table is narrow and the score
+ *  line under it needs the height. */
 const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
-/** Each tray starts this far in from its table edge so its first ball lines up with the player's name, past the 7 px
+/** Each tray starts this far in from its edge of the score row (the table's width, or SCORE_ROW) so its first ball lines up with the player's name, past the 7 px
  *  turn dot and its 6 px of space (a 6 px gap, or 4 px plus a 2 px margin on a phone; less the gully's 2 px wall); the
  *  same on both sides (Kim, 2026-12-15). */
 const TRAY_INSET = 11;
-/** The narrowest the score line and trays get: a turned table on a phone can be under 250 px wide, which would cut the
- *  players' details short ("0 ra..."), so the row runs past the table's edges, centred on it, up to the column's width. */
+/** The narrowest the score line and trays get: a turned table on a phone can be under 250 px wide, which cut a 9-ball
+ *  match's details short ("0 ra..."), so the row runs past the table's edges, centred on it, up to the column's width.
+ *  A drill's longer details ("0 of 10 · best streak 0") still need more than 320 px and are cut with an ellipsis. */
 const SCORE_ROW = 320;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
@@ -87,7 +88,8 @@ export function createView(els) {
     root.innerHTML = '';
     const Wt = (P.L + 2*B)*k, Ht = (P.W + 2*B)*k;
     root.style.width = Wt + 'px'; root.style.height = Ht + 'px';
-    // trays: under the table, flat or turned, one per player side by side across the table's width on screen;
+    // trays: under the table, flat or turned, one per player side by side across the score row (the table's width on
+    // screen, or SCORE_ROW under a narrow turned table);
     // the table and the trays are centred together in the column
     const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
     const row = Math.min(box.w, Math.max(across, SCORE_ROW));   // the score line's and the trays' width, centred under the table
