@@ -13,9 +13,27 @@ export async function pickGame(page, game) { await inSettings(page, async () => 
 /** @param {import('playwright').Page} page @param {string} sel */
 export async function centre(page, sel) { const b = await page.locator(sel).boundingBox(); return { x: b.x + b.width/2, y: b.y + b.height/2 }; }
 
-/** Plain click: point the cue at (x, y). @param {import('playwright').Page} page */
-/** Aim by a short drag that ends on (x, y): a click alone leaves the aim alone. */
-export async function aimAt(page, x, y) { await page.mouse.move(x - 8, y - 8); await page.mouse.down(); await page.mouse.move(x, y, { steps: 2 }); await page.mouse.up(); }
+/**
+ * Aim at the screen point (x, y) the way a player does: a drag never points the cue, it turns it, so this drags along an
+ * arc around the cue ball by the angle between the aim and the target (an aim drag turns by the pointer's turn around
+ * the cue ball). @param {import('playwright').Page} page @param {number} x @param {number} y
+ */
+export async function aimAt(page, x, y) {
+  const cb = await page.locator('.ball[data-id="0"]').boundingBox(), tb = await page.locator('#table').boundingBox();
+  const cx = cb.x + cb.width/2, cy = cb.y + cb.height/2;
+  const { delta, sign } = await page.evaluate(([x, y, cx, cy]) => {
+    const p = /** @type {any} */ (window).__pool, c = p.controller, cue = c.cuePos(), [dx, dy] = c.aimDir(), t = p.toWorld(x, y);
+    const wa = (/** @type {number} */ sx, /** @type {number} */ sy) => { const w = p.toWorld(sx, sy); return Math.atan2(w[1] - cue[1], w[0] - cue[0]); };
+    const wrap = (/** @type {number} */ d) => Math.atan2(Math.sin(d), Math.cos(d));
+    return { delta: wrap(Math.atan2(t[1] - cue[1], t[0] - cue[0]) - Math.atan2(dy, dx)), sign: Math.sign(wrap(wa(cx, cy + 100) - wa(cx + 100, cy))) };
+  }, [x, y, cx, cy]);
+  const r = 90, inside = (/** @type {number} */ a) => { const px = cx + r*Math.cos(a), py = cy + r*Math.sin(a); return px > tb.x + 6 && px < tb.x + tb.width - 6 && py > tb.y + 6 && py < tb.y + tb.height - 6; };
+  let s0 = 0; for (let k = 0; k < 16; k++) { const a = k*Math.PI/8; if (inside(a)) { s0 = a; break; } }
+  const turn = delta*sign, n = Math.max(2, Math.ceil(Math.abs(turn)/(3*Math.PI/180)));
+  await page.mouse.move(cx + r*Math.cos(s0), cy + r*Math.sin(s0)); await page.mouse.down();
+  for (let i = 1; i <= n; i++) { const a = s0 + turn*i/n; await page.mouse.move(cx + r*Math.cos(a), cy + r*Math.sin(a)); }
+  await page.mouse.up();
+}
 
 /** Ctrl-drag from (x, y) by (dx, dy) and release. @param {import('playwright').Page} page */
 export async function stroke(page, x, y, dx, dy) {

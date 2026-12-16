@@ -12,7 +12,9 @@
 
 ## Decisions
 
-- A plain drag aims; a modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
+- A plain drag turns the aim by the pointer's turn around the cue ball and never points the cue at the pointer; a stroke
+  drag loads power by its distance from the press, in any direction (Kim, 16 Dec 2026: the player drags whichever way
+  suits the hand). A modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
 - Letter keys are ignored while Cmd or Ctrl is held, and Alt or Cmd with an arrow is left alone, so browser shortcuts
   keep working.
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the

@@ -62,12 +62,12 @@ const FRACTION = /** @type {Record<number, string>} */ ({ 0.25: '¼', 0.5: '½',
 
 /** @type {readonly Binding[]} */
 export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
-  { ctx: 'pointer', dt: 'Drag on the table', help: 'Aim: the cue points at the pointer once you drag, and follows it. A click alone leaves the aim where it is. Close to the cue ball the aim turns no faster than it does a hand\'s width away, so it never jumps', legend: { k: 'aim', text: 'Drag: aim' } },
+  { ctx: 'pointer', dt: 'Drag on the table', help: 'Aim: drag anywhere to turn the cue around the cue ball, as far as the pointer turns around it. The cue never jumps to the pointer, and a click alone leaves the aim where it is. Close to the cue ball the aim turns no faster than it does a hand\'s width away', legend: { k: 'aim', text: 'Drag: turn the aim' } },
   { ctx: 'pointer', dt: '{shift} + drag', help: 'Fine: one tenth of the pointer\'s movement for aim, cue angle and the spin and power controls; press it during a stroke drag for a fine stroke', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
   { ctx: 'note', dt: 'Hold {stroke} + {shift}', help: 'Show the cue ball face and cue angle beside the cue ball. Option (Alt) is not used: in Claude\'s artifact viewer it opens commenting' },
   { ctx: 'pointer', dt: '{stroke} + {shift} + drag', help: 'Spin: where the tip meets the ball', legend: { k: 'spin', text: '{stroke}+{shift} spin' } },
   { ctx: 'hold', keys: ['v'], dt: '[v@] + drag', help: 'Cue angle: drag up to raise the butt ([q@] and [e@] step it too)', legend: { k: 'angle', text: '[v@]+drag: cue angle' } },
-  { ctx: 'pointer', dt: '{stroke} + drag back', help: 'Stroke: load power, release to shoot, Esc to cancel', legend: { k: 'power', text: '{stroke} drag back: stroke, release to shoot' } },
+  { ctx: 'pointer', dt: '{stroke} + drag', help: 'Stroke: drag away from where you pressed, in any direction; the distance is the power. Release to shoot; back to the start or Esc to cancel', legend: { k: 'power', text: '{stroke} drag: stroke, release to shoot' } },
   { ctx: 'hold', keys: ['c'], dt: '[c@] + click a ball', help: 'Call that ball; click a pocket ring to call the pocket', legend: { k: 'call', text: '[c@]+click: call a ball' } },
   { ctx: 'pointer', dt: 'Ball in hand: drag the cue ball', help: 'Place it anywhere the rules allow; it never lands on another ball' },
   { ctx: 'shot', keys: { arrowleft: 'aimLeft', arrowright: 'aimRight' }, help: `Aim ${deg(STEP.aim)}° a press (${deg(STEP.aim*FINE)}° with Shift)` },
