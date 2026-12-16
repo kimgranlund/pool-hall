@@ -12,6 +12,8 @@ const MOD_ROW = /** @type {Extract<import('./bindings.js').Binding, { ctx: 'mod'
 const holdKey = k => /** @type {Extract<import('./bindings.js').Binding, { ctx: 'hold' }>} */ (BINDINGS.find(b => b.ctx === 'hold' && b.legend.k === k)).keys[0];
 const CALL_KEY = holdKey('call'), ANGLE_KEY = holdKey('angle');
 const CANCEL_KEYS = BINDINGS.flatMap(b => b.ctx === 'cancel' ? b.keys : []);
+/** The letter key that adds power, for the status text. */
+const POWER_KEY = [...SHOT_KEYS].find(([k, a]) => a === 'powerUp' && /^[a-z]$/.test(k))?.[0] ?? '';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').InputView} InputView */
@@ -46,7 +48,7 @@ export function bindKeys(c, view, sh) {
     shoot: (_f, _shift, repeat) => {
       const m = c.model(), next = m.match.choice?.options.find(o => o.id === 'next');
       if (next && !m.match.choice?.options.some(o => o.id === 'take' || o.id === 'accept')) { if (!repeat) c.choose('next'); return; }   // a held key never skips the result   // a drill: Space sets up the next attempt
-      if (!c.fire()) view.status(m.match.choice ? 'Choose an option under the table first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press ${capAt('r')}, or drag the power bar and let go.`); },
+      if (!c.fire()) view.status(m.match.choice ? 'Choose an option under the table first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press ${capAt(POWER_KEY)}, or drag the power bar and let go.`); },
     callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
     cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),
   };
