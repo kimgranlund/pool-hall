@@ -134,6 +134,12 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.ok(lay.st.top >= lay.info.top && lay.st.bottom <= lay.info.bottom, `landscape: status inside the rules text ${lay.st.top}..${lay.st.bottom} vs ${lay.info.top}..${lay.info.bottom}`);
     assert.ok(lay.bar.right < lay.table.left && lay.bar.height > lay.bar.width, 'landscape: the toolbar stands left of the table');
     assert.ok(lay.table.height >= 0.7*390, `landscape: the table keeps the height: ${lay.table.height}`);
+    // the gap from the table to the score line: 6 px on a phone on its side, 24 px on a desktop window just as short
+    const gapOf = pg => pg.evaluate(() => document.getElementById('scoreline').getBoundingClientRect().top - document.getElementById('table').getBoundingClientRect().bottom);
+    const phoneGap = await gapOf(land), desk = await browser.newPage({ viewport: { width: 1000, height: 480 } });
+    await openTable(desk, srv.url);
+    const deskGap = await gapOf(desk); await desk.close();
+    assert.ok(Math.abs(phoneGap - 6) < 1 && Math.abs(deskGap - 24) < 1, `score line gap: phone on its side ${phoneGap}, short desktop ${deskGap}`);
     await side.close();
   } finally { await browser.close(); await srv.close(); }
 });
