@@ -106,9 +106,23 @@ test('CI on main: starts only when main\'s head has no CI run, one at a time', (
   const wf = read('.github/workflows/main-ci.yml'), gate = read('.github/workflows/pr-gate.yml');
   assert.ok(wf.indexOf('head_sha=$head') > 0 && wf.indexOf('head_sha=$head') < wf.indexOf('gh workflow run ci.yml'), 'checks for a run before starting one');
   assert.match(wf, /if \[ "\$runs" -eq 0 \]; then\s+gh workflow run ci\.yml/);
-  assert.match(wf, /group: main-ci\s+cancel-in-progress: false/);
-  assert.match(wf, /schedule:/);
+  assert.match(wf, /group: main-ci-start\s+cancel-in-progress: false/);
+  assert.match(wf, /cron: '\d+ \* \* \* \*'/, 'the backstop runs at most hourly');
   assert.doesNotMatch(wf, /pull-requests: write|contents: write/);
   assert.match(read('.github/workflows/ci.yml'), /workflow_dispatch:/, 'ci.yml must accept a dispatch');
   assert.doesNotMatch(gate, /schedule:/, 'the gate never runs on a schedule, where it has no pull request');
+});
+
+test('CI on main: start skips red PR runs and CI on main itself; report opens and closes one issue per red commit', () => {
+  const wf = read('.github/workflows/main-ci.yml');
+  const start = wf.slice(wf.indexOf('\n  start:'), wf.indexOf('\n  report:')), report = wf.slice(wf.indexOf('\n  report:'));
+  assert.match(start, /workflow_run\.conclusion == 'success'/);
+  assert.match(start, /workflow_run\.event != 'push' && github\.event\.workflow_run\.event != 'workflow_dispatch'/);
+  assert.match(report, /workflow_run\.name == 'CI'/);
+  assert.match(report, /head_branch == github\.event\.repository\.default_branch/);
+  assert.match(report, /--label "needs Kim"/);
+  const dedupe = report.indexOf('grep -qF "$title_prefix at $short"');
+  assert.ok(dedupe > 0 && dedupe < report.indexOf('gh issue create'), 'checks for an open issue on the commit before filing');
+  assert.match(report, /gh issue close/);
+  assert.doesNotMatch(wf, /^permissions:\s*\n\s+\w+: write/m, 'write permissions are per job');
 });
