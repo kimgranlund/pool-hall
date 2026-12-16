@@ -58,8 +58,8 @@ function drawPreview(o, M, pv) {
 
 /**
  * @param {HTMLElement} root @param {Mapping} M @param {Model} m @param {HTMLElement[]} lampGroups
- * @param {{ ymin: number, ymax: number, show: number } | null} [onScreen] full bleed: the world y range on screen, and the px of
- *   each pocket's mark kept inside it
+ * @param {{ xmin: number, xmax: number, ymin: number, ymax: number, show: number } | null} [onScreen] full bleed: the world x and y
+ *   ranges on screen, and the px of each pocket's mark kept inside them
  */
 export function buildOverlay(root, M, m, lampGroups, onScreen = null) {
   const ov = el('overlay', root);
@@ -71,8 +71,9 @@ export function buildOverlay(root, M, m, lampGroups, onScreen = null) {
     const e = el('pmark', root), d = 2*p.r*M.k*1.05; e.title = 'Call ' + p.name; e.dataset.pocket = String(p.i);
     // a pocket cut by the screen edge keeps `show` px of its mark on screen to press, moved in only as far as that needs
     const inset = onScreen ? (onScreen.show - d/2)/M.k : 0;
-    const y = onScreen ? Math.min(onScreen.ymax - inset, Math.max(onScreen.ymin + inset, p.y)) : p.y;
-    e.style.cssText = `left:${M.X(p.x) - d/2}px;top:${M.Y(y) - d/2}px;width:${d}px;height:${d}px`;
+    /** @param {number} v @param {number} lo @param {number} hi */ const keep = (v, lo, hi) => Math.min(hi - inset, Math.max(lo + inset, v));
+    const x = onScreen ? keep(p.x, onScreen.xmin, onScreen.xmax) : p.x, y = onScreen ? keep(p.y, onScreen.ymin, onScreen.ymax) : p.y;
+    e.style.cssText = `left:${M.X(x) - d/2}px;top:${M.Y(y) - d/2}px;width:${d}px;height:${d}px`;
     return e;
   });
   // aim preview paths sit under the guide: insert before it

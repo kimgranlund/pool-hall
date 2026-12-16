@@ -22,10 +22,10 @@ const state = page => page.evaluate(() => {
     noseTop: parseFloat(g.style.getPropertyValue('--nose-top')), noseBottom: parseFloat(g.style.getPropertyValue('--nose-bottom')) };
 });
 
-test('full bleed: the screen cuts the table at the cushions on five phone sizes', async () => {
+test('full bleed: the screen cuts the table at the cushions on six phone sizes', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    for (const [w, h] of [[440, 956], [393, 852], [375, 812], [375, 667], [440, 780]]) {
+    for (const [w, h] of [[440, 956], [393, 852], [375, 812], [375, 667], [440, 780], [360, 640]]) {
       const { ctx, page, errors } = await open(browser, srv.url + '?bleed#play', w, h);
       const s = await state(page);
       assert.ok(s.bleed, `${w}x${h}: full bleed`);
@@ -38,9 +38,14 @@ test('full bleed: the screen cuts the table at the cushions on five phone sizes'
         assert.ok(s.cloth.l > 0 && Math.abs(s.cloth.l - (w - s.cloth.r)) <= 1, `${w}x${h}: side wood even, ${s.cloth.l} and ${w - s.cloth.r}`);
       }
       assert.ok(s.noseTop > 0 && s.noseBottom < h && s.noseBottom > s.noseTop, `${w}x${h}: noses on screen, ${s.noseTop}..${s.noseBottom}`);
-      // the side pockets' marks keep at least 24 px on screen to press
-      const marks = await page.evaluate(() => [...document.querySelectorAll('.pmark')].map(e => { e.style.display = 'block'; const r = e.getBoundingClientRect(); e.style.display = 'none'; return { l: r.left, r: r.right }; }));
-      for (const m of marks) assert.ok(Math.min(m.r, w) - Math.max(m.l, 0) >= 24, `${w}x${h}: a pocket mark shows ${Math.min(m.r, w) - Math.max(m.l, 0)} px`);
+      // every pocket mark keeps at least 28 px on screen to press, across and down (MARK_SHOW; WCAG 2.5.8 asks for 24)
+      const marks = await page.evaluate(() => [...document.querySelectorAll('.pmark')].map(e => { e.style.display = 'block'; const r = e.getBoundingClientRect(); e.style.display = 'none'; return { l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+      for (const m of marks) {
+        const across = Math.min(m.r, w) - Math.max(m.l, 0), downward = Math.min(m.b, h) - Math.max(m.t, 0);
+        assert.ok(across >= 27.5 && downward >= 27.5, `${w}x${h}: a pocket mark shows ${across.toFixed(1)} x ${downward.toFixed(1)} px`);
+      }
+      // the rules text is still a live region for screen readers
+      assert.equal(await page.locator('#status[role=status]').count(), 1);
       // the chrome is hidden, and nothing below the game shows
       for (const sel of ['.toolbar', '.right', '#trays']) assert.equal(await page.locator(sel).isVisible(), false, `${w}x${h}: ${sel} hidden`);
       assert.deepEqual(errors, []);
@@ -68,7 +73,8 @@ test('full bleed: only with the flag, in player mode, on an upright touch phone'
   try {
     for (const [name, url, w, h, touch] of /** @type {[string, string, number, number, boolean][]} */ ([
       ['no flag', '#play', 440, 956, true], ['not player mode', '?bleed', 440, 956, true],
-      ['no touch', '?bleed#play', 440, 956, false], ['on its side', '?bleed#play', 956, 440, true], ['a tablet', '?bleed#play', 768, 1024, true]])) {
+      ['no touch', '?bleed#play', 440, 956, false], ['on its side', '?bleed#play', 956, 440, true], ['a tablet', '?bleed#play', 768, 1024, true],
+      ['wider than a phone, tall', '?bleed#play', 500, 1000, true], ['a phone, too squat', '?bleed#play', 440, 660, true]])) {
       const { ctx, page } = await open(browser, srv.url + url, w, h, touch);
       assert.equal((await state(page)).bleed, false, name);
       await ctx.close();
@@ -95,6 +101,17 @@ test('full bleed: a size change waits until the pointer lifts', async () => {
     assert.equal(await page.evaluate(() => document.querySelector('.cloth').dataset.t), undefined, 'rebuilt once the pointer lifted');
     const s = await state(page);
     assert.ok(Math.abs(s.cloth.l) <= 1 && Math.abs(s.cloth.r - 440) <= 1 && s.cloth.b < 900, 'fitted to the new size');
+    // a pointerup that never comes (a context menu, a system gesture) holds nothing once the window loses focus
+    await tag();
+    await page.evaluate(() => { dispatchEvent(new PointerEvent('pointerdown', { pointerId: 77 })); });
+    await page.setViewportSize({ width: 440, height: 956 }); await page.waitForTimeout(300);
+    assert.ok(await page.evaluate(() => document.querySelector('.cloth').dataset.t), 'held while the stray pointer is down');
+    await page.evaluate(() => dispatchEvent(new Event('blur'))); await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.querySelector('.cloth').dataset.t), undefined, 'rebuilt after blur');
+    // viewport-fit=cover only while in full bleed
+    assert.match(await page.locator('meta[name=viewport]').getAttribute('content'), /viewport-fit=cover/);
+    await page.keyboard.press('Backslash'); await page.waitForTimeout(200);
+    assert.doesNotMatch(await page.locator('meta[name=viewport]').getAttribute('content'), /viewport-fit/);
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });

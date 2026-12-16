@@ -89,10 +89,11 @@ Outside player mode, and on narrow windows without touch, PR 40's rule (`ROTATE_
   this: the cloth rect runs from 0 to 440.
 - A rebuild clears the table (`root.innerHTML = ''`). iOS collapsing its toolbar, or turning the phone, must not rebuild mid-drag, so
   `resize()` holds a rebuild until the pointer lifts.
-- In `index.html`, add `viewport-fit=cover` to the viewport meta. Without it `env(safe-area-inset-*)` reads 0 and Safari keeps the page
-  clear of the island. For a home-screen launch that draws under the status bar, add `apple-mobile-web-app-capable`,
-  `apple-mobile-web-app-status-bar-style: black-translucent` and (step 1 adds these meta tags and no manifest file, since the
-  game is published as a single page). None of this applies inside the Claude viewer's frame.
+- The view adds `viewport-fit=cover` to the viewport meta while the bleed layout shows, and takes it out again when the
+  layout ends. Without it `env(safe-area-inset-*)` reads 0 and Safari keeps the page clear of the island. Turning it on for every
+  layout would put the write-up and the desktop layout under a notch. A home-screen launch that draws under the status bar needs
+  `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style: black-translucent`. Those tags are read once at launch
+  and affect every layout, so they wait for step 4, when the flag goes. None of this applies inside the Claude viewer's frame.
 - `.game[data-bleed]` gets `padding: 0`, the `.center` padding and `--lift` set to 0, and `overflow: clip`. The trays are not
   built; potted balls move to the score line. The cue may run off the bottom edge.
 
@@ -141,8 +142,9 @@ The new rules:
 
 **Side pocket marks.** A `.pmark` is centred on its pocket, so the cut puts a side pocket's mark about 6 px off screen and leaves a
 strip about 15 px wide. That is under WCAG 2.5.8's 24 px, and pocket marks are the only way to call a pocket by touch. In the bleed
-layout every pocket mark the edge cuts is moved in just far enough to keep 28 px on screen (`MARK_SHOW`). That moves the side
-marks about 9 px, and on a 13 mini the corner marks, which would otherwise show 23 px, about 5 px.
+layout every pocket mark cut by a screen edge is moved in just far enough to keep 28 px on screen in both directions (`MARK_SHOW`).
+That moves the side marks about 9 px. On a 13 mini it moves the corner marks about 5 px, where they would otherwise show 23 px. On
+height-limited screens such as the SE it moves the corner marks off the top and bottom edges.
 
 Safari's edge swipe for going back may compete with presses and drags that start near a side cushion. This is suspected and needs a
 device check (#52); a home-screen launch has no back swipe.
@@ -274,7 +276,7 @@ in `localStorage` keeps it from showing again.
 Until step 4 lands, the bleed layout is switched on only by a `?bleed` query in the URL (`index.html?bleed#play`). Without the flag a phone would lose its only
 touch stroke and its toolbar.
 
-1. **Built.** Crop geometry: `fit()` with the viewport size, the viewport and home-screen meta tags, the bleed layout with the layer hidden, the pocket
+1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
 2. Tap detection with pointer ids, the toggle, the H key and its binding context, the Show controls button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
