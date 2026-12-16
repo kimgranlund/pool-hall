@@ -271,6 +271,42 @@ in `localStorage` keeps it from showing again.
 5. Should the iPhone full-screen button mention Add to Home Screen?
 6. Should 16:9 phones also stand upright full-bleed? Proposed: yes.
 
+## 10. Phone controls chosen (explore-variants round 1, Kim, 16 Dec 2026)
+
+Kim judged 19 working mocks (the page "Pool Hall phone controls"; round 1 file and the saved verdicts in the project files,
+mobile-full-bleed/explore-round-1.html and feedback.round-1.json there) and chose to build. No notes came with the verdicts, so
+every starting value below is unconfirmed until Kim tries it on a phone.
+
+| Part of a shot | Chosen | Kept in part | Dropped |
+|---|---|---|---|
+| Aim | Tap a ball, then a pocket: the aim goes full-ball on the ball, then to the ghost ball that pots it in the tapped pocket. A drag turns the aim (never points it; PR 75) | | Point at the target; a sideways dial |
+| Fine aim | The lever: a sideways drag turns finer the farther the finger is from the cue ball (0.2° a point near it, 0.02° at the far end) | Nudge buttons: 0.05° steps, as a fallback | A thumb wheel on the edge; a hold-to-magnify loupe |
+| Stroke | Pull back on the cue stick, measured along the line wherever the finger is; 120 points is full power; back to the start calls it off | | The edge power bar; hold to charge; a flick |
+| Spin | Tap the cue ball for a large face beside it; drag the tip; a tap outside closes it | Named shots (Stop, Follow, Draw, Left, Right) as quick picks around the open face | A corner chip and sheet; steering during the pull |
+| Score and controls | Tap the table to show them (built in step 2) | | The score in the end rail; a bottom sheet; a corner button |
+
+Standing rules heard: Settings opens from a gear icon; on desktop a drag never points the cue at the pointer, it turns the aim,
+and a Cmd/Ctrl drag loads power by its distance from the press in any direction.
+
+**One tap, four meanings.** A tap on the table now means different things by what is under it, checked in this order:
+a pocket mark (call it), the cue ball (open the spin face; with ball in hand, a press that moves places the ball instead), an object
+ball (aim at it full-ball), a pocket after a ball was tapped (cut to pot it), and bare cloth (show or hide the controls). The order
+and the hit radii (12 points for a ball, 16 for a pocket, as in the mocks) are starting values.
+
+**Accepted risk.** Tap-a-ball-then-pocket finds the cut for the player, which takes away a skill. Fallback: make it a setting ("Aim
+assist"), on by default on phones, if Kim wants practice without it.
+
+**Build order** (each one PR, standard lane unless it touches a deep path):
+4a. The pull-back stroke (`pullDelta` along the line, from a press within 14 points of the drawn cue behind the ball), with the
+    shot-controls panel still in the controls.
+4b. The spin face on the cue ball, with the named quick picks around it and the cue-angle arc (Kim's jump "cue zone" note).
+4c. Tap a ball, then a pocket; the lever for fine aim; nudge steps on the toolbar.
+4d. The shot-controls panel leaves the controls; step 3 (the 8-button toolbar and potted dots) follows.
+
+**Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
+cushion (the pull still loads when the drawn cue runs off the table); a long thin cut (the lever reaches within 0.05° of the potting
+line); the cue ball by the near end (a pull toward the thumb still loads, and the controls do not cover the cue ball).
+
 ## Order of work (each step one PR)
 
 The bleed layout is on by default on phones (Kim, 16 Dec 2026). Settings > View > "Table fills a phone screen" turns it off,
@@ -282,5 +318,5 @@ controls bring the shot controls too: spin, cue angle and the power bar sit in a
    mark clamp, and the geometry part of `bleed.test.js`.
 2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
-4. The touch stroke, as Kim decides. Then the shot-controls panel leaves the controls.
+4. The phone controls chosen in section 10, in the order 4a to 4d there. Then the shot-controls panel leaves the controls.
 5. A device check on an iPhone by Kim (#52).
