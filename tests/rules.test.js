@@ -185,3 +185,12 @@ for (const game of Object.keys(RU.GAMES)) {
     const call = RU.buildCall(RU.GAMES.eight, { ...g.st, brk: false }, balls, PP.aimQuery(P, balls, Math.atan2(uy, ux)), { ball: null, pocket: null }, false, tb.pockets);
     check(`auto call: a shallow line at the ${p.name} mouth from the ${sx < 0 ? 'left' : 'right'} calls that pocket`, () => [call.pocket === p.i, `called ${call.pocket}`]);
   } }
+// a ball hanging in the jaws, at or past the mouth chord but short of the slate lip, shot straight in along the pocket
+// axis is called for that pocket (review of PR 32: aiming at the mouth centre called a neighbour, the mouth being behind it)
+{ const g = fresh('eight'), tb = PP.buildTable(P);
+  for (const p of tb.pockets) for (const dep of [0, 0.002, p.shelf*0.9]) {
+    const ox = p.mx + p.ax*dep, oy = p.my + p.ay*dep;
+    const balls = [PP.makeBall(0, ox - p.ax*0.4, oy - p.ay*0.4), PP.makeBall(3, ox, oy)];
+    const call = RU.buildCall(RU.GAMES.eight, { ...g.st, brk: false }, balls, PP.aimQuery(P, balls, Math.atan2(p.ay, p.ax)), { ball: null, pocket: null }, false, tb.pockets);
+    check(`auto call: a ball hanging ${(dep*1000).toFixed(1)} mm past the ${p.name} mouth chord is called there`, () => [call.pocket === p.i, `called ${call.pocket}`]);
+  } }

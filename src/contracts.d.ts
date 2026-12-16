@@ -75,7 +75,8 @@ export interface Segment {
 export interface JawPoint { x: number; y: number; r: number; }
 export interface Pocket {
   i: number; name: string; kind: 'corner' | 'side';
-  /** drawn hole: centre and radius; its nearest edge is the slate lip (centre shelf + r behind the mouth chord, on the axis) */
+  /** drawn hole: centre and radius; its nearest edge is the slate lip (centre shelf + r behind the mouth chord, on the axis). The
+   * drop rule also reads the centre, to credit a pot to the nearest pocket. */
   x: number; y: number; r: number;
   /** mouth centre, axis into the pocket, slate-lip shelf depth, mouth half-width */
   mx: number; my: number; ax: number; ay: number; shelf: number; half: number;

@@ -11,7 +11,10 @@ import { lowest } from './layout.js';
 /** @typedef {import('../contracts').AimResult} AimResult */
 /** @typedef {import('../contracts').GameDef} GameDef */
 /** @typedef {import('../contracts').BallHistory} BallHistory */
-/** @typedef {Pick<import('../contracts').Pocket, 'i' | 'mx' | 'my'>} PocketPos */
+/** @typedef {Pick<import('../contracts').Pocket, 'i' | 'mx' | 'my' | 'ax' | 'ay'>} PocketPos */
+
+/** How far ahead of a hanging ball, along the pocket axis, the auto call aims (m): two ball radii. */
+const AHEAD = 0.06;
 
 /**
  * The call the shooter makes at the stroke. Built from the aim at that moment (`aimQuery` on the
@@ -33,8 +36,11 @@ export function buildCall(game, st, balls, aim, picks, pushArmed, pockets) {
     if (hb) {
       const a0 = Math.atan2(aim.objDir[1], aim.objDir[0]);
       let bestD = Infinity;
-      for (const p of pockets) {   // toward the mouth, not the drawn hole, whose centre sits well behind it
-        const a = Math.atan2(p.my - hb.y, p.mx - hb.x), d = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)));
+      for (const p of pockets) {
+        // aim at the mouth centre, not the drawn hole whose centre sits well behind it; for a ball already at or past
+        // the mouth chord (hanging in the jaws) the target slides along the pocket axis to stay ahead of the ball
+        const s = (hb.x - p.mx)*p.ax + (hb.y - p.my)*p.ay, dep = Math.max(0, s + AHEAD);
+        const a = Math.atan2(p.my + p.ay*dep - hb.y, p.mx + p.ax*dep - hb.x), d = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)));
         if (d < bestD) { bestD = d; pocket = p.i; }
       }
     }
