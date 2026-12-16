@@ -15,7 +15,7 @@ export function rotation(n, callShot) {
     call: (st, push) => (callShot && !st.brk && !push ? 'ball' : 'none'),
     legalFirst: (st, balls) => [lowest(balls)],
     points: p => p.racks,
-    scoreLine: p => `${p.racks} rack${p.racks === 1 ? '' : 's'}`,
+    scoreLine: () => '',   // the racks won are the big numbers between the names; no label repeats them (Kim, 16 Dec 2026)
     hint: (st, legal) => `On the ${legal[0]}.`,
     resolve(st, board, shot, ctx) {
       const me = shooter(st), low = shot.lowestBefore;

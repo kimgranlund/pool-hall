@@ -29,9 +29,9 @@ export function renderBoard(m, game) {
     /** @type {HTMLElement} */ (e.querySelector('.nm')).textContent = p.name;
     /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}, score ${game.points(p)}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
     pts.textContent = String(game.points(p));
-    /** @type {HTMLElement} */ (e.querySelector('.det')).textContent = game.scoreLine(p, st, m.table)
-      + (p.fouls ? ` · ${p.fouls} foul${p.fouls > 1 ? 's' : ''}` : '')
-      + (game.showRacks && p.racks ? ` · ${p.racks} rack${p.racks > 1 ? 's' : ''}` : '');
+    /** @type {HTMLElement} */ (e.querySelector('.det')).textContent = [game.scoreLine(p, st, m.table),
+      p.fouls ? `${p.fouls} foul${p.fouls > 1 ? 's' : ''}` : '',
+      game.showRacks && p.racks ? `${p.racks} rack${p.racks > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   });
   const ch = $('#choice'), ids = st.choice ? st.choice.options.map(o => o.id).join() : '';
   if (ch.dataset.ids !== ids) {   // rebuild only when the options change, so a focused button survives
