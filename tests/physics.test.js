@@ -211,7 +211,20 @@ function cut(rolling, speed, cutDeg = 30) {
     let n = 0; for (; n < 2000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); }
     return { n, rail: w.events.filter(e => e.type === 'cushion').length, moving: PP.anyMoving(w) };
   });
-  check('rail: a ball resting against a rail with a rounding-sized speed into it stops, with no cushion event, in both solvers', () => [rest.every(r => !r.moving && r.n < 50 && r.rail === 0), JSON.stringify(rest)]); }
+  check('rail: a ball resting against a rail with a rounding-sized speed into it stops, with no cushion event, in both solvers', () => [rest.every(r => !r.moving && r.n < 50 && r.rail === 0), JSON.stringify(rest)]);
+  // the same on an angled jaw facing (review of PR 45): a ball running along it at 1 m/s has a rounding residue of
+  // 5.6e-17 m/s into it that zeroing cannot remove, so only the searches' closing-speed floor stops the spin; it rolls on
+  const facing = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 0.008201729218815419, 1.2250934539169105), w = PP.createWorld({ params: P, balls: [b] });
+    Object.assign(b, { vx: 0.6253599396570486, vy: -0.8004242218728069, wx: 28.011346347254836, wy: 21.884862280211674 });
+    const x0 = b.x, y0 = b.y; for (let n = 0; n < 400; n++) { if (solver === 'ev') PP.advance(w, 0.0005); else PP.step(w); }
+    return Math.hypot(b.x - x0, b.y - y0);
+  });
+  check('rail: a ball running along a jaw facing with a rounding residue into it keeps rolling (no freeze), in both solvers', () => [facing.every(d => d > 0.1), facing.map(d => d.toFixed(3)).join(' ')]);
+  // control: a slow real hit just above the floor is still a rail contact
+  const slow = PP.makeBall(1, 1, P.R + 1e-9), ws = PP.createWorld({ params: P, balls: [slow] }); slow.vy = -1e-5;
+  PP.step(ws);
+  check('rail (control): a ball touching the rail and closing at 10 um/s still logs a rail contact', () => [ws.events.some(e => e.type === 'cushion'), String(ws.events.length)]); }
 // squirt direction: right english (a > 0) deflects the ball LEFT of the aim line (Alciatore TP A-31); size matches OpenBilliards' TP A-31 eq 13 kernel (2.150 deg at a = 0.375, ratio 20)
 { const w = soloW(0.5, 0.635), b = w.balls[0]; const r = strike(b, { phi: 0, theta: 0, a: 0.375, b: 0, V: 2 });
   check('squirt: right english deflects the ball left (+y for a +x shot)', () => [b.vy > 0 && r.squirtDeg > 0, `vy=${b.vy.toFixed(4)} squirt=${r.squirtDeg.toFixed(3)} deg`]);

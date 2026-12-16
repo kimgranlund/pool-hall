@@ -183,8 +183,12 @@ export function cushionOblique(P, inc) {
   return 1 - (1 - P.eCushOblique)*t*t*(3 - 2*t);
 }
 
-/** Speed into a cushion (m/s) below which a contact is a ball at rest against it, not a hit: no visible rebound. */
-const V_TOUCH = 1e-6;
+/**
+ * Speed into a cushion (m/s) below which a contact is not a hit, just a ball touching it: no visible rebound. Both
+ * solvers' contact searches ignore a closing speed this slow, so rounding left along a facing cannot be found again and
+ * again at t = 0 (issue #44).
+ */
+export const V_TOUCH = 1e-6;
 /**
  * Ball-cushion: Mathavan, Jackson & Parkin (2010). The impact is integrated over the normal impulse P at
  * the rail contact I, with friction at both I (mu_w) and the slate contact C (mu_s). Compression runs
