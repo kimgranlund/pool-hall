@@ -11,7 +11,7 @@ import { lowest } from './layout.js';
 /** @typedef {import('../contracts').AimResult} AimResult */
 /** @typedef {import('../contracts').GameDef} GameDef */
 /** @typedef {import('../contracts').BallHistory} BallHistory */
-/** @typedef {Pick<import('../contracts').Pocket, 'i' | 'x' | 'y'>} PocketPos */
+/** @typedef {Pick<import('../contracts').Pocket, 'i' | 'mx' | 'my'>} PocketPos */
 
 /**
  * The call the shooter makes at the stroke. Built from the aim at that moment (`aimQuery` on the
@@ -33,8 +33,8 @@ export function buildCall(game, st, balls, aim, picks, pushArmed, pockets) {
     if (hb) {
       const a0 = Math.atan2(aim.objDir[1], aim.objDir[0]);
       let bestD = Infinity;
-      for (const p of pockets) {
-        const a = Math.atan2(p.y - hb.y, p.x - hb.x), d = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)));
+      for (const p of pockets) {   // toward the mouth, not the drawn hole, whose centre sits well behind it
+        const a = Math.atan2(p.my - hb.y, p.mx - hb.x), d = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)));
         if (d < bestD) { bestD = d; pocket = p.i; }
       }
     }

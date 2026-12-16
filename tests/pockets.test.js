@@ -39,7 +39,7 @@ for (const cfg of Object.values(PP.POCKETS)) {
   check('a slow ball hangs on the side lip: the fastest roll that stays up stops within 1 mm short of it', () => [hung.on && short <= 0 && short > -0.001, `${(short*1000).toFixed(2)} mm, ${lo.toFixed(4)} m/s`]);
   check('a touch faster and it drops', () => [!roll(lo*1.001).on]); }
 // the drawn hole is where a ball drops (Kim, 2026-12-16: a ball hanging over the side hole's drawn edge stayed up,
-// because the hole was drawn 29 mm in front of the slate lip). For every preset and pocket, the hole's nearest edge is
+// because the side hole was drawn reaching 24 mm in front of the nose line, 29 mm in front of the slate lip). For every preset and pocket, the hole's nearest edge is
 // the lip, a resting ball whose centre is over the hole inside the mouth (out to 2R past the lip, as deep as a ball can reach before it drops) is pocketed, and one just short of it is not.
 for (const cfg of Object.values(PP.POCKETS)) {
   const t = PP.buildTable(P, cfg), bad = [];

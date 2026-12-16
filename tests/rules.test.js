@@ -176,3 +176,12 @@ for (const game of Object.keys(RU.GAMES)) {
   const g = res(g0, shot({ first: 1, jumped: [9] })), n9 = ball(g, 9);
   check('jumped: a 9 off the table is spotted, the shot is a foul, and nobody wins', () => [n9.on && g.st.foul === 'jumped' && g.st.winner == null && g.st.turn === 1, g.st.msg]);
 }
+// the auto call aims at the pocket's mouth, not its drawn hole (whose centre sits shelf + r behind the mouth): a ball
+// sent along a shallow line, 6 deg off the rail, straight at a side mouth is called for that side pocket
+{ const g = fresh('eight'), tb = PP.buildTable(P);
+  for (const p of tb.pockets.filter(q => q.kind === 'side')) for (const sx of [-1, 1]) {
+    const ox = p.mx + sx*0.5, oy = p.my - p.ay*0.05, ux = (p.mx - ox), uy = (p.my - oy), l = Math.hypot(ux, uy);
+    const balls = [PP.makeBall(0, ox - ux/l*0.3, oy - uy/l*0.3), PP.makeBall(3, ox, oy)];
+    const call = RU.buildCall(RU.GAMES.eight, { ...g.st, brk: false }, balls, PP.aimQuery(P, balls, Math.atan2(uy, ux)), { ball: null, pocket: null }, false, tb.pockets);
+    check(`auto call: a shallow line at the ${p.name} mouth from the ${sx < 0 ? 'left' : 'right'} calls that pocket`, () => [call.pocket === p.i, `called ${call.pocket}`]);
+  } }
