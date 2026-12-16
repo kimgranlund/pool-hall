@@ -35,7 +35,9 @@ tools/perf-break.js  frame cost of a break under phone emulation, per CSS varian
 tools/perf-paints.js which elements repaint during a break
 tools/style-diff.js  computed styles and screenshots of two checkouts, view by view: node tools/style-diff.js <before> <after>
 tools/start-check.sh fresh checkout: npm ci, Chromium launch, npm run verify
-.claude/              rules (css-motion.md, physics.md) and skills (verify, profile-break) for agents; CLAUDE.md loads AGENTS.md
+tools/pr-gate.js     the merge gate: lane, paths and labels -> auto-merge, wait or needs Kim (docs/merging.md)
+.github/             CI, the PR gate and stale workflows, the PR template, the ruleset for main
+.claude/              rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```
 
 Imports run one way: rules may import physics, app may import both, and view and input import no
