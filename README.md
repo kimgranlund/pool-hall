@@ -34,7 +34,7 @@ tools/perf-paints.js which elements repaint during a break
 tools/style-diff.js  computed styles and screenshots of two checkouts, view by view: node tools/style-diff.js <before> <after>
 tools/start-check.sh fresh checkout: npm ci, Chromium launch, npm run verify
 tools/pr-gate.js     the merge gate: lane, paths and labels -> auto-merge, wait or needs Kim (docs/merging.md)
-.github/             CI, the PR gate and stale workflows, the PR template, the ruleset for main
+.github/             CI, the PR gate, CI-on-main and stale workflows, the PR template, the ruleset for main
 .claude/              rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```
 
