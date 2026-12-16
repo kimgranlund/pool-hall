@@ -247,10 +247,9 @@ export interface PlayerStats {
 }
 
 /**
- * Advanced shots that earn experience points, each on a shot without a foul (src/app/progress.js says what counts):
- * english (side spin on a shot that pockets), a kick that hits a ball, a bank (the ball hit first is pocketed off a
- * cushion), a combination (a ball pocketed that was not the one hit first), a jump (a stroke with the jump cue that
- * hits a ball), a massé.
+ * Advanced shots that earn experience points, each on a legal shot that is not a break or a push out
+ * (`featsOf` in src/app/progress.js holds the exact conditions): english on a shot that pockets, a kick that hits a
+ * ball, a bank, a combination, a jump over a ball in the cue ball's way, a massé that curves to a ball off the aim line.
  */
 export type Feat = 'english' | 'kick' | 'bank' | 'combo' | 'jump' | 'masse';
 /** What a device's players have done, summed over every session. Experience points are computed from it, never stored. */

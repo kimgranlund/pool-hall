@@ -9,7 +9,7 @@ import { seeded } from '../src/rng.js';
 import { P, check } from './helpers.js';
 
 const rec = (o = {}) => ({ brk: false, first: 3, pots: [], scratch: false, jumped: [], railAfter: true, railBalls: [], hist: {}, calledBall: 3, calledAtContact: false, kick: false, calledPocket: 2, push: false, lowestBefore: 1, legalBefore: [], ...o });
-const facts = (o = {}, r = {}) => ({ record: rec(r), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', aimHit: 3, ...o });
+const facts = (o = {}, r = {}) => ({ record: rec(r), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', aimHit: 3, aimFull: true, ...o });
 const BOTH = [true, true], P1 = [true, false];
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
@@ -39,10 +39,14 @@ check('feats: a jump is a jump-cue stroke that first hits a ball past the one on
   same(featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 4 })), ['jump'])
   && featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 3 })).length === 0
   && featsOf(facts({ slot: 'jump', aimHit: 4 }, { first: null })).length === 0
-  && featsOf(facts({ slot: 'jump', aimHit: 4 }, { kick: true })).every(f => f !== 'jump')]);
+  && featsOf(facts({ slot: 'jump', aimHit: 4 }, { kick: true })).every(f => f !== 'jump')
+  && featsOf(facts({ slot: 'jump', aimHit: 4, aimFull: false })).length === 0
+  && featsOf(facts({ slot: 'jump', aimHit: 4, a: 0.3 })).length === 0]);
 check('feats: a massé is the cue above the zone, the tip off centre, and a first hit off the aim line (it curved)', () => [
-  same(featsOf(facts({ elevationDeg: JUMP_ELEVATION[1], b: -0.3, aimHit: null })), ['masse'])
-  && featsOf(facts({ elevationDeg: 70, b: -0.3, aimHit: 3 })).length === 0 && featsOf(facts({ elevationDeg: 70, aimHit: null })).length === 0]);
+  same(featsOf(facts({ elevationDeg: JUMP_ELEVATION[1], a: -0.3, aimHit: null })), ['masse'])
+  && same(featsOf(facts({ elevationDeg: 70, a: 0.3, aimHit: 4 })), ['masse'])
+  && featsOf(facts({ elevationDeg: 70, a: -0.3, aimHit: 3 })).length === 0 && featsOf(facts({ elevationDeg: 70, aimHit: null })).length === 0
+  && featsOf(facts({ elevationDeg: 70, b: -0.4, aimHit: null })).length === 0 && featsOf(facts({ elevationDeg: 70, a: 0.3, aimHit: 4, aimFull: false })).length === 0]);
 check('feats: none on a push out', () => [featsOf(facts({ a: 0.4 }, { push: true, kick: true, pots: [{ id: 3, pocket: 2 }] })).length === 0]);
 check('feats: none on a foul or a break', () => [featsOf(facts({ foul: 'scratch', a: 0.4 }, { kick: true, pots: [{ id: 3, pocket: 2 }] })).length === 0 && featsOf(facts({ a: 0.4 }, { brk: true, pots: [{ id: 3, pocket: 2 }] })).length === 0]);
 check('feats: every feat has a weight', () => [FEATS.every(f => XP.feat[f] > 0)]);
@@ -57,6 +61,7 @@ check('wins: a break and run counts on top', () => {
   const a = won(0); a.players[0].stats = { ...a.players[0].stats, breakAndRuns: 1 };
   return [shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: a, earning: BOTH }).breakAndRuns === 1];
 });
+check('wins: a rack the computer loses by its own foul is the player\'s', () => { const d = shotCounts({ facts: facts(), shooter: 1, earning: P1, before: st(), after: won(0) }); return [d.racks === 1, JSON.stringify(d)]; });
 check('wins: the computer seat earns nothing, its feats included', () => {
   const d = shotCounts({ facts: facts({}, { kick: true }), shooter: 1, earning: P1, before: st(), after: won(1) });
   return [xpOf(d) === 0, JSON.stringify(d)];
@@ -204,4 +209,36 @@ check('unlock notice: time at the table that crosses a threshold names the cue, 
   const before = p.summary().seq; t = 60_000;
   p.shot(2, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
   const sm = p.summary(); return [before === 0 && sm.seq === 1 && sm.unlocked.includes(c1.name), `${before} ${sm.seq} ${sm.unlocked}`];
+});
+
+{ // a real jump through the controller: a ball squarely in the way, cleared by a firm jump-cue stroke, earns the feat;
+  // the same layout with side on the cue ball, or a level stroke into the ball in the way, does not
+  const P0 = PP.DEFAULT_PARAMS, y = P0.W/2;
+  const layout = c => { const s = c.snapshot(); const keep = s.balls.filter(b => b.id === 0 || b.id === 1 || b.id === 2);
+    for (const b of keep) { Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, z: 0, wx: 0, wy: 0, wz: 0, pocket: null }); }
+    const [cb, b1, b2] = [0, 1, 2].map(id => keep.find(b => b.id === id));
+    Object.assign(cb, { x: 1.0, y }); Object.assign(b2, { x: 1.25, y }); Object.assign(b1, { x: 1.9, y: y + 0.004 });
+    c.restore({ ...s, balls: keep, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } }); };
+  const tryShot = (deg, side, power) => {
+    const seen = []; const p = createProgress({ now: () => 0 });
+    const c = createController({ game: 'eight', seed: 9, progress: { ...p, shot: (t, o) => { seen.push(o); return p.shot(t, o); } } });
+    layout(c); c.setAim(0); c.setElevation(deg); c.setTip(side, 0); c.setPower(power); c.fire(); play(c);
+    const o = seen[0]; return { first: o?.facts.record.first, aimHit: o?.facts.aimHit, aimFull: o?.facts.aimFull, slot: o?.facts.slot, jump: p.counts().feats.jump };
+  };
+  const jumped = tryShot(45, 0, 0.75), level = tryShot(0, 0, 0.75), side = tryShot(45, 0.3, 0.75);
+  check('controller: a jump-cue stroke over a ball squarely in the way earns the jump feat, with the aim line\'s ball as the controller saw it', () => [jumped.slot === 'jump' && jumped.aimHit === 2 && jumped.aimFull && jumped.first === 1 && jumped.jump === 1, JSON.stringify(jumped)]);
+  check('controller: a level stroke into the ball in the way earns no jump', () => [level.first === 2 && level.jump === 0, JSON.stringify(level)]);
+  check('controller: a jump-cue stroke with side earns no jump, whatever it hits', () => [side.jump === 0, JSON.stringify(side)]);
+}
+check('two tabs: a tab that did not change the racks keeps the racks the other tab saved', () => {
+  const s = memStore(), a = createProgress({ storage: s, now: () => 0 }), b = createProgress({ storage: s, now: () => 0 });
+  a.saveLoadouts([{ ...DEFAULT_LOADOUTS[0], game: 'pl-house' }, DEFAULT_LOADOUTS[1]]);
+  b.shot(1, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
+  return [JSON.parse(s.m.get(PROFILE_KEY)).loadouts?.[0].game === 'pl-house'];
+});
+check('two tabs: points another tab earned are not announced as this shot\'s unlock', () => {
+  const s = memStore(), a = createProgress({ storage: s, now: () => 0 }), b = createProgress({ storage: s, now: () => 0 });
+  for (let i = 1; i <= Math.ceil(UNLOCK_ORDER[0].unlockXp/XP.rack); i++) a.shot(i, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0) });
+  b.shot(1, { facts: facts({ foul: 'scratch' }), shooter: 0, earning: BOTH, before: st(), after: st({ foul: 'scratch' }) });
+  return [b.summary().seq === 0 && b.xp() >= UNLOCK_ORDER[0].unlockXp, `${b.summary().seq} ${b.xp()}`];
 });

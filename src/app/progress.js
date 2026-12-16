@@ -35,8 +35,10 @@ export const XP = Object.freeze({
 export const GAP_CAP_S = 90;
 /** Side spin, tip offset / R, that counts as english: well past a touch of side. */
 export const ENGLISH_MIN = 0.3;
-/** A massé: the cue at or above the jump cue's range with the tip at least this far off centre (/ R). */
+/** A massé: the cue at or above the jump cue's range with the tip at least this far to the side (/ R): side is what curves it. */
 export const MASSE_TIP = 0.2;
+/** A jump: at most this much side (/ R), so squirt and swerve cannot take the cue ball round a ball it was aimed fully at. */
+export const JUMP_SIDE_MAX = 0.15;
 
 /** Where the profile is saved, and its shape's version (Profile.v). */
 export const PROFILE_KEY = 'poolhall.profile';
@@ -54,18 +56,21 @@ export const xpOf = c => Math.floor(c.seconds/60)*XP.minute + c.racks*XP.rack + 
 /**
  * The stroke as it was played and what the referee made of it. elevationDeg is rounded as the controller rounds it to
  * pick the cue (cues.js elevationDegOf), so the slot and the feats agree at the zone's edges; aimHit is the first ball
- * on the straight aim line at the stroke (no jump, no curve), or null.
- * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null }} ShotFacts
+ * on the straight aim line at the stroke (no jump, no curve), or null, and aimFull whether that line runs within R of its
+ * centre (half-ball or fuller).
+ * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean }} ShotFacts
  */
 
 /**
  * The advanced shots in one stroke. None on a break, a push out or a foul: a feat has to be a legal shot that did
  * something the cue setting alone does not prove (review of PR 57: a jump or massé paid for the cue angle alone).
  * english: |side| >= ENGLISH_MIN on a shot that pockets; kick: cue ball to a cushion first, then a ball;
- * bank: the ball hit first is pocketed after a cushion; combo: a ball pocketed that was not hit first and was struck
- * by another ball; jump: a jump-cue stroke whose cue ball, without a cushion, first hits a ball other than the one
- * on its straight aim line (it went over that one); masse: the cue above the jump zone with the tip at least
- * MASSE_TIP off centre, and the cue ball, without a cushion, first hits a ball off its straight aim line (it curved).
+ * bank: the ball hit first is pocketed after a cushion; combo: a ball pocketed that was not hit first and that another
+ * ball struck (the record cannot tell the cue ball's second contact from an object ball's, so a carom counts too);
+ * jump: a jump-cue stroke with at most JUMP_SIDE_MAX side, aimed half-ball or fuller at a ball, whose cue ball,
+ * without a cushion, first hits a different ball (it went over the one in its way); masse: the cue above the jump
+ * zone with at least MASSE_TIP side, and the cue ball, without a cushion, first hits a ball off its straight aim line
+ * when that line held no ball or held one fully (it curved round it).
  * @param {ShotFacts} s @returns {Feat[]}
  */
 export function featsOf(s) {
@@ -78,8 +83,8 @@ export function featsOf(s) {
   if (r.kick) out.push('kick');
   if (r.pots.some(p => p.id === r.first && (r.hist[p.id]?.cushions ?? 0) > 0)) out.push('bank');
   if (r.pots.some(p => p.id !== r.first && r.hist[p.id]?.kissed)) out.push('combo');
-  if (s.slot === 'jump' && s.aimHit != null && offLine) out.push('jump');
-  if (s.slot !== 'jump' && s.elevationDeg >= JUMP_ELEVATION[1] && Math.hypot(s.a, s.b) >= MASSE_TIP && offLine) out.push('masse');
+  if (s.slot === 'jump' && Math.abs(s.a) <= JUMP_SIDE_MAX && s.aimHit != null && s.aimFull && offLine) out.push('jump');
+  if (s.slot !== 'jump' && s.elevationDeg >= JUMP_ELEVATION[1] && Math.abs(s.a) >= MASSE_TIP && offLine && (s.aimHit == null || s.aimFull)) out.push('masse');
   return out;
 }
 
@@ -120,19 +125,20 @@ const isLoadout = l => !!l && typeof l === 'object' && SLOTS.every(k => { const 
 /**
  * A saved profile read back, or why it cannot be. Another version, or anything malformed, is refused whole (the
  * caller starts a fresh profile and says why); a saved rack whose cue no longer exists is dropped, the counts kept.
- * @param {string | null} text @returns {{ profile: Profile, problem: string | null }}
+ * countsOk: the counts were read (true for nothing saved yet too); false means the stored text is not usable here.
+ * @param {string | null} text @returns {{ profile: Profile, problem: string | null, countsOk: boolean }}
  */
 export function parseProfile(text) {
-  if (text == null) return { profile: newProfile(), problem: null };
+  if (text == null) return { profile: newProfile(), problem: null, countsOk: true };
   /** @type {any} */ let d;
-  try { d = JSON.parse(text); } catch { return { profile: newProfile(), problem: 'the saved profile is not JSON' }; }
-  if (!d || d.v !== PROFILE_VERSION) return { profile: newProfile(), problem: `the saved profile is version ${d?.v}, not ${PROFILE_VERSION}` };
+  try { d = JSON.parse(text); } catch { return { profile: newProfile(), problem: 'the saved profile is not JSON', countsOk: false }; }
+  if (!d || d.v !== PROFILE_VERSION) return { profile: newProfile(), problem: `the saved profile is version ${d?.v}, not ${PROFILE_VERSION}`, countsOk: false };
   const c = d.counts;
   if (!c || !['seconds', 'racks', 'matches', 'breakAndRuns'].every(k => isCount(c[k])) || !c.feats || !FEATS.every(f => isCount(c.feats[f])))
-    return { profile: newProfile(), problem: 'the saved profile\'s counts are malformed' };
+    return { profile: newProfile(), problem: 'the saved profile\'s counts are malformed', countsOk: false };
   const counts = { seconds: c.seconds, racks: c.racks, matches: c.matches, breakAndRuns: c.breakAndRuns, feats: /** @type {Record<Feat, number>} */ (Object.fromEntries(FEATS.map(f => [f, c.feats[f]]))) };
   const l = Array.isArray(d.loadouts) && d.loadouts.length === 2 && d.loadouts.every(isLoadout) ? /** @type {[CueLoadout, CueLoadout]} */ ([{ ...d.loadouts[0] }, { ...d.loadouts[1] }]) : null;
-  return { profile: { v: PROFILE_VERSION, counts, loadouts: l }, problem: d.loadouts != null && !l ? 'a saved cue rack names a cue that no longer exists' : null };
+  return { profile: { v: PROFILE_VERSION, counts, loadouts: l }, problem: d.loadouts != null && !l ? 'a saved cue rack names a cue that no longer exists' : null, countsOk: true };
 }
 
 /** The next cue still locked at `xp`, or null. @param {number} xp */
@@ -164,7 +170,7 @@ export function createProgress(opts = {}) {
     const r = parseProfile(text); profile = r.profile;
     if (r.problem) {
       warn(r.problem);
-      if (text != null) try { store.setItem(PROFILE_KEY + '.bak', text); } catch (e) { warn(`cannot back up: ${e}`); }
+      if (text != null && !r.countsOk) try { store.setItem(PROFILE_KEY + '.bak', text); } catch (e) { warn(`cannot back up: ${e}`); }
     }
   }
   /** the counts as last read from or written to storage: a save adds only what changed here since */
@@ -176,19 +182,25 @@ export function createProgress(opts = {}) {
   let rackBase = xpOf(profile.counts), seq = 0;
   /** @type {string[]} */ let unlocked = [];
   /** @type {XpSummary | null} */ let cached = null;
+  /** whether this page changed the racks since its last save: if not, another tab's saved racks are kept */
+  let racksDirty = false;
 
   function save() {
     cached = null;
     if (!store) return;
     try {
-      const r = parseProfile(store.getItem(PROFILE_KEY));
-      if (!r.problem && JSON.stringify(r.profile.counts) !== JSON.stringify(synced)) {
-        // another tab saved since: its counts plus this page's change since our last save
-        const mine = addCounts(profile.counts, synced, -1, false);
-        const before = xpOf(profile.counts);
-        profile = { ...profile, counts: addCounts(r.profile.counts, mine, 1) };
-        rackBase += xpOf(profile.counts) - before;
-      }
+      const text = store.getItem(PROFILE_KEY), r = parseProfile(text);
+      if (r.countsOk) {
+        if (JSON.stringify(r.profile.counts) !== JSON.stringify(synced)) {
+          // another tab saved since: its counts plus this page's change since our last save
+          const mine = addCounts(profile.counts, synced, -1, false);
+          const before = xpOf(profile.counts);
+          profile = { ...profile, counts: addCounts(r.profile.counts, mine, 1) };
+          rackBase += xpOf(profile.counts) - before;
+        }
+        if (!racksDirty && r.profile.loadouts) profile = { ...profile, loadouts: r.profile.loadouts };
+      } else if (text != null) store.setItem(PROFILE_KEY + '.bak', text);   // written since we loaded, and unreadable here (a newer version): keep it
+      racksDirty = false;
       store.setItem(PROFILE_KEY, JSON.stringify(profile));
       synced = structuredClone(profile.counts); saved = true;
     } catch (e) { warn(`cannot save: ${e}`); saved = false; }
@@ -197,8 +209,9 @@ export function createProgress(opts = {}) {
   function apply(d, k) {
     const from = xpOf(profile.counts);
     profile = { ...profile, counts: addCounts(profile.counts, d, k) };
+    const names = unlockedBetween(from, xpOf(profile.counts));   // before save merges another tab's points: those are not this shot's
     save();
-    return unlockedBetween(from, xpOf(profile.counts));
+    return names;
   }
   /** @param {string[]} names */
   const announce = names => { if (names.length) { unlocked = names; seq++; cached = null; } };
@@ -218,7 +231,7 @@ export function createProgress(opts = {}) {
     /** The saved cue racks, or null for the defaults. */
     loadouts: () => profile.loadouts && /** @type {[CueLoadout, CueLoadout]} */ ([{ ...profile.loadouts[0] }, { ...profile.loadouts[1] }]),
     /** @param {readonly [CueLoadout, CueLoadout]} l */
-    saveLoadouts(l) { profile = { ...profile, loadouts: [{ ...l[0] }, { ...l[1] }] }; save(); },
+    saveLoadouts(l) { profile = { ...profile, loadouts: [{ ...l[0] }, { ...l[1] }] }; racksDirty = true; save(); },
     /**
      * Count a resolved shot under its tag (a tag counts once). `earning`: who earned when the stroke was played.
      * @param {number} tag @param {{ facts: ShotFacts, shooter: Seat, earning: readonly [boolean, boolean], before: MatchState, after: MatchState }} o

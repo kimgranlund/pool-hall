@@ -126,7 +126,7 @@ export function createController(opts = {}) {
   /** @type {Snapshot[]} */ let future = [];    // states undone, most recent last
   /** @type {Call | null} */ let pending = null;
   /** The stroke as played, for the profile: spin and the cue angle are reset after the stroke, the record comes at rest. */
-  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null } | null} */ let played = null;
+  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean } | null} */ let played = null;
   /** Each shot gets a tag; the snapshot before it (in history) and after it (in future, once undone) carry it, so the
    *  profile can take a shot's points back on undo and give them again on redo. */
   let shotTag = 0; const tags = /** @type {WeakMap<Snapshot, number>} */ (new WeakMap());
@@ -231,7 +231,10 @@ export function createController(opts = {}) {
     if (match.winner == null && pending) {
       const before = match, record = shotRecord(sim.events(), match, pending);
       take(resolve(match, balls, record, ctx()));
-      if (progress && played) progress.shot(played.tag, { facts: { record, foul: match.foul, a: played.a, b: played.b, elevationDeg: played.elevationDeg, slot: played.slot, aimHit: played.aimHit }, shooter: played.seat, earning: played.earning, before, after: match });
+      const p = played;
+      try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull }, shooter: p.seat, earning: p.earning, before, after: match }); }
+      finally { pending = null; played = null; aimAtNext(); }
+      return;
     }
     pending = null; played = null;
     aimAtNext();
@@ -387,8 +390,12 @@ export function createController(opts = {}) {
       const V = cueSpeed(stroke.pull, match.brk);
       remember(); tags.set(/** @type {Snapshot} */ (history.at(-1)), ++shotTag);
       // who earns is fixed now: switching Player 2 while the balls roll must not move this shot's points
-      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aimQuery(params, balls, stroke.phi).hit };
-      pending = lastCall = buildCall(game(), match, balls, aimQuery(params, balls, stroke.phi), picks, pushArmed, table.pockets);
+      const aim = aimQuery(params, balls, stroke.phi), hb = aim.hit == null ? undefined : balls.find(b => b.id === aim.hit);
+      // aimFull: the aim line runs within R of that ball's centre (a half-ball hit or fuller), so a cue ball with little
+      // side cannot squirt or swerve round it: hitting another ball first means it went over (profile: the jump feat)
+      const aimFull = !!hb && Math.abs((hb.y - c.y)*Math.cos(stroke.phi) - (hb.x - c.x)*Math.sin(stroke.phi)) <= params.R;
+      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull };
+      pending = lastCall = buildCall(game(), match, balls, aim, picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
       const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
       lastStrike = { V, launch: r.launch, miscue: r.miscue, squirtDeg: r.squirtDeg, cue: build.name, slot };
