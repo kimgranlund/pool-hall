@@ -270,9 +270,9 @@ export function bindPanel(c, view, sh) {
   $('#guide').addEventListener('change', e => view.setGuide(/** @type {HTMLInputElement} */ (e.target).checked));
   $('#trace').addEventListener('change', e => view.setTrace(/** @type {HTMLInputElement} */ (e.target).checked));
   $('#spots').addEventListener('change', e => view.setSpots(/** @type {HTMLInputElement} */ (e.target).checked));
-  // the full-bleed phone layout (docs/mobile-full-bleed.md): ?bleed or this choice, remembered on this device
+  // the full-bleed phone layout (docs/mobile-full-bleed.md): on by default (Kim, 16 Dec 2026); this choice turns it off, remembered on this device
   const bleed = /** @type {HTMLInputElement} */ ($('#bleedset'));
-  let keep = false; try { keep = localStorage.getItem(BLEED_KEY) === '1'; } catch { /* no storage: off */ }
+  let keep = true; try { keep = localStorage.getItem(BLEED_KEY) !== '0'; } catch { /* no storage: on, the default */ }
   bleed.checked = view.bleedAllowed() || keep; view.setBleed(bleed.checked);
   bleed.addEventListener('change', () => {
     view.setBleed(bleed.checked);

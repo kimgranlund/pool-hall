@@ -1,6 +1,6 @@
 # Plan: full-bleed upright phone UI
 
-Status: Kim approved the plan on 16 Dec 2026. Steps 1 (crop geometry) and 2 (tap toggle) are built, behind the `?bleed` flag or a Settings choice. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
+Status: Kim approved the plan on 16 Dec 2026. Steps 1 (crop geometry) and 2 (tap toggle) are built, and the layout is on by default on phones, with the shot controls in the controls until step 4. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
 one with a bare table and one with the score line and toolbar shown. Tracking is issue #50, Kim's decisions are #51 and the device
 check is #52. "Controls layer" below means the layer that a tap shows and hides. The word overlay already names the on-table guides
 in `src/view/overlay.js`.
@@ -93,7 +93,7 @@ Outside player mode, and on narrow windows without touch, PR 40's rule (`ROTATE_
   layout ends. Without it `env(safe-area-inset-*)` reads 0 and Safari keeps the page clear of the island. Turning it on for every
   layout would put the write-up and the desktop layout under a notch. A home-screen launch that draws under the status bar needs
   `apple-mobile-web-app-capable` and `apple-mobile-web-app-status-bar-style: black-translucent`. Those tags are read once at launch
-  and affect every layout, so they wait for step 4, when the flag goes. None of this applies inside the Claude viewer's frame.
+  and affect every layout, so they wait for step 4. None of this applies inside the Claude viewer's frame.
 - `.game[data-bleed]` gets `padding: 0`, the `.center` padding and `--lift` set to 0, and `overflow: clip`. The trays are not
   built; potted balls move to the score line. The cue may run off the bottom edge.
 
@@ -273,14 +273,14 @@ in `localStorage` keeps it from showing again.
 
 ## Order of work (each step one PR)
 
-Until step 4 lands, the bleed layout is off by default. It is switched on by a `?bleed` query in the URL (`index.html?bleed#play`), or by
-Settings > View > "Table fills a phone screen", which the device remembers (`localStorage` key `pool.bleed`). The setting exists because the
-Claude app's artifact viewer gives no way to add a query, and Kim's device check (#52) runs there. On by default, a phone would lose its only
-touch stroke before step 4 adds the pull-back one.
+The bleed layout is on by default on phones (Kim, 16 Dec 2026). Settings > View > "Table fills a phone screen" turns it off,
+and the device remembers that (`localStorage` key `pool.bleed`); `?bleed` still turns it on. Until step 4 adds the pull-back stroke, the
+controls bring the shot controls too: spin, cue angle and the power bar sit in a panel above the toolbar, so a phone can still shoot
+(aim, tap for the controls, pull the power bar down and let go). Step 4 takes the panel out again.
 
 1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
 2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
-4. The touch stroke, as Kim decides. Then the flag is removed.
+4. The touch stroke, as Kim decides. Then the shot-controls panel leaves the controls.
 5. A device check on an iPhone by Kim (#52).

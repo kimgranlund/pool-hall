@@ -411,21 +411,27 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .endacts button{min-height:38px}
 }
 
-/* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, behind ?bleed for now. The view sets data-bleed,
+/* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, on unless Settings turns it off. The view sets data-bleed,
    places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The score line and
    toolbar show only when a tap, H or the Score and toolbar button asks; the rest of the chrome waits for step 3. A referee
    choice always shows, and the rules text is still read out. */
 .game[data-bleed]{padding:0;--lift:0px;overflow:clip}
 .game[data-bleed] .center{position:fixed;inset:0;padding:0;margin:0;overflow:clip}
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
-.game[data-bleed] :is(.left,.right,#trays,#legend){display:none}
+.game[data-bleed] :is(.left,#trays,#legend){display:none}
 /* the controls: hidden until a tap, H or the Game controls button shows them (src/input/controls.js); a fade and an 8 px
    slide, visibility switching at the end so hidden controls take no presses and no focus */
-.game[data-bleed] :is(.toolbar,#scoreline){position:fixed;z-index:3;opacity:0;visibility:hidden}
-.game[data-bleed][data-controls] :is(.toolbar,#scoreline){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
-.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+.game[data-bleed] :is(.toolbar,#scoreline,.right){position:fixed;z-index:3;opacity:0;visibility:hidden}
+.game[data-bleed][data-controls] :is(.toolbar,#scoreline,.right){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
+.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,.right){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
 /* a pending choice stays above the toolbar while it shows */
-.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
+.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 244px)}
+/* until the pull-back stroke (step 4), the shot controls (spin, cue angle, power) show with the toolbar, in a 160 px panel above it; the rules text clears both */
+.game[data-bleed] .right{left:8px;right:8px;margin:0 auto;width:max-content;max-width:calc(100% - 16px);height:160px;bottom:calc(100% - var(--nose-bottom) + 72px);transform:translateY(8px);
+  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-l)}
+.game[data-bleed][data-controls=shown] .right{transform:none}
+.game[data-bleed]:not([data-controls=shown]) :is(#shot,.powrow){visibility:hidden}   /* the touch rule above shows them; hidden controls take no presses */
+.game[data-bleed] .right #tipv{display:none}.game[data-bleed] .powrow{flex:0 0 auto;width:auto;min-height:0;padding:0;justify-content:flex-end}
 .game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
 .game[data-bleed][data-controls=shown] .toolbar{transform:none}
 .game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
@@ -434,7 +440,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--nose-top) + 16px);z-index:2;
  padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-legend);color:var(--ink);font-size:var(--text-s);pointer-events:none}
-@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline){transform:none}}
+@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,.right){transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>:not(#choice,#push){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game[data-bleed] #endshow{margin-top:calc(var(--nose-top) + 10px)}
@@ -615,7 +621,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div class="set"><label for="previewlen">Aim preview<small>Where the balls go if you shoot now</small></label><select id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></div>
   <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><input type="checkbox" id="guide" checked></div>
   <div class="set"><label for="trace">Trace cue ball path</label><input type="checkbox" id="trace"></div>
-  <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset"></div>
+  <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset" checked></div>
   <h3>Controls</h3>
   <dl class="keys" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
  </div>
