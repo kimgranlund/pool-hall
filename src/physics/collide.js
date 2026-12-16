@@ -90,11 +90,19 @@ function lift(P, b, dvz) {
  * applied per contact with the accumulated normal impulse, as in resolveBallBall.
  */
 const CLUSTER_TOL = 0.0005, K_HERTZ = 3.5e8, DT_C = 1e-6;
+/**
+ * Up off the cloth by more than ALOFT (m): such a ball is solved alone, never frozen into a cluster. A ball hopping by
+ * microns (a raised-cue stroke, a slate bounce settling) stays in the cluster's planar solve, so its neighbours cannot
+ * move into it; its height there is under 2% of a ball's radius of tilt.
+ * @param {BallState} b
+ */
+const aloft = b => b.z > ALOFT;
+const ALOFT = 0.001;
 /** @param {Params} P @param {readonly BallState[]} balls @param {BallState} b1 @param {BallState} b2 */
 function clusterOf(P, balls, b1, b2) {
   const tol = 2*P.R + CLUSTER_TOL, set = [b1, b2], seen = new Set(set);
   for (let i = 0; i < set.length; i++) for (const o of balls) {
-    if (!o.on || seen.has(o) || isAirborne(o)) continue;   // a ball in the air above a cluster is not frozen into it
+    if (!o.on || seen.has(o) || aloft(o)) continue;   // a ball in the air above a cluster is not frozen into it
     if (Math.hypot(o.x - set[i].x, o.y - set[i].y) < tol) { seen.add(o); set.push(o); }
   }
   return set;
@@ -106,7 +114,7 @@ function clusterOf(P, balls, b1, b2) {
  */
 export function resolveCluster(P, balls, b1, b2, stats) {
   // a contact with a ball in the air is a single tilted impact, never a frozen cluster on the cloth
-  const C = isAirborne(b1) || isAirborne(b2) ? [b1, b2] : clusterOf(P, balls, b1, b2);
+  const C = aloft(b1) || aloft(b2) ? [b1, b2] : clusterOf(P, balls, b1, b2);
   if (C.length === 2) { resolveBallBall(P, b1, b2); return [[b1, b2]]; }
   stats.clusterSolves++;
   const n = C.length, R2 = 2*P.R, m = P.m, lnc = 3*(1 - P.eBall*P.eBall)/4;
