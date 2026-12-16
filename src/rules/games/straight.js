@@ -34,8 +34,8 @@ export const straight = {
     if (calledMade(shot)) {
       me.score += shot.pots.length;
       if (me.score >= st.goal) return win(st, st.turn, `${me.name} reaches ${st.goal}`);
-      rerack14(st, board, ctx);
-      return keep(st, `+${shot.pots.length}`);
+      const racked = rerack14(st, board, ctx);
+      return keep(st, `+${shot.pots.length}${racked ? '. Racking.' : ''}`);
     }
     spotAll(board, shot.pots, P);
     return pass(st, shot.pots.length ? 'Called ball missed; pocketed balls are spotted.' : 'Miss.');

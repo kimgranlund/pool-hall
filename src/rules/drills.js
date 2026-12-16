@@ -129,7 +129,7 @@ export function drillNext(st, board, ctx, fresh) {
 /** End of the set: the drill is over and the score stands. @param {MatchState} st @param {DrillState} d @param {string} last */
 function finish(st, d, last) {
   st.winner = 0; st.inHand = 'none';
-  note(st, `${last} ${d.key === 'lineup' ? `${d.score} balls in ${d.of} runs` : `${d.score} of ${d.of}`}.`);
+  note(st, `${last} ${d.key === 'lineup' ? `${d.score} balls in ${d.of} runs` : `${d.score} of ${d.of}`}. Same shot tomorrow.`);
 }
 /** @type {ChoiceOption[]} */ const SHOT_NEXT = [{ id: 'next', label: 'Next shot' }, { id: 'again', label: 'Same shot again' }];
 /** @type {ChoiceOption[]} */ const RUN_NEXT = [{ id: 'next', label: 'Next run' }];

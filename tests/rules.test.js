@@ -112,7 +112,7 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   for (const x of g.balls) if (x.id > 2) x.on = false;
   g = res(g, shot({ first: 1, pots: [pot(g, 1, 0)], calledBall: 1, calledPocket: 0 }));
   const n = g.balls.filter(b => b.on && b.id).length;
-  check('14.1: last-but-one ball triggers a 14-ball rerack', () => [n === 15, n + ' balls']); }
+  check('14.1: last-but-one ball triggers a 14-ball rerack, and the status says so', () => [n === 15 && g.st.msg === '+1. Racking.', `${n} balls; ${g.st.msg}`]); }
 { let g = fresh('straight', { goal: 150 }); g.st.brk = false;
   for (let i = 0; i < 3; i++) { g.st.turn = 0; g = res(g, shot({ first: 1, railAfter: false })); }
   check('14.1: third consecutive foul costs 1 + 1 + 16 and forces a re-break', () => [g.st.players[0].score === -18 && g.st.brk, String(g.st.players[0].score)]); }

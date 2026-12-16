@@ -110,7 +110,7 @@ function tally(prev, st, shot, board) {
   if (n) { me.made++; me.pots += n; }
   me.bestRun = Math.max(me.bestRun, run);
   const stays = !fouled && st.turn === prev.turn && !st.choice;
-  if (st.winner === prev.turn && !fouled && prev.clean && prev.turn === prev.breaker && st.game !== 'drill') me.breakAndRuns++;
+  if (st.winner === prev.turn && !fouled && prev.clean && prev.turn === prev.breaker && st.game !== 'drill') { me.breakAndRuns++; st.msg = `Break and run. ${st.msg}`; }
   st.run = stays && st.winner == null ? run : 0;
   st.clean = prev.clean && stays;
 }

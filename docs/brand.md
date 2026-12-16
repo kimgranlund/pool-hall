@@ -43,6 +43,14 @@ outer edge, which is ink.
 
 The play screen shows no wordmark: every pixel there goes to the table.
 
+## Voice
+
+A knowing regular at the rail: quiet, exact, dry. Status lines say what happened in as few words as the table needs,
+and never shout, count points or sell ("EPIC SHOT!!!" and "Unlock the Golden Cue" are what it won't say). Lines in
+the game now: "Racking." when 14.1 reracks, "Break and run." before the win line when the breaker never gave up the
+table, and "Same shot tomorrow." at the end of a drill set. The foul wording stays in `FOUL_TEXT`
+(`src/rules/outcome.js`), guarded by `tests/rules.test.js`.
+
 ## Open
 
 - Corners, grid and voice: recommendations in issue #68, waiting for Kim.

@@ -91,10 +91,10 @@ export function owe(me, board, ctx) {
 /** @param {Board} board @param {RuleCtx} ctx */
 export function rerackSpotted(board, ctx) { for (const b of board.balls) if (!b.on && b.id !== 0) spot(board, b.id, ctx.params); }
 
-/** 14.1: when one object ball is left, rack the other 14 with the apex empty. */
-/** @param {MatchState} st @param {Board} board @param {RuleCtx} ctx */
+/** 14.1: when one object ball is left, rack the other 14 with the apex empty. Says whether it racked; the caller words the status. */
+/** @param {MatchState} st @param {Board} board @param {RuleCtx} ctx @returns {boolean} */
 export function rerack14(st, board, ctx) {
-  const P = ctx.params, left = objOn(board.balls); if (left.length > 1) return;
+  const P = ctx.params, left = objOn(board.balls); if (left.length > 1) return false;
   const keepBall = left[0];
   const cue = cueOf(board.balls);
   const ids = board.balls.filter(b => b.id !== 0 && b !== keepBall).map(b => b.id);
@@ -107,5 +107,5 @@ export function rerack14(st, board, ctx) {
   placeRack(board, TRI15, order, ctx, keepBall ? [keepBall] : []);
   Object.assign(cue, cuePos);
   if (inRack(cue)) st.inHand = 'kitchen-rerack';
-  st.msg = 'Rerack: 14 balls racked.';
+  return true;
 }
