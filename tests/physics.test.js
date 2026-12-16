@@ -229,10 +229,36 @@ function cut(rolling, speed, cutDeg = 30) {
     return { deep, n: w.events.length, moving: PP.anyMoving(w) };
   });
   check('rail: a ball touching a rail with spin into it stays out of the rail in both solvers', () => [spun.every(r => r.deep < 1e-5 && r.n < 50 && !r.moving), JSON.stringify(spun)]);
-  // control: a slow real hit just above the floor is still a rail contact
-  const slow = PP.makeBall(1, 1, P.R + 1e-9), ws = PP.createWorld({ params: P, balls: [slow] }); slow.vy = -1e-5;
-  PP.step(ws);
-  check('rail (control): a ball touching the rail and closing at 10 um/s still logs a rail contact', () => [ws.events.some(e => e.type === 'cushion'), String(ws.events.length)]); }
+  // second review of PR 45: a ball a hair into the rail (as the stepper leaves it) with spin into it, and a ball touching
+  // a jaw point with spin into it, stay out in both solvers; the event solver sank them 33 mm and 32 mm
+  const hair = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 1, P.R - 1e-7), w = PP.createWorld({ params: P, balls: [b] }); b.wx = 60; let deep = 0;
+    for (let n = 0; n < 400 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.0005); else PP.step(w); deep = Math.max(deep, P.R - b.y); }
+    return deep;
+  });
+  check('rail: a ball a hair into a rail with spin into it stays out in both solvers', () => [hair.every(d => d < 1e-5), hair.map(d => d.toExponential(1)).join(' ')]);
+  const jp = PP.buildTable(P).points[0], rrj = P.R + jp.r, ja = 20*Math.PI/180, jn = [-Math.sin(ja), Math.cos(ja)];
+  const jaw = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, jp.x + jn[0]*rrj, jp.y + jn[1]*rrj), w = PP.createWorld({ params: P, balls: [b] }); b.wx = jn[1]*60; b.wy = -jn[0]*60; let deep = 0;
+    for (let n = 0; n < 4000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); deep = Math.max(deep, rrj - Math.hypot(b.x - jp.x, b.y - jp.y)); }
+    return deep;
+  });
+  check('rail: a ball touching a jaw point with spin into it stays out in both solvers', () => [jaw.every(d => d < 1e-5), jaw.map(d => d.toExponential(1)).join(' ')]);
+  // a ball leaving the rail with spin that brings it back meets the rail when it comes back, not at the top of its
+  // excursion (the event solver logged a rail contact 23 mm out, in one long call)
+  const back = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 1, P.R), w = PP.createWorld({ params: P, balls: [b] }); b.vy = 0.3; b.wx = 100;
+    if (solver === 'ev') PP.advance(w, 0.5); else for (let n = 0; n < 1000; n++) PP.step(w);
+    return w.events.length ? w.events[0].t : NaN;
+  });
+  check('rail: a ball that leaves a rail and is spun back meets it when it returns, in both solvers', () => [Math.abs(back[0] - back[1]) < 1e-3 && back[0] > 0.2, back.map(t => t.toFixed(4)).join(' ')]);
+  // control: a slow real hit just above the floor is still a rail contact, in both solvers
+  const slow = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 1, P.R), w = PP.createWorld({ params: P, balls: [b] }); b.vy = -1e-5;
+    if (solver === 'ev') PP.advance(w, 0.0005); else PP.step(w);
+    return w.events.some(e => e.type === 'cushion');
+  });
+  check('rail (control): a ball touching the rail and closing at 10 um/s still logs a rail contact, in both solvers', () => [slow.every(Boolean), String(slow)]); }
 // squirt direction: right english (a > 0) deflects the ball LEFT of the aim line (Alciatore TP A-31); size matches OpenBilliards' TP A-31 eq 13 kernel (2.150 deg at a = 0.375, ratio 20)
 { const w = soloW(0.5, 0.635), b = w.balls[0]; const r = strike(b, { phi: 0, theta: 0, a: 0.375, b: 0, V: 2 });
   check('squirt: right english deflects the ball left (+y for a +x shot)', () => [b.vy > 0 && r.squirtDeg > 0, `vy=${b.vy.toFixed(4)} squirt=${r.squirtDeg.toFixed(3)} deg`]);
