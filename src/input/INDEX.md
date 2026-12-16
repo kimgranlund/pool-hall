@@ -9,4 +9,5 @@ folder disagree.
 - `keys.js`: the keyboard: how each action in the bindings table is carried out.
 - `table.js`: the pointer on the table: aim, spin, cue angle, stroke and call drags, chosen by the keys held at the press.
 - `panel.js`: the shot controls (spin control and cue-angle dial, power bar), the toolbar's rack and history buttons, the rules text's choices, settings.
+- `controls.js`: the full-bleed phone layout's controls: a tap on the table, H or the Score and toolbar button shows and hides the score line and toolbar; finds the pocket mark under a press.
 - `player.js`: the game screen's own chrome: full-screen player mode, the Keys legend, the toolbar's spin, playback speed and shot-link buttons, the replay controls.

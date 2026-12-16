@@ -20,6 +20,18 @@ export const SPIN_PX = 80, ELEV_PX = 4;
 export const WHEEL_PX = 10;
 /** Pointer travel, px, before a press on the table becomes an aim drag: a click alone never moves the aim. */
 export const DRAG_PX = 4;
+/** A tap on the table (it shows or hides the controls in the full-bleed layout, docs/mobile-full-bleed.md): it moves less
+ *  than TAP_PX px and lasts less than TAP_MS ms. A finger aims only past TAP_PX too, so a wobbling tap never moves the cue;
+ *  a mouse keeps DRAG_PX. Android's touch slop is 8 dp; 10 px leaves a little more (to tune on a device, issue #52). */
+export const TAP_PX = 10, TAP_MS = 300;
+/** Travel before an aim drag arms, by pointer type. @param {string} pointerType */
+export const armPx = pointerType => pointerType === 'mouse' ? DRAG_PX : TAP_PX;
+/**
+ * Whether a press was a tap: short, nearly still, the only pointer on the page for its whole life, and it did nothing
+ * else (no aim drag armed, no stroke, spin, angle or placement, no call).
+ * @param {{ travel: number, ms: number, alone: boolean, acted: boolean }} p
+ */
+export const isTap = p => p.travel < TAP_PX && p.ms < TAP_MS && p.alone && !p.acted;
 /** How long the cloth stays shown after a swipe on the spin control ends, ms. */
 export const SWIPE_LINGER = 900;
 

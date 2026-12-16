@@ -1,6 +1,6 @@
 # Plan: full-bleed upright phone UI
 
-Status: Kim approved the plan on 16 Dec 2026. Step 1 (crop geometry) is built, behind the `?bleed` flag. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
+Status: Kim approved the plan on 16 Dec 2026. Steps 1 (crop geometry) and 2 (tap toggle) are built, behind the `?bleed` flag. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
 one with a bare table and one with the score line and toolbar shown. Tracking is issue #50, Kim's decisions are #51 and the device
 check is #52. "Controls layer" below means the layer that a tap shows and hides. The word overlay already names the on-table guides
 in `src/view/overlay.js`.
@@ -278,7 +278,7 @@ touch stroke and its toolbar.
 
 1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
-2. Tap detection with pointer ids, the toggle, the H key and its binding context, the Show controls button, hiding rules and the first-run hint.
+2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
 4. The touch stroke, as Kim decides. Then the flag is removed.
 5. A device check on an iPhone by Kim (#52).

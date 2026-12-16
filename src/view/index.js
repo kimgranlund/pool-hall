@@ -147,8 +147,13 @@ export function createView(els) {
     const y = top + down + trayGap(), rowLeft = (box.w - row)/2;
     trayLayout = bleed ? null : { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width (or SCORE_ROW, under a narrow turned table)
-    if (els.score) { const sc = els.score.style; sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays && !bleed ? '' : 'none'; }
-    // the cushion noses on screen, for the chrome that lines up with them (the end card's show button; the controls in step 3)
+    // (in full bleed index.html places it at the top of the screen, shown with the controls)
+    if (els.score) {
+      const sc = els.score.style;
+      if (bleed) { sc.left = sc.top = sc.width = ''; sc.display = ''; }
+      else { sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays ? '' : 'none'; }
+    }
+    // the cushion noses on screen, for the chrome that lines up with them (the end card's show button, the score line, the toolbar)
     if (vpMeta && builtBleed !== bleed) vpMeta.setAttribute('content', bleed ? vpPlain + ', viewport-fit=cover' : vpPlain);
     builtBleed = bleed;
     if (game) {

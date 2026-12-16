@@ -7,6 +7,7 @@ import { bindTable } from './table.js';
 import { bindKeys } from './keys.js';
 import { bindPanel } from './panel.js';
 import { bindPlayer, bindReplay } from './player.js';
+import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -21,6 +22,8 @@ import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
  * @property {(m: Mods) => void} setMods
  * @property {(t: null | 'power' | 'spin' | 'angle') => void} lock   while a drag runs, its tool holds whatever the modifiers do (Shift then only makes it fine)
  * @property {() => ToolState} tool
+ * @property {() => void} acted   a press on the table did something (aimed, called, placed, began a stroke): it is no tap,
+ *   and in the full-bleed layout the controls get out of the way
  */
 
 /** @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {{ platform?: string, userAgent?: string }} nav */
@@ -38,6 +41,7 @@ export function bindInput(tableEl, c, view, nav) {
     },
     lock(t) { locked = t; },
     tool: () => tool,
+    acted: () => {},
   };
   // the help list and the legend are written from the bindings table, before the platform's key names go in
   const help = document.getElementById('keyhelp'), legend = document.getElementById('legend');
@@ -54,6 +58,7 @@ export function bindInput(tableEl, c, view, nav) {
     learn([[e.code, e.key]]);
   }, true);
   bindKeys(c, view, sh);
+  bindControls(tableEl, c, sh);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
   bindPlayer();

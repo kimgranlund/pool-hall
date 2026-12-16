@@ -23,3 +23,6 @@
 - The stroke key is Cmd on a Mac and Ctrl elsewhere (`isMac` in `src/input/gestures.js`); the browser tests run on Linux, so they
   drag with Ctrl.
 - Browser tests cover this folder (`npm run test:browser`); `tests/input.test.js` covers only the pure rules.
+- A touch screen may retarget a finger on a side pocket's cut mark to the cushion under it, so find pocket marks with
+  `markAt` in `src/input/controls.js` (by position), not `e.target`. A drag follows one pointer id; a second finger
+  neither moves it nor ends it.
