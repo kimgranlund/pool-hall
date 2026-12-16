@@ -105,8 +105,9 @@ a{color:var(--cream)}
 .lightmap{inset:0;background:#000;mix-blend-mode:multiply;isolation:isolate;pointer-events:none;border-radius:var(--castr)}
 .lgroup{position:absolute;inset:0;mix-blend-mode:plus-lighter;isolation:isolate;overflow:hidden;border-radius:inherit}
 .lgroup>div{position:absolute;left:0;top:0;mix-blend-mode:multiply;will-change:transform}
-.bshadow{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.34) 0,rgba(0,0,0,.27) 30%,rgba(0,0,0,.16) 55%,rgba(0,0,0,.06) 78%,rgba(0,0,0,.02) 92%,transparent 100%)}
-.ao{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5) 30%,rgba(0,0,0,.24) 48%,rgba(0,0,0,.1) 62%,rgba(0,0,0,.03) 80%,transparent 100%)}
+/* ball shadows on the cloth: a third lighter than they were (Kim, 2026-12-15: "make ball shadows less (33% less) opacity") */
+.bshadow{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,0.227) 0,rgba(0,0,0,0.18) 30%,rgba(0,0,0,0.107) 55%,rgba(0,0,0,0.04) 78%,rgba(0,0,0,0.013) 92%,transparent 100%)}
+.ao{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,0.333) 30%,rgba(0,0,0,0.16) 48%,rgba(0,0,0,0.067) 62%,rgba(0,0,0,0.02) 80%,transparent 100%)}
 .railao{box-shadow:inset 0 0 calc(var(--r)*2.4) 0 rgba(0,0,0,.28);background:transparent!important}
 .cueshadow{transform-origin:0 50%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.7) 35%,rgba(0,0,0,.7) 65%,transparent);filter:blur(calc(var(--r)*.14));-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%);mask-image:linear-gradient(90deg,transparent,#000 4%)}
 .cueshadow.cut{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 55%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 55%,transparent)}   /* the butt is too high to cast a shadow: fade it out */
@@ -217,7 +218,7 @@ a{color:var(--cream)}
 /* the score line: each player's name and detail at the ends of the trays' label row, the score and the game between them */
 #scoreline{position:absolute;left:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px;height:17px;font-size:var(--text-s);line-height:17px;pointer-events:none}
 #scoreline .pl{display:flex;gap:6px;min-width:0;white-space:nowrap}
-#scoreline #p1{justify-content:flex-end}
+#scoreline #p1{justify-content:flex-end}#p1::before{order:2}   /* player 2's turn dot sits at the outer edge, as player 1's does, so both names start the same distance in */
 .pl .nm{flex:none;max-width:100%;font-weight:600;color:var(--mute);overflow:hidden;text-overflow:ellipsis}   /* the name keeps its width; the detail gives way first */
 .pl .det{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .pl .det:empty{display:none}
