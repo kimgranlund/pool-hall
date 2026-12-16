@@ -15,7 +15,7 @@ const VARIANTS = {
   all: '#writeup{content-visibility:auto;contain-intrinsic-size:auto 9000px}.table,.table[data-rot]{filter:none!important}.table::before{content:"";position:absolute;inset:0;border-radius:var(--castr);box-shadow:0 30px 40px rgba(0,0,0,.7)}.table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}',
   nofilter_nolight: '.table,.table[data-rot]{filter:none!important}.lightmap{display:none!important}',
   // the full-bleed controls held shown (with the bleed size)
-  controls: '.game[data-bleed] :is(.toolbar,#scoreline){opacity:1!important;visibility:visible!important;transform:none!important}',
+  controls: '.game[data-bleed] :is(.toolbar,#scoreline,.right){opacity:1!important;visibility:visible!important;transform:none!important}.game[data-bleed] :is(#shot,.powrow){visibility:visible!important}',
 };
 /** Window, touch and address per size. viewer: a Pro Max upright inside the Claude app's artifact viewer (about 440 x 815
  *  under its top bar; 780 tall leaves a margin). */
