@@ -125,7 +125,7 @@ function hintText(m, game) {
   const g = game.hint(st, m.legal); if (g) parts.push(g);
   if (ct === 'pocket') parts.push(m.picks.pocket == null ? 'Pocket is called from your aim (click a pocket or press O to choose another).' : `Called: ${pocketName(m.picks.pocket)}.`);
   if (ct === 'ball') parts.push(m.picks.pocket == null && m.picks.ball == null ? 'Shot is called from your aim (click a pocket or press O; hold C and click a ball, or press B, to choose another).'
-    : `Called: ${m.picks.ball ?? m.aim.hit ?? 'the ball on the aim line'} in the ${m.picks.pocket == null ? 'pocket on the aim line' : pocketName(m.picks.pocket)}.`);
+    : `Called: ${m.picks.ball ?? m.aim.hit ?? 'the first ball the cue ball hits'} in the ${m.picks.pocket == null ? 'pocket on the aim line' : pocketName(m.picks.pocket)}.`);
   if (m.pushArmed) parts.push('Push out armed.');
   return parts.join(' ');
 }

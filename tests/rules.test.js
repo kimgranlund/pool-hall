@@ -35,6 +35,25 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
 { let g = fresh('eight'); g.st.brk = false; g.st.players[0].group = 'solids'; g.st.players[1].group = 'stripes';
   g = res(g, shot({ first: 2, pots: [pot(g, 8, 0)], calledBall: 2, calledPocket: 3, legalBefore: [1,2,3,4,5,6,7] }));
   check('8-ball: 8 down early loses', () => [g.st.winner === 1, g.st.msg]); }
+// --- kick shots: the aim line meets a rail first, so the stroke has no ball on it; a picked pocket then calls
+// the first ball the cue ball hits (WPA: a rail before contact is legal), instead of leaving the shot uncalled
+{ const kick = (g, objId, pocket, legal) => {
+    const aim = { hit: null, ghost: { x: 0, y: 0 }, objDir: null };
+    const call = RU.buildCall(RU.GAMES.eight, g.st, g.balls, aim, { ball: null, pocket }, false, table.pockets);
+    const ev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, objId] }, { type: 'pocket', t: 0.5, ids: [objId], pocket }];
+    off(g, [objId]);
+    return res(g, RU.shotRecord(ev, g.st, { ...call, legalBefore: legal }));
+  };
+  let g = fresh('eight'); g.st.brk = false; g.st.turn = 0;
+  g = kick(g, 3, 2, [1,2,3,4,5,6,7,9,10,11,12,13,14,15]);
+  check('8-ball: one-rail kick into the called pocket counts (open table takes the group)', () => [g.st.turn === 0 && !g.st.foul && g.st.players[0].group === 'solids', g.st.msg]);
+  g.st.turn = 0; off(g, [1, 2, 4, 5, 6, 7]);
+  g = kick(g, 8, 1, [8]);
+  check('8-ball: kicking the 8 into the called pocket wins', () => [g.st.winner === 0, g.st.msg]);
+  let u = fresh('eight'); u.st.brk = false; u.st.turn = 0;
+  const call = RU.buildCall(RU.GAMES.eight, u.st, u.balls, { hit: null, ghost: { x: 0, y: 0 }, objDir: null }, { ball: null, pocket: null }, false, table.pockets);
+  const rec = RU.shotRecord([{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 3] }, { type: 'pocket', t: 0.5, ids: [3], pocket: 2 }], u.st, call);
+  check('8-ball: a kick with no pocket picked stays uncalled', () => [rec.calledBall === null && rec.calledPocket === null]); }
 // --- 9-ball
 { let g = fresh('nine');
   g = res(g, shot({ brk: true, first: 1, pots: [pot(g, 4, 0)], lowestBefore: 1 })); const a = g.st;

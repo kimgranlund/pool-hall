@@ -27,7 +27,8 @@ export function buildCall(game, st, balls, aim, picks, pushArmed, pockets) {
   const ct = callType(game, st, push);
   let pocket = picks.pocket;
   // no pocket picked: call the pocket the object ball is sent toward (smallest angle off the line of centres);
-  // with no ball on the aim line (a kick) the shot goes uncalled, so nothing that drops counts as called
+  // with no ball on the aim line (a kick) and no pocket picked the shot goes uncalled, so nothing that drops counts
+  // as called; a kick with a picked pocket calls its ball at contact (shotRecord)
   if (ct !== 'none' && pocket == null && aim.objDir) {
     const hb = balls.find(b => b.id === aim.hit);
     if (hb) {
@@ -70,5 +71,7 @@ export function shotRecord(ev, st, call) {
       for (const id of e.ids) if (id !== 0) h(id).kissed = true;
     } else if (e.type === 'cushion') { const id = e.ids[0]; if (id !== 0) h(id).cushions++; }
   }
-  return { brk: st.brk, first, pots, scratch, jumped, railAfter, railBalls, hist, calledBall: call.ball, calledPocket: call.pocket, push: call.push, lowestBefore: call.lowestBefore, legalBefore: call.legalBefore };
+  // a kick (no ball on the aim line at the stroke) with a picked pocket calls the first ball the cue ball hits
+  const calledBall = call.ball ?? (call.pocket != null ? first : null);
+  return { brk: st.brk, first, pots, scratch, jumped, railAfter, railBalls, hist, calledBall, calledPocket: call.pocket, push: call.push, lowestBefore: call.lowestBefore, legalBefore: call.legalBefore };
 }

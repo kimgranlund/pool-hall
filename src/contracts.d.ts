@@ -174,6 +174,7 @@ export interface ShotRecord {
   railBalls: number[];
   /** per object ball after first contact */
   hist: Record<number, BallHistory>;
+  /** the Call's ball; on a kick (no ball on the aim line) with a called pocket, the first ball the cue ball hits */
   calledBall: number | null;
   calledPocket: number | null;
   push: boolean;
