@@ -58,8 +58,10 @@ function drawPreview(o, M, pv) {
 
 /**
  * @param {HTMLElement} root @param {Mapping} M @param {Model} m @param {HTMLElement[]} lampGroups
+ * @param {{ ymin: number, ymax: number, show: number } | null} [onScreen] full bleed: the world y range on screen, and the px of
+ *   each pocket's mark kept inside it
  */
-export function buildOverlay(root, M, m, lampGroups) {
+export function buildOverlay(root, M, m, lampGroups, onScreen = null) {
   const ov = el('overlay', root);
   const headLine = el('headline', ov);
   headLine.style.cssText = `left:${M.X(m.params.L/4)}px;top:${M.Y(m.params.W)}px;height:${m.params.W*M.k}px`;
@@ -67,7 +69,10 @@ export function buildOverlay(root, M, m, lampGroups) {
   const guideLine = el('guide', ov), objLine0 = el('guide obj nothrow', ov), objLine = el('guide obj', ov), ghost = el('ghost', ov), callRing = el('callring', ov);
   const pmarks = m.table.pockets.map(p => {
     const e = el('pmark', root), d = 2*p.r*M.k*1.05; e.title = 'Call ' + p.name; e.dataset.pocket = String(p.i);
-    e.style.cssText = `left:${M.X(p.x) - d/2}px;top:${M.Y(p.y) - d/2}px;width:${d}px;height:${d}px`;
+    // a pocket cut by the screen edge keeps `show` px of its mark on screen to press, moved in only as far as that needs
+    const inset = onScreen ? (onScreen.show - d/2)/M.k : 0;
+    const y = onScreen ? Math.min(onScreen.ymax - inset, Math.max(onScreen.ymin + inset, p.y)) : p.y;
+    e.style.cssText = `left:${M.X(p.x) - d/2}px;top:${M.Y(y) - d/2}px;width:${d}px;height:${d}px`;
     return e;
   });
   // aim preview paths sit under the guide: insert before it

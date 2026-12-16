@@ -1,6 +1,6 @@
 # Plan: full-bleed upright phone UI
 
-Status: plan only. It waits for Kim's go-ahead and nothing is built. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
+Status: Kim approved the plan on 16 Dec 2026. Step 1 (crop geometry) is built, behind the `?bleed` flag. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
 one with a bare table and one with the score line and toolbar shown. Tracking is issue #50, Kim's decisions are #51 and the device
 check is #52. "Controls layer" below means the layer that a tap shows and hides. The word overlay already names the on-table guides
 in `src/view/overlay.js`.
@@ -83,7 +83,7 @@ Outside player mode, and on narrow windows without touch, PR 40's rule (`ROTATE_
 
 - In `src/view/index.js`, `fit()` takes the **viewport** size as well as the column `box`, because the bleed decision cannot depend on
   a column whose padding the decision itself removes. It returns a third result, `{ mode: 'bleed', k }`. `buildKey` includes the mode
-  and the viewport size. `build()` sizes the table from `k`, centres it on the viewport, and sets `data-layout="bleed"` on `.game`.
+  and the viewport size. `build()` sizes the table from `k`, centres it on the viewport, and sets `data-bleed` on `.game`.
 - `build()` also writes `--nose-top` and `--nose-bottom`, computed from `k` and the box (no layout read).
 - `toWorld()` maps through `getBoundingClientRect`, so it still works when the box is wider than the screen. The override confirmed
   this: the cloth rect runs from 0 to 440.
@@ -91,9 +91,9 @@ Outside player mode, and on narrow windows without touch, PR 40's rule (`ROTATE_
   `resize()` holds a rebuild until the pointer lifts.
 - In `index.html`, add `viewport-fit=cover` to the viewport meta. Without it `env(safe-area-inset-*)` reads 0 and Safari keeps the page
   clear of the island. For a home-screen launch that draws under the status bar, add `apple-mobile-web-app-capable`,
-  `apple-mobile-web-app-status-bar-style: black-translucent` and a manifest with `display: standalone`. None of this applies inside
-  the Claude viewer's frame.
-- `.game[data-layout=bleed]` gets `padding: 0`, the `.center` padding and `--lift` set to 0, and `overflow: clip`. The trays are not
+  `apple-mobile-web-app-status-bar-style: black-translucent` and (step 1 adds these meta tags and no manifest file, since the
+  game is published as a single page). None of this applies inside the Claude viewer's frame.
+- `.game[data-bleed]` gets `padding: 0`, the `.center` padding and `--lift` set to 0, and `overflow: clip`. The trays are not
   built; potted balls move to the score line. The cue may run off the bottom edge.
 
 ### Browser full screen on iPhone
@@ -141,8 +141,8 @@ The new rules:
 
 **Side pocket marks.** A `.pmark` is centred on its pocket, so the cut puts a side pocket's mark about 6 px off screen and leaves a
 strip about 15 px wide. That is under WCAG 2.5.8's 24 px, and pocket marks are the only way to call a pocket by touch. In the bleed
-layout the side marks are therefore drawn with their centre clamped at least 14 px inside the screen edge, a 28 px target. The
-corner marks sit 6 px from the edge and keep their place.
+layout every pocket mark the edge cuts is moved in just far enough to keep 28 px on screen (`MARK_SHOW`). That moves the side
+marks about 9 px, and on a 13 mini the corner marks, which would otherwise show 23 px, about 5 px.
 
 Safari's edge swipe for going back may compete with presses and drags that start near a side cushion. This is suspected and needs a
 device check (#52); a home-screen launch has no back swipe.
@@ -271,10 +271,10 @@ in `localStorage` keeps it from showing again.
 
 ## Order of work (each step one PR)
 
-Until step 4 lands, the bleed layout is switched on only by a `#bleed` flag in the URL. Without the flag a phone would lose its only
+Until step 4 lands, the bleed layout is switched on only by a `?bleed` query in the URL (`index.html?bleed#play`). Without the flag a phone would lose its only
 touch stroke and its toolbar.
 
-1. Crop geometry: `fit()` with the viewport size, the viewport meta and manifest, the bleed layout with the layer hidden, the pocket
+1. **Built.** Crop geometry: `fit()` with the viewport size, the viewport and home-screen meta tags, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
 2. Tap detection with pointer ids, the toggle, the H key and its binding context, the Show controls button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
