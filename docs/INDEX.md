@@ -4,6 +4,7 @@ The why and the traps are in `CONTEXT.md` beside this file. `node tools/check-co
 folder disagree.
 
 - `add-a-game.md`: every place a new game touches, and the check that fails when one is missed.
+- `brand.md`: the brand rules (the one accent, ivory, ball colours kept for balls, the figure style), where each is set and checked, and what is still open.
 - `merging.md`: lanes, the merge gate, what waits for Kim, and the setup only Kim can do.
 - `mobile-full-bleed.md`: the approved plan for the full-bleed upright phone UI (issue #50), step by step, behind the `?bleed` flag.
 - `issues/`: a pointer to the GitHub issues, where open work lives.
