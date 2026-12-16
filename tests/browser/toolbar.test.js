@@ -103,6 +103,11 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     await page.click('#speedbtn');
     assert.equal(await page.locator('#speed').inputValue(), '0.5');
     assert.equal(await page.locator('#speedbtn').getAttribute('aria-label'), 'Playback speed: ½ speed');
+    // a game with no race to show (14.1 plays one game to its points) puts a dash between the scores instead
+    await pickGame(page, 'straight');
+    const mid = await page.evaluate(() => ({ rv: document.querySelector('#gamerace .rv').textContent, dash: getComputedStyle(document.querySelector('#gamerace .rv'), '::before').content }));
+    assert.ok(mid.rv === '' && mid.dash === '"–"', `no race: a dash between the scores ${JSON.stringify(mid)}`);
+    await pickGame(page, 'nine');
     assert.deepEqual(errors, []);
 
     // a touch screen has no modifier keys: spin and power show from the start, the targets are 44 px
@@ -120,6 +125,10 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     for (const n of names) assert.ok(!n.cut && n.r <= 390, `phone: a name is cut or off screen: ${JSON.stringify(n)}`);
     const dets = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.scrollWidth - e.clientWidth));
     for (const d of dets) assert.equal(d, 0, 'phone: each player\'s detail (racks, group, fouls) shows whole');
+    // a phone has no room for "(5)": a dash stands between the scores, the race is for screen readers, and no game name shows
+    const pm = await phone.evaluate(() => ({ dash: getComputedStyle(document.getElementById('gamerace'), '::before').content, sr: document.querySelector('#gamerace .vh').textContent }));
+    assert.ok(pm.dash === '"–"' && pm.sr === 'race to 5' && !(await phone.locator('#gamerace .rv').isVisible()), `phone: dash between the scores ${JSON.stringify(pm)}`);
+    assert.ok((await phone.locator('#gamename').boundingBox())?.width <= 1, 'phone: no game name');
     const pBox = () => phone.evaluate(() => { const r = document.querySelector('#table').getBoundingClientRect(); return [r.width, r.height].map(Math.round).join(); });
     const pb = await pBox(); await phone.click('#spinbtn'); await phone.waitForTimeout(100);
     assert.equal(await phone.locator('#pad').isVisible(), false, 'touch: the spin button hides them');
@@ -176,6 +185,35 @@ test('rules text: a choice shows whole on desktop, an upright phone and a phone 
         assert.ok(q.stOver <= 1 && q.status.b <= q.push.t + 0.5 && q.scrolled <= 0 && q.push.b <= q.info.b + 0.5, `${w}×${h}: long status and Push out ${JSON.stringify(q)}`);
       }
       await ctx.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+// Kim, 2026-12-15 (comments on the potted balls): each tray's balls line up with that player's text, and both players'
+// text sits the same distance in from its table edge (player 2's turn dot is at the outer edge too)
+test('score line: potted balls line up with each player\'s text, the same distance in on both sides', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await openTable(page, srv.url);
+    await page.evaluate(() => {
+      const c = window.__pool.controller, s0 = c.snapshot(), pot = [[1, 0], [2, 0], [9, 1], [4, 1]];
+      const balls = s0.balls.map(b => pot.some(([id]) => id === b.id) ? { ...b, on: false, pocket: 2 } : b);
+      c.restore({ ...s0, balls, potted: pot.map(([id, seat]) => ({ id, seat })) });
+    });
+    await page.waitForFunction(() => document.querySelectorAll('.gully .ball').length === 4);
+    const g = await page.evaluate(() => {
+      const R = e => e.getBoundingClientRect(), t = R(document.getElementById('table'));
+      const text = id => { const r = [...document.querySelectorAll(`#${id} .nm, #${id} .det:not(:empty)`)].map(R); return { l: Math.min(...r.map(x => x.left)), r: Math.max(...r.map(x => x.right)) }; };
+      const tray = seat => [...document.querySelectorAll('.tray')][seat].querySelectorAll('.gully .ball');
+      const b0 = [...tray(0)].map(R), b1 = [...tray(1)].map(R);
+      return { t: { l: t.left, r: t.right }, p0: text('p0'), p1: text('p1'), b0: Math.min(...b0.map(b => b.left)), b1: Math.max(...b1.map(b => b.right)) };
+    });
+    assert.ok(Math.abs(g.b0 - g.p0.l) <= 1 && Math.abs(g.b1 - g.p1.r) <= 1, `${w}x${h}: balls line up with the text ${JSON.stringify(g)}`);
+    assert.ok(Math.abs((g.p0.l - g.t.l) - (g.t.r - g.p1.r)) <= 1, `${w}x${h}: both players' text the same distance in ${JSON.stringify(g)}`);
+    await ctx.close();
     }
   } finally { await browser.close(); await srv.close(); }
 });

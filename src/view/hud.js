@@ -14,8 +14,12 @@ const $ = sel => /** @type {HTMLElement} */ (document.querySelector(sel));
 /** @param {Model} m @param {GameDef} game */
 export function renderBoard(m, game) {
   const st = m.match, drill = st.drill;
-  $('#gamename').textContent = drill ? drill.name : game.name;
-  $('#gamerace').textContent = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
+  // the score line shows a drill's name, but not a game's (Kim, 2026-12-15): a race shows as "(5)" between the scores;
+  // screen readers still hear the game and "race to 5"
+  const name = $('#gamename'); name.textContent = drill ? drill.name : game.name; name.classList.toggle('vh', !drill);
+  const race = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
+  const rv = $('#gamerace .rv'), rs = $('#gamerace .vh');
+  rv.textContent = st.race > 1 && !drill ? `(${st.race})` : ''; rs.textContent = race;
   { const t = game.target(st); $('#gametarget').textContent = /[.!?]$/.test(t) ? t : t + '.'; }
   st.players.forEach((p, i) => {
     const e = $('#p' + i), pts = $('#pts' + i); if (!e) return;
