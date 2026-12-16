@@ -39,10 +39,10 @@ Rules for changes:
 - This repository is the source of truth. The project's shared folder `/mnt/project-files/css-pool/` is a stale copy
   from before the repo existed; do not edit it.
 - Push rule (2026-12-16, replaces the 2026-12-15 rule): push work to a `claude/<topic>` branch and open a pull request
-  whose body starts with a `Lane:` line (quick, standard or deep; `docs/merging.md`). Never push to `main`, never
+  whose body carries a `Lane:` line (quick, standard or deep; `docs/merging.md`). Never push to `main`, never
   `--no-verify`, never merge by hand. Quick and standard pull requests merge themselves when CI is green. A deep one
   gets the independent review first: the `reviewer` agent (`.claude/agents/reviewer.md`, Fable, read-only) given the
-  diff and not your conclusions; fix or answer what it finds, then add the `reviewed` label. The gate holds anything
+  diff and not your conclusions; fix or answer what it finds, then add the `reviewed` label (a later push takes it off). The gate holds anything
   under its Kim paths (CI, the agents' rules, dependencies, the golden fixture and shot-link version) as `needs Kim`;
   review those the same way, then ask Kim to merge. Commit and push work in progress on long tasks, as a draft.
 - Never use a `*_API_KEY` environment variable to call a model (Fable included) for reviews or development work. Those keys

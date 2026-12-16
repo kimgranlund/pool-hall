@@ -1,17 +1,20 @@
 # The merge gate (docs/merging.md). On every change to a pull request, and again when CI finishes, it reads the
 # pull request's live state and runs tools/pr-gate.js, then enables auto-merge (squash), turns it off, or labels the
-# pull request `needs Kim`. It runs on pull_request_target so the workflow and the gate script always come from main:
-# a pull request cannot edit the gate that judges it. It never checks out or runs the pull request's code.
+# pull request `needs Kim`. It runs on pull_request_target, so for a pull request into main the workflow and the gate
+# script come from main: a pull request cannot edit the gate that judges it. It never checks out or runs the pull
+# request's code. It fails closed: if any step fails, the last step turns auto-merge off.
+# After a pull request merges, it starts CI on main, because a merge made by auto-merge fires no push workflows.
 name: PR gate
 
 on:
   pull_request_target:
-    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled, auto_merge_enabled, closed]
   workflow_run:
     workflows: [CI]
     types: [completed]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
   issues: write
@@ -22,13 +25,17 @@ concurrency:
 
 jobs:
   gate:
-    if: github.event_name == 'pull_request_target' || (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.pull_requests[0].number)
+    if: >-
+      (github.event_name == 'pull_request_target' && github.event.action != 'closed') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.pull_requests[0].number)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number }}
+      ACTION: ${{ github.event.action }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,22 +45,46 @@ jobs:
         id: decide
         run: |
           gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
-          gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/files.txt"
-          gh api "repos/$REPO/rules/branches/main" > "$RUNNER_TEMP/rules.json"
-          node tools/pr-gate.js "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.txt" "$RUNNER_TEMP/rules.json" > "$RUNNER_TEMP/decision.json"
+          # A review covers the commits it read: a new push takes the reviewed label off.
+          if [ "$ACTION" = synchronize ] && jq -e '.labels | any(.name == "reviewed")' "$RUNNER_TEMP/pr.json" >/dev/null; then
+            gh api -X DELETE "repos/$REPO/issues/$PR/labels/reviewed" >/dev/null
+            gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
+          fi
+          gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$RUNNER_TEMP/files.tsv"
+          gh api "repos/$REPO/rules/branches/$DEFAULT_BRANCH" > "$RUNNER_TEMP/rules.json"
+          node tools/pr-gate.js "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.tsv" "$RUNNER_TEMP/rules.json" "$DEFAULT_BRANCH" > "$RUNNER_TEMP/decision.json"
           cat "$RUNNER_TEMP/decision.json"
           echo "verdict=$(jq -r .verdict "$RUNNER_TEMP/decision.json")" >> "$GITHUB_OUTPUT"
+          echo "head=$(jq -r .head.sha "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
+          echo "auto=$(jq -r '.auto_merge != null' "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
           jq -r '"### PR gate: \(.verdict) (lane: \(.lane // "none"))\n\n" + (.reasons | map("- " + .) | join("\n"))' "$RUNNER_TEMP/decision.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Act
         env:
           VERDICT: ${{ steps.decide.outputs.verdict }}
+          HEAD: ${{ steps.decide.outputs.head }}
+          AUTO: ${{ steps.decide.outputs.auto }}
         run: |
+          disable() { if [ "$AUTO" = true ]; then gh pr merge "$PR" --repo "$REPO" --disable-auto; fi; }
           case "$VERDICT" in
-            auto)  gh pr merge "$PR" --repo "$REPO" --auto --squash ;;
-            kim)   gh pr edit "$PR" --repo "$REPO" --add-label "needs Kim"
-                   gh pr merge "$PR" --repo "$REPO" --disable-auto 2>/dev/null || true ;;
-            wait)  gh pr merge "$PR" --repo "$REPO" --disable-auto 2>/dev/null || true ;;
+            auto)  gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD" \
+                     || echo "::warning::auto-merge could not be enabled (a merge conflict?); the pull request stays open" ;;
+            kim)   disable; gh pr edit "$PR" --repo "$REPO" --add-label "needs Kim" ;;
+            wait)  disable ;;
             skip)  ;;
-            *)     gh pr merge "$PR" --repo "$REPO" --disable-auto 2>/dev/null || true
-                   echo "::error::PR gate: $(jq -r '.reasons | join("; ")' "$RUNNER_TEMP/decision.json")"; exit 1 ;;
+            *)     disable; echo "::error::PR gate: $(jq -r '.reasons | join("; ")' "$RUNNER_TEMP/decision.json")"; exit 1 ;;
           esac
+      - name: Fail closed
+        if: failure()
+        run: gh pr merge "$PR" --repo "$REPO" --disable-auto
+
+  main-ci:
+    # A merge by auto-merge fires no push workflows, so CI on main would not run; workflow_dispatch is the exception.
+    if: github.event_name == 'pull_request_target' && github.event.action == 'closed' && github.event.pull_request.merged && github.event.pull_request.base.ref == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - run: gh workflow run ci.yml --repo "$REPO" --ref "$DEFAULT_BRANCH"

@@ -1,4 +1,4 @@
-# Labels `stale` every pull request open for more than 48 hours (docs/merging.md: merge, close or split it).
+# Once a day, labels `stale` every pull request that is not a draft and was opened more than 48 hours ago (docs/merging.md: merge, close or split it).
 # It only labels; it never closes, merges or comments.
 name: Stale pull requests
 
@@ -22,5 +22,5 @@ jobs:
       - run: |
           cutoff=$(date -u -d '48 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           gh label create stale --repo "$REPO" --color cccccc --description "Open more than 48 hours: merge, close or split" 2>/dev/null || true
-          gh api "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.created_at < \"$cutoff\") | .number" |
-            while read -r n; do gh pr edit "$n" --repo "$REPO" --add-label stale; echo "stale: #$n"; done
+          gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq ".[] | select(.draft | not) | select(.created_at < \"$cutoff\") | .number" > "$RUNNER_TEMP/stale.txt"
+          while read -r n; do gh pr edit "$n" --repo "$REPO" --add-label stale; echo "stale: #$n"; done < "$RUNNER_TEMP/stale.txt"
