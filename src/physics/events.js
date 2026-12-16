@@ -183,18 +183,9 @@ export function advance(world, h, opts = {}) {
           const tt = (-2*V_TOUCH - vn)/an, px = b.x + b.vx*tt + 0.5*pb.ax*tt*tt - s.ax, py = b.y + b.vy*tt + 0.5*pb.ay*tt*tt - s.ay, proj = px*s.tx + py*s.ty;
           if (tt < best && proj >= 0 && proj <= s.len) { best = tt; const bb = b, ss = s; fire = () => { const r = resolveCushion(P, bb, ss.nx, ss.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [bb.id] }); }; }
         }
-        if (d0 <= P.R + 1e-9 && d0 >= P.R - TOUCH_D && b.z < P.cushH) {
-          // touching the rail's line beyond its end (on the jaw's nose) and moving onto the rail: no root says when it
-          // gets there, as it is inside the whole time, so search again at that moment (issue #46)
-          const pr0 = (b.x - s.ax)*s.tx + (b.y - s.ay)*s.ty;
-          if (pr0 < 0 || pr0 > s.len) {
-            const tp = rootsIn([pr0 - (pr0 < 0 ? 0 : s.len), b.vx*s.tx + b.vy*s.ty, 0.5*(pb.ax*s.tx + pb.ay*s.ty)], 1e-9, best)[0];
-            if (tp !== undefined && tp < best) { best = tp; fire = null; }
-          }
-        }
         if (d0 <= P.R && d0 >= -P.R && vn < -V_TOUCH && b.z < P.cushH) {   // already touching and closing: the stepper's t = 0 contact
           const proj = (b.x - s.ax)*s.tx + (b.y - s.ay)*s.ty;
-          if (proj >= 0 && proj <= s.len && (best > 0 || !fire)) { best = 0; const bb = b, ss = s; fire = () => { const r = resolveCushion(P, bb, ss.nx, ss.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [bb.id] }); }; }
+          if (proj >= 0 && proj <= s.len && !fire) { best = 0; const bb = b, ss = s; fire = () => { const r = resolveCushion(P, bb, ss.nx, ss.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [bb.id] }); }; }
         }
       }
       for (const p of table.points) {
@@ -210,8 +201,8 @@ export function advance(world, h, opts = {}) {
         const dd = Math.hypot(dx, dy), vr = (dx*b.vx + dy*b.vy)/dd;
         if (tt === Infinity && dd <= rr + 1e-9 && dd >= rr - TOUCH_D && vr >= -V_TOUCH && b.z < P.cushH) {
           const vt2 = b.vx*b.vx + b.vy*b.vy - vr*vr, ar = (dx*pb.ax + dy*pb.ay)/dd + vt2/dd;
-          if (ar < 0 && (vr <= 0 || dd + vr*vr/(-2*ar) <= rr + 1e-9)) { const t1 = (-2*V_TOUCH - vr)/ar, qx = dx + b.vx*t1 + 0.5*pb.ax*t1*t1, qy = dy + b.vy*t1 + 0.5*pb.ay*t1*t1; if (t1 < best && Math.hypot(qx, qy) <= rr + 1e-9) { best = t1; const bb = b, pp = p; fire = () => { const ex = bb.x - pp.x, ey = bb.y - pp.y, d = Math.hypot(ex, ey); const r = resolveCushion(P, bb, ex/d, ey/d); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'jaw', t: world.time + t, ids: [bb.id] }); }; } }
-          // not turning in yet: its path round the point bends, so the rate changes; look again shortly while it stays
+          if (ar < 0 && (vr <= 0 || dd + vr*vr/(-2*ar) <= rr + 1e-9)) { const t1 = (-2*V_TOUCH - vr)/ar, qx = dx + b.vx*t1 + 0.5*pb.ax*t1*t1, qy = dy + b.vy*t1 + 0.5*pb.ay*t1*t1; if (!(t1 < best && t1 <= RECHECK && Math.hypot(qx, qy) <= rr + 1e-9)) { if (RECHECK < best) { best = RECHECK; fire = null; } } else { best = t1; const bb = b, pp = p; fire = () => { const ex = bb.x - pp.x, ey = bb.y - pp.y, d = Math.hypot(ex, ey); const r = resolveCushion(P, bb, ex/d, ey/d); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'jaw', t: world.time + t, ids: [bb.id] }); }; } }
+          // not turning in yet, or not within RECHECK: its path round the point bends, so the rate changes; look again shortly while it stays
           // touching, or a ball whose spin later turns it in sinks into the jaw unseen (issue #46)
           else if (RECHECK < best) { best = RECHECK; fire = null; }
         }

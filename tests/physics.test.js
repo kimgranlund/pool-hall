@@ -271,6 +271,16 @@ function cut(rolling, speed, cutDeg = 30) {
     return deep;
   });
   check('rail: a ball on a jaw nose turned in by its spin and carried onto the rail stays out in both solvers (issue #46)', () => [nose.every(d => d < 1e-5), nose.map(d => d.toExponential(1)).join(' ')]);
+  // review of PR 47: a ball touching a jaw point and turning in only slowly at the search (contact predicted 124 ms on,
+  // past the search's end) must still be looked at again; it sank 66 um, the stepper 14 um
+  const slowIn = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 1.2002851276692779, 1.2414340001825799), w = PP.createWorld({ params: P, balls: [b] }), T = PP.buildTable(P);
+    Object.assign(b, { vx: 0.04999999975, vy: -0.000004999999991663054, wx: -71.30142557434738, wy: -10.491497721523046, wz: -98.94938226789236 }); let deep = 0;
+    for (let n = 0; n < 2000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w);
+      deep = Math.max(deep, b.y - (P.W - P.R), ...T.points.map(p => P.R + p.r - Math.hypot(b.x - p.x, b.y - p.y))); }
+    return deep;
+  });
+  check('rail: a ball turning slowly into a jaw point is looked at again before it sinks no deeper than the stepper', () => [slowIn[1] < slowIn[0] + 5e-6 && slowIn[1] < 3e-5, slowIn.map(d => d.toExponential(1)).join(' ')]);
   // control: a slow real hit just above the floor is still a rail contact, in both solvers
   const slow = ['st', 'ev'].map(solver => {
     const b = PP.makeBall(1, 1, P.R), w = PP.createWorld({ params: P, balls: [b] }); b.vy = -1e-5;
