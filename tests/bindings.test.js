@@ -1,7 +1,7 @@
 // The bindings table is the one source for keys: the keyboard dispatches from it, the help list and the
 // legend are generated from it, and the keys handled in other files (replay, player mode) answer to it.
 import { readFileSync } from 'node:fs';
-import { BINDINGS, REPLAYING_KEYS, REPLAY_KEYS, SHOT_KEYS, helpHtml, legendHtml, replayKey } from '../src/input/bindings.js';
+import { BINDINGS, REPLAYING_KEYS, REPLAY_KEYS, SHOT_KEYS, capAt, helpHtml, keyAt, learnKey, legendHtml, replayKey } from '../src/input/bindings.js';
 import { check } from './helpers.js';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -31,7 +31,9 @@ check('bindings: no key is claimed by two contexts (a replay key, shot key, canc
 check('bindings: the hints on the table name the keys the table binds (B, O, I J K L)', () => {
   const want = { b: 'callBall', o: 'callPocket', i: 'cueUp', j: 'cueLeft', k: 'cueDown', l: 'cueRight' };
   const bad = Object.entries(want).filter(([k, a]) => SHOT_KEYS.get(k) !== a).map(([k]) => k);
-  if (!/press B\b/.test(hudJs)) bad.push('hud: press B'); if (!/press O\b/.test(hudJs)) bad.push('hud: press O'); if (!/I J K L/.test(hudJs)) bad.push('hud: I J K L');
+  // the hud prints each cap through capOf (the keyboard's layout), by the US positions bound here
+  if (!/\['i', 'j', 'k', 'l', 'o', 'b', 'c'\]\.map\(capOf\)/.test(hudJs)) bad.push('hud: caps by position');
+  if (!/press \$\{B\}/.test(hudJs)) bad.push('hud: press B'); if (!/press \$\{O\}/.test(hudJs)) bad.push('hud: press O'); if (!/move it with \$\{ijkl\}/.test(hudJs)) bad.push('hud: I J K L');
   return [bad.length === 0, bad.join(', ')];
 });
 check('bindings: every shot action has a key, and the shot keys are the ones the help shows', () => {
@@ -69,3 +71,24 @@ check('bindings: the turn note quotes the view\'s turn thresholds, and the view\
     !html.includes(`@media${q[1]}{`) && `index.html has no @media${q[1]} rule`].filter(Boolean);
   return [bad.length === 0, bad.join('; ')];
 });
+
+// issue #20: letter keys are read by position, so a layout that moves the letters keeps the shapes; the help prints
+// the letter this layout has at each position; undo and redo keep reading the character
+check('layouts: a letter key is read by position (AZERTY Q at KeyA is tip left; Dvorak O at KeyS is tip down)', () => {
+  const az = keyAt({ key: 'q', code: 'KeyA' }), dv = keyAt({ key: 'o', code: 'KeyS' }), sp = keyAt({ key: ' ', code: 'Space' }), ar = keyAt({ key: 'ArrowLeft', code: 'ArrowLeft' });
+  return [SHOT_KEYS.get(az) === 'tipLeft' && SHOT_KEYS.get(dv) === 'tipDown' && sp === ' ' && ar === 'arrowleft', `${az} ${dv} ${JSON.stringify(sp)} ${ar}`];
+});
+check('layouts: undo and redo read the character (keys.js checks the mod row against keyOf(e.key))', () => {
+  const code = keysJs.replace(/\/\/.*$/gm, '');
+  return [/ch = keyOf\(e\.key\)/.test(code) && /MOD_ROW\.keys\[ch\]/.test(code), 'mod row not read by character'];
+});
+check('layouts: the help and legend print the letter this layout has at each position, and not for undo', () => {
+  const us = helpHtml(), changed = learnKey('KeyQ', 'a') && learnKey('KeyW', 'z') && learnKey('KeyV', 'k') && learnKey('KeyZ', 'w');
+  const az = helpHtml(), lg = legendHtml(), cap = capAt('q');
+  for (const [c, k] of [['KeyQ', 'q'], ['KeyW', 'w'], ['KeyV', 'v'], ['KeyZ', 'z']]) learnKey(c, k);
+  const back = helpHtml();
+  const ok = changed && cap === 'A' && az.includes('<kbd>Z</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>') && us.includes('<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>')
+    && lg.includes('<kbd>K</kbd>+drag') && az.includes('+ <kbd>Z</kbd>') && back === us;
+  return [ok, `${cap} ${az.match(/<dt>[^]*?<\/dt>/g)?.find(d => /kbd>S</.test(d))}`];
+});
+check('layouts: a press that prints nothing (Space, a dead key) teaches nothing', () => [!learnKey('KeyQ', ' ') && !learnKey('KeyQ', 'Dead') && !learnKey('Space', ' ') && capAt('q') === 'Q', capAt('q')]);

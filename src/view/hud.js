@@ -118,20 +118,25 @@ function renderEnd(m, game) {
 /** @param {string} sel @param {string} v */
 function syncValue(sel, v) { const e = /** @type {HTMLSelectElement} */ ($(sel)); if (e && e.value !== v && document.activeElement !== e) e.value = v; }
 
+/** The key cap for a letter key, by its US position; input sets it from the keyboard's layout (issue #20). */
+let capOf = (/** @type {string} */ k) => k.toUpperCase();
+/** @param {(k: string) => string} f */
+export function setKeyCaps(f) { capOf = f; }
+
 /** @param {Model} m @param {GameDef} game */
 function hintText(m, game) {
   const st = m.match, ct = m.callType;
   if (st.choice) return 'Choose an option above.';
   if (st.winner != null) return st.drill ? 'Drill complete. Go again, or pick another in Settings.' : m.over ? 'Match over. Play a rematch, or change the game in Settings.' : `${unit(game) === 'rack' ? 'Rack' : 'Game'} over. Press Next ${unit(game)}.`;
   const pocketName = (/** @type {number} */ i) => m.table.pockets[i].name;
-  const parts = [];
-  if (st.inHand !== 'none') parts.push(st.inHand === 'anywhere' ? 'Ball in hand: drag the cue ball anywhere, or move it with I J K L.' : 'Ball in hand: drag the cue ball behind the head string (dashed line), or move it with I J K L.');
+  const parts = [], [I, J, K, L, O, B, C] = ['i', 'j', 'k', 'l', 'o', 'b', 'c'].map(capOf), ijkl = `${I} ${J} ${K} ${L}`;
+  if (st.inHand !== 'none') parts.push(st.inHand === 'anywhere' ? `Ball in hand: drag the cue ball anywhere, or move it with ${ijkl}.` : `Ball in hand: drag the cue ball behind the head string (dashed line), or move it with ${ijkl}.`);
   const g = game.hint(st, m.legal); if (g) parts.push(g);
-  if (ct === 'pocket') parts.push(m.picks.pocket == null ? (m.aim.hit == null ? 'Kick: click a pocket or press O to call it; the first ball the cue ball hits is the called ball.' : 'Pocket is called from your aim (click a pocket or press O to choose another).') : `Called: ${pocketName(m.picks.pocket)}.`);
+  if (ct === 'pocket') parts.push(m.picks.pocket == null ? (m.aim.hit == null ? `Kick: click a pocket or press ${O} to call it; the first ball the cue ball hits is the called ball.` : `Pocket is called from your aim (click a pocket or press ${O} to choose another).`) : `Called: ${pocketName(m.picks.pocket)}.`);
   const kick = m.aim.hit == null && m.picks.ball == null;
-  if (ct === 'ball') parts.push(kick && game.kickNeedsBall ? 'Kick: hold C and click a ball, or press B, and click a pocket or press O, to call it.'
-    : kick && m.picks.pocket == null ? 'Kick: click a pocket or press O to call it; the first ball the cue ball hits is the called ball.'
-    : m.picks.pocket == null && m.picks.ball == null ? 'Shot is called from your aim (click a pocket or press O; hold C and click a ball, or press B, to choose another).'
+  if (ct === 'ball') parts.push(kick && game.kickNeedsBall ? `Kick: hold ${C} and click a ball, or press ${B}, and click a pocket or press ${O}, to call it.`
+    : kick && m.picks.pocket == null ? `Kick: click a pocket or press ${O} to call it; the first ball the cue ball hits is the called ball.`
+    : m.picks.pocket == null && m.picks.ball == null ? `Shot is called from your aim (click a pocket or press ${O}; hold ${C} and click a ball, or press ${B}, to choose another).`
     : `Called: ${m.picks.ball ?? m.aim.hit ?? 'the first ball the cue ball hits'} in the ${m.picks.pocket == null ? 'pocket on the aim line' : pocketName(m.picks.pocket)}.`);
   if (m.pushArmed) parts.push('Push out armed.');
   return parts.join(' ');

@@ -4,7 +4,7 @@
 // find) keep working; Alt+arrows and Cmd+arrows are left to the browser (back, forward, scroll).
 
 import { CUE_STEP, FINE, STEP, modsOf, screenToWorldStep } from './gestures.js';
-import { BINDINGS, SHOT_KEYS, keyOf, replayKey } from './bindings.js';
+import { BINDINGS, SHOT_KEYS, keyAt, keyOf, replayKey } from './bindings.js';
 
 /** @typedef {import('./bindings.js').ShotAction} ShotAction */
 const MOD_ROW = /** @type {Extract<import('./bindings.js').Binding, { ctx: 'mod' }>} */ (BINDINGS.find(b => b.ctx === 'mod'));
@@ -63,16 +63,17 @@ export function bindKeys(c, view, sh) {
     // a Mac sends no keyup for a letter let go while Cmd is down, so Cmd ends a held C or V (holding V, then Cmd, is how a
     // player moves from the cue angle to a stroke)
     if (e.key === 'Meta') callDown = angleDown = false;
-    if (!e.metaKey && !e.ctrlKey && !e.altKey && forGame(e)) { if (keyOf(e.key) === CALL_KEY) callDown = true; if (keyOf(e.key) === ANGLE_KEY) angleDown = true; }
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && forGame(e)) { if (keyAt(e) === CALL_KEY) callDown = true; if (keyAt(e) === ANGLE_KEY) angleDown = true; }
     sh.setMods(modsOf(e, sh.mac, sh.held()));
     if (!forGame(e)) return;
-    const mod = sh.mac ? e.metaKey : e.ctrlKey, k = keyOf(e.key), f = e.shiftKey ? FINE : 1;
-    const ma = mod ? MOD_ROW.keys[k] : undefined;
-    if (ma && !(sh.mac && MOD_ROW.notMac?.includes(k))) { (ma === 'redo' || e.shiftKey ? c.redo : c.undo)() && view.clearTrace(); e.preventDefault(); return; }
+    // undo and redo read the character, as the system's shortcuts do; every game key reads letters by position
+    const mod = sh.mac ? e.metaKey : e.ctrlKey, ch = keyOf(e.key), k = keyAt(e), f = e.shiftKey ? FINE : 1;
+    const ma = mod ? MOD_ROW.keys[ch] : undefined;
+    if (ma && !(sh.mac && MOD_ROW.notMac?.includes(ch))) { (ma === 'redo' || e.shiftKey ? c.redo : c.undo)() && view.clearTrace(); e.preventDefault(); return; }
     // replay (window.__pool.replay, wired in main.js when the page has it) comes before every shot key
     const rp = /** @type {any} */ (window).__pool?.replay;
-    if (rp && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLButtonElement && SHOT_KEYS.get(keyOf(e.key)) === 'shoot')) {
-      const act = replayKey(e.key, rp.state(), rp.count());
+    if (rp && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLButtonElement && SHOT_KEYS.get(k) === 'shoot')) {
+      const act = replayKey(k, rp.state(), rp.count());
       if (act) {
         e.preventDefault();
         if (act.do === 'rate') rp.setRate(act.rate);
@@ -91,8 +92,8 @@ export function bindKeys(c, view, sh) {
     ACT[a](f, e.shiftKey, e.repeat); e.preventDefault();
   });
   window.addEventListener('keyup', e => {
-    if (keyOf(e.key) === CALL_KEY) callDown = false;
-    if (keyOf(e.key) === ANGLE_KEY || e.key === 'Meta') angleDown = false;
+    if (keyAt(e) === CALL_KEY) callDown = false;
+    if (keyAt(e) === ANGLE_KEY || e.key === 'Meta') angleDown = false;
     if (e.key === 'Meta') callDown = false;
     sh.setMods(modsOf(e, sh.mac, sh.held()));
   });

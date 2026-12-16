@@ -4,7 +4,8 @@
 // tests/bindings.test.js checks that no two contexts claim one key, that the keys handled elsewhere (replay,
 // player mode, the call key) answer to exactly the keys listed here, and that index.html holds no hand-written copy.
 //
-// dt strings: {shift} {stroke} print the platform's modifier name; [X] prints X as a key.
+// dt strings: {shift} {stroke} print the platform's modifier name; [X] prints X as a key, and [x@] prints the key at
+// US position x on this keyboard's layout (keyAt reads letter keys by position).
 
 import { CUE_STEP, FINE, REPLAY_RATES, REPLAY_SCRUB, STEP } from './gestures.js';
 
@@ -29,6 +30,30 @@ import { CUE_STEP, FINE, REPLAY_RATES, REPLAY_SCRUB, STEP } from './gestures.js'
 
 /** KeyboardEvent.key, lower-cased for letters, as the table writes it; ' ' is Space. */
 export const keyOf = (/** @type {string} */ key) => key.toLowerCase();
+/**
+ * The game key a press means. Letter keys are read by where they sit (KeyboardEvent.code), named by the letter at
+ * that place on a US keyboard, so W A S D, I J K L, Q E and R F keep their shape on AZERTY, Dvorak or any layout
+ * (issue #20). Every other key is read by its character. The undo and redo shortcuts (the 'mod' row) are read by
+ * character instead, as the system's own Cmd/Ctrl+Z is.
+ * @param {{ key: string, code?: string }} e
+ */
+export const keyAt = e => { const m = /^Key([A-Z])$/.exec(e.code ?? ''); return m ? m[1].toLowerCase() : keyOf(e.key); };
+
+/** The letter each US key position prints on this keyboard, from navigator.keyboard.getLayoutMap or learnt from presses. */
+const layout = /** @type {Map<string, string>} */ (new Map());
+/**
+ * Record what a key position prints on this layout ('KeyQ' -> 'a' on AZERTY). Returns true when the help changes.
+ * @param {string} code @param {string} key
+ */
+export function learnKey(code, key) {
+  const m = /^Key([A-Z])$/.exec(code);
+  if (!m || key.length !== 1 || key === ' ') return false;
+  const k = key.toLowerCase(), was = layout.get(m[1].toLowerCase()) ?? m[1].toLowerCase();
+  layout.set(m[1].toLowerCase(), k);
+  return k !== was;
+}
+/** The letter printed on the key at a US position, upper-cased for a key cap. @param {string} k a-z */
+export const capAt = k => (layout.get(k) ?? k).toUpperCase();
 
 /** A number as the help prints it: no trailing zeros. @param {number} x */
 const num = x => String(Number(x.toPrecision(3)));
@@ -41,9 +66,9 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'pointer', dt: '{shift} + drag', help: 'Fine: one tenth of the pointer\'s movement for aim, cue angle and the spin and power controls; press it during a stroke drag for a fine stroke', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
   { ctx: 'note', dt: 'Hold {stroke} + {shift}', help: 'Show the cue ball face and cue angle beside the cue ball. Option (Alt) is not used: in Claude\'s artifact viewer it opens commenting' },
   { ctx: 'pointer', dt: '{stroke} + {shift} + drag', help: 'Spin: where the tip meets the ball', legend: { k: 'spin', text: '{stroke}+{shift} spin' } },
-  { ctx: 'hold', keys: ['v'], dt: '[V] + drag', help: 'Cue angle: drag up to raise the butt (Q and E step it too)', legend: { k: 'angle', text: '[V]+drag: cue angle' } },
+  { ctx: 'hold', keys: ['v'], dt: '[v@] + drag', help: 'Cue angle: drag up to raise the butt ([q@] and [e@] step it too)', legend: { k: 'angle', text: '[v@]+drag: cue angle' } },
   { ctx: 'pointer', dt: '{stroke} + drag back', help: 'Stroke: load power, release to shoot, Esc to cancel', legend: { k: 'power', text: '{stroke} drag back: stroke, release to shoot' } },
-  { ctx: 'hold', keys: ['c'], dt: '[C] + click a ball', help: 'Call that ball; click a pocket ring to call the pocket', legend: { k: 'call', text: '[C]+click: call a ball' } },
+  { ctx: 'hold', keys: ['c'], dt: '[c@] + click a ball', help: 'Call that ball; click a pocket ring to call the pocket', legend: { k: 'call', text: '[c@]+click: call a ball' } },
   { ctx: 'pointer', dt: 'Ball in hand: drag the cue ball', help: 'Place it anywhere the rules allow; it never lands on another ball' },
   { ctx: 'shot', keys: { arrowleft: 'aimLeft', arrowright: 'aimRight' }, help: `Aim ${deg(STEP.aim)}° a press (${deg(STEP.aim*FINE)}° with Shift)` },
   { ctx: 'shot', keys: { w: 'tipUp', a: 'tipLeft', s: 'tipDown', d: 'tipRight' }, help: 'Move the cue tip on the ball' },
@@ -112,10 +137,11 @@ export function replayKey(key, s, count) {
 }
 
 /** @param {string} k */
-const keyName = k => ({ ' ': 'Space', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', enter: 'Enter', escape: 'Esc' })[k] ?? k.toUpperCase();
+const keyName = k => ({ ' ': 'Space', arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓', enter: 'Enter', escape: 'Esc' })[k] ?? (/^[a-z]$/.test(k) ? `${k}@` : k.toUpperCase());
 const esc = (/** @type {string} */ s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** {stroke} {shift} and [X] to key markup; the view's setKeyNames prints the platform's names. @param {string} s */
-export const keyMarkup = s => esc(s).replace(/\{(stroke|shift)\}/g, (_, k) => `<kbd data-key="${k}">${({ stroke: 'Ctrl', shift: 'Shift' })[/** @type {'stroke'} */ (k)]}</kbd>`).replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${k}</kbd>`);
+export const keyMarkup = s => esc(s).replace(/\{(stroke|shift)\}/g, (_, k) => `<kbd data-key="${k}">${({ stroke: 'Ctrl', shift: 'Shift' })[/** @type {'stroke'} */ (k)]}</kbd>`)
+  .replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${/^[a-z]@$/.test(k) ? capAt(k[0]) : k}</kbd>`);
 
 /** The help term for a row: its dt, or its keys as key caps. @param {Binding} b */
 export function termOf(b) {
@@ -123,7 +149,7 @@ export function termOf(b) {
   const keys = !('keys' in b) ? [] : Array.isArray(b.keys) ? /** @type {readonly string[]} */ (b.keys) : Object.keys(b.keys);
   const caps = keys.map(k => `[${keyName(k)}]`);
   // the arrows as a pair with their letters: "R F or ↑ ↓"
-  const letters = caps.filter(c => /^\[[A-Z\\[\]]\]$/.test(c)), rest = caps.filter(c => !letters.includes(c));
+  const letters = caps.filter(c => /^\[([a-z]@|[A-Z\\[\]])\]$/.test(c)), rest = caps.filter(c => !letters.includes(c));
   return letters.length && rest.length ? `${letters.join(' ')} or ${rest.join(' ')}` : caps.join(' ');
 }
 

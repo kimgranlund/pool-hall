@@ -37,3 +37,31 @@ test('keyboard only: call, shoot and place the cue ball with keys alone', async 
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+// issue #20: on a layout that moves letters (AZERTY's Q sits where a US A is), the keys act by position, and once the
+// page knows the layout the help prints the layout's letters
+test('keyboard layouts: letter keys act by position and the help shows the layout', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await openTable(page, srv.url);
+    await page.evaluate(() => document.getElementById('table')?.focus());
+    const press = (/** @type {string} */ key, /** @type {string} */ code) => page.evaluate(([key, code]) => {
+      for (const type of ['keydown', 'keyup']) document.getElementById('table')?.dispatchEvent(new KeyboardEvent(type, { key, code, bubbles: true }));
+    }, [key, code]);
+    const tip = () => page.evaluate(() => window.__pool.model().stroke);
+    const a0 = (await tip()).a;
+    await press('q', 'KeyA');                 // AZERTY: the key printed Q, where a US keyboard has A: tip left
+    const a1 = (await tip()).a;
+    assert.ok(a1 < a0, `tip moved left: ${a0} -> ${a1}`);
+    const th0 = (await tip()).theta;
+    await press('a', 'KeyQ');                 // the key printed A, at US Q: lower the cue, not tip left
+    const s2 = await tip();
+    assert.ok(s2.a === a1 && s2.theta <= th0, `A at KeyQ is the cue angle key: a ${s2.a}, theta ${th0} -> ${s2.theta}`);
+    await press('z', 'KeyW');                 // with the two presses above, teaches the page AZERTY's W A S D and Q E places
+    const dts = await page.evaluate(() => [...document.querySelectorAll('#keyhelp dt')].map(d => d.textContent));
+    assert.ok(dts.some(t => t === 'Z Q S D') && dts.some(t => t === 'A E'), `the help shows the layout's letters: ${dts.slice(0, 14).join(' | ')}`);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
