@@ -25,7 +25,7 @@
  /* text (panel: text size) */
  --text-xs:11px;--text-s:12px;--text-m:14px;--text-body:16px;--text-l:20px;--text-xl:28px;--text-2xl:40px;--text-h1:clamp(32px,4.5vw,50px);--text-h2:clamp(24px,3vw,34px);--text-lead:clamp(18px,2vw,21px);
  /* corner (panel: corners) */
- --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-l:20px;--radius-pill:99px;
+ --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-pill:99px;
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
  /* page: the jump zone on the cue-angle dial (docs/brand.md) */
@@ -88,7 +88,7 @@ a{color:var(--ivory)}
 .rackline{height:1px;transform-origin:0 50%;background:rgba(240,236,224,.42);box-shadow:0 0 1px rgba(240,236,224,.25)}
 .rackarc{position:absolute;box-sizing:border-box;border:1px solid rgba(240,236,224,.42);border-radius:50%;pointer-events:none}
 .headline{width:1px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.35) 0 5px,transparent 5px 10px)}
-.callring{width:calc(var(--r)*2.9);height:calc(var(--r)*2.9);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}   /* the accent on cloth is 1.7:1; the ink keyline on both sides gives it 10.6:1 at its edges */
+.callring{--ring:max(calc(var(--r)*2.9),calc(var(--r)*2 + 12px));width:var(--ring);height:var(--ring);margin:calc(var(--ring)/-2) 0 0 calc(var(--ring)/-2);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}   /* the accent on cloth is 1.7:1; the ink keyline on both sides gives it 10.6:1 at its edges. At least 2r + 12 px across (the outer keyline draws 1 px beyond it), so a 3 px gap, the 1 px inner keyline and the 2 px ring clear a phone's 4.5 to 4.7 px ball; centred on the ball by its margin */
 .pmark{border-radius:50%;cursor:pointer;z-index:3;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);transition:box-shadow .15s}
 .pmark:hover{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
 .pmark.on{box-shadow:inset 0 0 0 3px var(--accent),0 0 12px var(--accent-glow-strong)}
@@ -149,7 +149,7 @@ a{color:var(--ivory)}
   linear-gradient(90deg,#3b6fa8 0 .8%,#f2eee2 .8% 2.4%,#e9d3a4 2.4% 56%,#1b1b1b 56% 57%,#6b3a1c 57% 66%,#22140c 66% 70%,#2e2e2e 70% 88%,#141414 88%)}
 /* fine aim: the aim line turns the accent (the 1-ball yellow) while Shift holds it to a tenth */
 [data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(246,180,14,.95) 0 6px,transparent 6px 11px)}
-[data-fine=true] .guide:not(.ppath):not(.nothrow){box-shadow:0 0 0 1px rgba(11,13,16,.7)}   /* an ink keyline on the accent lines only (not the preview path or the faint no-throw line): the accent alone is 1.7:1 on the cloth */
+[data-fine=true] .guide:not(.ppath):not(.nothrow){box-shadow:0 0 0 .5px #0b0d10}   /* an ink keyline on the accent lines only (not the preview path or the faint no-throw line): the accent alone is 1.7:1 on the cloth */
 .guide.obj.nothrow{background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 6px)}   /* the line of centres, shown faintly when throw bends the real path off it */
 [data-tool=spin]{cursor:move}[data-tool=angle]{cursor:ns-resize}[data-tool=power]{cursor:grab}[data-tool=call]{cursor:pointer}
 /* the pod: mini controls beside the cue ball while a modifier is held */
@@ -195,7 +195,7 @@ a{color:var(--ivory)}
 .table[data-rot] .pod{rotate:90deg}
 #tablewrap>*{grid-area:1/1}
 /* end of a rack or match: a card over the table, shown once the balls stop; hide it to look at the table */
-#endcard{position:relative;z-index:30;width:min(400px,92%);max-height:100%;overflow-y:auto;padding:22px 24px 20px;border-radius:var(--radius-l);background:var(--glass-card);border:1px solid var(--edge-strong);
+#endcard{position:relative;z-index:30;width:min(400px,92%);max-height:100%;overflow-y:auto;padding:22px 24px 20px;border-radius:var(--radius-m);background:var(--glass-card);border:1px solid var(--edge-strong);
  box-shadow:var(--shadow-sheet);text-align:center;backdrop-filter:blur(6px);animation:endin .35s .45s both}
 @keyframes endin{from{opacity:0;transform:translateY(10px) scale(.98)}}
 #endcard .kick{margin:0;font:600 var(--text-s) var(--font-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -356,7 +356,7 @@ button:disabled{opacity:.45}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
 [hidden]{display:none!important}
 /* settings */
-#settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-l);width:min(760px,94vw);max-height:88vh;padding:0}
+#settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-m);width:min(760px,94vw);max-height:88vh;padding:0}
 #settings::backdrop{background:var(--scrim)}
 .sethead{display:flex;justify-content:space-between;align-items:center;padding:20px 26px 6px;position:sticky;top:0;background:var(--bg2);z-index:1}
 .sethead h2{margin:0;font-size:var(--text-xl)}
@@ -425,21 +425,27 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .endacts button{min-height:38px}
 }
 
-/* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, behind ?bleed for now. The view sets data-bleed,
+/* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, on unless Settings turns it off. The view sets data-bleed,
    places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The score line and
    toolbar show only when a tap, H or the Score and toolbar button asks; the rest of the chrome waits for step 3. A referee
    choice always shows, and the rules text is still read out. */
 .game[data-bleed]{padding:0;--lift:0px;overflow:clip}
 .game[data-bleed] .center{position:fixed;inset:0;padding:0;margin:0;overflow:clip}
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
-.game[data-bleed] :is(.left,.right,#trays,#legend){display:none}
+.game[data-bleed] :is(.left,#trays,#legend){display:none}
 /* the controls: hidden until a tap, H or the Game controls button shows them (src/input/controls.js); a fade and an 8 px
    slide, visibility switching at the end so hidden controls take no presses and no focus */
-.game[data-bleed] :is(.toolbar,#scoreline){position:fixed;z-index:3;opacity:0;visibility:hidden}
-.game[data-bleed][data-controls] :is(.toolbar,#scoreline){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
-.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+.game[data-bleed] :is(.toolbar,#scoreline,.right){position:fixed;z-index:3;opacity:0;visibility:hidden}
+.game[data-bleed][data-controls] :is(.toolbar,#scoreline,.right){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
+.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,.right){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
 /* a pending choice stays above the toolbar while it shows */
-.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
+.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 244px)}
+/* until the pull-back stroke (step 4), the shot controls (spin, cue angle, power) show with the toolbar, in a 160 px panel above it; the rules text clears both */
+.game[data-bleed] .right{left:8px;right:8px;margin:0 auto;width:max-content;max-width:calc(100% - 16px);height:160px;bottom:calc(100% - var(--nose-bottom) + 72px);transform:translateY(8px);
+  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-m)}
+.game[data-bleed][data-controls=shown] .right{transform:none}
+.game[data-bleed]:not([data-controls=shown]) :is(#shot,.powrow){visibility:hidden}   /* the touch rule above shows them; hidden controls take no presses */
+.game[data-bleed] .right #tipv{display:none}.game[data-bleed] .powrow{flex:0 0 auto;width:auto;min-height:0;padding:0;justify-content:flex-end}
 .game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
 .game[data-bleed][data-controls=shown] .toolbar{transform:none}
 .game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
@@ -448,7 +454,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--nose-top) + 16px);z-index:2;
  padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-legend);color:var(--ink);font-size:var(--text-s);pointer-events:none}
-@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline){transform:none}}
+@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,.right){transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>:not(#choice,#push){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game[data-bleed] #endshow{margin-top:calc(var(--nose-top) + 10px)}
@@ -479,9 +485,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .fig .shadow{fill:var(--chart-shadow);opacity:.75}.fig .pen{fill:var(--chart-shadow);opacity:.3}
 .srcs{font-size:var(--text-m)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px 40px}
-/* the lock-up (docs/brand.md): the Pocket icon, a gap, then the wordmark; one yellow ball per lock-up, so the icon keeps it and the words carry none */
-.lockup{display:flex;align-items:center;gap:12px;margin:0 0 24px}.lockup svg{width:48px;height:48px;flex:none}
-.lockup .tile{fill:var(--bg)}.lockup .bed{fill:var(--ivory)}.lockup .one{fill:var(--accent)}
+/* the lock-up (docs/brand.md): the bare Pocket mark, one ball width, then the wordmark; one yellow ball per lock-up, so the mark keeps it and the words carry none */
+.lockup{display:flex;align-items:baseline;gap:7px;margin:0 0 24px}.lockup svg{width:26px;height:26px;flex:none}   /* the bed is the cap height plus the ball (0.685 em + 0.26 of the bed: 26 px at 28 px), the gap one ball, the bed on the baseline */
+.lockup .bed{fill:var(--ivory)}.lockup .one{fill:var(--accent)}
 .wordmark{font:800 var(--text-xl)/1 var(--font-display);font-stretch:80%;letter-spacing:-.02em;color:var(--ink)}
 .verdict{font-size:var(--text-lead);line-height:1.5;max-width:75ch;color:var(--ink)}
 .tag{display:inline-block;font-size:var(--text-m);padding:1px 8px;border-radius:var(--radius-pill);border:1px solid var(--edge-strong);color:var(--mute);margin-left:4px}
@@ -634,7 +640,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div class="set"><label for="previewlen">Aim preview<small>Where the balls go if you shoot now</small></label><select id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></div>
   <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><input type="checkbox" id="guide" checked></div>
   <div class="set"><label for="trace">Trace cue ball path</label><input type="checkbox" id="trace"></div>
-  <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset"></div>
+  <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset" checked></div>
   <h3>Controls</h3>
   <dl class="keys" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
  </div>

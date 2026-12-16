@@ -86,7 +86,7 @@ export function createView(els) {
   const trayLabel = () => smallScore?.matches ? SCORE_H_SMALL : SCORE_H;
   // the full-bleed layout reads the viewport, not the column: entering it removes the column's padding
   const bleedQ = typeof matchMedia === 'function' ? matchMedia(BLEED) : null;
-  // switched on by ?bleed in the address or by the Settings choice (setBleed, src/input/panel.js); off by default until step 4
+  // allowed by the Settings choice (setBleed, src/input/panel.js; on by default) or ?bleed in the address
   let bleedFlag = typeof location === 'object' && new URLSearchParams(location.search).has('bleed');
   const game = /** @type {HTMLElement | null} */ (els.wrap.closest('.game'));
   let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };

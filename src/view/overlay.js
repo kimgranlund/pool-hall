@@ -127,7 +127,7 @@ export function renderOverlay(o, M, m, LAMPS, opts) {
   const calledId = m.picks.ball ?? (ct === 'ball' ? m.aim.hit : null);
   const cb = live && ct !== 'none' ? m.balls.find(b => b.id === calledId && b.on) : undefined;
   o.callRing.style.display = cb ? '' : 'none';
-  if (cb) o.callRing.style.transform = `translate3d(${M.X(cb.x) - 1.45*M.r}px,${M.Y(cb.y) - 1.45*M.r}px,0)`;
+  if (cb) o.callRing.style.transform = `translate3d(${M.X(cb.x)}px,${M.Y(cb.y)}px,0)`;   // centred by its CSS margin
   o.headLine.style.display = live && (st.inHand === 'kitchen' || st.inHand === 'kitchen-rerack') ? '' : 'none';
   // cue
   const c = m.balls.find(b => b.id === 0), cueEl = /** @type {HTMLElement} */ (o.cueEl);
