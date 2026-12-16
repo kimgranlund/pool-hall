@@ -205,3 +205,29 @@ for (const game of Object.keys(RU.GAMES)) {
   const g = res(g0, shot({ first: 1, jumped: [9] })), n9 = ball(g, 9);
   check('jumped: a 9 off the table is spotted, the shot is a foul, and nobody wins', () => [n9.on && g.st.foul === 'jumped' && g.st.winner == null && g.st.turn === 1, g.st.msg]);
 }
+// the auto call aims at the pocket's mouth, not its drawn hole (whose centre sits shelf + r behind the mouth): a ball
+// sent along a shallow line, 6 deg off the rail, straight at a side mouth is called for that side pocket
+{ const g = fresh('eight'), tb = PP.buildTable(P);
+  for (const p of tb.pockets.filter(q => q.kind === 'side')) for (const sx of [-1, 1]) {
+    const ox = p.mx + sx*0.5, oy = p.my - p.ay*0.05, ux = (p.mx - ox), uy = (p.my - oy), l = Math.hypot(ux, uy);
+    const balls = [PP.makeBall(0, ox - ux/l*0.3, oy - uy/l*0.3), PP.makeBall(3, ox, oy)];
+    const call = RU.buildCall(RU.GAMES.eight, { ...g.st, brk: false }, balls, PP.aimQuery(P, balls, Math.atan2(uy, ux)), { ball: null, pocket: null }, false, tb.pockets);
+    check(`auto call: a shallow line at the ${p.name} mouth from the ${sx < 0 ? 'left' : 'right'} calls that pocket`, () => [call.pocket === p.i, `called ${call.pocket}`]);
+  } }
+// a ball hanging in the jaws, at or past the mouth chord but short of the slate lip, sent into the pocket straight or
+// cut up to 80 deg off its axis, on or off the axis, is called for that pocket at every preset (review of PR 32: aiming
+// at the mouth centre called a neighbour, and an angle to any point in a side hole is nearer a corner for a thin cut)
+for (const cfg of Object.values(PP.POCKETS)) {
+  const g = fresh('eight'), tb = PP.buildTable(P, cfg), bad = []; let n = 0;
+  for (const p of tb.pockets) for (const dep of [0, 0.002, p.shelf*0.9]) for (const lat of [0, 0.4]) for (const off of [0, 30, -30, 60, -60, 80, -80]) {
+    const ox = p.mx + p.ax*dep + p.ay*lat*p.half, oy = p.my + p.ay*dep - p.ax*lat*p.half;
+    const t = Math.atan2(p.ay, p.ax) + off*Math.PI/180, ux = Math.cos(t), uy = Math.sin(t);
+    const balls = [PP.makeBall(0, ox - ux*0.4, oy - uy*0.4), PP.makeBall(3, ox, oy)];
+    const aim = PP.aimQuery(P, balls, t);
+    if (aim.hit !== 3) continue;
+    n++;
+    const call = RU.buildCall(RU.GAMES.eight, { ...g.st, brk: false }, balls, aim, { ball: null, pocket: null }, false, tb.pockets);
+    if (call.pocket !== p.i) bad.push(`${p.name} ${(dep*1000).toFixed(1)}mm lat ${lat} ${off}deg -> ${call.pocket}`);
+  }
+  check(`auto call (${cfg.name}): a ball hanging in a mouth, cut up to 80 deg, is called for that pocket`, () => [n > 150 && bad.length === 0, `${n} cases; ${bad.slice(0, 4).join('; ')}`]);
+}

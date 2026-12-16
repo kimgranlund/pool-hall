@@ -1,5 +1,6 @@
 // Pocket presets: straight shots drop; a ball aimed at a jaw point rattles out; tighter pockets accept a narrower window.
 import * as PP from '../src/physics/index.js';
+import { fateOf } from '../src/physics/world.js';
 import { P, check } from './helpers.js';
 
 function corner(cfg, off, speed = 1.5) {     // shot along the corner diagonal, offset sideways by `off` metres
@@ -37,3 +38,25 @@ for (const cfg of Object.values(PP.POCKETS)) {
   const hung = roll(lo), short = -hung.y - (lip?.shelf ?? NaN);
   check('a slow ball hangs on the side lip: the fastest roll that stays up stops within 1 mm short of it', () => [hung.on && short <= 0 && short > -0.001, `${(short*1000).toFixed(2)} mm, ${lo.toFixed(4)} m/s`]);
   check('a touch faster and it drops', () => [!roll(lo*1.001).on]); }
+// the drawn hole is where a ball drops (Kim, 2026-12-16: a ball hanging over the side hole's drawn edge stayed up,
+// because the side hole was drawn reaching 24 mm in front of the nose line, 29 mm in front of the slate lip). For every preset and pocket, the hole's nearest edge is
+// the lip, a resting ball whose centre is over the hole inside the mouth (out to 2R past the lip, as deep as a ball can reach before it drops) is pocketed, and one just short of it is not.
+for (const cfg of Object.values(PP.POCKETS)) {
+  const t = PP.buildTable(P, cfg), bad = [];
+  let over = 0;
+  for (const p of t.pockets) {
+    const s = (p.x - p.mx)*p.ax + (p.y - p.my)*p.ay, lat = (p.x - p.mx)*p.ay - (p.y - p.my)*p.ax;
+    if (Math.abs(s - p.r - p.shelf) > 1e-12 || Math.abs(lat) > 1e-12) bad.push(`${p.name}: hole centre ${(s*1000).toFixed(1)} mm behind the chord, r ${(p.r*1000).toFixed(1)} mm, lip ${(p.shelf*1000).toFixed(1)} mm`);
+    /** @param {number} along @param {number} across */
+    const at = (along, across) => fateOf(P, t, PP.makeBall(0, p.mx + p.ax*along + p.ay*across, p.my + p.ay*along - p.ax*across));
+    let up = 0;
+    for (let i = 0; i <= 40; i++) for (let j = -10; j <= 10; j++) {
+      const along = -2*P.R + (p.shelf + 3.99*P.R)*i/40, across = 0.95*p.half*j/10;
+      if (Math.hypot(p.mx + p.ax*along + p.ay*across - p.x, p.my + p.ay*along - p.ax*across - p.y) >= p.r) continue;
+      over++; if (at(along, across)?.fate !== 'pot') up++;
+    }
+    if (up) bad.push(`${p.name}: ${up} centres over the hole stayed up`);
+    if (at(p.shelf - 1e-4, 0) !== null) bad.push(`${p.name}: a ball 0.1 mm short of the lip dropped`);
+  }
+  check(`${cfg.name}: the drawn holes start at the slate lip; a centre over a hole drops, one just short stays`, () => [over > 0 && !bad.length, bad.join('; ') || `${over} centres over the holes, all pocketed`]);
+}
