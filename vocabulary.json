@@ -26,6 +26,15 @@
       "evidence": ["src/contracts.d.ts#ShotRecord", "src/rules/shot.js#shotRecord", "src/physics/shot.js"]
     },
     {
+      "id": "kick",
+      "prefLabel": "kick",
+      "altLabel": ["kick shot"],
+      "definition": "A shot where the cue ball reaches a rail (or a jaw) before it touches any ball. With a pocket picked and no ball, the call takes the first ball the cue ball hits.",
+      "scopeNote": "Bank pool needs the ball called at the stroke as well, so a kick called by pocket alone never scores there.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#calledAtContact", "src/contracts.d.ts#kickNeedsBall", "src/view/hud.js: 'Kick: click a pocket'"]
+    },
+    {
       "id": "pull",
       "prefLabel": "pull",
       "altLabel": ["load power"],
