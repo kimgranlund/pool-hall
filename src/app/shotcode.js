@@ -14,7 +14,7 @@
 // spin can leave it a little differently. 6 was recorded before the event solver looked again
 // for a ball touching a jaw (issue #46), so a ball turned into a jaw or a rail's end by its spin can stop elsewhere. 7 was
 // recorded before running english kept more of its speed off a rail (issue #48), so any shot where a ball meets a rail with
-// running english stops elsewhere), bytes in base32 (a-z, 2-7) after "shot-":
+// running english, struck or picked up from an earlier rail (most shots off two rails or more), stops elsewhere), bytes in base32 (a-z, 2-7) after "shot-":
 //   u8 version, u8 cloth, u8 cue, u8 pockets (indexes into CLOTHS, CUES, POCKETS), u8 n;
 //   per ball: u8 id, u8 flags (1 on the table, 2 moving, 4 in the air), then f64 x, y if on,
 //     then f64 vx, vy, wx, wy, wz if moving, then f64 z, vz if in the air (a jump or massé off the
