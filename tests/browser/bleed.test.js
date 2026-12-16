@@ -257,6 +257,47 @@ test('full bleed: a tap shows and hides the controls; aiming, two fingers and po
   } finally { await browser.close(); await srv.close(); }
 });
 
+test('full bleed: a finger pulls back on the cue stick to shoot; back to the start calls it off', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
+    // screen point d px behind the cue ball along the drawn cue, and the screen direction of "back"
+    const behind = (/** @type {number} */ d) => page.evaluate(d => {
+      const p = /** @type {any} */ (window).__pool, c = p.controller, cue = c.cuePos(), [dx, dy] = c.aimDir();
+      const b = document.querySelector('.ball[data-id="0"]').getBoundingClientRect(), sx = b.x + b.width/2, sy = b.y + b.height/2;
+      const w0 = p.toWorld(sx, sy), wx = p.toWorld(sx + 1, sy), wy = p.toWorld(sx, sy + 1);
+      const a = wx[0] - w0[0], bb = wy[0] - w0[0], cc = wx[1] - w0[1], dd = wy[1] - w0[1], det = a*dd - bb*cc;
+      let ux = (dd*-dx - bb*-dy)/det, uy = (-cc*-dx + a*-dy)/det; const n = Math.hypot(ux, uy); ux /= n; uy /= n;
+      return { x: sx + ux*d, y: sy + uy*d, ux, uy, cue };
+    }, d);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = async (/** @type {string} */ type, /** @type {number} */ x, /** @type {number} */ y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const mode = () => page.evaluate(() => window.__pool.model().mode);
+    const phi0 = await page.evaluate(() => window.__pool.model().stroke.phi);
+    // pulled back 60 px and returned to the start: no shot
+    { const s = await behind(60);
+      await touch('touchStart', s.x, s.y);
+      for (let i = 1; i <= 4; i++) await touch('touchMove', s.x + s.ux*15*i, s.y + s.uy*15*i);
+      assert.equal(await mode(), 'pull', 'pulling back loads a stroke');
+      assert.ok(await page.evaluate(() => window.__pool.model().stroke.pull) > 0.05, 'power loads with the pull');
+      for (let i = 3; i >= 0; i--) await touch('touchMove', s.x + s.ux*15*i, s.y + s.uy*15*i);
+      await touch('touchEnd', 0, 0);
+      assert.equal(await mode(), 'aim', 'back to the start calls it off'); }
+    // a finger beside the cue, off it, turns the aim instead
+    { const s = await behind(60), x = s.x - s.uy*40, y = s.y + s.ux*40;
+      await fingerDrag(page, x, y, s.ux*60, s.uy*60);
+      assert.equal(await mode(), 'aim', 'a drag off the cue does not stroke');
+      await page.evaluate(p => window.__pool.controller.setAim(p), phi0); }
+    // pulled back and let go: the shot runs along the aim it had
+    { const s = await behind(60);
+      await fingerDrag(page, s.x, s.y, s.ux*80, s.uy*80);
+      const m = await page.evaluate(() => { const m = window.__pool.model(); return { mode: m.mode, phi: m.stroke.phi }; });
+      assert.ok(m.mode === 'run' && Math.abs(m.phi - phi0) < 1e-9, `release shoots along the aim: ${m.mode}, ${m.phi} vs ${phi0}`); }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test('full bleed: hidden controls take no presses and no focus', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {

@@ -297,7 +297,7 @@ and the hit radii (12 points for a ball, 16 for a pocket, as in the mocks) are s
 assist"), on by default on phones, if Kim wants practice without it.
 
 **Build order** (each one PR, standard lane unless it touches a deep path):
-4a. The pull-back stroke (`pullDelta` along the line, from a press within 14 points of the drawn cue behind the ball), with the
+4a. **Built.** The pull-back stroke (`pullDelta` along the line, from a press within 14 points of the drawn cue behind the ball), with the
     shot-controls panel still in the controls.
 4b. The spin face on the cue ball, with the named quick picks around it and the cue-angle arc (Kim's jump "cue zone" note).
 4c. Tap a ball, then a pocket; the lever for fine aim; nudge steps on the toolbar.
