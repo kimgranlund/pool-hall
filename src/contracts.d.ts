@@ -54,7 +54,7 @@ export interface CueBuild {
 /** A player's four cues, by cue build id. */
 export type CueLoadout = Readonly<Record<CueSlot, string>>;
 
-/** Physical constants, SI units. Immutable: a cloth or cue change builds a new value with `withCloth` or `withCue`. */
+/** Physical constants, SI units. Immutable: a cloth or cue change builds a new value with `withCloth` or `withCueBuild`. */
 export interface Params {
   readonly R: number; readonly m: number; readonly g: number;
   /** moment of inertia of a solid ball, 2/5 m R^2 */

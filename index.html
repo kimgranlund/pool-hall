@@ -344,25 +344,26 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .set small{display:block;color:var(--mute);font-size:var(--text-s)}
 .set select{min-width:min(220px,40vw)}
 .set input[type=checkbox]{width:22px;height:22px;accent-color:var(--felt);justify-self:end}
-.cuecard{overflow-x:auto;padding:8px 0;border-bottom:1px solid var(--line)}
+.cuecard{padding:8px 0;border-bottom:1px solid var(--line)}
 .cuecard table{width:100%;border-collapse:collapse;font-size:var(--text-s);font-variant-numeric:tabular-nums}
 .cuecard caption{text-align:left;color:var(--mute);padding:0 0 6px}
-.cuecard th,.cuecard td{padding:6px 8px 6px 0;vertical-align:top;text-align:right;white-space:nowrap}
+.cuecard th,.cuecard td{padding:6px 8px 2px 0;vertical-align:top;text-align:right;white-space:nowrap}
 .cuecard thead th{color:var(--mute);font-weight:600;border-bottom:1px solid var(--line)}
-.cuecard th[scope=row],.cuecard thead th:first-child{text-align:left;white-space:normal;min-width:12em}
+.cuecard th[scope=row],.cuecard thead th:first-child{text-align:left;white-space:normal;min-width:10em}
+.cuecard th[scope=row]{color:var(--mute);font-weight:600}
 .cuecard th[scope=row] b{display:block;font-size:var(--text-m);color:var(--ink)}
-.cuecard th[scope=row] span{display:block;color:var(--mute);font-weight:400}
+.cuecard th[scope=row] em{font:600 var(--text-xs) var(--font-ui);font-style:normal;color:var(--amber)}
 .cuecard td small{display:block;color:var(--mute)}
 .cuecard td.rt{font:800 var(--text-l)/1 var(--font-display);color:var(--gold)}
-.cuecard tr.hand th[scope=row] b::after{content:' · in hand';font:600 var(--text-xs) var(--font-ui);color:var(--amber)}
+.cuecard tr.note td{text-align:left;white-space:normal;color:var(--mute);padding:0 0 8px;border-bottom:1px solid var(--line)}
 .cuecard p{margin:6px 0 0;color:var(--mute);font-size:var(--text-s);max-width:70ch}
-/* narrow screens: each cue's name and parts take a full row, its numbers the row under it */
+/* narrow screens: each cue's name takes a full row, its numbers the row under it */
 @media(max-width:600px){
  .cuecard thead th:first-child{display:none}
- .cuecard tbody tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-bottom:1px solid var(--line)}
+ .cuecard thead tr,.cuecard tbody tr:not(.note){display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,.7fr)}
  .cuecard th[scope=row]{grid-column:1/-1;min-width:0}
- .cuecard thead tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
- .cuecard th,.cuecard td{padding:4px 0;text-align:left}
+ .cuecard th,.cuecard td{padding:4px 4px 0 0;text-align:left}
+ .cuecard tr.note,.cuecard tr.note td{display:block}
 }
 .keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:var(--text-m);margin:8px 0 0}
 .keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0;color:var(--mute)}

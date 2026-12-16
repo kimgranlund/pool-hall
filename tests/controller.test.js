@@ -117,12 +117,22 @@ const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c
   c.setTip(0.5, 0); c.setElevation(30);
   check('cue rack: 30 degrees picks up the jump cue (light, phenolic, keeps more of the rebound)', () => [c.model().cueSlot === 'jump' && c.model().params.cueOz <= 10 && c.model().params.jumpKeep > PP.DEFAULT_PARAMS.jumpKeep, `${c.model().cueSlot} ${c.model().params.cueOz} oz`]);
   check('cue rack: picking up a phenolic jump cue pulls the tip inside its miscue limit', () => [Math.hypot(c.model().stroke.a, c.model().stroke.b) <= 0.45 + 1e-12, String(c.model().stroke.a)]);
+  c.setElevation(25);
+  check('cue rack: exactly 25 degrees picks up the jump cue', () => [c.model().cueSlot === 'jump', c.model().cueSlot]);
+  c.setElevation(60);
+  check('cue rack: exactly 60 degrees is a massé: the playing cue', () => [c.model().cueSlot === 'game', c.model().cueSlot]);
   c.setElevation(70);
   check('cue rack: a massé (70 degrees) is played with the playing cue', () => [c.model().cueSlot === 'game', c.model().cueSlot]);
   c.setElevation(10);
   check('cue rack: a little elevation keeps the playing cue', () => [c.model().cueSlot === 'game', c.model().cueSlot]);
   const c2 = createController({ game: 'straight', seed: 3 }); c2.setAim(0); c2.setPower(0.5); c2.fire(); play(c2);
   check('cue rack: 14.1 plays the 14.1 cue after the break', () => [c2.model().cueSlot === 'straight' && c2.model().cueBuild.id === c2.model().loadouts[c2.model().match.turn].straight, `${c2.model().cueSlot} ${c2.model().cueBuild.id}`]);
+  for (const game of /** @type {const} */ (['onepocket', 'bank', 'eight', 'ten'])) {
+    const g = createController({ game, seed: 4 }); g.setAim(0); g.setPower(0.5); g.fire(); play(g);
+    check(`cue rack: ${game} plays the 8, 9 and 10-ball cue after the break`, () => [g.model().match.brk || g.model().cueSlot === 'game', `${g.model().cueSlot}`]);
+  }
+  check('cue rack: setLoadouts checks both racks before changing either', () => { const before = c.model().loadouts; try { c.setLoadouts([{ break: 'brk-maple', jump: 'jmp-maple', game: 'pl-house', straight: 'pl-house' }, { break: 'nope', jump: 'jmp-maple', game: 'pl-house', straight: 'pl-house' }]); return [false, 'accepted']; } catch { return [c.model().loadouts[0] === before[0], c.model().loadouts[0].break]; } });
+  check('cue rack: a bad rack given at start throws the rack error', () => { try { createController({ game: 'nine', loadouts: /** @type {any} */ ([{ break: 'x' }, {}]) }); return [false, 'accepted']; } catch (e) { return [/unknown cue/.test(String(e)), String(e)]; } });
   const rack = c.cueRack(), sheet = rack.sheet('pl-purpleheart');
   check('cue rack: every slot lists cues, and each sheet carries metrics, scores and a slot rating', () => [rack.slots.every(k => rack.options(k).length >= 2) && sheet.metrics.squirt > 0 && sheet.scores.accuracy >= 0 && sheet.rating.game != null && /inferred/.test(sheet.basis), sheet.basis]);
 }

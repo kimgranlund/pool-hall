@@ -37,24 +37,25 @@ const MAPLE = 705;   // hard maple, kg/m3 (average dried weight)
 const wood = (name, density, basis) => Object.freeze({ name, endMass: +(0.008*density/MAPLE).toFixed(5), basis });
 /** @type {Readonly<Record<CueKey, Cue>>} */
 export const CUES = Object.freeze({
-  xld: Object.freeze({ name: 'Lowest-squirt shaft', endMass: 0.0023, basis: 'known: near the low end of Shepard\'s survey (0.5-2.3 deg)' }),
+  xld: Object.freeze({ name: 'Lowest-squirt shaft', endMass: 0.0023, basis: 'inferred: a point chosen near the low end of Shepard\'s survey (0.5-2.3 deg)' }),
   ld: Object.freeze({ name: 'Low-deflection maple', endMass: 0.0054, basis: 'known: Alciatore, 1.8 deg at R/2 (Predator Z)' }),
   standard: Object.freeze({ name: 'Hard rock maple', endMass: 0.008, basis: 'known: Alciatore, 2.5 deg at R/2 (standard maple shaft)' }),
   none: Object.freeze({ name: 'No squirt', endMass: 0, basis: 'a practice aid: no real shaft' }),
-  kielwood: Object.freeze({ name: 'Kielwood (torrefied maple)', endMass: 0.0068, basis: 'inferred: torrefied maple shafts weigh about 3.3-3.5 oz against about 4 oz for plain maple, so 0.85 of maple\'s endmass' }),
+  kielwood: Object.freeze({ name: 'Kielwood (torrefied maple)', endMass: 0.0068, basis: 'inferred: players report torrefied maple shafts at about 3.3-3.5 oz against about 4 oz for plain maple (forum reports, not a test), so 0.85 of maple\'s endmass' }),
   ash: wood('European ash', 710, 'inferred: density 710 kg/m3 against maple 705'),
   birch: wood('Yellow birch', 690, 'inferred: density 690 kg/m3 against maple 705'),
   hickory: wood('Hickory', 830, 'inferred: density 830 kg/m3 against maple 705'),
   locust: wood('Black locust', 770, 'inferred: density 770 kg/m3 against maple 705'),
   purpleheart: wood('Purpleheart', 905, 'inferred: density 905 kg/m3 against maple 705'),
-  carbon: Object.freeze({ name: 'Carbon fibre', endMass: 0.0054, basis: 'inferred: Alciatore\'s 2019 test put a carbon shaft (Revo) level with a low-deflection maple one (Z-2), 1.8 deg' }),
+  carbon: Object.freeze({ name: 'Carbon fibre', endMass: 0.0054, basis: 'inferred: a second-hand report of Alciatore\'s 2019 test puts a carbon shaft (Revo) level with a low-deflection maple one (Z-2); the original was not checked' }),
 });
 
 /**
  * Cue tips: restitution (how much of the stroke reaches the ball) and the miscue limit (the largest tip
  * offset, as a fraction of R, that a chalked tip grips). Alciatore and Jewett measured restitution 0.71-0.75
- * for leather playing tips and 0.81-0.87 for phenolic break and jump tips (cue efficiency tests; TP B.22 uses
- * 0.73 and 0.85). Where each leather hardness falls inside 0.71-0.75 is `inferred` (softer tips lose more).
+ * for leather playing tips and 0.81-0.87 for phenolic break and jump tips with their Cue Stick Efficiency Tester
+ * (drdavepoolinfo.com/faq/cue-tip/efficiency/, "What affects how well a cue delivers speed to the cue ball?"; read
+ * from search excerpts, the page itself did not load here). Where each leather hardness falls inside 0.71-0.75 is `inferred` (softer tips lose more).
  * The miscue limit of about R/2 holds for any chalked leather tip; that a phenolic tip holds chalk less and
  * miscues sooner is `inferred` from players' reports, not measured.
  */
@@ -105,7 +106,7 @@ export const DEFAULT_PARAMS = Object.freeze({
   muCushMax: 0.6,       // cap on rail friction
   muSlateM: 0.2,        // ball-slate sliding friction during the impact (= muS)
   cushH: 0.635 * 2 * R, // cushion nose height (WPA: 63.5% of ball diameter)
-  cueM: 19*0.0283495,   // cue mass, kg (19 oz; withCueWeight sets 18-21)
+  cueM: 19*0.0283495,   // cue mass, kg (19 oz; withCueBuild sets 7-22: jump cues 9-10, the rest 18-21)
   cueOz: 19,
   eTip: 0.75,           // leather tip restitution (Alciatore: 0.71-0.75; the hard tip, see TIPS)
   endMass: 0.008,       // effective cue end mass for squirt, kg (standard shaft, see CUES)
@@ -155,7 +156,7 @@ export const CUE_OZ_RANGE = /** @type {const} */ ([7, 22]);
 /**
  * A new Params for a whole cue: its shaft's endmass, its tip's restitution and miscue limit, its weight,
  * and how much of the slate's rebound a ball struck down into the bed keeps (`jumpKeep`, see DEFAULT_PARAMS).
- * @param {Params} params @param {CueBuild} c @returns {Params}
+ * @param {Params} params @param {Pick<CueBuild, 'shaft' | 'tip' | 'oz' | 'jumpKeep'>} c @returns {Params}
  */
 export function withCueBuild(params, c) {
   const s = CUES[c.shaft], t = TIPS[c.tip];

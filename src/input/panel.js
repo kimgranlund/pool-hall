@@ -227,16 +227,23 @@ export function bindPanel(c, view, sh) {
   function renderRack() {
     const m = c.model(), l = m.loadouts[seat()], who = esc(m.match.players[seat()]?.name ?? `Player ${seat() + 1}`);
     for (const k of rack.slots) slotSel(k).value = l[k];
+    const names = m.match.players.map((p, i) => p?.name ?? `Player ${i + 1}`);
+    [...seatSel.options].forEach((o, i) => { if (names[i]) o.textContent = names[i]; });
+    const cell = (/** @type {string} */ what, /** @type {string} */ v, /** @type {string} */ score, /** @type {number} */ n) =>
+      `<td><span class="vh">${what} </span>${v}<small><span class="vh">${score} score </span>${n}<span class="vh"> of 100</span></small></td>`;
     const rows = rack.slots.map(k => {
       const sh = rack.sheet(l[k]), x = sh.metrics, sc = sh.scores, hand = m.match.turn === seat() && m.cueSlot === k;
-      return `<tr${hand ? ' class="hand"' : ''}><th scope="row">${rack.names[k]}<b>${sh.build.name}</b><span>${sh.parts}. ${sh.build.blurb}</span></th>`
-        + `<td>${fmt(x.squirt, 2)}°<small>${sc.accuracy}</small></td><td>${fmt(x.reach, 2)} R<small>${sc.spin}</small></td>`
-        + `<td>${fmt(x.launch, 2)}×<small>${sc.power}</small></td><td>${fmt(x.jumpMm, 0)} mm<small>${sc.jump}</small></td><td class="rt">${sh.rating[k]}</td></tr>`;
+      const est = /^inferred/.test(sh.basis) ? ' Its squirt is an estimate.' : '';
+      return `<tr${hand ? ' class="hand"' : ''}><th scope="row">${rack.names[k]}<b>${sh.build.name}${hand ? ' <em>in hand</em>' : ''}</b></th>`
+        + cell('squirt', `${fmt(x.squirt, 2)}°`, 'accuracy', sc.accuracy) + cell('spin reach', `${fmt(x.reach, 2)} R`, 'spin', sc.spin)
+        + cell('power', `${fmt(x.launch, 2)}×`, 'power', sc.power) + cell('jump', `${fmt(x.jumpMm, 0)} mm`, 'jump', sc.jump)
+        + `<td class="rt"><span class="vh">rating </span>${sh.rating[k]}</td></tr>`
+        + `<tr class="note"><td colspan="6">${sh.parts}. ${sh.build.blurb}${est}</td></tr>`;
     }).join('');
     $('#cuecard').innerHTML = `<table><caption>${who}'s cues</caption><thead><tr><th scope="col">Cue</th><th scope="col">Squirt</th><th scope="col">Spin</th><th scope="col">Power</th><th scope="col">Jump</th><th scope="col">Rating</th></tr></thead><tbody>${rows}</tbody></table>`
       + '<p>Squirt: how far the cue ball leaves off the aim line with the tip 0.4 R to the side (lower is more accurate). Spin: the largest tip offset before a miscue. '
       + 'Power: ball speed per unit of cue speed on a centre hit. Jump: peak height of a 45° stroke at 4 m/s. The small numbers are scores out of 100; the rating weighs them for the slot. '
-      + 'Squirt for maple and low-deflection shafts is measured; for the other woods it is estimated from their density, and the named cues are modelled, not the makers\' specs.</p>';
+      + 'Squirt is measured only for plain and low-deflection maple; carbon, kielwood and the other woods are estimates, and the named cues are modelled, not the makers\' specs.</p>';
   }
   seatSel.addEventListener('change', renderRack);
   for (const k of rack.slots) slotSel(k).addEventListener('change', () => {

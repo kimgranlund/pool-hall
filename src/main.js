@@ -43,12 +43,13 @@ const frame = (/** @type {number} */ dt) => {
 
 /** @type {Hot | undefined} */
 const hot = /** @type {any} */ (window).claude?.hot;
-hot?.snapshot?.(() => ({ v: 4, snap: c.snapshot(), ai: ai.level() }));
+hot?.snapshot?.(() => ({ v: 4, snap: c.snapshot(), ai: ai.level(), cues: c.model().loadouts }));   // the cues are a setting, not in the undo snapshot
 
 /** @param {unknown} data */
 function start(data) {
   // v 4: the match state gained race, run, clean, drill and player stats; an older payload is dropped, not restored
-  const d = /** @type {{ v?: number, snap?: Snapshot, ai?: import('./app/ai/plan.js').Level | null } | null} */ (data);
+  const d = /** @type {{ v?: number, snap?: Snapshot, ai?: import('./app/ai/plan.js').Level | null, cues?: [import('./contracts').CueLoadout, import('./contracts').CueLoadout] } | null} */ (data);
+  if (d && d.v === 4 && d.cues) { try { c.setLoadouts(d.cues); } catch { /* a cue that no longer exists: keep the defaults */ } }
   if (d && d.v === 4 && d.snap) c.restore(d.snap);
   // Player 2 is a strong computer unless a hot reload carries another choice (null: a human)
   ai.setLevel(d && 'ai' in d && d.ai !== undefined ? d.ai : DEFAULT_P2);

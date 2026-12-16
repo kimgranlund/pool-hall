@@ -130,3 +130,21 @@ test('ai driver: Player 2 breaks, then shoots on its turns through the controlle
   assert.ok(p2shots >= 1 || c.model().match.winner != null, `Player 2 shot ${p2shots} times: ${c.model().match.msg}`);
   d.setLevel(null); assert.equal(d.thinking(), false);
 });
+
+test('ai driver: a jump cue left in hand by the last cue angle is put down before planning, so it fires the cue it planned with', async () => {
+  const c = createController({ game: 'nine', seed: 21 });
+  const planned = new Set(); const spy = (/** @type {any} */ st, /** @type {any} */ tasks) => { planned.add(st.params.cueOz); return evalLocal(st, tasks); };
+  const d = createDriver(c, { evalBatch: spy, seat: 1, showMs: 0, wait: async () => {} });
+  c.setAim(0.002); c.beginPull(); c.setPull(0.45); c.endPull(); while (c.model().mode === 'run') c.tick(1/30);
+  for (let i = 0; i < 20 && c.model().match.turn !== 1; i++) {   // Player 1 taps until Player 2 is to shoot
+    const m = c.model(); if (m.match.choice) { c.choose(m.match.choice.options[0].id); continue; }
+    c.setAim(Math.PI); c.setPull(0.02); c.fire(); while (c.model().mode === 'run') c.tick(1/30);
+  }
+  assert.equal(c.model().match.turn, 1);
+  c.setElevation(30); assert.equal(c.model().cueSlot, 'jump', 'the jump cue is in hand');
+  d.setLevel('club'); d.tick(); for (let k = 0; k < 4000 && d.thinking(); k++) await new Promise(r => setTimeout(r, 1));
+  const s = c.model().lastStrike;
+  assert.ok(s && s.slot !== 'jump', `fired with ${s?.cue} (${s?.slot})`);
+  assert.deepEqual([...planned], [c.model().params.cueOz], `planned with ${[...planned]} oz, fired with ${c.model().params.cueOz} oz`);
+  d.setLevel(null);
+});

@@ -87,9 +87,6 @@ export function withSlot(l, slot, id) {
 /** The build a loadout carries in a slot. @param {CueLoadout} l @param {CueSlot} slot */
 export const buildIn = (l, slot) => /** @type {CueBuild} */ (CUE_BUILDS[l[slot]]);
 
-/** Params for a cue on a base (cloth) Params. @param {Params} base @param {CueBuild} c */
-export const paramsWith = (base, c) => withCueBuild(base, c);
-
 /** Side offset, / R, at which the squirt metric is taken. */
 export const SIDE = 0.4;
 

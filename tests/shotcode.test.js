@@ -99,3 +99,15 @@ test('shot code: a golden re-record that changes the output is refused unless VE
   assert.equal(recordRefusal(g, { ...g }, 3), null, 'nothing changed');
   assert.equal(recordRefusal(g, { ...g, c: 5 }, 3), null, 'a new scenario only adds an entry');
 });
+
+test('shot code: a shot played with a cue rack shaft (index past the first four) names it and replays the same', () => {
+  const Pc = PP.withCueBuild(PP.withCloth(PP.DEFAULT_PARAMS, 't860'), { shaft: 'hickory', tip: 'phenolic', oz: 21, jumpKeep: 0.6 }), tb = PP.buildTable(Pc, PP.POCKETS.regulation);
+  const balls = newGame('nine', { params: Pc, rng: seeded(9) }, tb).balls;
+  const w = PP.createWorld({ params: Pc, table: tb, balls: balls.map(PP.cloneBall) });
+  PP.strike(Pc, /** @type {any} */ (w.balls.find(b => b.id === 0)), { phi: 0.003, theta: 0, a: 0.3, b: 0, V: 9 });
+  const struck = w.balls.map(PP.cloneBall), chunks = []; let end = null;
+  runShot(w, c => { chunks.push(c); if (c.end) end = c.end; });
+  const d = decodeShot(encodeShot({ params: Pc, table: tb, balls: struck, chunks, end }, 'regulation'));
+  assert.equal(d.cue, 'hickory');
+  const r = replayShot(d); assert.ok(r.same && !r.older, `worst ${r.worst}`);
+});

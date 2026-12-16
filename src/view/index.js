@@ -48,7 +48,7 @@ export function createView(els) {
   /** @type {HTMLElement[]} */ let rackLines = [];
   /** @type {HTMLElement[]} */ let rackArcs = [];
   /** @type {GameDef['rackOutline'] | undefined | null} */ let rackDrawn = null;
-  let builtFor = '', boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '';
+  let builtFor = '', boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '', slotTurn = '';
   /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
 
   // the table fits the centre column in both directions, turned on its side when that makes it clearly bigger
@@ -130,9 +130,11 @@ export function createView(els) {
         shownStrike = m.lastStrike; const s = m.lastStrike;
         setStatus(s.miscue ? 'Miscue: the tip slid off. Keep the tip offset inside the dashed ring.' : `${s.cue}: cue ${s.V.toFixed(1)} m/s, ball leaves at ${s.launch.toFixed(2)} m/s, squirt ${s.squirtDeg.toFixed(2)}°.`);
       } else if (m.mode !== 'run' && m.match.msg !== shownMsg) { shownMsg = m.match.msg; setStatus(m.match.msg); }
-      // raising the cue into a jump's range picks up the jump cue, and lowering it puts it back: say so (other switches
-      // come with a new turn, whose referee message stays)
-      if (m.cueSlot !== shownSlot) { const jump = m.cueSlot === 'jump' || shownSlot === 'jump'; shownSlot = m.cueSlot; if (jump && m.mode !== 'run') setStatus(`${m.cueBuild.name} in hand.`); }
+      // raising the cue into a jump's range picks up the jump cue, and lowering it puts it back: say so
+      // within one turn only: a switch that comes with a new turn or a referee message would hide that message
+      const turnKey = `${m.match.turn}|${m.match.msg}`;
+      if (m.cueSlot !== shownSlot) { const jump = m.cueSlot === 'jump' || shownSlot === 'jump'; shownSlot = m.cueSlot; if (jump && m.mode !== 'run' && turnKey === slotTurn) setStatus(`${m.cueBuild.name} in hand.`); }
+      slotTurn = turnKey;
       const key = JSON.stringify([m.match, m.picks, m.pushArmed, m.mode === 'run', m.canUndo, m.canRedo, m.pockets, m.params.cloth, m.cueBuild.id, m.callType, m.aim.hit, m.legal]);
       if (key !== boardKey) { boardKey = key; renderBoard(m, game); }
       renderPower(power);

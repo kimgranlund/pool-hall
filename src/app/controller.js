@@ -104,7 +104,7 @@ export function createController(opts = {}) {
   let pocketKey = opts.pockets ?? /** @type {PocketKey} */ ('regulation');
   /** Params without a cue: the cloth. The cue in hand is added by `equip`. */
   let base = withCloth(DEFAULT_PARAMS, opts.cloth ?? 't860');
-  /** @type {[CueLoadout, CueLoadout]} */ let loadouts = [...(opts.loadouts ?? DEFAULT_LOADOUTS)];
+  /** @type {[CueLoadout, CueLoadout]} */ let loadouts = checkLoadouts(opts.loadouts ?? DEFAULT_LOADOUTS);
   /** @type {CueSlot} */ let slot = 'game';
   let build = buildIn(loadouts[0], slot);
   let params = withCueBuild(base, build);
@@ -142,7 +142,7 @@ export function createController(opts = {}) {
    * at a jump's elevation, else the game's playing cue. A tip offset past the new tip's miscue limit is pulled in.
    */
   function equip() {
-    slot = slotFor({ brk: match.brk, game: match.game, elevationDeg: stroke.theta*180/Math.PI });
+    slot = slotFor({ brk: match.brk, game: match.game, elevationDeg: Math.round(stroke.theta*180/Math.PI*1e6)/1e6 });   // radians to degrees lands 60 at 59.999...
     const b = buildIn(loadouts[match.turn], slot);
     if (b !== build || params.cloth !== base.cloth) { build = b; params = withCueBuild(base, b); }
     const n = Math.hypot(stroke.a, stroke.b), m = params.miscue;
@@ -418,13 +418,22 @@ export function createController(opts = {}) {
      */
     setCueSlot(seat, s, id) { loadouts[seat] = withSlot(loadouts[seat], s, id); equip(); return buildIn(loadouts[seat], s); },
     /** Both seats' cues at once (a saved rack). @param {readonly [CueLoadout, CueLoadout]} l */
-    setLoadouts(l) { for (const seat of /** @type {const} */ ([0, 1])) for (const [s, id] of Object.entries(l[seat])) loadouts[seat] = withSlot(loadouts[seat], /** @type {CueSlot} */ (s), id); equip(); },
+    setLoadouts(l) { loadouts = checkLoadouts(l); equip(); },
     /** The cue rack for the settings: slots, the cues each may hold, and every cue's metrics and scores. */
     cueRack,
     /** @param {PocketKey} key */
     setPockets(key) { if (mode === 'run') return; pocketKey = key; table = buildTable(params, POCKETS[key]); },
   };
   return api;
+}
+
+/**
+ * Both seats' racks, every slot checked (an unknown cue, or one in a slot it is not for, throws before anything changes).
+ * @param {readonly [CueLoadout, CueLoadout]} l @returns {[CueLoadout, CueLoadout]}
+ */
+function checkLoadouts(l) {
+  const [a, b] = [0, 1].map(seat => SLOTS.reduce((acc, s) => withSlot(acc, s, l[seat]?.[s]), DEFAULT_LOADOUTS[seat]));
+  return [a, b];
 }
 
 /**
