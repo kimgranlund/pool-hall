@@ -1,5 +1,7 @@
 // Profile a 9-ball break in Chromium (Playwright), 4x CPU throttle, per CSS variant; prints per-second main-thread
-// and compositor time, frame rate and layer count. usage: node tools/perf-break.js [variant,...] [runs] [phone|viewer|desktop]
+// and compositor time, frame rate and layer count. usage: node tools/perf-break.js [variant,...] [runs] [size]
+// sizes: phone, viewer, desktop; promax (a 17 Pro Max upright in player mode, today's layout) and bleed (the same with ?bleed:
+// the full-bleed layout of docs/mobile-full-bleed.md)
 import { chromium } from 'playwright';
 import { serve } from '../tests/browser/serve.js';
 
@@ -13,7 +15,18 @@ const VARIANTS = {
   all: '#writeup{content-visibility:auto;contain-intrinsic-size:auto 9000px}.table,.table[data-rot]{filter:none!important}.table::before{content:"";position:absolute;inset:0;border-radius:var(--castr);box-shadow:0 30px 40px rgba(0,0,0,.7)}.table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}',
   nofilter_nolight: '.table,.table[data-rot]{filter:none!important}.lightmap{display:none!important}',
 };
+/** Window, touch and address per size. viewer: a Pro Max upright inside the Claude app's artifact viewer (about 440 x 815
+ *  under its top bar; 780 tall leaves a margin). */
+const SIZES = {
+  phone: { viewport: { width: 390, height: 664 }, touch: true, path: '' },
+  viewer: { viewport: { width: 440, height: 780 }, touch: true, path: '' },
+  desktop: { viewport: { width: 1300, height: 900 }, touch: false, path: '' },
+  promax: { viewport: { width: 440, height: 956 }, touch: true, path: '#play' },
+  bleed: { viewport: { width: 440, height: 956 }, touch: true, path: '?bleed#play' },
+};
 const names = (process.argv[2] || 'base').split(','), runs = +(process.argv[3] || 3), dev = process.argv[4] || 'phone';
+const size = SIZES[dev];
+if (!size) throw new Error(`unknown size ${dev}: one of ${Object.keys(SIZES).join(', ')}`);
 const CATS = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'viz', 'gpu', 'cc', 'benchmark', 'toplevel'].join(',');
 
 const srv = await serve();
@@ -22,12 +35,11 @@ const out = {};
 for (const name of names) {
   out[name] = [];
   for (let run = 0; run < runs; run++) {
-    // viewer: a Pro Max upright inside the Claude app's artifact viewer (about 440 x 815 under its top bar; 780 tall leaves a margin)
-    const ctx = dev === 'phone' || dev === 'viewer'
-      ? await browser.newContext({ viewport: dev === 'viewer' ? { width: 440, height: 780 } : { width: 390, height: 664 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
-      : await browser.newContext({ viewport: { width: 1300, height: 900 }, deviceScaleFactor: 2 });
+    const ctx = size.touch
+      ? await browser.newContext({ viewport: size.viewport, deviceScaleFactor: 3, isMobile: true, hasTouch: true })
+      : await browser.newContext({ viewport: size.viewport, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
-    await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');
+    await page.goto(srv.url + size.path); await page.waitForSelector('.ball[data-id="0"]');
     await page.evaluate(() => window.__pool.ai.setLevel(null));
     if (VARIANTS[name]) await page.addStyleTag({ content: VARIANTS[name] });
     await page.evaluate(() => document.fonts.ready);

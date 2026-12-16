@@ -1,0 +1,28 @@
+# src/view: working here
+
+Read `.claude/rules/css-motion.md` before touching anything drawn per frame, and run the `profile-break` skill for any
+rendering change (the pull request reports frame cost before and after). Colours, fonts, corner radii and font sizes
+of the chrome come from `tokens.json` (AGENTS.md says how).
+
+## Invariants
+
+- The view imports no other layer at runtime, only types (`tests/boundaries.test.js`). Everything it shows arrives in
+  the `Model`; if something is missing, the controller adds it.
+- The view writes text, attributes and styles only; input owns every event handler.
+- Each part keeps its own dirty tracking and writes a style only when its drawn value changes. A ball redraws only when
+  its state differs from what it last drew.
+- The table is drawn from the same geometry the physics collides with (`src/physics/table.js`), so what a ball hits is
+  what the player sees.
+- A tray shows only what the `Model`'s `trays` says: a ball spotted again or undone leaves it.
+
+## Decisions
+
+- Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
+- On an upright screen the table turns on its side when that fits the box better; aiming maps through the same
+  turn (`tests/browser/player-mode.test.js`).
+
+## Traps
+
+- A changed gradient, custom property or text repaints its element; write at a step below what shows.
+- A filter, blend, clip or mask on an ancestor of a moving ball repaints its whole box every frame.
+- Browser tests cover this folder (`npm run test:browser`); `npm test` alone does not load it in a page.
