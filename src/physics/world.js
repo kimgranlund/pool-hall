@@ -4,7 +4,7 @@
 import { DEFAULT_PARAMS, POCKETS } from './params.js';
 import { buildTable } from './table.js';
 import { advanceBall, isAirborne, isMoving, orthonormalize } from './ball.js';
-import { resolveCluster, resolveCushion } from './collide.js';
+import { V_TOUCH, resolveCluster, resolveCushion } from './collide.js';
 
 /** @typedef {import('../contracts').Params} Params */
 /** @typedef {import('../contracts').PocketCut} PocketCut */
@@ -35,7 +35,7 @@ function toiBallBall(P, b1, b2, maxT) {
 }
 /** @param {Params} P @param {BallState} b @param {Segment} s @param {number} maxT */
 function toiSeg(P, b, s, maxT) {
-  const vn = b.vx*s.nx + b.vy*s.ny; if (vn >= 0) return Infinity;
+  const vn = b.vx*s.nx + b.vy*s.ny; if (vn > -V_TOUCH) return Infinity;   // not closing, or too slowly to be a hit
   const d0 = (b.x-s.ax)*s.nx + (b.y-s.ay)*s.ny;
   if (d0 < -P.R) return Infinity;                               // behind the segment
   const t = Math.max(0, (P.R - d0)/vn);
@@ -48,7 +48,7 @@ function toiSeg(P, b, s, maxT) {
 /** @param {Params} P @param {BallState} b @param {JawPoint} p @param {number} maxT */
 function toiPoint(P, b, p, maxT) {
   const dx = b.x-p.x, dy = b.y-p.y, rr = P.R + p.r;
-  const bq = dx*b.vx + dy*b.vy; if (bq >= 0) return Infinity;
+  const bq = dx*b.vx + dy*b.vy; if (bq > -V_TOUCH*Math.hypot(dx, dy)) return Infinity;
   const a = b.vx*b.vx + b.vy*b.vy, c = dx*dx + dy*dy - rr*rr;
   if (c <= 0) return b.z < P.cushH ? 0 : Infinity;
   const disc = bq*bq - a*c; if (disc < 0) return Infinity;
@@ -88,8 +88,8 @@ export function step(world, h = H) {
     if (ev) {
       const e = /** @type {Contact} */ (ev);   // TS loses the narrowing of a let assigned in loops
       if (e.k === 'bb') { for (const [a, b] of resolveCluster(P, balls, e.b, e.c, world.stats)) world.events.push({ type: 'ball', t: world.time + t, ids: [a.id, b.id] }); }
-      else if (e.k === 'seg') { if (resolveCushion(P, e.b, e.s.nx, e.s.ny)) world.stats.cushionClamps++; world.events.push({ type: 'cushion', t: world.time + t, ids: [e.b.id] }); }
-      else { const dx = e.b.x-e.p.x, dy = e.b.y-e.p.y, d = Math.hypot(dx, dy); if (resolveCushion(P, e.b, dx/d, dy/d)) world.stats.cushionClamps++; world.events.push({ type: 'jaw', t: world.time + t, ids: [e.b.id] }); }
+      else if (e.k === 'seg') { const r = resolveCushion(P, e.b, e.s.nx, e.s.ny); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'cushion', t: world.time + t, ids: [e.b.id] }); }
+      else { const dx = e.b.x-e.p.x, dy = e.b.y-e.p.y, d = Math.hypot(dx, dy); const r = resolveCushion(P, e.b, dx/d, dy/d); if (r) world.stats.cushionClamps++; if (r !== null) world.events.push({ type: 'jaw', t: world.time + t, ids: [e.b.id] }); }
     }
   }
   dropPocketed(world);

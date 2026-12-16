@@ -184,16 +184,27 @@ export function cushionOblique(P, inc) {
 }
 
 /**
+ * Speed into a cushion (m/s) below which a contact is not a hit, just a ball touching it: no visible rebound. Both
+ * solvers' contact searches ignore a closing speed this slow, so rounding left along a facing cannot be found again and
+ * again at t = 0 (issue #44).
+ */
+export const V_TOUCH = 1e-6;
+/**
  * Ball-cushion: Mathavan, Jackson & Parkin (2010). The impact is integrated over the normal impulse P at
  * the rail contact I, with friction at both I (mu_w) and the slate contact C (mu_s). Compression runs
  * until the normal velocity reaches zero; restitution then releases e^2 of the compression work.
  * Port of pooltool's MATHAVAN_2010 resolver (frame: cushion normal = +y, into the cushion).
  * @param {Params} P @param {BallState} b @param {number} nInx @param {number} nIny  normal out of the cushion
- * @returns {boolean} true when the energy guard had to clamp the result (never expected)
+ * @returns {boolean | null} true when the energy guard had to clamp the result (never expected); null when it was not a
+ *   hit but a ball at rest against the rail (no event is logged)
  */
 export function resolveCushion(P, b, nInx, nIny) {
   const ncx = -nInx, ncy = -nIny;                         // normal into the cushion
-  if (b.vx*ncx + b.vy*ncy <= 0) return false;
+  const vin0 = b.vx*ncx + b.vy*ncy; if (vin0 <= 0) return false;
+  // a ball resting against the rail with a speed into it below V_TOUCH (rounding left over from rolling to a stop) just
+  // stops moving into it; answering it as a hit can leave the rotated speed at zero or below, so the contact is found
+  // again at once and the solvers spin on it forever (issue #44)
+  if (vin0 < V_TOUCH) { b.vx -= vin0*ncx; b.vy -= vin0*ncy; return null; }
   const E0 = keOf(P, b);
   const phi = Math.PI/2 - Math.atan2(ncy, ncx), cp = Math.cos(phi), sp = Math.sin(phi);
   /** @param {number} x @param {number} y @param {number} c @param {number} s @returns {[number, number]} */
