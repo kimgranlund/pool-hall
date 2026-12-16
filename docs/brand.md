@@ -28,18 +28,18 @@ Measured with the WCAG 2 ratio and APCA (text on ground), `#f6b40e`:
 
 On ink the accent passes for text at any size. On cloth it is below the 3:1 that WCAG 1.4.11 asks of a graphic that
 carries meaning (the softer gold it replaced was 2.4:1 there). So wherever the accent lies on the cloth it carries an
-ink keyline: `--keyline` (1 px of `--bg` outside and inside) on the call ring and the drill ring, and a 1 px ink
-shadow on the fine-aim line. Their long edges then meet ink at 10.6:1; the drill ring is dashed, so its dash ends
-still meet cloth. The called pocket's ring sits on the dark
-pocket and needs none. The pod's held-tool ring sits against the ivory cue-ball face at 1.5:1 and reads against its
+ink keyline: `--keyline` (1 px of `--bg` outside and inside) on the call ring and the drill ring, and a 0.5 px ink
+shadow on the fine-aim line (1 device pixel at 2× and 3×). Their long edges then meet ink at 10.6:1; the drill ring is dashed, so its dash ends
+still meet cloth. The call ring is at least 2r + 12 px across, so on a phone's 4.5 px ball its strokes still leave a 2 px gap.
+The called pocket's ring sits on the dark pocket and needs none. The pod's held-tool ring sits against the ivory cue-ball face at 1.5:1 and reads against its
 outer edge, which is ink.
 
 ## Marks
 
 | Mark | Rule | Set in |
 |---|---|---|
-| Favicon | The Pocket cut for small sizes: an ink tile, the ivory bed with one jaw cut away, the 1 ball inside the jaw, larger than in the icon so it stays a ball at 16 px. | `icon.svg`, linked from `index.html`; `tests/tokens.test.js` ties its colours to `--bg`, `--ivory` and `--accent` |
-| Lock-up | The Pocket icon, then the wordmark (Archivo 800, 80% width, the name as written). One yellow ball per lock-up: the icon keeps it, so the words carry none. | `.lockup` and `.wordmark` in `index.html`, at the head of the write-up in `doc.html` |
+| Favicon | The Pocket cut for small sizes, on a 16-unit grid so every edge lands on whole pixels at 16, 32 and 48 px: an ink tile, a 12-unit ivory bed with a 7-unit jaw cut away, the 1 ball (5 units) in the jaw, flush with the bed's outer edges. | `icon.svg`, linked from `index.html`; `tests/tokens.test.js` ties its colours to `--bg`, `--ivory` and `--accent` |
+| Lock-up | The bare Pocket mark, then the wordmark (Archivo 800, 80% width, the name as written). The bed is the cap height plus the ball (26 px at a 28 px wordmark), the gap one ball (7 px), the bed on the baseline. The tile is for the favicon and app icon only. One yellow ball per lock-up: the mark keeps it, so the words carry none. | `.lockup` and `.wordmark` in `index.html`, at the head of the write-up in `doc.html` |
 
 The play screen shows no wordmark: every pixel there goes to the table.
 
