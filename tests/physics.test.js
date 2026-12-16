@@ -146,6 +146,31 @@ function cut(rolling, speed, cutDeg = 30) {
   const kept = at(P), free = at(P1);
   check('jump: the struck ball leaves the slate at jumpKeep of a free rebound', () => [P.jumpKeep < 1 && Math.abs(kept.vz - P.jumpKeep*free.vz) < 1e-12, `${kept.vz.toFixed(3)} vs ${free.vz.toFixed(3)} m/s`]);
   check('jump: a level stroke and a miscue at 10° both stay continuous (no jump at level, a small one at 10°)', () => { const m = PP.makeBall(0, 0.5, 0.635); PP.strike(P, m, { phi: 0, theta: 10*Math.PI/180, a: 0.6, b: 0, V: 4 }); const l = PP.makeBall(0, 0.5, 0.635); PP.strike(P, l, { phi: 0, theta: 0, a: 0.6, b: 0, V: 4 }); return [l.vz === 0 && m.vz >= 0 && m.vz < 0.3 && Math.hypot(m.vx, m.vy) <= Math.hypot(l.vx, l.vy) + 1e-9, `${m.vz.toFixed(3)} m/s up`]; }); }
+// a ball in the air meets another on a tilted line of centres (issue #16): the impulse along it has a vertical part, the
+// lower ball is pushed into the slate and thrown up by it (eSlate, Alciatore 0.5-0.7), and an object ball can leave
+// the table. Newton's restitution along the 3D line of centres; the lifted heights are not measured (inferred)
+{ const jumpAt = (/** @type {'st' | 'ev'} */ solver, /** @type {number} */ ox, /** @type {number} */ th, /** @type {number} */ V) => {
+    const c = PP.makeBall(0, 0.5, 0.635), o = PP.makeBall(1, ox, 0.635), w = PP.createWorld({ params: P, balls: [c, o] });
+    PP.strike(P, c, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V }); let zMax = 0;
+    for (let n = 0; n < 20000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); zMax = Math.max(zMax, o.z); }
+    return { zMax, o, offs: w.events.filter(e => e.type === 'off' && e.ids[0] === 1).length, events: w.events };
+  };
+  const st = jumpAt('st', 0.8, 30, 6), ev = jumpAt('ev', 0.8, 30, 6);
+  check('airborne contact: a jumped cue ball landing on an object ball lifts it, and both solvers agree within 1 mm', () => [st.zMax > 0.03 && Math.abs(st.zMax - ev.zMax) < 0.001, `peak ${(st.zMax*1000).toFixed(1)} / ${(ev.zMax*1000).toFixed(1)} mm`]);
+  const so = jumpAt('st', 2.4, 45, 6), eo = jumpAt('ev', 2.4, 45, 6);
+  check('airborne contact: an object ball near the foot rail struck from above leaves the table, in both solvers', () => [so.offs === 1 && eo.offs === 1 && !so.o.on && !eo.o.on, `${so.offs} ${eo.offs}`]);
+  const rec = RU.shotRecord(eo.events, /** @type {any} */ ({ brk: false }), { ball: null, pocket: null, push: false, lowestBefore: 1, legalBefore: [1] });
+  check('airborne contact: the played shot\'s record lists the object ball off the table, so the rules call it a foul', () => [JSON.stringify(rec.jumped) === '[1]', JSON.stringify(rec.jumped)]);
+  // one tilted impact, frictionless: horizontal momentum is kept, the lower ball is thrown up at eSlate of its push
+  // down, and no energy is added
+  const P0 = { ...P, muBall: /** @type {[number, number, number]} */ ([0, 0, 0]), muS: 0 }, a = PP.makeBall(0, 0.5, 0.6), b = PP.makeBall(1, 0.5 + Math.sqrt(3)*P.R, 0.6);
+  a.z = P.R; a.vx = 2; a.vz = -0.5;   // the line of centres tilts 30 deg down toward b
+  const e0 = PP.keOf(P0, a) + PP.keOf(P0, b), px0 = a.vx + b.vx;
+  PP.resolveBallBall(P0, a, b);
+  const nx = Math.sqrt(3)/2, nz = -0.5, vn = 2*nx + 0.5*0.5, down = (1 + P0.eBall)/2*vn*(-nz);
+  check('airborne contact: a tilted impact keeps horizontal momentum, throws the lower ball up at eSlate of its push down, adds no energy', () => [Math.abs(a.vx + b.vx - px0) < 1e-12 && Math.abs(b.vz - P0.eSlate*down) < 1e-12 && PP.keOf(P0, a) + PP.keOf(P0, b) <= e0 + 1e-12, `vz ${b.vz.toFixed(4)} vs ${(P0.eSlate*down).toFixed(4)}`]);
+  const l1 = PP.makeBall(0, 0.5, 0.6), l2 = PP.makeBall(1, 0.5 + 2*P.R, 0.6); l1.vx = 2; PP.resolveBallBall(P, l1, l2);
+  check('airborne contact (control): a level contact on the cloth still moves nothing up or down', () => [l1.vz === 0 && l2.vz === 0 && l1.z === 0 && l2.z === 0, `${l1.vz} ${l2.vz}`]); }
 // squirt direction: right english (a > 0) deflects the ball LEFT of the aim line (Alciatore TP A-31); size matches OpenBilliards' TP A-31 eq 13 kernel (2.150 deg at a = 0.375, ratio 20)
 { const w = soloW(0.5, 0.635), b = w.balls[0]; const r = strike(b, { phi: 0, theta: 0, a: 0.375, b: 0, V: 2 });
   check('squirt: right english deflects the ball left (+y for a +x shot)', () => [b.vy > 0 && r.squirtDeg > 0, `vy=${b.vy.toFixed(4)} squirt=${r.squirtDeg.toFixed(3)} deg`]);

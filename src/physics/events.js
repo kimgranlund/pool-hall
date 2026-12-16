@@ -148,16 +148,15 @@ export function advance(world, h, opts = {}) {
         const pc = ph[j], dx = c.x - b.x, dy = c.y - b.y, wx = c.vx - b.vx, wy = c.vy - b.vy, Ax = pc.ax - pb.ax, Ay = pc.ay - pb.ay;
         const reach = Math.hypot(wx, wy)*best + 0.5*Math.hypot(Ax, Ay)*best*best;
         if (Math.hypot(dx, dy) - 2*P.R > reach + 1e-9) continue;
-        let tt = firstDown(pairPoly(dx, dy, wx, wy, Ax, Ay, 2*P.R), best);
-        // in the air the balls pass over each other while their heights differ by 2R or more
-        if (tt < Infinity && (isAirborne(b) || isAirborne(c)) && Math.abs(zAt(P, b, tt) - zAt(P, c, tt)) >= 2*P.R) {
-          // passing over at that moment: look again when the heights come within 2R (a landing is an event anyway)
-          const zc = (/** @type {BallState} */ x) => isAirborne(x) ? [x.z, x.vz, -0.5*P.g] : [0, 0, 0], u = zc(b), v = zc(c), dz = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
-          const sq = [dz[0]*dz[0] - 4*P.R*P.R, 2*dz[0]*dz[1], dz[1]*dz[1] + 2*dz[0]*dz[2], 2*dz[1]*dz[2], dz[2]*dz[2]];
-          const again = rootsIn(sq, tt, best).find(x => x > tt + 1e-12);
-          if (again !== undefined && again < best) { best = again; fire = null; }
-          tt = Infinity;
+        const pp = pairPoly(dx, dy, wx, wy, Ax, Ay, 2*P.R);
+        // with a ball in the air the distance is 3D (issue #16): the height difference is a quadratic in t until the next
+        // landing (a phase end, so an event), and its square adds to the planar quartic. The balls pass over each other,
+        // or meet on a tilted line of centres
+        if (isAirborne(b) || isAirborne(c)) {
+          const zc = (/** @type {BallState} */ x) => isAirborne(x) ? [x.z, x.vz, -0.5*P.g] : [0, 0, 0], u = zc(c), v = zc(b), dz = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
+          pp[0] += dz[0]*dz[0]; pp[1] += 2*dz[0]*dz[1]; pp[2] += dz[1]*dz[1] + 2*dz[0]*dz[2]; pp[3] += 2*dz[1]*dz[2]; pp[4] += dz[2]*dz[2];
         }
+        const tt = firstDown(pp, best);
         if (tt < best || (tt === 0 && !fire)) { best = tt; const bb = b, cc = c; fire = () => { for (const [a, d] of resolveCluster(P, balls, bb, cc, world.stats)) world.events.push({ type: 'ball', t: world.time + t, ids: [a.id, d.id] }); }; }
       }
       if (!mi) continue;

@@ -21,7 +21,7 @@ export function rotation(n, callShot) {
       const me = shooter(st), low = shot.lowestBefore;
       const pottedN = shot.pots.some(p => p.id === n);
       let f = basicFoul(shot), detail = '';
-      if (shot.push) f = shot.scratch ? 'scratch' : null;            // push out: only a scratch is a foul
+      if (shot.push) f = shot.scratch ? 'scratch' : shot.jumped.length ? 'jumped' : null;   // push out: no hit or rail needed, but a scratch or a ball off the table is a foul
       else if (!f && shot.first !== low) { f = 'wrong-first'; detail = `lowest is the ${low}`; }
       if (shot.brk && !f && !shot.pots.length && shot.railBalls.length < 4) { f = 'illegal-break'; detail = 'fewer than four balls reached a rail'; }
       const wasBreak = shot.brk; st.brk = false;

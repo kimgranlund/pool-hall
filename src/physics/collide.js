@@ -1,6 +1,6 @@
 // Collision models (ball-ball, frozen clusters, ball-cushion) and the cue strike.
 
-import { cross, dot3, keOf, slateBounce } from './ball.js';
+import { cross, dot3, isAirborne, keOf, slateBounce } from './ball.js';
 
 /** @typedef {import('../contracts').Params} Params */
 /** @typedef {import('../contracts').BallState} BallState */
@@ -9,21 +9,28 @@ import { cross, dot3, keOf, slateBounce } from './ball.js';
 /** @typedef {import('../contracts').StrikeResult} StrikeResult */
 /** @typedef {[number, number, number]} Vec3 */
 
-/** Ball-ball: instantaneous frictional inelastic impulse (Alciatore TP A-14 style, as in pooltool FRICTIONAL_INELASTIC). */
+/**
+ * Ball-ball: instantaneous frictional inelastic impulse (Alciatore TP A-14 style, as in pooltool FRICTIONAL_INELASTIC).
+ * With both balls on the cloth the contact is level. With one in the air (issue #16) the line of centres tilts by the
+ * height difference, and the impulse along it has a vertical part: the higher ball is pushed up, the lower one down.
+ * A ball pushed down into the slate takes the slate's answer (slateBounce), so a ball landing on another can lift it,
+ * as a cue ball driven into the bed is lifted by a jump stroke; a ball on the cloth pushed up leaves it.
+ */
 /** @param {Params} P @param {BallState} b1 @param {BallState} b2 */
 export function resolveBallBall(P, b1, b2) {
-  const I = P.I;
-  let nx = b2.x-b1.x, ny = b2.y-b1.y; const d = Math.hypot(nx, ny); nx /= d; ny /= d;
-  /** @type {Vec3} */ const n = [nx, ny, 0]; const R = P.R;
-  /** @type {Vec3} */ const r1 = [R*nx, R*ny, 0], r2 = [-R*nx, -R*ny, 0];
+  const I = P.I, air = isAirborne(b1) || isAirborne(b2);
+  let nx = b2.x-b1.x, ny = b2.y-b1.y, nz = air ? b2.z - b1.z : 0; const d = Math.hypot(nx, ny, nz); nx /= d; ny /= d; nz /= d;
+  /** @type {Vec3} */ const n = [nx, ny, nz]; const R = P.R;
+  /** @type {Vec3} */ const r1 = [R*nx, R*ny, R*nz], r2 = [-R*nx, -R*ny, -R*nz];
   const w1 = [b1.wx, b1.wy, b1.wz], w2 = [b2.wx, b2.wy, b2.wz];
   const c1 = cross(w1, r1), c2 = cross(w2, r2);
-  const rel = [b1.vx + c1[0] - b2.vx - c2[0], b1.vy + c1[1] - b2.vy - c2[1], c1[2] - c2[2]];
-  const vn = (b1.vx-b2.vx)*nx + (b1.vy-b2.vy)*ny;
+  const vz1 = air ? b1.vz : 0, vz2 = air ? b2.vz : 0;
+  const rel = [b1.vx + c1[0] - b2.vx - c2[0], b1.vy + c1[1] - b2.vy - c2[1], vz1 + c1[2] - vz2 - c2[2]];
+  const vn = (b1.vx-b2.vx)*nx + (b1.vy-b2.vy)*ny + (vz1-vz2)*nz;
   if (vn <= 0) return;
   const Jn = (1+P.eBall)*vn*P.m/2;
   const rn = dot3(rel, n);
-  const t = [rel[0]-rn*nx, rel[1]-rn*ny, rel[2]];
+  const t = [rel[0]-rn*nx, rel[1]-rn*ny, rel[2]-rn*nz];
   const ts = Math.hypot(...t);
   let Jt = 0, th = [0,0,0];
   if (ts > 1e-9) {
@@ -32,13 +39,20 @@ export function resolveBallBall(P, b1, b2) {
     Jt = Math.min(mu*Jn, ts*P.m/7);  // capped so slip never reverses (sticking)
     th = t.map(v => v/ts);
   }
-  const J1 = [-Jn*nx - Jt*th[0], -Jn*ny - Jt*th[1], -Jt*th[2]];
+  const J1 = [-Jn*nx - Jt*th[0], -Jn*ny - Jt*th[1], -Jn*nz - Jt*th[2]];
   const J2 = J1.map(v => -v);
-  b1.vx += J1[0]/P.m; b1.vy += J1[1]/P.m;   // vertical impulse taken by the slate
+  b1.vx += J1[0]/P.m; b1.vy += J1[1]/P.m;
   b2.vx += J2[0]/P.m; b2.vy += J2[1]/P.m;
   const dw1 = cross(r1, J1), dw2 = cross(r2, J2);
   b1.wx += dw1[0]/I; b1.wy += dw1[1]/I; b1.wz += dw1[2]/I;
   b2.wx += dw2[0]/I; b2.wy += dw2[1]/I; b2.wz += dw2[2]/I;
+  // vertical impulse: level contacts leave it to the slate, as before; a tilted one moves the balls up or down
+  if (air) { lift(P, b1, J1[2]/P.m); lift(P, b2, J2[2]/P.m); }
+}
+/** Add a vertical speed change to a ball; on the cloth, a push down is answered by the slate. @param {Params} P @param {BallState} b @param {number} dvz */
+function lift(P, b, dvz) {
+  if (isAirborne(b)) { b.vz += dvz; if (b.z <= 0 && b.vz < 0) slateBounce(P, b, -b.vz); return; }
+  if (dvz >= P.vzSettle) b.vz = dvz; else if (dvz < 0) slateBounce(P, b, -dvz);   // a push up too slight to lift it is taken by the cloth
 }
 
 /**
@@ -65,7 +79,8 @@ function clusterOf(P, balls, b1, b2) {
  * @returns {[BallState, BallState][]} contacting pairs, in order of first contact
  */
 export function resolveCluster(P, balls, b1, b2, stats) {
-  const C = clusterOf(P, balls, b1, b2);
+  // a contact with a ball in the air is a single tilted impact, never a frozen cluster on the cloth
+  const C = isAirborne(b1) || isAirborne(b2) ? [b1, b2] : clusterOf(P, balls, b1, b2);
   if (C.length === 2) { resolveBallBall(P, b1, b2); return [[b1, b2]]; }
   stats.clusterSolves++;
   const n = C.length, R2 = 2*P.R, m = P.m, lnc = 3*(1 - P.eBall*P.eBall)/4;

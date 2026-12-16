@@ -19,6 +19,7 @@ export const bank = {
     const me = shooter(st), P = ctx.params;
     if (shot.brk) {
       if (shot.scratch) { st.brk = false; spotAll(board, shot.pots, P); owe(me, board, ctx); me.fouls++; return foul(st, 'break-scratch', 'kitchen', { cost: '−1 ball' }); }
+      if (shot.jumped.length) { st.brk = false; spotAll(board, shot.pots, P); owe(me, board, ctx); me.fouls++; return foul(st, 'jumped', 'none', { cost: '−1 ball' }); }
       if (!shot.pots.length && shot.railBalls.length < 4) return offerRebreak(st, 'Illegal break: fewer than four balls reached a rail');
       st.brk = false; spotAll(board, shot.pots, P);
       return shot.pots.length ? keep(st, 'Ball made on the break is spotted; keep shooting.') : pass(st, 'Nothing made on the break.');
