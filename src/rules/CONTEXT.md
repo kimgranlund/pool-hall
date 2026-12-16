@@ -1,0 +1,28 @@
+# src/rules: working here
+
+`docs/add-a-game.md` is the checklist for a new game; AGENTS.md says what a new foul needs. This file holds the rest.
+
+## Invariants
+
+- The reducer is pure at its edge: every public function of `src/rules/match.js` takes plain data and returns new plain data,
+  and never mutates its inputs. Undo is a stored value, and the state can cross to a worker. Inside, the games and
+  `src/rules/outcome.js` mutate the reducer's private copy only.
+- Rules import physics only for balls: `makeBall` and `randomOrientation` (`src/rules/layout.js`,
+  `src/rules/drills.js`) and `cloneBall` (`src/rules/match.js`). The referee reads the event log the physics produced
+  and never runs physics itself (`tests/boundaries.test.js` holds the import direction).
+- Randomness comes from the caller's `Rng` (`src/rng.js`), never `Math.random`, so a seeded test replays exactly.
+- Positions come from the params' table size (`src/rules/layout.js`), so a rack fits any table the physics builds.
+- The call is fixed at the stroke (`buildCall`), from what the cue points at on the resting balls, not from what was
+  last drawn. A stale called ball was a real bug (`tests/controller.test.js`, `tests/browser/stale-call.test.js`).
+
+## Decisions
+
+- Drills are not games: they share the `drill` `GameKey`, so there are seven keys and six games.
+- Every foul has one wording, in `FOUL_TEXT`; a game names the `FoulKind`, never its own text.
+
+## Traps
+
+- `tests/rules.test.js` runs a real break for every key of `GAMES`, so a game that registers but racks wrongly fails
+  there, not in its own scripted cases.
+- A wrong default race or points goal (`goalFor`, `raceFor` in `src/rules/match.js`) is barely tested;
+  `docs/add-a-game.md` says what does and does not catch it.

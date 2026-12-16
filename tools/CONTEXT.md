@@ -1,0 +1,30 @@
+# tools: working here
+
+## Invariants
+
+- The checks `npm run verify` runs exit 1 listing every finding, not only the first. A new check gets a test that
+  plants each fault it claims to catch (`tests/check-context.test.js`, `tests/pr-gate.test.js`). A check that cannot fail is not a check.
+- A new script gets its row in `tools/INDEX.md` in the same change, or `npm run verify` fails.
+- `tools/figures.js` is the one home of every number `doc.html` quotes about the engine; the page marks each with
+  `data-fig` and `tools/doc-figures.js` fills or checks it. Timings are written but never checked, since they depend
+  on the machine.
+- Browser tools use the preinstalled Chromium through Playwright and serve the page with `tests/browser/serve.js`.
+
+## Decisions
+
+- No check uses the network, so each runs the same in a thread, on a laptop and in CI. `tools/check-context.js` only
+  reads files; `tools/doc-figures.js` also runs the engine and some test files to count their checks.
+- `tools/check-context.js` treats a backticked token as a repo path only when its first segment is a top-level entry
+  of the repo, or when it is a bare file name with one of the extensions in `BARE` (not `.js`); that keeps prose such as `origin/main`
+  or `Node.js` from failing the check. Write repo paths from the root in any routed file so the check covers them.
+- Which folders must carry an `INDEX.md` and a `CONTEXT.md` is `FOLDERS` in `tools/check-context.js`; subfolders that
+  must carry an `INDEX.md` only are `SUBFOLDERS`. The checker walks the working tree, skipping dot entries and
+  `node_modules`, so a stray untracked file in an indexed folder fails it locally.
+
+## Traps
+
+- `tools/pr-gate.js` is a Kim path, and the workflow runs it from `main`, not from the pull request
+  (`docs/merging.md`): a change to the gate takes effect only after it merges.
+- `tools/golden-from-v1.cjs` needs the pre-module engine, which is no longer in the repo; do not run it.
+- `tools/perf-break.js` numbers vary from run to run; compare before and after on the same machine, a few runs each
+  (the `profile-break` skill).

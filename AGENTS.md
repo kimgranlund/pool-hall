@@ -6,6 +6,7 @@ Read this first, then only the file the task needs. README.md has the layout and
 
 | To find | Read | Checked by |
 |---|---|---|
+| What each file in a folder holds; the invariants, decisions and traps for working there | that folder's `INDEX.md` (file map) and `CONTEXT.md` (why and how), in `src/`, `src/physics/`, `src/rules/`, `src/app/`, `src/view/`, `src/input/`, `tests/`, `tools/` and `docs/` (`src/app/ai/`, `src/rules/games/` and `tests/browser/` have an `INDEX.md` too) | `node tools/check-context.js` (each `INDEX.md` lists exactly its folder; those folders must have both files) |
 | A type that crosses a module boundary (stroke, shot record, match state, sim port) | `src/contracts.d.ts` | `npm run check` (tsc, strict) |
 | What a pool term means and which word to use (cue angle or elevation, cushion or rail, stroke or shot) | `vocabulary.json` | `node tools/check-context.js` |
 | Which fouls exist and how each is worded | `FoulKind` in `src/contracts.d.ts`, `FOUL_TEXT` in `src/rules/outcome.js` | `npm run check`, `tests/rules.test.js` |
@@ -21,6 +22,9 @@ Read this first, then only the file the task needs. README.md has the layout and
 
 Rules for changes:
 
+- Before editing in a folder, read its `INDEX.md` and `CONTEXT.md` (or the nearest ones above it). A file added,
+  removed or renamed gets its `INDEX.md` row in the same change. A decision settled or a trap found while working there
+  goes into that folder's `CONTEXT.md` with its reason; a fact another file already owns gets a pointer, not a copy.
 - Use the vocabulary's preferred label in new UI text, comments and docs. A new term enters `vocabulary.json` with evidence (where it is used) in the same change. A code identifier named in a concept's evidence as `path#identifier` must still exist, or the check fails.
 - New chrome CSS uses a token from `tokens.json` (`var(--name)`) for colours, fonts, corner radii and font sizes. A new
   token goes into `tokens.json` and the `:root` rule together; a rule that draws the table itself (wood, cloth, metal,

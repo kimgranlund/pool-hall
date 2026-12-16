@@ -1,0 +1,9 @@
+# src/app/ai: the computer player
+
+`node tools/check-context.js` fails when this list and the folder disagree; `src/app/CONTEXT.md` covers this folder too.
+
+- `geometry.js`: cheap shot geometry with no simulation: ghost-ball pots, banks, combinations, kicks, clear paths, a make chance, the leave.
+- `evaluate.js`: simulates a candidate stroke to rest with the real physics, referees it with the real rules, scores it for the shooter.
+- `plan.js`: the shot search: candidates from geometry, scored by `evaluate`, the best replayed with execution noise; levels and `HARD_BREAK`.
+- `pool.js`: runs `evaluate` over a batch, on a pool of AI workers or in slices on this thread when none starts.
+- `driver.js`: plays one seat through the controller's own commands, as a person would.

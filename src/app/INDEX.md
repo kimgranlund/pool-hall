@@ -1,0 +1,16 @@
+# src/app: what each file holds
+
+The why and the traps are in `CONTEXT.md` beside this file. `node tools/check-context.js` fails when this list and the
+folder disagree.
+
+- `controller.js`: the match controller: the mode state machine (aim, pull, adjust, place, run), the shot lifecycle, undo and redo, and `model()`, the one thing the view reads.
+- `sim-port.js`: the in-thread `SimPort`: runs the shot on the frame clock in 2 ms samples.
+- `worker-sim.js`: the worker `SimPort`: strikes here, lets `sim-worker.js` run the shot to rest, and plays the samples back.
+- `sim-worker.js`: the shot worker's entry; `handle` is exported so tests drive it without a worker.
+- `preview.js`: the aim preview: the predicted cue-ball and object-ball paths, from a real simulation of the stroke.
+- `preview-worker.js`: the preview worker's entry.
+- `replay.js`: keeps the last shots' samples and plays one back at any rate without running physics; opening a shot link re-runs that shot through `shotcode.js`.
+- `shotcode.js`: the shot link: a shot as a short text code, and its format `VERSION`.
+- `cues.js`: the cue rack: whole cues, the four slots they fill, which slot a stroke uses, and each cue's metrics.
+- `ai-worker.js`: the AI worker's entry: evaluates a batch of candidate strokes.
+- `ai/`: the computer player (its own `INDEX.md`).
