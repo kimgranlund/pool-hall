@@ -59,7 +59,8 @@ test('trays: under the table at phone, tablet and desktop sizes, flat or turned 
       await page.evaluate(seat => {
         const c = window.__pool.controller, s0 = c.snapshot(), ids = Array.from({ length: 15 }, (_, i) => i + 1);
         const balls = ids.map(id => s0.balls.find(b => b.id === id) ?? { ...s0.balls[1], id }).map(b => ({ ...b, on: false, pocket: 2 }));
-        c.restore({ ...s0, balls: [s0.balls.find(b => b.id === 0), ...balls], potted: ids.map(id => ({ id, seat })) });
+        // two fouls each, so the score line's details hold text for the fit check below (9-ball shows none at 0)
+        c.restore({ ...s0, balls: [s0.balls.find(b => b.id === 0), ...balls], potted: ids.map(id => ({ id, seat })), match: { ...s0.match, players: s0.match.players.map(p => ({ ...p, fouls: 2 })) } });
       }, seat);
       await page.waitForFunction(seat => document.querySelectorAll(`.tray[data-seat="${seat}"] .ball`).length === 15, seat);
       const g = await page.evaluate(seat => {
@@ -68,10 +69,12 @@ test('trays: under the table at phone, tablet and desktop sizes, flat or turned 
         const cs = getComputedStyle(full);
         return { table: R(t), rot: t.hasAttribute('data-rot'), col: R(document.querySelector('#tablewrap')), g0: R(g0), g1: R(document.querySelector('.tray[data-seat="1"] .gully')),
           full: R(full), balls: [...full.querySelectorAll('.ball')].map(R), look: { bg: cs.backgroundImage, shadow: cs.boxShadow },
-          cut: [...document.querySelectorAll('#scoreline .det')].filter(e => e.scrollWidth > e.clientWidth + 0.5).map(e => e.textContent) };
+          cut: [...document.querySelectorAll('#scoreline .det')].filter(e => e.scrollWidth > e.clientWidth + 0.5).map(e => e.textContent),
+          dets: [...document.querySelectorAll('#scoreline .det')].map(e => e.textContent) };
       }, seat);
       const at = `${w}x${h}${g.rot ? ' turned' : ''}`;
       assert.equal(g.rot, turned, `${w}x${h}: the table is ${turned ? 'turned' : 'flat'}`);
+      assert.deepEqual(g.dets, ['2 fouls', '2 fouls'], `${at}: both details hold text to check`);
       assert.deepEqual(g.cut, [], `${at}: the players' details on the score line are not cut short`);
       // no tray drawn at all: no fill and no rail lines, just the balls in a row (Kim, 2026-12-15: "remove the ball trays lines")
       assert.equal(g.look.bg, 'none', `${at}: the gully has no fill`);

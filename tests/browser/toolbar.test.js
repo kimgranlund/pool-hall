@@ -71,7 +71,10 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#fullbtn'), '::after').opacity === '1', null, { timeout: 2000 })
       .catch(() => assert.fail('the tooltip shows on focus'));
 
-    // contrast: names, details, scores and enabled icons at 4.5:1 or more against the page, for both players
+    // contrast: names, details, scores and enabled icons at 4.5:1 or more against the page, for both players; a foul
+    // each puts text in both details, since 9-ball has none at the start
+    await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.players.forEach(p => { p.fouls = 1; }); c.restore(s); });
+    await page.waitForFunction(() => [...document.querySelectorAll('#scoreline .det')].every(e => e.textContent === '1 foul'));
     for (const c of await contrastIn(page)) assert.ok(c.ratio >= 4.5, `${c.who} contrast ${c.ratio.toFixed(2)}:1`);
     // the shooter is marked by a dot and by text for a screen reader, not by brightness alone
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#p0'), '::before').backgroundColor !== getComputedStyle(document.querySelector('#p1'), '::before').backgroundColor), true, 'a dot marks the shooter');
@@ -119,15 +122,20 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     const sizes = await phone.evaluate(() => [...document.querySelectorAll('.toolbar button')].map(b => b.getBoundingClientRect()));
     // 44 px tall; ten buttons share 390 px, so about 36 px wide (WCAG 2.5.8 asks 24)
     for (const r of sizes) { assert.ok(r.height >= 44 && r.width >= 35, `touch target ${r.width}×${r.height}`); assert.ok(r.left >= 0 && r.right <= 390, 'inside the screen'); }
+    // 9-ball: the racks won are the big numbers, so no "0 racks" label repeats them between the names (Kim, 16 Dec 2026)
+    { const t = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.textContent).join('|'));
+      assert.equal(t, '|', `no racks label in 9-ball: ${t}`); }
+    // fouls alone, with no separator left over in front of them; this also gives the contrast and fit checks a detail to read
+    await phone.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.players[0].fouls = 1; s.match.players[1].fouls = 2; c.restore(s); });
+    await phone.waitForFunction(() => document.querySelector('#p1 .det')?.textContent === '2 fouls');
+    assert.equal(await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.textContent).join('|')), '1 foul|2 fouls');
     for (const c of await contrastIn(phone)) assert.ok(c.ratio >= 4.5, `phone: ${c.who} contrast ${c.ratio.toFixed(2)}:1`);
     // the score line sits under the turned table, inside the screen, and shows both names whole
     const names = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .nm')].map(e => ({ cut: e.scrollWidth > e.clientWidth, r: e.getBoundingClientRect().right })));
     for (const n of names) assert.ok(!n.cut && n.r <= 390, `phone: a name is cut or off screen: ${JSON.stringify(n)}`);
     const dets = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.scrollWidth - e.clientWidth));
-    for (const d of dets) assert.equal(d, 0, 'phone: each player\'s detail (group, fouls) shows whole');
-    // 9-ball: the racks won are the big numbers, so no "0 racks" label repeats them beside the names (Kim, 16 Dec 2026)
-    { const t = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.textContent).join('|'));
-      assert.ok(!/rack/.test(t), `no racks label in 9-ball: ${t}`); }
+    assert.equal(dets.length, 2);
+    for (const d of dets) assert.equal(d, 0, 'phone: each player\'s detail (fouls) shows whole');
     // a phone has no room for "(5)": a dash stands between the scores, the race is for screen readers, and no game name shows
     const pm = await phone.evaluate(() => ({ dash: getComputedStyle(document.getElementById('gamerace'), '::before').content, sr: document.querySelector('#gamerace .vh').textContent }));
     assert.ok(pm.dash === '"–"' && pm.sr === 'race to 5' && !(await phone.locator('#gamerace .rv').isVisible()), `phone: dash between the scores ${JSON.stringify(pm)}`);

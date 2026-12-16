@@ -324,7 +324,7 @@ export interface GameDef {
   legalFirst(st: MatchState, balls: readonly BallState[]): number[];
   /** mutates its own copies of st and board; the public reducer clones first */
   resolve(st: MatchState, board: Board, shot: ShotRecord, ctx: RuleCtx): void;
-  /** score line text for one player */
+  /** score line text for one player, or '' for none (the HUD drops empty parts) */
   scoreLine(p: Player, st: MatchState, table: TableInfo): string;
   /** the big number in a player's score line: racks won, or points in a points game */
   points(p: Player): number;

@@ -45,7 +45,7 @@ const SMALL_SCORE = '(max-width:600px), (max-height:520px) and (orientation:land
  *  same on both sides (Kim, 2026-12-15). */
 const TRAY_INSET = 11;
 /** The narrowest the score line and trays get: a turned table on a phone can be under 250 px wide, which cut a 9-ball
- *  match's details short ("0 ra..."), so the row runs past the table's edges, centred on it, up to the column's width.
+ *  8-ball match's details short ("Stripes · 2 fouls"), so the row runs past the table's edges, centred on it, up to the column's width.
  *  A drill's longer details ("0 of 10 · best streak 0") still need more than 320 px and are cut with an ellipsis. */
 const SCORE_ROW = 320;
 /** The full-bleed layout (docs/mobile-full-bleed.md): in player mode on an upright touch phone, the turned table fills the
