@@ -11,9 +11,9 @@ import { lowest } from './layout.js';
 /** @typedef {import('../contracts').AimResult} AimResult */
 /** @typedef {import('../contracts').GameDef} GameDef */
 /** @typedef {import('../contracts').BallHistory} BallHistory */
-/** @typedef {Pick<import('../contracts').Pocket, 'i' | 'mx' | 'my' | 'ax' | 'ay'>} PocketPos */
+/** @typedef {Pick<import('../contracts').Pocket, 'i' | 'mx' | 'my' | 'ax' | 'ay' | 'half'>} PocketPos */
 
-/** How far ahead of a hanging ball, along the pocket axis, the auto call aims (m): two ball radii. */
+/** How far ahead of a ball near a mouth, along the pocket axis, the auto call aims (m): about two ball radii. */
 const AHEAD = 0.06;
 
 /**
@@ -34,14 +34,23 @@ export function buildCall(game, st, balls, aim, picks, pushArmed, pockets) {
   if (ct !== 'none' && pocket == null && aim.objDir) {
     const hb = balls.find(b => b.id === aim.hit);
     if (hb) {
-      const a0 = Math.atan2(aim.objDir[1], aim.objDir[0]);
-      let bestD = Infinity;
-      for (const p of pockets) {
-        // aim at the mouth centre, not the drawn hole whose centre sits well behind it; for a ball already at or past
-        // the mouth chord (hanging in the jaws) the target slides along the pocket axis to stay ahead of the ball
-        const s = (hb.x - p.mx)*p.ax + (hb.y - p.my)*p.ay, dep = Math.max(0, s + AHEAD);
-        const a = Math.atan2(p.my + p.ay*dep - hb.y, p.mx + p.ax*dep - hb.x), d = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)));
-        if (d < bestD) { bestD = d; pocket = p.i; }
+      const od = aim.objDir, a0 = Math.atan2(od[1], od[0]);
+      // a ball already hanging in a mouth (at or past the chord, inside the jaws) and sent at all into the pocket is
+      // called for that pocket: a cut at a side hanger points nearer a corner than any point in the side hole
+      const hang = pockets.find(p => {
+        const s = (hb.x - p.mx)*p.ax + (hb.y - p.my)*p.ay, lat = Math.abs((hb.x - p.mx)*p.ay - (hb.y - p.my)*p.ax);
+        return s >= -1e-9 && lat < p.half && od[0]*p.ax + od[1]*p.ay > 0;
+      });
+      if (hang) pocket = hang.i;
+      else {
+        let bestD = Infinity;
+        for (const p of pockets) {
+          // aim at the mouth centre, not the drawn hole whose centre sits well behind it; within AHEAD of the chord
+          // the target slides along the pocket axis so it stays ahead of the ball
+          const s = (hb.x - p.mx)*p.ax + (hb.y - p.my)*p.ay, dep = Math.max(0, s + AHEAD);
+          const a = Math.atan2(p.my + p.ay*dep - hb.y, p.mx + p.ax*dep - hb.x), d = Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)));
+          if (d < bestD) { bestD = d; pocket = p.i; }
+        }
       }
     }
   }
