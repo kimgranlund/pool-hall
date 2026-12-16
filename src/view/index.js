@@ -5,7 +5,7 @@ import { Mapping, SETS, B, lamps, line, arc, roundCorners } from './scene.js';
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
-import { renderBoard, renderElevation, renderPower, renderTip, setStatus } from './hud.js';
+import { renderBoard, renderElevation, renderPower, renderTip, setKeyCaps, setStatus } from './hud.js';
 import { createTrays } from './tray.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
@@ -165,6 +165,8 @@ export function createView(els) {
       tool = t; root.dataset.tool = t.tool; root.dataset.fine = String(t.fine);
       document.querySelectorAll('#legend [data-k]').forEach(e => { const k = /** @type {HTMLElement} */ (e).dataset.k; e.classList.toggle('on', k === t.tool || (k === 'fine' && t.fine)); });
     },
+    /** How a letter key's cap reads on this keyboard (by its US position). @param {(k: string) => string} f */
+    setKeyCaps(f) { setKeyCaps(f); boardKey = ''; },
     /** Print modifier names the way this platform labels its keys. @param {boolean} mac */
     setKeyNames(mac) {
       const names = mac ? { stroke: '⌘ Cmd', shift: '⇧ Shift' } : { stroke: 'Ctrl', shift: 'Shift' };

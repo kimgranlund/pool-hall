@@ -7,7 +7,7 @@ import { bindTable } from './table.js';
 import { bindKeys } from './keys.js';
 import { bindPanel } from './panel.js';
 import { bindPlayer, bindReplay } from './player.js';
-import { helpHtml, legendHtml } from './bindings.js';
+import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('../view/index.js').View} InputView */
@@ -41,9 +41,18 @@ export function bindInput(tableEl, c, view, nav) {
   };
   // the help list and the legend are written from the bindings table, before the platform's key names go in
   const help = document.getElementById('keyhelp'), legend = document.getElementById('legend');
-  if (help) help.innerHTML = helpHtml();
-  if (legend) legend.innerHTML = legendHtml();
-  view.setKeyNames(mac);
+  const writeHelp = () => { if (help) help.innerHTML = helpHtml(); if (legend) legend.innerHTML = legendHtml(); view.setKeyNames(mac); view.setTool(tool); view.setKeyCaps(capAt); };
+  writeHelp();
+  // letter keys are read by position (keyAt); the caps show what this layout prints there, from the layout map where
+  // the browser has one (Chromium), else learnt from each letter pressed (issue #20)
+  /** @param {Iterable<[string, string]>} entries */
+  const learn = entries => { let changed = false; for (const [code, key] of entries) changed = learnKey(code, key) || changed; if (changed) writeHelp(); };
+  /** @type {any} */ (navigator).keyboard?.getLayoutMap?.().then((/** @type {Map<string, string>} */ m) => learn(m.entries())).catch(() => {});
+  // a press teaches its position only when it prints the plain character: no Shift, Caps Lock or AltGr (Shift+, is <)
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.getModifierState?.('AltGraph') || e.getModifierState?.('CapsLock') || e.isComposing) return;
+    learn([[e.code, e.key]]);
+  }, true);
   bindKeys(c, view, sh);
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
