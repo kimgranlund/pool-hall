@@ -54,7 +54,7 @@ test('full bleed: the screen cuts the table at the cushions on six phone sizes',
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('full bleed: aiming lands where the pointer is', async () => {
+test('full bleed: a drag turns the aim to the target', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const { ctx, page } = await open(browser, srv.url + '?bleed#play', 440, 956);

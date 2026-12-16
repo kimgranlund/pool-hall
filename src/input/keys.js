@@ -48,7 +48,7 @@ export function bindKeys(c, view, sh) {
     shoot: (_f, _shift, repeat) => {
       const m = c.model(), next = m.match.choice?.options.find(o => o.id === 'next');
       if (next && !m.match.choice?.options.some(o => o.id === 'take' || o.id === 'accept')) { if (!repeat) c.choose('next'); return; }   // a held key never skips the result   // a drill: Space sets up the next attempt
-      if (!c.fire()) view.status(m.match.choice ? 'Choose an option first.' : `Load power first: ${sh.names.stroke}-drag back on the table, press ${capAt(POWER_KEY)}, or drag the power bar and let go.`); },
+      if (!c.fire()) view.status(m.match.choice ? 'Choose an option first.' : `Load power first: ${sh.names.stroke}-drag on the table, press ${capAt(POWER_KEY)}, or drag the power bar and let go.`); },
     callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
     cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),
   };

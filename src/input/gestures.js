@@ -67,33 +67,16 @@ export function aimTurn(cue, from, to, fine) {
 /** Most an aim drag turns the cue per screen pixel of pointer travel, radians (1°). Far from the cue ball a pixel is
  *  less than this, so the cap never bites; within about 57 px of it a pixel would be more, and the cap holds. */
 export const AIM_CAP = Math.PI/180;
-/** Metres from the cue ball centre beyond which arming an aim drag points the cue straight at the pointer (2R, just
- *  clear of the ball itself). Closer than that the pointer is on the ball and its angle means nothing yet. */
-export const AIM_SNAP = 0.06;
-/** Whether arming an aim drag points the cue straight at the pointer: a plain drag whose pointer is off the cue ball.
- *  @param {[number, number]} cue @param {[number, number]} p @param {boolean} fine */
-export const snapsOnArm = (cue, p, fine) => !fine && Math.hypot(p[0] - cue[0], p[1] - cue[1]) >= AIM_SNAP;
 /**
- * One pointer move of a plain aim drag. The cue chases the pointer's angle plus `off` (the fine offset Shift moves
- * leave behind, so letting go of Shift keeps the refinement), turning by at most `travelPx` screen pixels times
- * AIM_CAP. Far from the cue ball the cap never bites and the cue points at the pointer (plus `off`); close to it,
- * where a pixel is many degrees, the aim turns smoothly and catches up as the pointer moves away.
- * @param {[number, number]} cue @param {number} phi aim now @param {number} off radians @param {[number, number]} to
- * @param {number} travelPx screen pixels moved since the last move
- * @returns {number} the new aim
+ * One pointer move of an aim drag. The aim turns by as much as the pointer turned around the cue ball (a tenth with
+ * Shift), capped at AIM_CAP per screen pixel (a tenth of that with Shift), so a drag close to the ball never spins it.
+ * The cue never points at the pointer: a drag turns the aim from wherever it is (Kim, 16 Dec 2026).
+ * @param {[number, number]} cue @param {[number, number]} from @param {[number, number]} to
+ * @param {number} travelPx screen pixels moved since the last move @param {boolean} fine
+ * @returns {number} radians to turn
  */
-export function aimFollow(cue, phi, off, to, travelPx) {
-  if (Math.hypot(to[0] - cue[0], to[1] - cue[1]) < 1e-9) return phi;
-  const target = Math.atan2(to[1] - cue[1], to[0] - cue[0]) + off, cap = travelPx*AIM_CAP;
-  return wrap(phi + Math.max(-cap, Math.min(cap, wrap(target - phi))));
-}
-/**
- * One pointer move of a Shift (fine) aim drag: a tenth of the pointer's turn around the cue ball, capped at a tenth
- * of the plain cap so it is never coarser than a plain drag. @param {[number, number]} cue @param {[number, number]} from
- * @param {[number, number]} to @param {number} travelPx @returns {number} radians to turn
- */
-export function aimFine(cue, from, to, travelPx) {
-  const d = aimTurn(cue, from, to, true), cap = travelPx*AIM_CAP*FINE;
+export function aimRotate(cue, from, to, travelPx, fine) {
+  const d = aimTurn(cue, from, to, fine), cap = travelPx*AIM_CAP*(fine ? FINE : 1);
   return Math.max(-cap, Math.min(cap, d));
 }
 
@@ -113,6 +96,13 @@ export const screenToWorldStep = (sx, sy, turned) => turned ? [sy, -sx] : [sx, s
 export function pullDelta(aimDir, from, to, fine) {
   return -((to[0] - from[0])*aimDir[0] + (to[1] - from[1])*aimDir[1])*PULL_GAIN*(fine ? FINE : 1);
 }
+
+/**
+ * Pull length for a stroke drag (Cmd or Ctrl): the pointer's distance from where it was pressed, in any direction, times
+ * PULL_GAIN, so a player drags whichever way suits the hand (Kim, 16 Dec 2026). Back to the press point is no power.
+ * @param {[number, number]} origin @param {[number, number]} to @returns {number} metres
+ */
+export const radialPull = (origin, to) => Math.hypot(to[0] - origin[0], to[1] - origin[1])*PULL_GAIN;
 
 /** Pull length per metre of pointer travel along the cue: 2, so full power takes half the drag it took at 1 (Kim, 2026-12-15). */
 export const PULL_GAIN = 2;

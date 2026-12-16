@@ -1,12 +1,12 @@
 // The game screen's chrome in a real browser: the table turned on its side on an upright phone (and
-// aiming still lands where the pointer is), player mode by button, key and #play, and the Keys legend.
+// a drag still turns the aim to its target), player mode by button, key and #play, and the Keys legend.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
 import { aimAt, centre } from './ui.js';
 
-test('upright phone: the table turns on its side and aiming follows the pointer', async () => {
+test('upright phone: the table turns on its side and a drag turns the aim to its target', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
