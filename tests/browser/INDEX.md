@@ -10,6 +10,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `keyboard.test.js`: keyboard-only play, and the generated help list and legend.
 - `toolbar.test.js`: the icon toolbar and score line: names, target sizes, the turn, every shot control without a modifier.
 - `spin-control.test.js`: the spin control and its cue-angle dial.
+- `bleed.test.js`: the full-bleed phone layout behind `?bleed`: the turned table fills an upright phone, cut at the cushions.
 - `player-mode.test.js`: the table on its side on an upright phone, player mode, the Keys legend.
 - `player2.test.js`: the Player 2 control and the computer's "Thinking" line.
 - `ai.test.js`: the computer player plays its shot on AI workers.
