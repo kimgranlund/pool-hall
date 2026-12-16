@@ -150,6 +150,7 @@ export type Seat = 0 | 1;
 
 /** What the shooter called, fixed at the moment of the stroke. */
 export interface Call {
+  /** null with a pocket set: a kick's ball is taken at contact (ShotRecord.calledAtContact) */
   ball: number | null;
   pocket: number | null;
   push: boolean;
@@ -174,8 +175,10 @@ export interface ShotRecord {
   railBalls: number[];
   /** per object ball after first contact */
   hist: Record<number, BallHistory>;
-  /** the Call's ball; on a kick (no ball on the aim line) with a called pocket, the first ball the cue ball hits */
+  /** the Call's ball; on a kick (cue ball to a rail before any ball) with a pocket but no ball called, the first ball hit */
   calledBall: number | null;
+  /** calledBall was taken from the first ball hit on a kick, not called at the stroke */
+  calledAtContact: boolean;
   calledPocket: number | null;
   push: boolean;
   lowestBefore: number;

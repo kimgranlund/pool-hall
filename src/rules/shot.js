@@ -71,7 +71,9 @@ export function shotRecord(ev, st, call) {
       for (const id of e.ids) if (id !== 0) h(id).kissed = true;
     } else if (e.type === 'cushion') { const id = e.ids[0]; if (id !== 0) h(id).cushions++; }
   }
-  // a kick (no ball on the aim line at the stroke) with a picked pocket calls the first ball the cue ball hits
-  const calledBall = call.ball ?? (call.pocket != null ? first : null);
-  return { brk: st.brk, first, pots, scratch, jumped, railAfter, railBalls, hist, calledBall, calledPocket: call.pocket, push: call.push, lowestBefore: call.lowestBefore, legalBefore: call.legalBefore };
+  // a kick (cue ball to a rail before any ball) with a picked pocket and no picked ball calls the first ball hit
+  const cueRailFirst = ev.some(e => (e.type === 'cushion' || e.type === 'jaw') && e.ids[0] === 0 && e.t < tFirst);
+  const calledAtContact = call.ball == null && call.pocket != null && first != null && cueRailFirst;
+  const calledBall = calledAtContact ? first : call.ball;
+  return { brk: st.brk, first, pots, scratch, jumped, railAfter, railBalls, hist, calledBall, calledAtContact, calledPocket: call.pocket, push: call.push, lowestBefore: call.lowestBefore, legalBefore: call.legalBefore };
 }

@@ -25,7 +25,8 @@ export const bank = {
     }
     const f = basicFoul(shot);
     const h = shot.calledBall != null ? shot.hist[shot.calledBall] : undefined;
-    const isBank = !f && shot.first === shot.calledBall && calledMade(shot) && !!h && h.cushions > 0 && !h.kissed;
+    // a kick's ball taken at contact is not a called bank: bank pool keeps its ball-and-pocket call made at the stroke
+    const isBank = !f && !shot.calledAtContact && shot.first === shot.calledBall && calledMade(shot) && !!h && h.cushions > 0 && !h.kissed;
     for (const p of shot.pots) if (!(isBank && p.id === shot.calledBall)) spot(board, p.id, P);
     if (f) { owe(me, board, ctx); me.fouls++; if (me.fouls >= 3) { st.foul = f; return win(st, other(st.turn), `${me.name} loses: three consecutive fouls`); } return foul(st, f, shot.scratch ? 'kitchen' : 'none', { cost: '−1 ball' }); }
     me.fouls = 0;
