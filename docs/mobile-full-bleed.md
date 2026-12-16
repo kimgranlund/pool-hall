@@ -299,7 +299,10 @@ assist"), on by default on phones, if Kim wants practice without it.
 **Build order** (each one PR, standard lane unless it touches a deep path):
 4a. **Built.** The pull-back stroke (`pullDelta` along the line, from a press within 14 points of the drawn cue behind the ball), with the
     shot-controls panel still in the controls.
-4b. The spin face on the cue ball, with the named quick picks around it and the cue-angle arc (Kim's jump "cue zone" note).
+4b. **Built.** The spin face: a tap on the cue ball opens the spin control (tip and cue-angle dial) beside the ball, above it when the
+    ball is in the lower half of the screen, else below, never over it; Stop, Follow, Draw, Left and Right under it (0.25 R, a second
+    tap 0.45 R; unconfirmed); a tap elsewhere or Escape closes it. The dial shows the jump cue's zone (25° to 60°, Kim's "cue zone"
+    note). With ball in hand a press on the cue ball moves it only once the finger moves, so a tap opens the face instead.
 4c. Tap a ball, then a pocket; the lever for fine aim; nudge steps on the toolbar.
 4d. The shot-controls panel leaves the controls; step 3 (the 8-button toolbar and potted dots) follows.
 

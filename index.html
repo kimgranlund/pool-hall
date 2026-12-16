@@ -303,7 +303,7 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 /* spin and cue angle in one control: the ball seen down the cue, tilting as the cue rises, with the angle
    dial on its left rim (0° at 9 o'clock, 80° near 12). Lengths are in cqw of the control's width. --th is
    the angle, --s and --c its sine and cosine, written by the view. */
-#sbwrap{position:relative;container-type:inline-size;aspect-ratio:1/1;max-width:240px;margin:0 auto;touch-action:none;overflow:hidden;border-radius:var(--radius-m);--th:0deg;--s:0;--c:1}
+#sbwrap{position:relative;container-type:inline-size;aspect-ratio:1/1;max-width:240px;margin:0 auto;touch-action:none;overflow:hidden;border-radius:var(--radius-m);--th:0deg;--s:0;--c:1;--j0:25deg;--j1:60deg}
 #sbwrap>*,#pad>*,#angle>*,.marks>*{position:absolute}
 .surface{opacity:0;transition:opacity .25s}
 #sbwrap:hover .surface,#sbwrap.swiping .surface{opacity:1}
@@ -316,8 +316,12 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #paddot.bad{background:var(--danger)}
 /* the dial: a ring of radius 42cqw about the ball's centre (55cqw, 54cqw), clipped to its upper left */
 #angle{left:calc(55cqw - 46cqw);top:calc(54cqw - 46cqw);width:92cqw;aspect-ratio:1;border-radius:50%;cursor:ns-resize;clip-path:polygon(0 0,58% 0,58% 58%,0 58%)}
-#angle .track,#angle .prog{inset:2cqw;border-radius:50%;--m:radial-gradient(closest-side,transparent calc(100% - 4cqw),#000 calc(100% - 4cqw));-webkit-mask:var(--m);mask:var(--m)}
+#angle .track,#angle .jz,#angle .prog{inset:2cqw;border-radius:50%;--m:radial-gradient(closest-side,transparent calc(100% - 4cqw),#000 calc(100% - 4cqw));-webkit-mask:var(--m);mask:var(--m)}
 #angle .track{background:conic-gradient(from 270deg,var(--line) 0 80deg,transparent 0)}
+/* the jump cue's zone on the dial (Kim, 16 Dec 2026: a jump "cue zone" shows where the jump cue takes over); --j0 and --j1
+   are its ends, written from the cue rack by src/input/panel.js */
+#angle .jz{background:conic-gradient(from 270deg,transparent 0 var(--j0),var(--mute) 0 var(--j1),transparent 0)}
+.marks b.jl{width:3em;margin-left:-1.5em;color:var(--ink)}
 #angle .prog{inset:2.75cqw;background:conic-gradient(from 270deg,var(--maple) 0 var(--th),transparent 0);--m:radial-gradient(closest-side,transparent calc(100% - 2.5cqw),#000 calc(100% - 2.5cqw))}
 .marks{inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
 #sbwrap:hover .marks,#sbwrap.swiping .marks,#sbwrap.dragging .marks{opacity:1}
@@ -431,6 +435,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
   flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-m)}
 .game[data-bleed][data-controls=shown] .right{transform:none}
 .game[data-bleed]:not([data-controls=shown]) :is(#shot,.powrow){visibility:hidden}   /* the touch rule above shows them; hidden controls take no presses */
+/* the spin face (step 4b): a tap on the cue ball opens the spin control beside the ball, larger, with the named spins under
+   it; a tap anywhere else on the table closes it (src/input/controls.js, which writes --fx and --fy, the face's top left
+   corner, once as it opens). The power bar stays with the controls. */
+#quick{display:none}
+.game[data-bleed]{--face-w:208px}
+.game[data-bleed][data-face=open] .right{opacity:1;visibility:visible;left:0;top:0;right:auto;bottom:auto;margin:0;width:var(--face-w);height:auto;
+  flex-direction:column;transform:translate(var(--fx),var(--fy));transition:opacity .16s}
+.game[data-bleed][data-face=open] #shot{visibility:visible;width:100%}
+.game[data-bleed][data-face=open] #sbwrap{max-width:none}
+.game[data-bleed][data-face=open] :is(.powrow,#replay){display:none}
+.game[data-bleed][data-face=open] #quick{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
+#quick button{flex:1 0 30%;min-height:44px;padding:0 4px;font-size:var(--text-s)}
 .game[data-bleed] .right #tipv{display:none}.game[data-bleed] .powrow{flex:0 0 auto;width:auto;min-height:0;padding:0;justify-content:flex-end}
 .game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
 .game[data-bleed][data-controls=shown] .toolbar{transform:none}
@@ -549,11 +565,12 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div class="angrow"><h2>Spin · angle</h2><span id="elevv">0°</span></div>
   <div id="sbwrap">
    <i class="surface cloth2"></i>
-   <div id="angle" tabindex="0" role="slider" aria-label="Cue angle" aria-valuemin="0" aria-valuemax="80" aria-valuenow="0"><i class="track"></i><i class="prog"></i></div>
-   <div class="marks" aria-hidden="true"><i style="--t:0deg"></i><i style="--t:10deg"></i><i style="--t:20deg"></i><i style="--t:30deg"></i><i style="--t:40deg"></i><i style="--t:50deg"></i><i style="--t:60deg"></i><i style="--t:70deg"></i><i style="--t:80deg"></i><b style="--t:0deg">0°</b><b style="--t:40deg">40°</b><b style="--t:80deg">80°</b></div>
+   <div id="angle" tabindex="0" role="slider" aria-label="Cue angle" aria-valuemin="0" aria-valuemax="80" aria-valuenow="0"><i class="track"></i><i class="jz"></i><i class="prog"></i></div>
+   <div class="marks" aria-hidden="true"><i style="--t:0deg"></i><i style="--t:10deg"></i><i style="--t:20deg"></i><i style="--t:30deg"></i><i style="--t:40deg"></i><i style="--t:50deg"></i><i style="--t:60deg"></i><i style="--t:70deg"></i><i style="--t:80deg"></i><b style="--t:0deg">0°</b><b style="--t:40deg">40°</b><b style="--t:80deg">80°</b><b class="jl" style="--t:42deg">jump</b></div>
    <div id="pad" tabindex="0" role="slider" aria-label="Cue tip on the ball"><i class="eq"></i><i class="surface foot"></i><div class="lim"></div><div id="paddot"></div></div>
    <i id="angknob" aria-hidden="true"></i>
   </div>
+  <div id="quick" role="group" aria-label="Named spins"><button type="button" data-quick="stop">Stop</button><button type="button" data-quick="follow">Follow</button><button type="button" data-quick="draw">Draw</button><button type="button" data-quick="left">Left</button><button type="button" data-quick="right">Right</button></div>
   <div class="val" id="tipv"></div>
  </div>
  <div class="powrow">

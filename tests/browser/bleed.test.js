@@ -186,11 +186,16 @@ test('full bleed: a tap shows and hides the controls; aiming, two fingers and po
     const bar = () => page.locator('.toolbar').isVisible();
     assert.equal(await controls(), 'hidden'); assert.equal(await bar(), false);
     assert.ok(await page.locator('#taphint').isVisible(), 'the first-run hint shows');
-    // the opening rack has ball in hand: a press on the cue ball places it, which is no tap and leaves the hint up
+    // the opening rack has ball in hand: a tap on the cue ball opens the spin face, not the controls, and leaves the hint up;
+    // a tap on the cloth then closes the face and does nothing else
     const cue = await centre(page, '.ball[data-id="0"]');
     await page.touchscreen.tap(cue.x, cue.y); await page.waitForTimeout(250);
-    assert.equal(await controls(), 'hidden', 'a press on the cue ball with ball in hand does not toggle');
+    assert.equal(await controls(), 'hidden', 'a tap on the cue ball does not toggle the controls');
+    assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.face), 'open', 'it opens the spin face');
     assert.ok(await page.locator('#taphint').isVisible(), 'and the hint stays until a tap');
+    { const f = await page.locator('.right').boundingBox(); await page.touchscreen.tap(220, f.y > 478 ? 150 : 850); await page.waitForTimeout(250); }
+    assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.face ?? 'closed'), 'closed', 'a tap elsewhere closes the face');
+    assert.equal(await controls(), 'hidden', 'and only closes it');
     await page.touchscreen.tap(220, 600); await page.waitForTimeout(250);
     assert.equal(await controls(), 'shown', 'a tap shows them');
     assert.ok(await bar() && await page.locator('#scoreline').isVisible(), 'toolbar and score line visible');
@@ -313,6 +318,93 @@ test('full bleed: hidden controls take no presses and no focus', async () => {
     await page.keyboard.press('h');
     assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.controls ?? 'none'), 'none');
     assert.equal(await page.locator('#ctrlbtn').isVisible(), false);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('full bleed: a tap on the cue ball opens the spin face beside it; named spins set the tip; a tap outside closes it', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
+    const face = () => page.evaluate(() => document.querySelector('.game').dataset.face ?? 'closed');
+    const tip = () => page.evaluate(() => { const s = window.__pool.model().stroke; return [s.a, s.b]; });
+    /** The face and the cue ball on screen, and whether they overlap. */
+    const boxes = () => page.evaluate(() => {
+      const R = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+      const f = R(document.querySelector('.right')), b = R(document.querySelector('.ball[data-id="0"]'));
+      return { f, b, over: f.l < b.r && b.l < f.r && f.t < b.b && b.t < f.b, inside: f.l >= 0 && f.t >= 0 && f.r <= innerWidth && f.b <= innerHeight };
+    });
+    const openFace = async () => { const c = await centre(page, '.ball[data-id="0"]'); await page.touchscreen.tap(c.x, c.y); await page.waitForTimeout(250); };
+
+    await openFace();
+    assert.equal(await face(), 'open', 'a tap on the cue ball opens the face');
+    assert.ok(await page.locator('#pad').isVisible() && await page.locator('#quick').isVisible(), 'the spin control and the named spins show');
+    assert.equal(await page.locator('#power').isVisible(), false, 'the power bar stays with the controls');
+    { const b = await boxes(); assert.ok(!b.over && b.inside, `the face is on screen and clear of the ball: ${JSON.stringify(b)}`); }
+    // the jump cue's zone shows on the cue-angle dial
+    assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('#angle .jz')).backgroundImage), /conic-gradient/);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#sbwrap')).getPropertyValue('--j0').trim()), '25deg');
+
+    // named spins: one tap sets the first step, a second tap goes stronger, Stop is the centre
+    const quick = async (/** @type {string} */ q) => { const c = await centre(page, `#quick [data-quick="${q}"]`); await page.touchscreen.tap(c.x, c.y); await page.waitForTimeout(80); };
+    await quick('follow'); assert.deepEqual(await tip(), [0, 0.25], 'Follow');
+    await quick('follow'); assert.deepEqual(await tip(), [0, 0.45], 'Follow again: stronger');
+    await quick('draw'); assert.deepEqual(await tip(), [0, -0.25], 'Draw');
+    await quick('right'); assert.deepEqual(await tip(), [0.25, 0], 'Right');
+    await quick('stop'); assert.deepEqual(await tip(), [0, 0], 'Stop');
+    assert.equal(await face(), 'open', 'the named spins leave the face open');
+    // a finger on the face's ball puts the tip there
+    { const p = await page.locator('#pad').boundingBox(); await page.touchscreen.tap(p.x + p.width*0.75, p.y + p.height/2); await page.waitForTimeout(80); }
+    { const [a, b] = await tip(); assert.ok(a > 0.2 && Math.abs(b) < 0.05, `a tap right of centre on the face sets right english: ${a}, ${b}`); }
+
+    // a tap on the cloth away from the face closes it, and does not show the controls
+    const set = await tip();
+    { const b = await boxes(), y = b.f.t > 478 ? 150 : 850; await page.touchscreen.tap(220, y); await page.waitForTimeout(250); }
+    assert.equal(await face(), 'closed', 'a tap outside closes the face');
+    assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.controls ?? 'hidden'), 'hidden');
+    assert.deepEqual(await tip(), set, 'the tip set on the face stays');
+    // Escape closes it too
+    await openFace(); await page.keyboard.press('Escape'); await page.waitForTimeout(80);
+    assert.equal(await face(), 'closed', 'Escape closes the face');
+
+    // the cue ball by either end of the table: the face opens on the side with room and never covers the ball
+    for (const end of ['near', 'far']) {
+      await page.evaluate(end => {
+        const c = window.__pool.controller, s = c.snapshot(), L = window.__pool.model().params.L;
+        c.restore({ ...s, balls: s.balls.map(b => b.id === 0 ? { ...b, on: true, x: end === 'near' ? 0.12 : L - 0.12, y: 0.4 } : b), match: { ...s.match, inHand: null, winner: null, choice: null } });
+      }, end);
+      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await openFace();
+      assert.equal(await face(), 'open', `${end} end: the face opens`);
+      const b = await boxes(); assert.ok(!b.over && b.inside, `${end} end: on screen and clear of the ball: ${JSON.stringify(b)}`);
+      await page.keyboard.press('Escape');
+    }
+
+    // an aim drag that starts on the cue ball turns the aim and opens nothing
+    { const c = await centre(page, '.ball[data-id="0"]'), phi = await page.evaluate(() => window.__pool.model().stroke.phi);
+      await fingerDrag(page, c.x + 40, c.y, 0, 60);
+      assert.equal(await face(), 'closed', 'a drag is no tap');
+      assert.notEqual(await page.evaluate(() => window.__pool.model().stroke.phi), phi, 'it aims'); }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap leaves it where it is', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
+    const pos = () => page.evaluate(() => window.__pool.controller.cuePos());
+    assert.ok(await page.evaluate(() => window.__pool.controller.grabs(...window.__pool.controller.cuePos())), 'the break has ball in hand');
+    const p0 = await pos(), c = await centre(page, '.ball[data-id="0"]');
+    await page.touchscreen.tap(c.x + 3, c.y + 3); await page.waitForTimeout(250);
+    assert.deepEqual(await pos(), p0, 'a tap does not move the ball toward the finger');
+    await page.keyboard.press('Escape');
+    await fingerDrag(page, c.x, c.y, 30, 0);
+    const p1 = await pos();
+    assert.ok(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.02, `a drag places it: ${p0} to ${p1}`);
+    assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.face ?? 'closed'), 'closed', 'and opens no face');
+    assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });

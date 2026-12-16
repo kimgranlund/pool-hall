@@ -70,6 +70,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'pointer', dt: '{stroke} + drag', help: 'Stroke: drag away from where you pressed, in any direction; the distance is the power. Release to shoot; back to the start or Esc to cancel', legend: { k: 'power', text: '{stroke} drag: stroke, release to shoot' } },
   { ctx: 'pointer', dt: 'Touch: pull back on the cue', help: 'On a touch screen, press on the cue behind the cue ball and pull back along it; the pull is the power. Let go to shoot; slide back to the start to call it off' },
   { ctx: 'hold', keys: ['c'], dt: '[c@] + click a ball', help: 'Call that ball; click a pocket ring to call the pocket', legend: { k: 'call', text: '[c@]+click: call a ball' } },
+  { ctx: 'pointer', dt: 'Touch: tap the cue ball', help: 'On a phone in full screen, open the spin control beside the cue ball, with Stop, Follow, Draw, Left and Right (tap one again for more); tap anywhere else to close it' },
   { ctx: 'pointer', dt: 'Ball in hand: drag the cue ball', help: 'Place it anywhere the rules allow; it never lands on another ball' },
   { ctx: 'shot', keys: { arrowleft: 'aimLeft', arrowright: 'aimRight' }, help: `Aim ${deg(STEP.aim)}° a press (${deg(STEP.aim*FINE)}° with Shift)` },
   { ctx: 'shot', keys: { w: 'tipUp', a: 'tipLeft', s: 'tipDown', d: 'tipRight' }, help: 'Move the cue tip on the ball' },

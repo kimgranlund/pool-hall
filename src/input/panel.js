@@ -5,7 +5,7 @@
 // pointer; with Shift held it moves a tenth as far, and once a drag has gone fine it stays
 // relative, so letting go of Shift never makes the value jump.
 
-import { DRAG_PX, ELEV_PX, FINE, STEP, SWIPE_LINGER, WHEEL_PX } from './gestures.js';
+import { DRAG_PX, ELEV_PX, FINE, STEP, SWIPE_LINGER, WHEEL_PX, quickTip } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').InputView} InputView */
@@ -85,6 +85,16 @@ export function bindPanel(c, view, sh) {
   };
   for (const el of [ang, knob]) slider(el, dial, (dx, dy) => c.setElevation(c.elevation() - dy/ELEV_PX));
   sliderKeys(ang, (x, y) => c.setElevation(c.elevation() + (y || x)*STEP.elevation));
+  // the jump cue's zone on the dial, from the cue rack's own limits
+  const [j0, j1] = c.cueRack().jumpElevation;
+  wrap.style.setProperty('--j0', `${j0}deg`); wrap.style.setProperty('--j1', `${j1}deg`);
+  // the named spins under the spin face (full-bleed layout): a tap sets a standard tip, a second tap goes a step stronger
+  for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#quick [data-quick]'))) {
+    b.addEventListener('click', () => {
+      const s = c.model().stroke, [a, bb] = quickTip(/** @type {import('./gestures.js').QuickSpin} */ (b.dataset.quick), s.a, s.b);
+      c.setTip(a, bb);
+    });
+  }
   wrap.addEventListener('pointerdown', () => wrap.classList.add('dragging'));
   for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => wrap.classList.remove('dragging'));
 
