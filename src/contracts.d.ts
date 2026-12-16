@@ -75,7 +75,7 @@ export interface Segment {
 export interface JawPoint { x: number; y: number; r: number; }
 export interface Pocket {
   i: number; name: string; kind: 'corner' | 'side';
-  /** drawing centre and radius */
+  /** drawn hole: centre and radius; its nearest edge is the slate lip (centre shelf + r behind the mouth chord, on the axis) */
   x: number; y: number; r: number;
   /** mouth centre, axis into the pocket, slate-lip shelf depth, mouth half-width */
   mx: number; my: number; ax: number; ay: number; shelf: number; half: number;
