@@ -215,6 +215,9 @@ export function resolveCushion(P, b, nInx, nIny) {
   const Vin = Vy;                                         // > 0: approach speed into the cushion
   const ee = P.eCushM;
   const st = (P.cushH - R)/R, ct = Math.sqrt(1 - st*st), k = 5/(2*M*R);
+  // how fast the ball slides along the rubber's nose as it arrives, as a share of its speed along the rail: about 1.1-1.3
+  // with no english, 3 with reverse, 0 or below with running english (the spin turns the nose contact with the rail)
+  const noseSlip = Math.abs(Vx) > 1e-9 ? (Vx + wy*R*st - wz*R*ct)/Vx : 1;
   /** @param {number} dP */
   const update = dP => {
     const vxI = Vx + wy*R*st - wz*R*ct, vyI = -Vy*st + wx*R;
@@ -265,8 +268,12 @@ export function resolveCushion(P, b, nInx, nIny) {
   // (cushRoll), so less of the rebound is lost sliding on the cloth afterwards. This is a fit, not a mechanism: grip at
   // the nose alone can take the roll to about stun, not past it. It can leave more spin energy than the rigid model
   // would, never more than the ball brought in. It fades out with cushionE's speed ramp, so fast banks and kicks keep Mathavan's spin.
+  // - A ball with running english, whose nose contact barely slides, takes only cushRunLoss of that oblique loss, the
+  //   rest returning as its nose slip rises to the ball's speed along the rail (issue #48); none and reverse english
+  //   slide faster than that and keep the full loss.
   const inc = Math.atan2(Math.abs(Vx), Vin);
-  const fN = cushionE(P, Vin)/P.eCushM*obliqueF, fT = 1 - (1 - obliqueF)*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
+  const lossO = (1 - obliqueF)*(P.cushRunLoss + (1 - P.cushRunLoss)*Math.max(0, Math.min(1, noseSlip)));
+  const fN = cushionE(P, Vin)/P.eCushM*(1 - lossO), fT = 1 - lossO*(1 - smooth((inc - GRAZE_FROM)/(Math.PI/2 - GRAZE_FROM)));
   Vx *= fT; Vy *= fN; wx *= fN; wy *= fT; wz *= fT;
   const roll = P.cushRoll*(1 - smooth((Vin - P.eCushV0)/(P.eCushV1 - P.eCushV0)));
   wx -= roll*(Vy + wx*R)/R;                               // toward wx = -Vy/R: rolling straight out

@@ -32,8 +32,9 @@ check('events: a chattering pair runs out in good time, with the same balls on t
   const a = world(), t0 = performance.now(); PP.toRest(a, 20); const ms = performance.now() - t0;
   const b = world(); for (let n = 0; n < 40000 && PP.anyMoving(b); n++) PP.step(b);
   const gap = Math.max(...a.balls.map((x, i) => x.on !== b.balls[i].on ? Infinity : x.on ? Math.hypot(x.x - b.balls[i].x, x.y - b.balls[i].y) : 0));
-  // the push itself differs by 0.2 mm, and the nine balls it scatters spread that to about 20 mm, as a break does
-  return [ms < 1000 && gap < 0.03, `${ms.toFixed(0)} ms, largest end gap ${(gap*1000).toFixed(3)} mm`];
+  // the push itself differs by 0.2 mm, and the nine balls it scatters spread that to about 20-40 mm, as a break does
+  // (40 mm since issue #48 changed how running english leaves a rail: the gap at the push was still 0.2 mm, at 2.41 s)
+  return [ms < 1000 && gap < 0.05, `${ms.toFixed(0)} ms, largest end gap ${(gap*1000).toFixed(3)} mm`];
 });
 
 // the next-event memo (issue #13) only skips searches: 2 ms calls with it and without it must match bit for bit,

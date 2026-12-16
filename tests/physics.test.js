@@ -465,6 +465,15 @@ check('params are immutable; withCloth returns a new value', () => {
   check('rail matrix (control): without the slow roll pickup the speed after the rail misses by more', () => [stiff.ratio > now.ratio + 0.5, `speed ${stiff.ratio.toFixed(2)}`]);
   check('rail matrix: reverse english at 30° comes off at least 6° narrower than none, slow and fast (measured 8-10°)', () => [now.rev30.every(d => d <= -6), now.rev30.map(d => d.toFixed(1)).join(', ')]);
   check('rail matrix (control): with the grip starting at slip ratio 2 it does not', () => [late.rev30.every(d => d > -6), late.rev30.map(d => d.toFixed(1)).join(', ')]);
+  // issue #48: running english keeps its speed off the rail within 2 sd of every running cell, while no english and
+  // reverse english are left exactly as they were (their nose slides at least as fast as the ball moves along the rail)
+  const runCells = (/** @type {any} */ Pm) => matrix(Pm).filter(r => r.eng === 'run').map(r => (r.r.fit.ratio - r.m[4])/r.m[5]);
+  const runNow = runCells(P), runFull = runCells({ ...P, cushRunLoss: 1 });
+  check('rail matrix: running english keeps its speed within 2 sd in all four running cells', () => [runNow.every(z => Math.abs(z) <= 2), runNow.map(z => z.toFixed(1)).join(', ')]);
+  check('rail matrix (control): with the full oblique loss on running english a cell misses by over 2 sd', () => [runFull.some(z => Math.abs(z) > 2), runFull.map(z => z.toFixed(1)).join(', ')]);
+  const plain = (/** @type {any} */ Pm, /** @type {number} */ wz) => { const x = PP.makeBall(0, 1, 0.5); x.vx = 1.5*Math.sin(0.6); x.vy = -1.5*Math.cos(0.6); x.wz = wz; PP.resolveCushion(Pm, x, 0, 1); return [x.vx, x.vy, x.wx, x.wy, x.wz].join(); };
+  check('rail: no english and reverse english are untouched by cushRunLoss', () => [[0, 40].every(wz => plain(P, wz) === plain({ ...P, cushRunLoss: 1 }, wz)), '']);
+  check('rail (control): running english is not', () => [plain(P, -40) !== plain({ ...P, cushRunLoss: 1 }, -40), '']);
   // a slow rolling ball straight into the rail comes back near rolling (OpenBilliards: "the cushion returns the ball
   // essentially rolling", 0.645-0.67 of its speed); the rigid model left it skidding and it settled at 0.42
   const back = (/** @type {any} */ Pm) => { const w = PP.createWorld({ params: Pm, balls: [PP.makeBall(0, 1.2, 0.3)] }), b = w.balls[0]; b.vy = -0.66; b.wx = 0.66/P.R;
