@@ -124,7 +124,10 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     const names = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .nm')].map(e => ({ cut: e.scrollWidth > e.clientWidth, r: e.getBoundingClientRect().right })));
     for (const n of names) assert.ok(!n.cut && n.r <= 390, `phone: a name is cut or off screen: ${JSON.stringify(n)}`);
     const dets = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.scrollWidth - e.clientWidth));
-    for (const d of dets) assert.equal(d, 0, 'phone: each player\'s detail (racks, group, fouls) shows whole');
+    for (const d of dets) assert.equal(d, 0, 'phone: each player\'s detail (group, fouls) shows whole');
+    // 9-ball: the racks won are the big numbers, so no "0 racks" label repeats them beside the names (Kim, 16 Dec 2026)
+    { const t = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.textContent).join('|'));
+      assert.ok(!/rack/.test(t), `no racks label in 9-ball: ${t}`); }
     // a phone has no room for "(5)": a dash stands between the scores, the race is for screen readers, and no game name shows
     const pm = await phone.evaluate(() => ({ dash: getComputedStyle(document.getElementById('gamerace'), '::before').content, sr: document.querySelector('#gamerace .vh').textContent }));
     assert.ok(pm.dash === '"–"' && pm.sr === 'race to 5' && !(await phone.locator('#gamerace .rv').isVisible()), `phone: dash between the scores ${JSON.stringify(pm)}`);
