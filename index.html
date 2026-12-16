@@ -29,7 +29,7 @@
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
  /* depiction */
- --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;--jump-zone:#6496cc;--jump-zone-on:#b5d4f2;
+ --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;--jump-zone:#6496cc;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body)/1.6 var(--font-body);overflow-x:clip}
@@ -162,7 +162,7 @@ a{color:var(--ivory)}
 [data-tool=spin] .pod .face,[data-tool=angle] .pod .side{box-shadow:0 0 0 2px var(--accent)}
 .pod .v{position:absolute;font:600 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .pod .side .v{left:4px;top:4px}
-.pod[data-jump=true] .side .v{color:var(--jump-zone-on)}
+.pod[data-jump=true] .side .v{color:var(--accent)}
 .pod .pw{position:relative;width:calc(var(--r)*1.3);height:100%;border-radius:var(--radius-pill);background:var(--face)}
 .pod .pw .v{left:calc(100% + 8px);bottom:0}
 .pod .fine{font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
@@ -211,7 +211,7 @@ a{color:var(--ivory)}
 /* a drill's target: where the cue ball should stop */
 .drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
 .endcap{margin:0 0 16px;font-size:var(--text-s);color:var(--mute)}
-.endxp{margin:0 0 6px;font:var(--text-s) var(--font-mono);color:var(--accent)}
+.endxp{margin:0 0 6px;font-size:var(--text-s);color:var(--mute)}
 .endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .endacts button:not(.primary){font-size:var(--text-m);padding:0 4px}
 .endacts .primary{grid-column:1/-1;background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
@@ -321,14 +321,14 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #angle .track,#angle .prog{inset:2cqw;border-radius:50%;--m:radial-gradient(closest-side,transparent calc(100% - 4cqw),#000 calc(100% - 4cqw));-webkit-mask:var(--m);mask:var(--m)}
 /* the jump zone: the cue angles that pick up the jump cue (--j0 to --j1, written by the view from the cue rack) */
 #angle .track{background:conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--jump-zone) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0)}
-#shot[data-jump=true] #angle .prog{background:conic-gradient(from 270deg,var(--maple) 0 var(--j0,25deg),var(--jump-zone-on) 0 var(--th),transparent 0)}
-#shot[data-jump=true] #angknob{background:var(--jump-zone-on)}
-#shot[data-jump=true] #elevv{color:var(--jump-zone-on)}
+#shot[data-jump=true] #angle .prog{background:conic-gradient(from 270deg,var(--maple) 0 var(--j0,25deg),var(--accent) 0 var(--th),transparent 0)}
+#shot[data-jump=true] #angknob{background:var(--accent)}
+#shot[data-jump=true] #elevv{color:var(--accent)}
 /* the zone's name beside its band, so it is not colour alone; it makes way for the angle marks on hover */
 .jz{left:55cqw;top:54cqw;width:4em;margin:-.6em 0 0 -2em;text-align:center;font:600 var(--text-xs) var(--font-ui);color:var(--jump-zone);pointer-events:none;transition:opacity .2s;
  transform:rotate(calc((var(--j0,25deg) + var(--j1,60deg))/2)) translateX(-55cqw) rotate(calc(-1*(var(--j0,25deg) + var(--j1,60deg))/2))}
 #sbwrap:hover .jz,#sbwrap.swiping .jz,#sbwrap.dragging .jz{opacity:0}
-#shot[data-jump=true] .jz{color:var(--jump-zone-on)}
+#shot[data-jump=true] .jz{color:var(--accent)}
 #angle .prog{inset:2.75cqw;background:conic-gradient(from 270deg,var(--maple) 0 var(--th),transparent 0);--m:radial-gradient(closest-side,transparent calc(100% - 2.5cqw),#000 calc(100% - 2.5cqw))}
 .marks{inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
 #sbwrap:hover .marks,#sbwrap.swiping .marks,#sbwrap.dragging .marks{opacity:1}
@@ -395,7 +395,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(max-height:520px) and (orientation:landscape){
  /* the toolbar runs down the left column, so the table keeps the height */
  .game{grid-template-columns:auto minmax(0,1fr) minmax(108px,124px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar center right" "bar info right";padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));column-gap:10px;row-gap:4px}
- .left,.writeup-link,#tipv,.endstats{display:none}
+ .left,.writeup-link,#tipv,.endstats,.endxp{display:none}   /* the points line too: with it the second row of actions falls below the card (Settings, Cues shows the points) */
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window gives no room above the table to centre it (the gap under it is the view's: 6 px on a touch phone, 24 px otherwise) */
  .toolbar,.toolbar .grp{flex-direction:column}.toolbar{align-self:center;justify-self:start}
  .toolbar .grp+.grp{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--edge);padding-top:2px;margin-top:1px}
