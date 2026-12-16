@@ -64,7 +64,7 @@ export function createView(els) {
   let rot = false;
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
    *  and the ids on the table. @param {Model} m */
-  const buildKey = m => { const f = fit(m); return [box.w, box.h, f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
+  const buildKey = m => { const f = fit(m); return [box.w, box.h, trayGap(), f.w, f.rot, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|'); };
 
   /** @param {Model} m */
   function build(m) {
