@@ -2,7 +2,7 @@
 // exactly. It was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
 // re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js, after bumping the
 // shot-code VERSION (.claude/rules/physics.md; recordRefusal in tests/helpers.js refuses otherwise)
-// (last: issue #15, slow rails return the ball nearer rolling and keep their speed along the rail; reverse english grips from a lower slip). Each scenario is pinned twice: the stepper, the reference, and the
+// (last: drawn pocket holes start at the slate lip, so table.pockets x and y moved; every scenario reproduced unchanged). Each scenario is pinned twice: the stepper, the reference, and the
 // event solver in 2 ms calls, which the game plays.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -45,6 +45,7 @@ if (process.env.GOLDEN_RECORD === '1') {
   golden.cushion = json({ vx: b.vx, vy: b.vy, wx: b.wx, wy: b.wy, wz: b.wz });
   const s = PP.makeBall(0, 1, 0.5); const r = PP.strike(P0, s, { phi: 0.3, theta: 0.2, a: 0.62, b: -0.1, V: 3 });
   golden.strikeMiscue = json({ r, vx: s.vx, vy: s.vy, wx: s.wx, wy: s.wy, wz: s.wz });
+  golden.table = json(PP.buildTable(P0, PP.POCKETS.tv));   // the geometry test below reads it, so a re-record keeps it too
   const refused = recordRefusal(before, golden, VERSION);
   if (refused) throw new Error(`not re-recorded: ${refused}`);
   golden.shotCodeVersion = VERSION;

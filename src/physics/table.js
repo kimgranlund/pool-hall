@@ -10,6 +10,18 @@ import { POCKETS } from './params.js';
 
 const NAMES = ['bottom-left corner', 'bottom-right corner', 'top-left corner', 'top-right corner', 'bottom side', 'top side'];
 
+/**
+ * Place a pocket's drawn hole so its nearest edge is the slate lip: the centre lies shelf + r behind the mouth chord,
+ * on the pocket axis, as pooltool places its pocket circles (layout.py create_pocket_table_pockets: side centre
+ * side_pocket_depth behind the cushion line). The hole the player sees is then exactly where a ball's centre has to
+ * reach to drop, so a ball resting short of it is a hanger and looks like one.
+ * @param {Omit<Pocket, 'i' | 'name' | 'x' | 'y'>} p @returns {Omit<Pocket, 'i' | 'name'>}
+ */
+function hole(p) {
+  const d = p.shelf + p.r;
+  return { x: p.mx + p.ax*d, y: p.my + p.ay*d, ...p };
+}
+
 /** @param {Params} P @param {PocketCut} [cfg] @returns {Table} */
 export function buildTable(P, cfg = POCKETS.regulation) {
   const { L, W } = P;
@@ -40,8 +52,8 @@ export function buildTable(P, cfg = POCKETS.regulation) {
     seg(B[0], B[1], B[0]-sx*s38*fl, B[1]-sy*c38*fl, rx, ry, 'corner');
     // drop rule: the ball falls once its centre passes the slate lip, a shelf of 1.5 in behind the mouth
     // (WPA corner shelf 1-2.25 in; OpenBilliards/pooltool WPA default 36.9 mm)
-    raw.push({ x: cx - sx*0.032, y: cy - sy*0.032, r: 0.062*cfg.corner/4.5, kind: 'corner',
-      mx: cx + sx*dc/2, my: cy + sy*dc/2, ax: -sx*Math.SQRT1_2, ay: -sy*Math.SQRT1_2, shelf: 0.0381, half: dc*Math.SQRT1_2 });
+    raw.push(hole({ kind: 'corner', r: 0.062*cfg.corner/4.5,
+      mx: cx + sx*dc/2, my: cy + sy*dc/2, ax: -sx*Math.SQRT1_2, ay: -sy*Math.SQRT1_2, shelf: 0.0381, half: dc*Math.SQRT1_2 }));
   }
   // side facings: 104 deg cut angle -> 76 deg off the rail line
   const c76 = Math.cos(76*Math.PI/180), s76 = Math.sin(76*Math.PI/180), fs = 0.05;
@@ -50,7 +62,7 @@ export function buildTable(P, cfg = POCKETS.regulation) {
     seg(L/2-sp, cy, L/2-sp+c76*fs, cy-sy*s76*fs, rx, ry, 'side');
     seg(L/2+sp, cy, L/2+sp-c76*fs, cy-sy*s76*fs, rx, ry, 'side');
     // side shelf 3/16 in (WPA 0-0.375 in; OpenBilliards/pooltool WPA default 4 mm)
-    raw.push({ x: L/2, y: cy - sy*0.04, r: 0.064*cfg.side/5, kind: 'side', mx: L/2, my: cy, ax: 0, ay: -sy, shelf: 0.0048, half: sp });
+    raw.push(hole({ kind: 'side', r: 0.064*cfg.side/5, mx: L/2, my: cy, ax: 0, ay: -sy, shelf: 0.0048, half: sp }));
   }
   /** @type {Pocket[]} */
   const pockets = raw.map((p, i) => ({ ...p, i, name: NAMES[i] }));
