@@ -17,7 +17,8 @@ case to prove it can fail) or **review only** (checked by reading the diff and b
 - Move things with `transform` (and `opacity`) on their own layer (`will-change: transform`). Never `left`, `top`,
   `width`, `height` or margins in the frame loop: they cost layout. Size an element once, then `scale` it, as the
   stripe caps do (`renderStripe` in `src/view/balls.js`). Known exceptions: the motion-blur rings and the cue.
-  Tested for the stripe caps only ("stripe caps turn by transform only"); review only elsewhere.
+  Tested for the stripe caps' size writes only ("stripe caps turn by transform only", "stripe caps are sized only when
+  the radius changes"); `left`/`top` and every other element are review only.
 - Write a style only when its drawn value changes, at a step below what shows (whole percent of a ball). A changed
   gradient, custom property or text repaints its element; see `lightBall` and `putText` in `src/view/hud.js`. Review only.
 - Never read layout (`getBoundingClientRect`, `clientWidth`, `offset*`) inside the frame, or only while the thing
@@ -28,7 +29,8 @@ case to prove it can fail) or **review only** (checked by reading the diff and b
 - No `filter`, `mix-blend-mode`, `backdrop-filter`, `clip-path` or `mask` on an ancestor of moving layers: the
   effect is redrawn over its whole box every frame. The table's drop shadow is a `box-shadow` on `.table::before`
   for this reason. The light map's blend groups are the one deliberate exception (see the write-up). Tested on
-  `.table` ("no filter, blend or mask on .table"); other ancestors are review only.
+  `.table` ("no filter, blend or mask on .table, which holds the moving balls", "the table shadow stays a box-shadow on
+  .table::before"); other ancestors are review only.
 - Static effects (rails, cushions, pockets) may use filters and blends: they paint once. (A permission, nothing to test.)
 - Keep `will-change` on what actually moves; each layer costs layerize and commit time every frame. Review only.
 

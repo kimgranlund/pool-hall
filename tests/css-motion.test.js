@@ -47,6 +47,8 @@ const guards = /** @type {[string, (s: string) => string[], string, string][]} *
   ['the write-up is skipped while off screen', writeupSkipped, css, css.replace(/content-visibility\s*:\s*auto/g, 'content-visibility: visible')],
   ['keyframes animate only transform and opacity', keyframeProps, css, css + '\n@keyframes planted { from { left: 0 } to { left: 1px } }'],
   ['stripe caps turn by transform only', stripeCaps, ballsJs, ballsJs.replace(/(function renderStripe\([^)]*\)\s*\{)/, '$1 v.el.style.width = "1px";')],
+  ['stripe caps are sized only when the radius changes', stripeCaps, ballsJs, ballsJs.replace('if (v.capR !== r)', 'if (true)')],
+  ['the table shadow stays a box-shadow on .table::before', tableEffects, css, css.replace(/(\.table::before\s*\{[^}]*?)box-shadow/, '$1outline')],
 ]);
 
 for (const [name, guard, real, planted] of guards) {

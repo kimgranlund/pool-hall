@@ -122,8 +122,8 @@ function checkRoutes() {
 function checkReadme() {
   const text = read('README.md'), at = text.indexOf('## Layout'), open = text.indexOf('```', at), close = text.indexOf('```', open + 3);
   if (at < 0 || open < 0 || close < 0) return fail('README.md: no ## Layout block with a fenced file list');
-  const block = text.slice(open + 3, close), named = new Set([...block.matchAll(/(?:^|\s)tools\/([\w.-]+)/g)].map(m => m[1]));
-  const have = readdirSync(root + 'tools').filter(f => statSync(root + 'tools/' + f).isFile());
+  const block = text.slice(open + 3, close), named = new Set([...block.matchAll(/^tools\/([\w-]+(?:\.[\w-]+)+)/gm)].map(m => m[1]));   // a row's own name, at line start
+  const have = readdirSync(root + 'tools').filter(f => !f.startsWith('.') && statSync(root + 'tools/' + f).isFile());
   for (const f of have) if (!named.has(f)) fail(`README.md Layout does not list tools/${f}`);
   for (const f of named) if (!have.includes(f)) fail(`README.md Layout lists tools/${f}, which does not exist`);
 }
@@ -131,4 +131,4 @@ function checkReadme() {
 const n = checkVocabulary(), routes = checkRoutes();
 checkReadme();
 if (errors.length) { console.error(`context check failed:\n  ${errors.join('\n  ')}`); process.exit(1); }
-console.log(`context: ${n} vocabulary concepts and ${routes} routes in AGENTS.md, rules and skills match the repo`);
+console.log(`context: ${n} vocabulary concepts and ${routes} routes in AGENTS.md, rules, skills and guides, and README's tools list, match the repo`);
