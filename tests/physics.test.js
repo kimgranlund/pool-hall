@@ -186,7 +186,21 @@ function cut(rolling, speed, cutDeg = 30) {
     for (let n = 0; n < 20000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); most = Math.max(most, E(w)); }
     return most - e0;
   });
-  check('airborne contact: a ball landing on two frozen balls adds no energy (it is not solved as part of their cluster)', () => [cl.every(g => g < 0.01), cl.map(g => g.toExponential(2)).join(' ')]);
+  check('airborne contact: a ball landing on two frozen balls adds no energy (it is not solved as part of their cluster)', () => [cl.every(g => g < 1e-3), cl.map(g => g.toExponential(2)).join(' ')]);
+  // the riding floors are for a ball sitting on top, not for a ball flying over one or a hopping cue ball (second review
+  // of PR 43): a 40 deg, 6 m/s jump that clips the top of a ball 21 cm away keeps going in both solvers (it was turned
+  // back to -0.14 m/s), and a thin cut by a cue ball 3.8 mm up kicks nothing extra, so horizontal momentum is kept
+  const graze = ['st', 'ev'].map(solver => {
+    const c = PP.makeBall(0, 0.5, 0.635), o = PP.makeBall(1, 0.712, 0.635), w = PP.createWorld({ params: P, balls: [c, o] });
+    PP.strike(P, c, { phi: 0, theta: 40*Math.PI/180, a: 0, b: 0, V: 6 }); let vx = NaN;
+    for (let n = 0; n < 20000 && PP.anyMoving(w) && isNaN(vx); n++) { const k = w.events.length; if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); if (w.events.slice(k).some(e => e.type === 'ball')) vx = c.vx; }
+    return vx;
+  });
+  check('airborne contact: a jump shot clipping the top of a ball keeps going (it is not turned back as if riding)', () => [graze.every(v => v > 4), graze.map(v => v.toFixed(3)).join(' ')]);
+  const hz = 0.0038, hh = Math.sqrt(4*P.R*P.R - hz*hz), ca = 87*Math.PI/180, h1 = PP.makeBall(0, 0.5, 0.6), h2 = PP.makeBall(1, 0.5 + hh*Math.cos(ca), 0.6 + hh*Math.sin(ca));
+  h1.z = hz; h1.vx = 2; h1.vz = 0.02; const hp = [h1.vx + h2.vx, h1.vy + h2.vy];
+  PP.resolveBallBall(P0, h1, h2);
+  check('airborne contact: a thin cut by a hopping cue ball kicks nothing extra (horizontal momentum kept)', () => [Math.abs(h1.vx + h2.vx - hp[0]) < 1e-12 && Math.abs(h1.vy + h2.vy - hp[1]) < 1e-12, `${(h1.vx + h2.vx).toFixed(6)} ${(h1.vy + h2.vy).toFixed(6)}`]);
   const l1 = PP.makeBall(0, 0.5, 0.6), l2 = PP.makeBall(1, 0.5 + 2*P.R, 0.6); l1.vx = 2; PP.resolveBallBall(P, l1, l2);
   check('airborne contact (control): a level contact on the cloth still moves nothing up or down', () => [l1.vz === 0 && l2.vz === 0 && l1.z === 0 && l2.z === 0, `${l1.vz} ${l2.vz}`]); }
 // squirt direction: right english (a > 0) deflects the ball LEFT of the aim line (Alciatore TP A-31); size matches OpenBilliards' TP A-31 eq 13 kernel (2.150 deg at a = 0.375, ratio 20)

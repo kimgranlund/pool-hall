@@ -49,24 +49,31 @@ export function resolveBallBall(P, b1, b2) {
   // vertical impulse: level contacts leave it to the slate, as before; a tilted one moves the balls up or down
   if (!air) return;
   lift(P, b1, J1[2]/P.m); lift(P, b2, J2[2]/P.m);
-  // a ball cannot rest on another: the higher one is set just touching (no overlap carried into the next search) and,
-  // after a slow contact, leaves at V_SEP along the line of centres and V_OFF sideways, so it falls off the top in a
-  // few hops instead of riding it (standing in for gravity's pull down the slope it sits on, which free flight does
-  // not feel; the energy comes from its fall)
+  // a ball cannot rest on another. The higher one is set just touching after every tilted contact, so no overlap is
+  // carried into the next search. After a slow contact (closing slower than V_RIDE) with the higher ball's centre clearly
+  // above the other's (line of centres steeper than SEP_NZ) it leaves at V_SEP or more along the line of centres; when it
+  // sits well up on top (steeper than RIDE_NZ) and is moving sideways slower than V_OFF either way, it is also sent off
+  // sideways at V_OFF, so it falls off in a few hops instead of riding. A ball crossing over the top faster than that is
+  // left alone. This stands in for gravity's pull down the slope it sits on, which free flight does not feel. Only the
+  // higher ball is moved, so momentum is not kept and energy can change by tens of millijoules; the thresholds are tuned
+  // (tests/physics.test.js, airborne contact), not measured.
   const hi = b1.z >= b2.z ? b1 : b2, lo = hi === b1 ? b2 : b1, s = hi === b1 ? -1 : 1, gap = 2*R - d;
-  if (gap > 0) { hi.x += s*nx*gap; hi.y += s*ny*gap; hi.z = Math.max(0, hi.z + s*nz*gap); }
-  if (vn < V_RIDE) {
-    const dx = s*nx, dy = s*ny, dz = s*nz, sep = (hi.vx - lo.vx)*dx + (hi.vy - lo.vy)*dy + (hi.vz - lo.vz)*dz;
-    if (sep < V_SEP) { hi.vx += (V_SEP - sep)*dx; hi.vy += (V_SEP - sep)*dy; hi.vz += (V_SEP - sep)*dz; }
-    let ox = hi.x - lo.x, oy = hi.y - lo.y, oh = Math.hypot(ox, oy);
-    if (oh < 1e-9) { ox = 1; oy = 0; oh = 1; }   // dead centre: any way off will do; this one is deterministic
-    const away = ((hi.vx - lo.vx)*ox + (hi.vy - lo.vy)*oy)/oh;
-    if (away < V_OFF) { hi.vx += (V_OFF - away)*ox/oh; hi.vy += (V_OFF - away)*oy/oh; }
-  }
+  if (gap > 0) { hi.x += s*nx*gap; hi.y += s*ny*gap; hi.z = hi.z + s*nz*gap; }
+  if (vn >= V_RIDE || s*nz < SEP_NZ) return;
+  const dx = s*nx, dy = s*ny, dz = s*nz, sep = (hi.vx - lo.vx)*dx + (hi.vy - lo.vy)*dy + (hi.vz - lo.vz)*dz;
+  if (sep < V_SEP) { hi.vx += (V_SEP - sep)*dx; hi.vy += (V_SEP - sep)*dy; hi.vz += (V_SEP - sep)*dz; }
+  if (s*nz < RIDE_NZ) return;
+  let ox = hi.x - lo.x, oy = hi.y - lo.y, oh = Math.hypot(ox, oy);
+  if (oh < 1e-9) { ox = 1; oy = 0; oh = 1; }   // dead centre: any way off will do; this one is deterministic
+  const away = ((hi.vx - lo.vx)*ox + (hi.vy - lo.vy)*oy)/oh;
+  if (away <= -V_OFF || away >= V_OFF) return;   // passing over or already sliding off: not riding
+  hi.vx += (V_OFF - away)*ox/oh; hi.vy += (V_OFF - away)*oy/oh;
 }
-/** A contact with a ball in the air closing slower than this (m/s) is a ball riding another, not a hit. */
+/** A contact with a ball in the air closing slower than this (m/s) may be a ball riding another, not a hit (tuned). */
 const V_RIDE = 0.3;
-/** The least speed (m/s) a riding ball leaves the one under it with, along the line of centres and sideways. */
+/** How far up the line of centres (its z part) the higher ball must be for the separation floor (0.1) and the sideways floor (0.5, its centre a radius higher); tuned. */
+const RIDE_NZ = 0.5, SEP_NZ = 0.1;
+/** The least speed (m/s) a riding ball leaves the one under it with, along the line of centres and sideways (tuned). */
 const V_SEP = 0.1, V_OFF = 0.2;
 /** Add a vertical speed change to a ball; on the cloth, a push down is answered by the slate. @param {Params} P @param {BallState} b @param {number} dvz */
 function lift(P, b, dvz) {
