@@ -160,7 +160,7 @@
       "prefLabel": "race",
       "altLabel": ["race to"],
       "definition": "A match played to a number of racks: the first player to win that many takes the match. In a points game (14.1, one-pocket, bank pool) the unit is a game played to its points goal; open play (race 0) never ends.",
-      "scopeNote": "UI text says 'race to 5'; the match state field is `race`. A rack is one game of 8-, 9- or 10-ball; a match is the race.",
+      "scopeNote": "UI text says 'race to 5' (the end card, screen-reader text); the score line abbreviates it to '(5)' between the scores; the match state field is `race`. A rack is one game of 8-, 9- or 10-ball; a match is the race.",
       "scheme": "pool",
       "evidence": ["src/contracts.d.ts#race", "src/rules/match.js#raceFor", "src/rules/match.js#matchOver", "index.html: 'Race to'"]
     },

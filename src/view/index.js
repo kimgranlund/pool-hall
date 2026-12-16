@@ -20,14 +20,20 @@ import { createTrays } from './tray.js';
 const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05;
 /** The single-column layout: the same media query as index.html's "upright phones and narrow tablets" rule. */
 const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
-/** The short landscape layout: the same media query as index.html's rule that puts the toolbar beside the table. */
-const SHORT = '(max-height:520px) and (orientation:landscape)';
+/** A phone on its side: index.html's short landscape layout (the toolbar beside the table) on a touch screen. A short
+ *  desktop window is not one: it keeps the full gap under the table. */
+const SHORT = '(max-height:520px) and (orientation:landscape) and (pointer:coarse)';
 /** Rack outline corner radius, in ball radii: a little rounding, like a worn wooden rack frame. */
 const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray.
- *  The gap is 16 px (Kim, 2026-12-15: space between the table and the score line), 6 px on a short landscape screen
- *  (a phone on its side), where every pixel goes to the table. */
-const TRAY_GAP = 16, TRAY_GAP_SHORT = 6, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
+ *  The gap is 24 px (Kim, 2026-12-15: "the text is still too close to the table" at 16 px), 6 px on a phone on its side,
+ *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table's width is the score line's
+ *  and the players' details need it. */
+const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
+/** Each tray starts this far in from its table edge so its first ball lines up with the player's name, past the 7 px
+ *  turn dot and its 6 px of space (a 6 px gap, or 4 px plus a 2 px margin on a phone; less the gully's 2 px wall); the
+ *  same on both sides (Kim, 2026-12-15). */
+const TRAY_INSET = 11;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
@@ -50,7 +56,7 @@ export function createView(els) {
   let box = { w: els.wrap.clientWidth, h: els.wrap.clientHeight };
   const upright = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
   const short = typeof matchMedia === 'function' ? matchMedia(SHORT) : null;
-  const trayGap = () => short?.matches ? TRAY_GAP_SHORT : TRAY_GAP;
+  const trayGap = () => short?.matches ? TRAY_GAP_SHORT : upright?.matches ? TRAY_GAP_UPRIGHT : TRAY_GAP;
   /** Fitted table width (its long side) and whether it is turned. @param {Model} m @returns {{ w: number, rot: boolean }} */
   // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
   // one ball's width, 2R in table units.
@@ -76,10 +82,10 @@ export function createView(els) {
     // trays: under the table, flat or turned, one per player side by side across the table's width on screen;
     // the table and the trays are centred together in the column
     const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
-    const rT = Math.min(M.r, (across/2 - 4 - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
+    const rT = Math.min(M.r, (across/2 - 4 - TRAY_INSET - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
     const extra = trays ? trayGap() + TRAY_LABEL + thick : 0;
     const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + trayGap();
-    trayLayout = { len: across/2 - 4, r: rT, at: [{ x: left, y }, { x: left + across/2 + 4, y }] };
+    trayLayout = { len: across/2 - 4 - TRAY_INSET, r: rT, at: [{ x: left + TRAY_INSET, y }, { x: left + across/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width
     if (els.score) { const sc = els.score.style; sc.left = left + 'px'; sc.top = y + 'px'; sc.width = across + 'px'; sc.display = trays ? '' : 'none'; }
     rot = f.rot; root.toggleAttribute('data-rot', rot);
