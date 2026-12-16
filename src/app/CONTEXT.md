@@ -27,4 +27,7 @@
 - The driver drops its plan when `key()` in `src/app/ai/driver.js` changes (turn, message, ball in hand, ball positions,
   pockets, cloth, cue). A new setting that changes how a shot plays must enter that key, or the computer strikes a
   plan made for the old table.
+- The profile (`progress.js`) stores counts, never points, under `poolhall.profile` with a version `v`. A change to its
+  shape bumps `PROFILE_VERSION`; an unreadable profile is backed up to `poolhall.profile.bak`, never just overwritten.
+  Who earns is fixed at the stroke (`progress.earning()`), so the computer seat never earns, even if Player 2 changes mid-shot.
 - The computer player's browser test can time out on a loaded machine; the `verify` skill says what to do.

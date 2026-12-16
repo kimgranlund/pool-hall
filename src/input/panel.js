@@ -222,13 +222,24 @@ export function bindPanel(c, view, sh) {
   // ---- cue rack: four cues per seat; the pickers list the cues each slot may hold, the card shows what each does
   const rack = c.cueRack(), seatSel = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cueseat')));
   const slotSel = (/** @type {CueSlot} */ k) => /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cue-' + k)));
-  for (const k of rack.slots) slotSel(k).replaceChildren(...rack.options(k).map(id => new Option(rack.sheet(id).build.name, id)));
+  // a cue still locked is listed, greyed, with the points it needs (issue #37)
+  const fillOptions = (/** @type {number | null} */ xp) => {
+    for (const k of rack.slots) slotSel(k).replaceChildren(...rack.options(k).map(id => {
+      const b = rack.sheet(id).build, locked = xp != null && xp < b.unlockXp;
+      const o = new Option(locked ? `${b.name} · ${b.unlockXp} XP` : b.name, id); o.disabled = locked; return o;
+    }));
+  };
   const seat = () => /** @type {Seat} */ (+seatSel.value === 1 ? 1 : 0);
   const fmt = (/** @type {number} */ v, /** @type {number} */ d) => v.toFixed(d).replace('-', '\u2212');
   const esc = (/** @type {string} */ t) => t.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
   function renderRack() {
     const m = c.model(), l = m.loadouts[seat()], who = esc(m.match.players[seat()]?.name ?? `Player ${seat() + 1}`);
+    fillOptions(m.xp ? m.xp.xp : null);
     for (const k of rack.slots) slotSel(k).value = l[k];
+    const x = m.xp, xpEl = $('#xpline');
+    xpEl.hidden = !x;
+    if (x) xpEl.textContent = `${x.xp} XP. ` + (x.next ? `${x.next.name} unlocks at ${x.next.at} XP.` : 'Every cue is unlocked.')
+      + (x.saved ? '' : ' This device does not let the game save, so points last only for this visit.');
     const names = m.match.players.map((p, i) => p?.name ?? `Player ${i + 1}`);
     [...seatSel.options].forEach((o, i) => { if (names[i]) o.textContent = names[i]; });
     const cell = (/** @type {string} */ what, /** @type {string} */ v, /** @type {string} */ score, /** @type {number} */ n) =>
@@ -249,7 +260,10 @@ export function bindPanel(c, view, sh) {
   }
   seatSel.addEventListener('change', renderRack);
   for (const k of rack.slots) slotSel(k).addEventListener('change', () => {
-    const b = c.setCueSlot(seat(), k, slotSel(k).value); renderRack();
+    /** @type {import('../contracts').CueBuild} */ let b;
+    // a cue that undo locked again while Settings stayed open: refuse it and redraw the pickers
+    try { b = c.setCueSlot(seat(), k, slotSel(k).value); } catch (e) { renderRack(); view.status(e instanceof Error ? e.message : String(e)); return; }
+    renderRack();
     view.status(`${rack.names[k]}: ${b.name} (${rack.sheet(b.id).parts}).`);
   });
   const openRack = () => { seatSel.value = String(c.model().match.turn); renderRack(); };

@@ -7,7 +7,8 @@ import { seeded } from '../src/rng.js';
 import { advance } from '../src/physics/events.js';
 import { SAMPLE_EVERY } from '../src/physics/shot.js';
 import { matrix } from './rail-matrix.js';
-import { CUE_BUILDS, cueMetrics } from '../src/app/cues.js';
+import { CUE_BUILDS, JUMP_ELEVATION, UNLOCK_ORDER, cueMetrics } from '../src/app/cues.js';
+import { ENGLISH_MIN, GAP_CAP_S, XP } from '../src/app/progress.js';
 
 const P = PP.DEFAULT_PARAMS, { R, L, W } = P;
 const run = (w, maxT = 40) => { let n = 0; while (PP.anyMoving(w) && n < maxT/PP.H) { PP.step(w); n++; } return n; };
@@ -142,6 +143,17 @@ function cueFigures() {
   };
 }
 
+/** Experience points (src/app/progress.js) and the unlock ladder (src/app/cues.js). */
+function xpFigures() {
+  const n = v => v.toLocaleString('en-US');
+  return {
+    'xp-minute': String(XP.minute), 'xp-gap': String(GAP_CAP_S), 'xp-rack': String(XP.rack), 'xp-match': String(XP.match), 'xp-bnr': String(XP.breakAndRun),
+    'xp-english': String(XP.feat.english), 'xp-english-min': f1(ENGLISH_MIN), 'xp-kick': String(XP.feat.kick), 'xp-bank': String(XP.feat.bank), 'xp-combo': String(XP.feat.combo),
+    'xp-jump': String(XP.feat.jump), 'xp-masse': String(XP.feat.masse), 'jump-zone-lo': String(JUMP_ELEVATION[0]), 'jump-zone-hi': String(JUMP_ELEVATION[1]),
+    'unlock-first': n(UNLOCK_ORDER[0].unlockXp), 'unlock-last': n(/** @type {any} */ (UNLOCK_ORDER.at(-1)).unlockXp),
+  };
+}
+
 /** @returns {Record<string, string>} */
 export function figures() {
   const fast = bank(35, 3, false), slow = bank(12.4, 1, true);
@@ -171,7 +183,7 @@ export function figures() {
     'rail-roll-ratio': f2(headOn(true)), 'stun-residual': f3(stunResidual()),
     'masse-m': f2(masse()), 'english-rebound': (englishRebound()).toFixed(0),
     'roll-back': f2(rollBack()), ...railMatrix(),
-    ...cueFigures(),
+    ...cueFigures(), ...xpFigures(),
     'rev-45': f1(english45(1)), 'none-45': f1(english45(0)), 'run-45': f1(english45(-1)),
   };
 }

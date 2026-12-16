@@ -70,7 +70,7 @@ export function createView(els) {
   /** @type {HTMLElement[]} */ let rackLines = [];
   /** @type {HTMLElement[]} */ let rackArcs = [];
   /** @type {GameDef['rackOutline'] | undefined | null} */ let rackDrawn = null;
-  let boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '', slotTurn = '';
+  let boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '', slotTurn = '', shownUnlock = 0;
   /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
 
   // the table fits the centre column in both directions, turned on its side when that makes it clearly bigger
@@ -214,11 +214,13 @@ export function createView(els) {
       const turnKey = `${m.match.turn}|${m.match.msg}`;
       if (m.cueSlot !== shownSlot) { const jump = m.cueSlot === 'jump' || shownSlot === 'jump'; shownSlot = m.cueSlot; if (jump && m.mode !== 'run' && turnKey === slotTurn) setStatus(`${m.cueBuild.name} in hand.`); }
       slotTurn = turnKey;
+      // a cue unlocked by the shot just resolved: say so after the referee's message (issue #37)
+      if (m.xp && m.xp.seq !== shownUnlock && m.mode !== 'run') { shownUnlock = m.xp.seq; if (m.xp.unlocked.length) setStatus(`${m.match.msg} Unlocked: ${m.xp.unlocked.join(', ')} (Settings, Cues).`.trim()); }
       const key = JSON.stringify([m.match, m.picks, m.pushArmed, m.mode === 'run', m.canUndo, m.canRedo, m.pockets, m.params.cloth, m.cueBuild.id, m.callType, m.aim.hit, m.legal]);
       if (key !== boardKey) { boardKey = key; renderBoard(m, game); }
       renderPower(power);
       renderTip(m.stroke.a, m.stroke.b, m.params.miscue);
-      renderElevation(m.stroke.theta*180/Math.PI);
+      renderElevation(m.stroke.theta*180/Math.PI, m.jumpZone, m.cueSlot === 'jump');
     },
     /** Client coordinates to world metres. @param {number} cx @param {number} cy @returns {[number, number]} */
     toWorld(cx, cy) {

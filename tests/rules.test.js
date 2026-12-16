@@ -6,7 +6,7 @@ import { P, check } from './helpers.js';
 
 const ctx = { params: P, rng: seeded(7) };
 const table = PP.buildTable(P);
-const shot = (o) => Object.assign({ brk: false, first: null, pots: [], scratch: false, jumped: [], railAfter: true, railBalls: [], hist: {}, calledBall: null, calledAtContact: false, calledPocket: null, push: false, lowestBefore: 1, legalBefore: [] }, o);
+const shot = (o) => Object.assign({ brk: false, first: null, pots: [], scratch: false, jumped: [], railAfter: true, railBalls: [], hist: {}, calledBall: null, calledAtContact: false, kick: false, calledPocket: null, push: false, lowestBefore: 1, legalBefore: [] }, o);
 /** A match in progress: g.st and g.balls are the test's own copies, so the test may poke them between shots. */
 const fresh = (game, opts) => { let g = toG(RU.newGame(game, ctx, table, opts)); if (g.st.choice) g = choose(g, g.st.choice.options[0].id); return g; };
 const toG = o => ({ st: o.state, balls: o.balls });
@@ -57,6 +57,8 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   const pk = { ball: null, pocket: 2, push: false, lowestBefore: 1, legalBefore: [] };
   const direct = RU.shotRecord([{ type: 'ball', t: 0.2, ids: [0, 3] }, { type: 'pocket', t: 0.5, ids: [3], pocket: 2 }], u.st, pk);
   check('a direct hit whose aim line missed the ball is not a kick: no ball is called after the fact', () => [direct.calledBall === null && !direct.calledAtContact]);
+  const miss = RU.shotRecord([{ type: 'cushion', t: 0.1, ids: [0] }], u.st, pk);
+  check('shotRecord.kick: cue ball to a cushion and then a ball is a kick; a direct hit or a kick that hits nothing is not (issue #37)', () => [rec.kick && !direct.kick && !miss.kick, `${rec.kick} ${direct.kick} ${miss.kick}`]);
   let w = fresh('eight'); w.st.brk = false; w.st.turn = 0; w.st.players[0].group = 'solids'; w.st.players[1].group = 'stripes';
   w = kick(w, 11, 2, [1,2,3,4,5,6,7]);
   check('8-ball: a kick that hits the other group first is still a foul', () => [w.st.foul === 'wrong-first' && w.st.turn === 1, w.st.msg]);

@@ -16,7 +16,7 @@ src/contracts.d.ts   every type that crosses a module boundary
 src/physics/         the engine: params, balls, table, collisions, the strike, the stepper and the event solver
 src/rules/           the reducer: games, drills, racks, the shot record and the call
 src/app/             the controller (modes, shot lifecycle, undo/redo), the SimPorts, preview, replay, shot links,
-                     the cue rack, and the computer player (src/app/ai/)
+                     the cue rack, experience points and the saved profile, and the computer player (src/app/ai/)
 src/view/            the DOM writer: table, balls, overlays, the score line, trays, the shot controls' display
 src/input/           pointer, keys, shot controls and settings turned into controller commands; the bindings table
 src/main.js          wiring and the frame loop

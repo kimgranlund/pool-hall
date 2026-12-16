@@ -6,6 +6,7 @@ import { createDriver } from './app/ai/driver.js';
 import { createPool } from './app/ai/pool.js';
 import { createReplay } from './app/replay.js';
 import { createPreview } from './app/preview.js';
+import { createProgress } from './app/progress.js';
 import { GAMES } from './rules/index.js';
 import { createView } from './view/index.js';
 import { bindInput } from './input/index.js';
@@ -19,7 +20,11 @@ const wrap = /** @type {HTMLElement} */ (document.querySelector('#tablewrap'));
 const replay = createReplay();
 const preview = createPreview({ spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/preview-worker.js', import.meta.url), { type: 'module' })) : null });
 const sim = workerSim({ onShot: t => replay.record({ ...t, pockets: c.model().pockets }), spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null });
-const c = createController({ game: 'nine', sim });
+// the profile (experience points, cue unlocks, the cue racks) is saved on this device; a frame that refuses storage keeps it for this visit
+const storage = (() => { try { return window.localStorage; } catch { return null; } })();
+// the computer seat earns nothing: only a human player's shots and wins count
+const progress = createProgress({ storage, earns: seat => seat === 0 || ai.level() == null });
+const c = createController({ game: 'nine', sim, progress, loadouts: progress.loadouts() ?? undefined });
 const view = createView({ table: tableEl, wrap, trays: document.getElementById('trays'), score: document.getElementById('scoreline') });
 bindInput(tableEl, c, view, navigator);
 
@@ -76,4 +81,5 @@ openHash(); addEventListener('hashchange', openHash);
   preview: { setLength: preview.setLength, length: preview.length, kind: preview.kind, current: preview.current, paths: () => replay.state().active ? null : preview.paths() },
   replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
+  progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
   toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y) };
