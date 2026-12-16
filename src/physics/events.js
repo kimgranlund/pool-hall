@@ -100,7 +100,7 @@ function phase(P, b) {
 }
 
 /** First time in [0, T] that the polynomial goes from above zero to at or below it, or Infinity.
- *  At t = 0 an overlap counts only when it is closing (the stepper's rule for touching balls).
+ *  At t = 0 an overlap counts only when it is closing. Jaw points use it; a ball pair uses firstHit.
  * @param {number[]} c @param {number} T */
 function firstDown(c, T) {
   const f0 = poly(c, 0), d0 = c[1] ?? 0;
@@ -119,6 +119,7 @@ function firstHit(c, T, R) {
   /** @type {number[]} */ const at = [];
   if (poly(c, 0) <= 0) at.push(0);
   for (const t of rootsIn(c, 0, T)) at.push(t);
+  if (!at.length) return Infinity;   // apart throughout: no time at which they touch
   for (const t of rootsIn([dc[0] - 2*lim, ...dc.slice(1)], 0, T)) if (poly(deriv(dc), t) < 0) at.push(t);
   at.sort((x, y) => x - y);
   for (const t of at) if (poly(c, t) <= 1e-12*R*R && poly(dc, t) < lim) return t;

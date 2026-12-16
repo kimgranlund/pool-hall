@@ -39,6 +39,10 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
   leaves touching pairs closing at about 1e-14 m/s, and `resolveBallBall` can read that speed the other way and do
   nothing, so the same contact was found at the same instant until the burst handoff. The event solver hits a touching
   pair that keeps closing when it closes at 2 `V_TOUCH` (`firstHit`).
+  A ball pushing another in steady contact is then hit every few microseconds, so it still reaches the burst handoff, and
+  with a third ball within `CLUSTER_TOL` each hit is a compliant cluster solve (about 250 ms per 0.2 s of such a push in
+  Node). A touching pair closing between `V_TOUCH` and 2 `V_TOUCH` is hit at once by a fresh search and at 2 `V_TOUCH`
+  otherwise, so 2 ms calls with and without the next-event memo could part there under a very slow relative pull.
 - `Math.sin`, `exp` and `atan2` need not round alike across browsers, so a long shot can end a little elsewhere in
   another browser. A shot link says so rather than failing.
 - A figure `doc.html` quotes comes from `tools/figures.js`; `npm run verify` fails until `npm run docs` recomputes it.

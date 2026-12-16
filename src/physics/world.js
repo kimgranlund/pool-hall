@@ -27,7 +27,7 @@ function toiBallBall(P, b1, b2, maxT) {
   const air = isAirborne(b1) || isAirborne(b2), dz = air ? b2.z - b1.z : 0, wz = air ? b2.vz - b1.vz : 0;
   const dx = b2.x-b1.x, dy = b2.y-b1.y, wx = b2.vx-b1.vx, wy = b2.vy-b1.vy;
   const bq = dx*wx + dy*wy + dz*wz, c = dx*dx + dy*dy + dz*dz - 4*P.R*P.R;
-  if (bq > -V_TOUCH*2*P.R) return Infinity;   // not closing, or too slowly to be a hit (issue #58): bq is |d| times the closing speed
+  if (bq > -V_TOUCH*2*P.R) return Infinity;   // not closing, or too slowly to be a hit (issue #58): bq is |d| times the separating speed
   const a = wx*wx + wy*wy + wz*wz;
   if (c <= 0) return 0;
   const disc = bq*bq - a*c; if (disc < 0) return Infinity;

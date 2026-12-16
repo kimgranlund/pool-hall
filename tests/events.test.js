@@ -30,7 +30,7 @@ for (const [name, s, more] of /** @type {[string, any, any[]][]} */ ([
 // the aim moved 1e-5 rad either way too. The shot itself is that sensitive: such a move shifts where the nine balls stop by
 // about 2 mm in both solvers alike, as a break does.
 /** The stepper at 1/32 of its substep, to rest. @param {() => any} make */
-const fine = make => { const w = make(); for (let n = 0; n < 40000*32 && PP.anyMoving(w); n++) PP.step(w, PP.H/32); return w; };
+const fine = make => { const w = make(); for (let n = 0; n < 60000*32 && PP.anyMoving(w); n++) PP.step(w, PP.H/32); return w; };
 /** @param {any} a @param {any} b */
 const endGap = (a, b) => Math.max(...a.balls.map((/** @type {any} */ x, /** @type {number} */ i) => x.on !== b.balls[i].on ? Infinity : x.on ? Math.hypot(x.x - b.balls[i].x, x.y - b.balls[i].y) : 0));
 /** A rack shot: the controller's table and balls for a game and seed, struck with `input`. @param {'nine' | 'eight'} game @param {number} seed @param {any} input */
@@ -45,29 +45,31 @@ check('events: a long chatter ends within 0.1 mm of the stepper at 1/32 substep,
   return [out.every(o => o.ms < 1000 && o.gap < 1e-4), out.map(o => `${o.d}: ${(o.gap*1000).toFixed(3)} mm, ${o.ms.toFixed(0)} ms`).join('; ')];
 });
 
-// Two touching balls closing slower than V_TOUCH are not a contact, in either solver (issue #58, as on a rail in #44).
-// Rounding leaves such pairs at 1e-14 m/s; the event solver found that contact at the same instant again and again, while
-// resolveBallBall, reading the speed the other way, did nothing, until the burst handoff took over. In this 8-ball shot it
-// ended 203 mm from the fine stepper.
-check('events: two touching balls closing slower than V_TOUCH are not a contact in either solver', () => {
-  const out = ['events', 'step'].map(how => {
-    const a = PP.makeBall(1, 1, 0.5), b = PP.makeBall(2, 1 + 2*P.R, 0.5); a.vx = 0.5 + 1e-7; a.wy = a.vx/P.R; b.vx = 0.5; b.wy = b.vx/P.R;
-    const w = PP.createWorld({ balls: [a, b] }); if (how === 'events') advance(w, 4*PP.H); else for (let k = 0; k < 4; k++) PP.step(w);
-    return w.events.filter(e => e.type === 'ball').length;
-  });
-  return [out.every(n => n === 0), `ball contacts: events ${out[0]}, stepper ${out[1]}`];
+// Two touching balls closing slower than V_TOUCH are not a contact, in either solver (issue #58, as on a rail in #44),
+// and closing a little faster they are. Rounding leaves such pairs at 1e-14 m/s; the event solver found that contact at
+// the same instant again and again, while resolveBallBall, reading the speed the other way, did nothing, until the burst
+// handoff took over.
+/** Ball-ball contacts in 2 ms of two touching rolling balls, the rear one closing at dv. @param {'events' | 'step'} how @param {number} dv */
+const touch = (how, dv) => { const a = PP.makeBall(1, 1, 0.5), b = PP.makeBall(2, 1 + 2*P.R, 0.5); a.vx = 0.5 + dv; a.wy = a.vx/P.R; b.vx = 0.5; b.wy = b.vx/P.R;
+  const w = PP.createWorld({ balls: [a, b] }); if (how === 'events') advance(w, 4*PP.H); else for (let k = 0; k < 4; k++) PP.step(w);
+  return w.events.filter(e => e.type === 'ball').length; };
+check('events: two touching balls closing slower than V_TOUCH are not a contact in either solver, and a little faster are', () => {
+  const slow = [touch('events', 1e-7), touch('step', 1e-7)], fast = [touch('events', 5e-6), touch('step', 5e-6)];
+  return [slow.every(n => n === 0) && fast.every(n => n > 0), `contacts (events, stepper): at 0.1 um/s ${slow.join(', ')}; at 5 um/s ${fast.join(', ')}`];
 });
 // ... and a touching pair that the rear ball's spin turns into the front one is hit when it starts to close, not passed
-// through: the event solver let it sink 5 mm in before.
-check('events: a touching ball that its topspin drives into another is stopped by it in either solver', () => {
-  const out = ['events', 'step'].map(how => {
-    const a = PP.makeBall(1, 1, 0.5), b = PP.makeBall(2, 1 + 2*P.R, 0.5); a.vx = 0.5; a.wy = 2*a.vx/P.R; b.vx = 0.5; b.wy = b.vx/P.R;
-    const w = PP.createWorld({ balls: [a, b] }); let deep = 0;
-    for (let k = 0; k < 100; k++) { if (how === 'events') advance(w, 4*PP.H); else for (let j = 0; j < 4; j++) PP.step(w); deep = Math.max(deep, 2*P.R - Math.hypot(b.x - a.x, b.y - a.y)); }
-    return deep;
-  });
-  return [out.every(d => d < 2e-5), `deepest overlap: events ${(out[0]*1e6).toFixed(2)} um, stepper ${(out[1]*1e6).toFixed(2)} um`];
+// through, also with a third ball close enough behind to make it a cluster: the event solver let it sink 5 mm in before.
+check('events: a touching ball that its topspin drives into another is stopped by it in either solver, alone or in a cluster', () => {
+  const out = ['events', 'step'].flatMap(how => [2, 3].map(n => {
+    const a = PP.makeBall(1, 1, 0.5), b = PP.makeBall(2, 1 + 2*P.R, 0.5), c = PP.makeBall(3, 1 + 4*P.R + 3e-4, 0.5), front = n === 3 ? [b, c] : [b];
+    a.vx = 0.5; a.wy = 2*a.vx/P.R; for (const x of front) { x.vx = 0.5; x.wy = x.vx/P.R; }
+    const w = PP.createWorld({ balls: [a, ...front] }); let deep = 0;
+    for (let k = 0; k < 100; k++) { if (how === 'events') advance(w, 4*PP.H); else for (let j = 0; j < 4; j++) PP.step(w); deep = Math.max(deep, 2*P.R - Math.hypot(b.x - a.x, b.y - a.y), n === 3 ? 2*P.R - Math.hypot(c.x - b.x, c.y - b.y) : 0); }
+    return { how, n, deep };
+  }));
+  return [out.every(o => o.deep < 2e-5), out.map(o => `${o.how} ${o.n} balls ${(o.deep*1e6).toFixed(2)} um`).join(', ')];
 });
+// In this 8-ball shot rounding left two balls touching at 1e-14 m/s; it ended 203 mm from the fine stepper.
 check('events: the 8-ball shot that met a rounding-level touch ends within 0.5 mm of the stepper at 1/32 substep', () => {
   const make = rackShot('eight', 3, { phi: 0.42434694880513496, theta: 0, a: 0.2249276705784723, b: -0.02390511780977249, V: 7.232177694793791 });
   const a = make(); PP.toRest(a, 30);
