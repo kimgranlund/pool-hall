@@ -66,3 +66,6 @@ plants each case.
 3. Merge a throwaway quick pull request that merges itself, to prove the path end to end.
 
 Until step 2 is done, the gate answers `wait` for every pull request, so nothing merges itself.
+
+Done on 2026-12-16: auto-merge and branch deletion are on, and the `main` ruleset is active. The first quick pull
+request after that proved the path end to end.
