@@ -51,7 +51,7 @@ check('race: a race that is not a whole number of racks is refused', () => { try
   g = res(g, shot({ scratch: true, first: 2, lowestBefore: 2 }));
   check('stats: a foul counts to the fouler, and its pots do not count', () => [op().fouls === 1 && op().pots === 0 && op().shots === 1 && me().fouls === 0, JSON.stringify(op())]);
   g.st.turn = 0; g.st.clean = false; g = winNine(g);
-  check('stats: a rack won after the opponent shot is not a break and run', () => [g.st.winner === 0 && me().breakAndRuns === 0]);
+  check('stats: a rack won after the opponent shot is not a break and run', () => [g.st.winner === 0 && me().breakAndRuns === 0 && !g.st.msg.startsWith('Break and run'), g.st.msg]);
   const carried = me().pots; g = next(g);
   check('stats: the next rack carries the match stats; the run starts again', () => [g.st.players[0].stats.pots === carried && g.st.run === 0 && g.st.clean, `${carried} balls`]); }
 { let g = fresh('nine');
@@ -59,7 +59,11 @@ check('race: a race that is not a whole number of racks is refused', () => { try
   for (const id of [1, 2, 4, 5, 6, 7, 8]) g = res(g, shot({ first: id, pots: [pot(g, id, 2)], lowestBefore: id }));
   g = winNine(g);
   const s = g.st.players[0].stats;
-  check('stats: the breaker running the rack scores a break and run and a best run of 9', () => [g.st.winner === 0 && s.breakAndRuns === 1 && s.bestRun === 9 && s.pots === 9, JSON.stringify(s)]); }
+  check('stats: the breaker running the rack scores a break and run and a best run of 9', () => [g.st.winner === 0 && s.breakAndRuns === 1 && s.bestRun === 9 && s.pots === 9, JSON.stringify(s)]);
+  check('stats: a break and run says so in front of the win line', () => [g.st.msg === 'Break and run. Player 1 pockets the 9.', g.st.msg]); }
+{ let g = fresh('nine');
+  g = res(g, shot({ brk: true, first: 1, pots: [pot(g, 9, 0)], railBalls: [1, 2, 3, 5], lowestBefore: 1 }));
+  check('stats: a 9 on the break counts as a break and run but keeps the game\'s own line', () => [g.st.winner === 0 && g.st.players[0].stats.breakAndRuns === 1 && !g.st.msg.startsWith('Break and run'), g.st.msg]); }
 { const g = fresh('nine'); const out = RU.resolve(g.st, g.balls, shot({ brk: true, first: 1, railBalls: [1, 2, 3, 4], lowestBefore: 1 }), ctx);
   check('stats: the match state with stats and race still survives a structured clone', () => [JSON.stringify(structuredClone(out.state)) === JSON.stringify(out.state) && 'stats' in out.state.players[0]]); }
 

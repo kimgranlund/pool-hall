@@ -100,6 +100,8 @@ function credited(prev, st, shot, board) {
 
 /**
  * Count one shot into the shooter's match stats, and carry the visit's run and the break-and-run flag.
+ * A break and run won after the break shot also gets "Break and run." in front of the game's win line; a win on the
+ * break itself (a 9 on the break) counts the stat but keeps the game's own line.
  * Reads the state before (`prev`) and after the game referee'd the shot (`st`, mutated).
  * @param {MatchState} prev @param {MatchState} st @param {ShotRecord} shot @param {Board} board  the board after the game referee'd it
  */
@@ -110,7 +112,7 @@ function tally(prev, st, shot, board) {
   if (n) { me.made++; me.pots += n; }
   me.bestRun = Math.max(me.bestRun, run);
   const stays = !fouled && st.turn === prev.turn && !st.choice;
-  if (st.winner === prev.turn && !fouled && prev.clean && prev.turn === prev.breaker && st.game !== 'drill') me.breakAndRuns++;
+  if (st.winner === prev.turn && !fouled && prev.clean && prev.turn === prev.breaker && st.game !== 'drill') { me.breakAndRuns++; if (!prev.brk) st.msg = `Break and run. ${st.msg}`; }
   st.run = stays && st.winner == null ? run : 0;
   st.clean = prev.clean && stays;
 }
