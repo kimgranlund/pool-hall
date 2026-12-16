@@ -19,6 +19,7 @@ src/view/            DOM writer: table (turned on its side when that fits a tall
                      the on-table pod, the score line, the shot controls
 src/input/           table drags by held modifier, keys, shot controls, settings -> controller commands;
                      player.js: full-screen player mode, the Keys legend, the toolbar's spin and speed buttons, the replay controls
+                     controls.js: in the full-bleed phone layout, a tap (or H) shows and hides the score line and toolbar
 src/main.js          wiring and the frame loop
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/figures.js     every engine figure the write-up quotes, computed

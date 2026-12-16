@@ -1,6 +1,6 @@
 // Input rules without a DOM: which tool the held keys select, and the one-tenth fine factor and
 // the power drag gain.
-import { FINE, PULL_GAIN, aimTurn, isMac, modsOf, pullDelta, toolOf } from '../src/input/gestures.js';
+import { DRAG_PX, FINE, PULL_GAIN, TAP_MS, TAP_PX, aimTurn, armPx, isMac, isTap, modsOf, pullDelta, toolOf } from '../src/input/gestures.js';
 import { replayKey } from '../src/input/bindings.js';
 import { check } from './helpers.js';
 
@@ -68,3 +68,12 @@ check('replay: other shot keys are blocked while it runs, and pass through when 
     return [eq(screenToWorldStep(0, 1, false), [0, 1]) && eq(screenToWorldStep(1, 0, false), [1, 0]) && eq(screenToWorldStep(0, 1, true), [1, -0]) && eq(screenToWorldStep(1, 0, true), [0, -1]), ''];
   });
 }
+
+// a tap on the table (the full-bleed controls toggle): short, still, alone, and it did nothing else
+const tap = (/** @type {Partial<Parameters<typeof isTap>[0]>} */ o = {}) => isTap({ travel: 2, ms: 120, alone: true, acted: false, ...o });
+check('tap: a short still press alone is a tap', () => [tap(), '']);
+check('tap: moving TAP_PX or more is no tap', () => [tap({ travel: TAP_PX - 0.1 }) && !tap({ travel: TAP_PX }), '']);
+check('tap: TAP_MS or longer is no tap', () => [tap({ ms: TAP_MS - 1 }) && !tap({ ms: TAP_MS }), '']);
+check('tap: a second finger at any time makes it no tap', () => [!tap({ alone: false }), '']);
+check('tap: a press that aimed, placed, called or began a stroke is no tap', () => [!tap({ acted: true }), '']);
+check('tap: a finger arms an aim drag only past the tap distance; a mouse at DRAG_PX', () => [armPx('touch') === TAP_PX && armPx('pen') === TAP_PX && armPx('mouse') === DRAG_PX && TAP_PX > DRAG_PX, '']);

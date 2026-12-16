@@ -415,7 +415,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed]{padding:0;--lift:0px;overflow:clip}
 .game[data-bleed] .center{position:fixed;inset:0;padding:0;margin:0;overflow:clip}
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
-.game[data-bleed] :is(.left,.right,.toolbar,#trays,#legend){display:none}
+.game[data-bleed] :is(.left,.right,#trays,#legend){display:none}
+/* the controls: hidden until a tap, H or the Game controls button shows them (src/input/controls.js); a fade and an 8 px
+   slide, visibility switching at the end so hidden controls take no presses and no focus */
+.game[data-bleed] :is(.toolbar,#scoreline){position:fixed;z-index:3;opacity:0;visibility:hidden;transition:opacity .16s,transform .16s,visibility 0s .16s}
+.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+.game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
+.game[data-bleed][data-controls=shown] .toolbar{transform:none}
+.game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 12px));transform:translateY(-8px)}
+#ctrlbtn,#taphint{display:none}
+.game[data-bleed] #ctrlbtn{display:block;position:fixed;left:12px;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));z-index:4;border-radius:var(--radius-pill)}
+.game[data-bleed] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 16px);z-index:2;
+ padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-legend);color:var(--ink);font-size:var(--text-s);pointer-events:none}
+@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline){transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>:not(#choice,#push){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game[data-bleed] #endshow{margin-top:calc(var(--nose-top) + 10px)}
@@ -480,6 +493,9 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 </head>
 <body>
 <main class="game">
+<!-- full bleed only: the keyboard and screen-reader way to show the score line and toolbar (a tap on the table does the same) -->
+<button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar">Game controls</button>
+<p id="taphint" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
 <aside class="left" aria-label="About">
  <a class="writeup-link" href="#writeup">How it works ↓</a>
@@ -542,7 +558,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
  <p id="thinking" hidden>Thinking…</p>
 </div>
 <!-- icon toolbar: every button is named by its aria-label, which the tooltip prints on hover and keyboard focus -->
-<nav class="toolbar" aria-label="Game controls">
+<nav class="toolbar" id="gamebar" aria-label="Game controls">
  <div class="grp">
   <button id="settingsbtn" class="ic" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
   <button id="fullbtn" class="ic" aria-label="Full screen (\)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
