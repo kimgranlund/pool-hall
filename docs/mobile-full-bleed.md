@@ -278,7 +278,7 @@ touch stroke and its toolbar.
 
 1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
-2. **Built** (the button is named Game controls; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Show controls button, hiding rules and the first-run hint.
+2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
 4. The touch stroke, as Kim decides. Then the flag is removed.
 5. A device check on an iPhone by Kim (#52).

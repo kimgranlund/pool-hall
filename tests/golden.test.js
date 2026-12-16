@@ -2,8 +2,7 @@
 // exactly. It was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
 // re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js, after bumping the
 // shot-link VERSION (.claude/rules/physics.md; recordRefusal in tests/helpers.js refuses otherwise)
-// (last: the event solver looks again for a ball touching a jaw, issue #46; no golden scenario has such a contact, so every
-// scenario reproduced unchanged and only shotCodeVersion moved). Each scenario is pinned twice: the stepper, the reference, and the
+// (last: running english keeps more of its speed off a rail, cushRunLoss, issue #48). Each scenario is pinned twice: the stepper, the reference, and the
 // event solver in 2 ms calls, which the game plays.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

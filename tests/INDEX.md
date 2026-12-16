@@ -1,0 +1,40 @@
+# tests: what each suite holds
+
+The why and the traps are in `CONTEXT.md` beside this file. `node tools/check-context.js` fails when this list and the
+folder disagree. `npm test` runs every `*.test.js` here; `npm run test:browser` runs `browser/`.
+
+Physics
+- `physics.test.js`: the engine against textbook results and reference data; each check names its source.
+- `golden.test.js`: the bit-for-bit lock on the physics against `fixtures/` (a Kim path).
+- `events.test.js`: the event solver against the fixed-substep stepper, and its root finder.
+- `pockets.test.js`: pocket presets: straight shots drop, a ball at a jaw point rattles out.
+- `shot.test.js`: a shot simulated ahead and played back through the worker port ends bit for bit as in-thread.
+
+Rules and matches
+- `rules.test.js`: scripted shot records for each game, the foul taxonomy, then real breaks for every game.
+- `match.test.js`: races, match stats and the drills, scripted and with real physics.
+
+App
+- `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
+- `preview.test.js`: the aim preview ends where the shot ends.
+- `replay.test.js`: a replay shows what live play showed, at any rate.
+- `shotcode.test.js`: shot links round-trip exactly and replay the shot; `VERSION` agrees with the fixture (a Kim path).
+- `ai.test.js`: the computer player's geometry, search and driver.
+- `ai-shots.test.js`: combinations, two-rail kicks and one-pocket position play, each with a control that turns it off.
+
+Input
+- `input.test.js`: which tool the held keys select, the fine factor, the power drag gain.
+- `bindings.test.js`: the bindings table is the one source of keys.
+
+The repo's own checks
+- `boundaries.test.js`: which layer may import which.
+- `css-motion.test.js`: the checkable rules of `.claude/rules/css-motion.md`, each with a planted fault.
+- `tokens.test.js`: `tokens.json` against the `:root` rule and the chrome CSS.
+- `check-context.test.js`: plants route, index, README and retired-label drift and checks `tools/check-context.js` reports each.
+- `repo-context.test.js`: `CLAUDE.md` loads `AGENTS.md`; every skill has a name and a description.
+- `pr-gate.test.js`: every case the merge gate holds back (a Kim path).
+
+Shared
+- `helpers.js`: shared physics helpers (`P`, `check`, `run`, `solo`, `hasEvent`) and `recordRefusal`, which guards the golden re-record (a Kim path).
+- `fixtures/`: `physics-golden.json`, the recorded output the golden tests compare with (a Kim path).
+- `browser/`: the Chromium suites (their own `INDEX.md`).
