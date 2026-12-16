@@ -28,7 +28,7 @@ test('aim guide off: the stroke calls the ball on the aim line now, not the last
     await inSettings(page, async () => { await page.uncheck('#guide'); });
     const cue = await centre(page, '.ball[data-id="0"]');
     await aimAt(page, cue.x - 120, cue.y);
-    // 3. stroke along that line: Ctrl-drag back toward the foot rail, release
+    // 3. stroke along that line: Ctrl-drag toward the foot rail, release
     await stroke(page, cue.x - 120, cue.y, 60, 0);
     const call = await page.evaluate(() => window.__pool.lastCall());
     assert.ok(call, 'a stroke was played');

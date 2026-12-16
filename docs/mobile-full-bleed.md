@@ -264,7 +264,7 @@ in `localStorage` keeps it from showing again.
 ## 9. Open decisions for Kim (#51)
 
 1. **How to shoot on a touch phone with the layer hidden.** Decided (Kim, 16 Dec 2026): **pull back on the cue stick.** A drag that
-   starts on the drawn cue loads power along it, as `pullDelta` does for a Cmd-drag, and letting go shoots. It is step 4 below.
+   starts on the drawn cue loads power along it (`pullDelta`; a Cmd-drag now loads by distance in any direction, `radialPull`), and letting go shoots. It is step 4 below.
 2. Is the bleed layout player-mode only, and does an upright touch phone open in player mode?
 3. What the first icon of the third toolbar group is.
 4. Does a referee message show the rules text while the layer is hidden?

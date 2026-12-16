@@ -1,24 +1,24 @@
 // Pointer on the table, turned into controller commands. What a press does depends on the keys
 // held at that moment (gestures.toolOf):
-//   drag: aim (once the pointer has moved DRAG_PX with a mouse, TAP_PX with a finger, the cue points at it and follows, turning at most AIM_CAP
-//         per pixel near the cue ball; a click alone leaves the aim where it was)
-//         Shift: one tenth, turning from the current aim; the refinement stays when Shift is let go
+//   drag: aim (once the pointer has moved DRAG_PX with a mouse, TAP_PX with a finger, the aim turns by as much as the pointer
+//         turns around the cue ball, at most AIM_CAP per pixel; the cue never points at the pointer, and a click leaves the aim alone)
+//         Shift: one tenth
 //   Cmd+Shift (Ctrl+Shift) drag: tip offset (english, follow, draw)     V held + drag: cue elevation (Shift: a tenth)
-//   Cmd (Mac) / Ctrl drag back: load power, release to shoot (Shift pressed during the drag: a tenth)
+//   Cmd (Mac) / Ctrl drag: the distance from the press, any direction, loads power; release to shoot (Shift during the drag: a tenth)
 //   Option/Alt is never used: in Claude's artifact viewer it opens commenting
 //   C + click a ball: call it     click a pocket mark: call it
 //   press the cue ball with ball in hand: place it
 
 import { markAt } from './controls.js';
-import { AIM_SNAP, ELEV_PX, FINE, SPIN_PX, aimFine, aimFollow, armPx, modsOf, pullDelta, snapsOnArm, wrap } from './gestures.js';
+import { ELEV_PX, FINE, SPIN_PX, aimRotate, armPx, modsOf, radialPull } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').InputView} InputView */
 /** @typedef {import('./index.js').Shared} Shared */
 
 /**
- * @typedef {({ kind: 'aim', at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, off: number, arm: number }
- *   | { kind: 'power', at: [number, number], sx: number, sy: number, far: boolean }
+ * @typedef {({ kind: 'aim', at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, arm: number }
+ *   | { kind: 'power', at: [number, number], r: number, sx: number, sy: number, far: boolean }
  *   | { kind: 'spin' | 'angle', px: number, py: number }
  *   | { kind: 'place' }) & { id: number }} Drag   id: the pointer that drives it; a second finger is ignored
  */
@@ -44,12 +44,12 @@ export function bindTable(tableEl, c, view, sh) {
     if (tool === 'call') { sh.acted(); c.callBallAt(p[0], p[1]); return; }
     tableEl.setPointerCapture(e.pointerId);
     if (tool === 'spin' || tool === 'angle') { if (c.beginAdjust()) { sh.acted(); drag = { kind: tool, px: e.clientX, py: e.clientY, id }; sh.lock(tool); } return; }
-    if (tool === 'power') { if (c.beginPull()) { sh.acted(); drag = { kind: 'power', at: p, sx: e.clientX, sy: e.clientY, far: false, id }; sh.lock('power'); } else view.status('Nothing to shoot right now.'); return; }
+    if (tool === 'power') { if (c.beginPull()) { sh.acted(); drag = { kind: 'power', at: p, r: 0, sx: e.clientX, sy: e.clientY, far: false, id }; sh.lock('power'); } else view.status('Nothing to shoot right now.'); return; }
     if (!fine && c.beginPlace(p[0], p[1])) { sh.acted(); drag = { kind: 'place', id }; tableEl.style.cursor = 'grabbing'; return; }
-    // a press alone never moves the aim: a plain drag points the cue once it has really moved (4 px with a mouse, 10 with a
-    // finger, so a tap never aims); Shift refines from the current aim
+    // a press alone never moves the aim: a drag turns it once it has really moved (4 px with a mouse, 10 with a finger,
+    // so a tap never aims)
     if (fine) sh.acted();
-    drag = { kind: 'aim', at: p, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, armed: fine, off: 0, arm: armPx(e.pointerType), id };
+    drag = { kind: 'aim', at: p, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, armed: fine, arm: armPx(e.pointerType), id };
   });
 
   tableEl.addEventListener('pointermove', e => {
@@ -65,18 +65,13 @@ export function bindTable(tableEl, c, view, sh) {
     switch (drag.kind) {
       case 'aim': {
         const cue = c.cuePos(), p = world(e); if (!cue) break;
-        const travel = Math.hypot(e.clientX - drag.px, e.clientY - drag.py); drag.px = e.clientX; drag.py = e.clientY;
-        const pointerAngle = () => Math.atan2(p[1] - cue[1], p[0] - cue[0]), aim = () => { const [dx, dy] = c.aimDir(); return Math.atan2(dy, dx); };
+        let travel = Math.hypot(e.clientX - drag.px, e.clientY - drag.py); drag.px = e.clientX; drag.py = e.clientY;
         if (!drag.armed) {
           if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.arm) break;   // still a click
           drag.armed = true; sh.acted();
-          // arming is one deliberate jump: the cue points at the pointer unless the pointer is still on the cue ball
-          if (snapsOnArm(cue, p, fine)) { c.aimAt(p[0], p[1]); drag.at = p; break; }
+          travel = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy);   // the arming move carries the turn since the press
         }
-        // Shift refines from the current aim and remembers the offset it leaves; a plain drag chases pointer + offset,
-        // turning at most AIM_CAP per pixel, so releasing Shift keeps the refinement and nothing jumps near the cue ball
-        if (fine) { c.nudgeAim(aimFine(cue, drag.at, p, travel)); if (Math.hypot(p[0] - cue[0], p[1] - cue[1]) >= AIM_SNAP) drag.off = wrap(aim() - pointerAngle()); }
-        else c.setAim(aimFollow(cue, aim(), drag.off, p, travel));
+        c.nudgeAim(aimRotate(cue, drag.at, p, travel, fine));
         drag.at = p; break;
       }
       case 'power': {
@@ -89,7 +84,7 @@ export function bindTable(tableEl, c, view, sh) {
           sh.setMods(modsOf(e, sh.mac, sh.held())); break;
         }
         if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= armPx(e.pointerType)) drag.far = true;
-        const p = world(e); c.setPull(c.pull() + pullDelta(c.aimDir(), drag.at, p, fine)); drag.at = p; break;
+        const p = world(e), r = radialPull(drag.at, p); c.setPull(c.pull() + (r - drag.r)*(fine ? FINE : 1)); drag.r = r; break;
       }
       case 'spin': {
         const s = m.stroke; c.setTip(s.a + (e.clientX - drag.px)/SPIN_PX, s.b - (e.clientY - drag.py)/SPIN_PX);

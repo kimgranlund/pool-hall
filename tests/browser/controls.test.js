@@ -1,4 +1,4 @@
-// The on-table controls Kim specified: plain drag aims, Shift drags at one tenth, Cmd/Ctrl+Shift shows the
+// The on-table controls Kim specified: plain drag turns the aim (never points it), Cmd/Ctrl drag loads power by distance in any direction, Shift drags at one tenth, Cmd/Ctrl+Shift shows the
 // mini controls and drags spin, V held drags the cue angle (Shift: a tenth), Option does nothing, Cmd/Ctrl drags a stroke that
 // shoots on release (Esc cancels), C+click calls a ball; plus keys, undo/redo, settings.
 import { test } from 'node:test';
@@ -19,9 +19,9 @@ test('table controls and keys', async () => {
     await pickGame(page, 'nine');
     const cue = await centre(page, '.ball[data-id="0"]');
 
-    // plain drag: once the pointer moves, the cue points at it and follows it around the cue ball
+    // plain drag: once the pointer moves, it turns the aim around the cue ball (aimAt drags an arc); it never points the cue
     await aimAt(page, cue.x + 300, cue.y);
-    const phi0 = (await model(page)).stroke.phi;
+    let phi0 = (await model(page)).stroke.phi;
     assert.ok(Math.abs(phi0) < 0.01, `aim along the string: ${phi0}`);
     // hover alone no longer moves the aim
     await page.mouse.move(cue.x + 300, cue.y - 200);
@@ -30,6 +30,14 @@ test('table controls and keys', async () => {
     await page.mouse.click(cue.x + 150, cue.y - 100);
     await page.mouse.move(cue.x + 120, cue.y + 90); await page.mouse.down(); await page.mouse.move(cue.x + 122, cue.y + 92); await page.mouse.up();
     assert.equal((await model(page)).stroke.phi, phi0, 'a click does not re-aim');
+    // a drag pressed on the other side of the table turns the aim by the pointer's turn around the cue ball, and never points at it
+    { const p0 = [cue.x - 200, cue.y + 150], p1 = [cue.x - 150, cue.y + 200];
+      await page.mouse.move(p0[0], p0[1]); await page.mouse.down(); await page.mouse.move(p1[0], p1[1], { steps: 10 }); await page.mouse.up();
+      const phi = (await model(page)).stroke.phi, ptr = Math.atan2(-(p1[1] - cue.y), p1[0] - cue.x) - Math.atan2(-(p0[1] - cue.y), p0[0] - cue.x);
+      assert.ok(Math.abs((phi - phi0) - ptr) < 0.01, `turned ${(phi - phi0).toFixed(3)} vs the pointer's ${ptr.toFixed(3)}`);
+      assert.ok(Math.abs(phi) < 1, `the cue was not pointed at the pointer (which is behind the ball): aim ${phi.toFixed(2)}`);
+      await aimAt(page, cue.x + 300, cue.y);
+      phi0 = (await model(page)).stroke.phi; assert.ok(Math.abs(phi0) < 0.01, "turned back along the string"); }
 
     // Shift drag: a pointer turn of θ around the cue ball turns the aim by θ/10, with no jump at the press
     await page.keyboard.down('Shift');
@@ -76,7 +84,7 @@ test('table controls and keys', async () => {
     assert.equal(await page.locator('#table').getAttribute('data-tool'), 'aim', 'letting go of V ends the angle tool');
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.pod')).display === 'none', null, { timeout: 500 });   // next frame
 
-    // Ctrl drag back loads power without moving the aim; Esc cancels and release then does nothing
+    // Ctrl drag loads power without moving the aim; Esc cancels and release then does nothing
     const before = (await model(page)).stroke.phi;
     await page.keyboard.down('Control');
     await page.mouse.move(cue.x + 200, cue.y); await page.mouse.down(); await page.mouse.move(cue.x + 120, cue.y, { steps: 5 });
@@ -90,6 +98,13 @@ test('table controls and keys', async () => {
     assert.ok(await page.locator('.pod .pw').isVisible(), 'the power bar stays up with Shift');
     await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.up('Shift'); await page.keyboard.up('Control');
     assert.equal((await model(page)).mode, 'aim', 'Esc cancelled the stroke');
+    // a stroke drag loads by distance from the press in any direction: sideways and forward load the same as back
+    { const pulls = [];
+      for (const [dx, dy] of [[-80, 0], [0, -80], [80, 0]]) {
+        await page.keyboard.down('Control'); await page.mouse.move(cue.x + 200, cue.y + 100); await page.mouse.down();
+        await page.mouse.move(cue.x + 200 + dx, cue.y + 100 + dy, { steps: 5 }); pulls.push((await model(page)).stroke.pull);
+        await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.up('Control'); }
+      assert.ok(pulls[0] > 0.1 && pulls.every(v => Math.abs(v - pulls[0]) < 0.01), `pull by distance, any way: ${pulls.map(v => v.toFixed(3))}`); }
     // Ctrl, press, then Shift before the pointer has really moved: that is Ctrl+Shift, a spin drag, and release shoots nothing
     { const a0 = (await model(page)).stroke.a;
       await page.keyboard.down('Control'); await page.mouse.move(cue.x + 200, cue.y); await page.mouse.down();

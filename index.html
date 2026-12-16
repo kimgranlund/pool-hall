@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pool Hall</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag back to stroke; settings in a dialog, full-screen player mode, slow-motion replay.">
+<meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to turn the aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag any direction to stroke; settings in a dialog, full-screen player mode, slow-motion replay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
@@ -428,7 +428,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 244px)}
 /* until the pull-back stroke (step 4), the shot controls (spin, cue angle, power) show with the toolbar, in a 160 px panel above it; the rules text clears both */
 .game[data-bleed] .right{left:8px;right:8px;margin:0 auto;width:max-content;max-width:calc(100% - 16px);height:160px;bottom:calc(100% - var(--nose-bottom) + 72px);transform:translateY(8px);
-  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-l)}
+  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-m)}
 .game[data-bleed][data-controls=shown] .right{transform:none}
 .game[data-bleed]:not([data-controls=shown]) :is(#shot,.powrow){visibility:hidden}   /* the touch rule above shows them; hidden controls take no presses */
 .game[data-bleed] .right #tipv{display:none}.game[data-bleed] .powrow{flex:0 0 auto;width:auto;min-height:0;padding:0;justify-content:flex-end}
