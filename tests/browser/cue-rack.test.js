@@ -75,7 +75,7 @@ test('cue unlocks: a fresh profile greys out locked cues with their points, a se
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('poolhall.profile')).loadouts[0].break), 'brk-maple', 'the rack is saved');
     await page.reload(); await page.waitForSelector('.ball[data-id="0"]'); await page.evaluate(() => window.__pool.ai.setLevel(null));   // a reload brings the default computer back
     assert.equal(await page.evaluate(() => window.__pool.model().loadouts[0].break), 'brk-maple', 'and comes back on the next visit');
-    // the jump zone: a band on the dial from the cue rack's range; inside it the readout names the jump cue
+    // the jump zone: a band on the dial from the cue rack's range; inside it the label and readout take the accent and aria-valuetext names the jump cue
     await page.click('#spinbtn');
     const track = await page.evaluate(() => { const w = document.querySelector('#sbwrap'); return { j0: w.style.getPropertyValue('--j0'), j1: w.style.getPropertyValue('--j1'), bg: getComputedStyle(document.querySelector('#angle .track')).backgroundImage }; });
     assert.equal(track.j0, '25deg'); assert.equal(track.j1, '60deg');
@@ -87,6 +87,9 @@ test('cue unlocks: a fresh profile greys out locked cues with their points, a se
     assert.equal(await page.locator('#elevv').textContent(), '35°');
     assert.equal(await page.locator('#angle').getAttribute('aria-valuetext'), '35°, jump cue');
     const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.jz')).color);
+    const accent = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--accent)'; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
+    assert.equal(lit, accent, 'inside the zone the label takes the accent (live now, docs/brand.md)');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#elevv')).color), accent, 'and so does the readout');
     await page.evaluate(() => window.__pool.controller.setElevation(65));
     await page.waitForFunction(() => document.querySelector('#shot').dataset.jump === 'false');
     assert.equal(await page.locator('#angle').getAttribute('aria-valuetext'), '65°', 'a massé angle is past the zone: the playing cue');
@@ -116,6 +119,8 @@ test('jump zone: entering it does not move the angle control on a phone, upright
       assert.equal(inn.jump, 'true', `${viewport.width}: 35° is in the zone`);
       assert.equal(inn.top, out.top, `${viewport.width}x${viewport.height}: the dial stays put entering the zone`);
       assert.ok(inn.over <= 0, `${viewport.width}x${viewport.height}: nothing overflows the shot controls (${inn.over} px)`);
+      const xpShown = await page.evaluate(() => { const e = document.querySelector('#endxp'); const h = e.hidden; e.hidden = false; const d = getComputedStyle(e).display; e.hidden = h; return d !== 'none'; });
+      assert.equal(xpShown, viewport.height > viewport.width, `${viewport.width}x${viewport.height}: the end card's points line is left out on a phone on its side, where the actions need the room`);
       await page.close();
     }
   } finally { await browser.close(); await srv.close(); }

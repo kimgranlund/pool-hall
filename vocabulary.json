@@ -264,7 +264,7 @@
     {
       "id": "jump-zone",
       "prefLabel": "jump zone",
-      "definition": "The band of cue angles, 25° up to 60°, that picks up the jump cue, drawn on the cue-angle dial and the pod's rim; labelled 'jump'; inside it the label, the dial's fill and the readout turn light blue.",
+      "definition": "The band of cue angles, 25° up to 60°, that picks up the jump cue, drawn on the cue-angle dial and the pod's rim; labelled 'jump'; inside it the label, the dial's fill and knob and the readout take the accent, as anything live does.",
       "scopeNote": "No control changes cues: raising the cue into the zone picks the jump cue up and leaving it puts it back. The break always uses the break cue.",
       "related": ["cue-rack", "cue-elevation"],
       "scheme": "pool",

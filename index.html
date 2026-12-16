@@ -28,8 +28,10 @@
  --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-l:20px;--radius-pill:99px;
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
+ /* page: the jump zone on the cue-angle dial (docs/brand.md) */
+ --jump-zone:#6496cc;
  /* depiction */
- --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;--jump-zone:#6496cc;
+ --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body)/1.6 var(--font-body);overflow-x:clip}
@@ -395,7 +397,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(max-height:520px) and (orientation:landscape){
  /* the toolbar runs down the left column, so the table keeps the height */
  .game{grid-template-columns:auto minmax(0,1fr) minmax(108px,124px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar center right" "bar info right";padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left));column-gap:10px;row-gap:4px}
- .left,.writeup-link,#tipv,.endstats,.endxp{display:none}   /* the points line too: with it the second row of actions falls below the card (Settings, Cues shows the points) */
+ .left,.writeup-link,#tipv,.endstats,.endxp{display:none}   /* the points line goes with the stats: the card is already taller than a phone on its side and scrolls; the points are in Settings, Cues */
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window gives no room above the table to centre it (the gap under it is the view's: 6 px on a touch phone, 24 px otherwise) */
  .toolbar,.toolbar .grp{flex-direction:column}.toolbar{align-self:center;justify-self:start}
  .toolbar .grp+.grp{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--edge);padding-top:2px;margin-top:1px}
@@ -419,7 +421,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .toolbar button.ic{width:clamp(32px,calc((100vw - 30px)/10),44px)}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
  /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
- #endcard{padding:14px 14px 12px}#endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px;font-size:var(--text-s);line-height:1.35}.endcap{margin:0 0 10px}
+ #endcard{padding:14px 14px 12px}#endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px;font-size:var(--text-s);line-height:1.35}.endcap{margin:0 0 10px}.endxp{margin:0 0 4px;line-height:1.35}
  .endacts button{min-height:38px}
 }
 
@@ -499,6 +501,7 @@ code{font-family:var(--font-mono);font-size:.9em;overflow-wrap:anywhere}
 .bars span:last-child{font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums;font-size:var(--text-m);text-align:right;white-space:nowrap}
 footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line);margin-top:40px;padding-top:16px}
 @media(max-width:600px){.layers div{grid-template-columns:1fr}.bars div{grid-template-columns:minmax(0,1fr) auto}.bars i{grid-column:1/-1;grid-row:2}}
+@media(orientation:portrait) and (max-width:900px) and (max-height:700px){.game:not([data-bleed]) .endxp{display:none}}   /* a short upright phone outside full bleed: the line would push every action below the card (main keeps Next rack in view); the points are in Settings, Cues */
 @media(prefers-reduced-motion:reduce){.ball.sink{transition:none}#thinking{animation:none}#endcard{animation-name:endfade}}
 @keyframes endfade{from{opacity:0}}
 /* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
