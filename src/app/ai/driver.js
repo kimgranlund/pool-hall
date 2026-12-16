@@ -31,11 +31,14 @@ export function createDriver(c, opts) {
   let busy = false, gen = 0;
   /** @type {Plan | null} */ let last = null;
 
-  const key = () => { const m = c.model(); return JSON.stringify([m.match.turn, m.match.msg, m.match.inHand, m.balls.map(b => [b.x, b.y, b.on]), m.pockets, m.cloth.name, m.cue.name]); };
+  const key = () => { const m = c.model(); return JSON.stringify([m.match.turn, m.match.msg, m.match.inHand, m.balls.map(b => [b.x, b.y, b.on]), m.pockets, m.cloth.name, m.cueBuild.id]); };
   const state = () => { const m = c.model(); return /** @type {AiState} */ (structuredClone({ params: m.params, table: m.table, balls: m.balls, match: m.match })); };
   const myTurn = () => { const m = c.model(); return level != null && m.mode === 'aim' && m.match.winner == null && m.match.turn === seat; };
 
   async function act() {
+    // the plan is for level strokes: put down a jump cue left in hand by the last stroke's cue angle first, so the
+    // cue planned with is the cue fired
+    if (c.model().cueSlot === 'jump') c.setElevation(0);
     busy = true; const g = gen, k = key();
     const still = () => g === gen && level != null && key() === k && myTurn();
     try {

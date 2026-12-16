@@ -83,7 +83,7 @@ export function createPreview(opts = {}) {
       if (length === 'off' || !(m.mode === 'aim' || m.mode === 'pull' || m.mode === 'adjust')) { paths = null; wantKey = sentKey = ''; want = null; return; }
       const pw = c.power().V, V = pw > 0 ? pw : lastV, s = m.stroke;
       const input = { phi: s.phi, theta: s.theta, a: s.a, b: s.b, V };
-      const key = JSON.stringify([input, length, m.balls.map(b => [b.x, b.y, b.on]), m.pockets, m.params.cloth, m.params.cue]);
+      const key = JSON.stringify([input, length, m.balls.map(b => [b.x, b.y, b.on]), m.pockets, m.params.cloth, m.cueBuild.id]);
       if (key === wantKey) return;
       wantKey = key; want = { job: 0, params: m.params, table: m.table, balls: m.balls.map(cloneBall), input, length };
       if (!worker && now - lastLocal < 100) return;   // on this thread: at most ten a second

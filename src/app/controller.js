@@ -5,7 +5,8 @@
 // the SimPort runs the shot -> when it stops, the rules reducer referees the event log and
 // returns the next resting table. The controller never reaches past the SimPort into a world.
 
-import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBallSpeed, cloneBall, predictContact, tipContact, withCloth, withCue, withCueWeight } from '../physics/index.js';
+import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBallSpeed, cloneBall, predictContact, tipContact, withCloth, withCueBuild } from '../physics/index.js';
+import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, SLOTS, SLOT_NAMES, SLOT_RATING, buildIn, cueMetrics, cueParts, cueScores, cuesFor, slotFor, withSlot } from './cues.js';
 import { GAMES, applyChoice, buildCall, callType, headSpot, matchOver, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
 import { inThreadSim } from './sim-port.js';
 import { seeded, newSeed } from '../rng.js';
@@ -32,12 +33,16 @@ import { seeded, newSeed } from '../rng.js';
 /** @typedef {'aim' | 'pull' | 'adjust' | 'place' | 'run'} Mode */
 /** @typedef {{ phi: number, theta: number, a: number, b: number, pull: number }} Stroke */
 /** @typedef {{ ball: number | null, pocket: number | null }} Picks */
-/** @typedef {{ V: number, launch: number, miscue: boolean, squirtDeg: number }} LastStrike */
+/** @typedef {import('../contracts').CueSlot} CueSlot */
+/** @typedef {import('../contracts').CueBuild} CueBuild */
+/** @typedef {import('../contracts').CueLoadout} CueLoadout */
+/** @typedef {{ V: number, launch: number, miscue: boolean, squirtDeg: number, cue: string, slot: CueSlot }} LastStrike  cue: the build's name */
 /** @typedef {import('../contracts').ContactPrediction & { V: number, loaded: boolean }} Guide  the first contact at cue speed V; loaded: V is the power set now, not the last stroke's */
 /** Undo point and hot-reload payload: plain data only. */
 /** A ball in a player's tray: potted by `seat`, in the order the balls dropped. */
 /** @typedef {{ id: number, seat: import('../contracts').Seat }} TrayBall */
-/** @typedef {{ balls: BallState[], match: MatchState, pockets: PocketKey, cloth: ClothKey, cue: CueKey, cueOz: number, potted?: TrayBall[] }} Snapshot */
+/** The cues are a setting, not table state: undo leaves them as they are. */
+/** @typedef {{ balls: BallState[], match: MatchState, pockets: PocketKey, cloth: ClothKey, potted?: TrayBall[] }} Snapshot */
 
 /**
  * Everything the view needs for one frame. Read-only by convention; the view writes only the DOM.
@@ -65,7 +70,10 @@ import { seeded, newSeed } from '../rng.js';
  * @property {PocketKey} pockets
  * @property {Cloth} cloth                   the cloth preset in play (name and friction)
  * @property {import('../contracts').PreviewPaths | null} [preview]  aim preview paths; main.js adds them, the controller never sets them
- * @property {Cue} cue                       the cue shaft in play (name and endmass)
+ * @property {Cue} cue                       the shaft of the cue in hand (name and endmass)
+ * @property {CueBuild} cueBuild             the cue in hand: the shooter's cue for this stroke's slot
+ * @property {CueSlot} cueSlot               which of the shooter's four cues that is (break, jump, game, 14.1)
+ * @property {readonly [CueLoadout, CueLoadout]} loadouts  each seat's four cues
  */
 
 /** Drag for full power, in world metres (~45% of the table width: long enough to be precise). */
@@ -90,12 +98,16 @@ export const GUIDE_PULL = PULL_MAX/2;
 const HISTORY = 50;
 
 /**
- * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, cue?: CueKey }} [opts]
+ * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout] }} [opts]
  */
 export function createController(opts = {}) {
   let pocketKey = opts.pockets ?? /** @type {PocketKey} */ ('regulation');
-  // the lowest-squirt shaft by default (0.8° at full side): squirt stays subtle (the physics default stays standard)
-  let params = withCue(withCloth(DEFAULT_PARAMS, opts.cloth ?? 't860'), opts.cue ?? 'xld');
+  /** Params without a cue: the cloth. The cue in hand is added by `equip`. */
+  let base = withCloth(DEFAULT_PARAMS, opts.cloth ?? 't860');
+  /** @type {[CueLoadout, CueLoadout]} */ let loadouts = checkLoadouts(opts.loadouts ?? DEFAULT_LOADOUTS);
+  /** @type {CueSlot} */ let slot = 'game';
+  let build = buildIn(loadouts[0], slot);
+  let params = withCueBuild(base, build);
   let table = buildTable(params, POCKETS[pocketKey]);
   const sim = opts.sim ?? inThreadSim();
   const rng = seeded(opts.seed ?? newSeed());
@@ -125,6 +137,18 @@ export function createController(opts = {}) {
   let match = start.state;
   /** @type {BallState[]} */ let balls = start.balls;
 
+  /**
+   * Put the right cue in the shooter's hand for the stroke as it stands: the break cue on a break, the jump cue
+   * at a jump's elevation, else the game's playing cue. A tip offset past the new tip's miscue limit is pulled in.
+   */
+  function equip() {
+    slot = slotFor({ brk: match.brk, game: match.game, elevationDeg: Math.round(stroke.theta*180/Math.PI*1e6)/1e6 });   // radians to degrees lands 60 at 59.999...
+    const b = buildIn(loadouts[match.turn], slot);
+    if (b !== build || params.cloth !== base.cloth) { build = b; params = withCueBuild(base, b); }
+    const n = Math.hypot(stroke.a, stroke.b), m = params.miscue;
+    if (n > m) { stroke.a *= m/n; stroke.b *= m/n; }
+  }
+
   const game = () => GAMES[match.game];
   const cue = () => balls.find(b => b.id === 0);
   const ballsNow = () => live ?? balls;
@@ -139,6 +163,7 @@ export function createController(opts = {}) {
     const c = cue();
     if (c && !c.on) placeCueNear(headSpot(params).x, headSpot(params).y);
     picks = { ball: null, pocket: null }; pushArmed = false;
+    equip();
   }
   /** Object balls that dropped during the shot go to the shooter's tray, in the order they are first seen off. @param {readonly BallState[]} list */
   function notePots(list) {
@@ -163,7 +188,7 @@ export function createController(opts = {}) {
     if (c && c.on && t) stroke.phi = Math.atan2(t.y - c.y, t.x - c.x);
   }
   /** @returns {Snapshot} */
-  const snapshot = () => ({ balls: balls.map(cloneBall), match: structuredClone(match), pockets: pocketKey, cloth: params.cloth, cue: params.cue, cueOz: params.cueOz, potted: potted.map(p => ({ ...p })) });
+  const snapshot = () => ({ balls: balls.map(cloneBall), match: structuredClone(match), pockets: pocketKey, cloth: base.cloth, potted: potted.map(p => ({ ...p })) });
   /** Record the state before a shot or restart; a new action drops whatever was undone. */
   const remember = () => { history.push(snapshot()); if (history.length > HISTORY) history.shift(); future = []; };
 
@@ -195,7 +220,7 @@ export function createController(opts = {}) {
     const loaded = stroke.pull > MIN_PULL, pull = loaded ? stroke.pull : lastPull;
     // speed in 2% steps: a long soft run costs ~5 ms, so a power drag re-predicts only when the speed really moves
     const V = Math.exp(Math.round(Math.log(cueSpeed(pull, match.brk))*50)/50);
-    const key = [stroke.phi, stroke.theta, stroke.a, stroke.b, V, c.x, c.y, o.id, o.x, o.y, params.cloth, params.cue, params.cueOz].join();
+    const key = [stroke.phi, stroke.theta, stroke.a, stroke.b, V, c.x, c.y, o.id, o.x, o.y, params.cloth, build.id].join();
     if (key !== guideMemo.key) {
       const p = predictContact(params, table, c, o, { phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
       guideMemo = { key, value: p && { ...p, V, loaded } };
@@ -203,7 +228,7 @@ export function createController(opts = {}) {
     return guideMemo.value;
   }
 
-  aimAtNext();   // the first turn too
+  equip(); aimAtNext();   // the first turn too
 
   const api = {
     // ---- reads
@@ -216,7 +241,7 @@ export function createController(opts = {}) {
         legal: match.winner == null ? game().legalFirst(match, now) : [],
         aim, contact: guide(now, aim),
         tip: tipContact(params, stroke).r,
-        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue],
+        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]],
         trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
         canUndo: history.length > 0 && mode !== 'run', canRedo: future.length > 0 && mode !== 'run',
       };
@@ -244,7 +269,7 @@ export function createController(opts = {}) {
     /** @param {number} da @param {number} db */
     nudgeTip(da, db) { api.setTip(stroke.a + da, stroke.b + db); },
     /** Cue elevation in degrees, clamped to 0..MAX_ELEVATION. @param {number} deg */
-    setElevation(deg) { if (mode !== 'run') stroke.theta = Math.max(0, Math.min(MAX_ELEVATION, deg))*Math.PI/180; },
+    setElevation(deg) { if (mode !== 'run') { stroke.theta = Math.max(0, Math.min(MAX_ELEVATION, deg))*Math.PI/180; equip(); } },
     elevation() { return stroke.theta*180/Math.PI; },
 
     // ---- stroke: load power, then release or fire. The aim does not move while loading.
@@ -336,7 +361,7 @@ export function createController(opts = {}) {
       pending = lastCall = buildCall(game(), match, balls, aimQuery(params, balls, stroke.phi), picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
       const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
-      lastStrike = { V, launch: r.launch, miscue: r.miscue, squirtDeg: r.squirtDeg };
+      lastStrike = { V, launch: r.launch, miscue: r.miscue, squirtDeg: r.squirtDeg, cue: build.name, slot };
       if (!match.brk && stroke.pull > MIN_PULL) lastPull = stroke.pull;
       mode = 'run'; stroke.pull = 0; offAtStrike = new Set(balls.filter(b => !b.on).map(b => b.id));
       stroke.a = 0; stroke.b = 0;   // spin is set per shot: the next one starts from a centre hit
@@ -359,11 +384,11 @@ export function createController(opts = {}) {
     },
     /** @param {Snapshot} s */
     restore(s) {
-      pocketKey = s.pockets; params = withCueWeight(withCue(withCloth(DEFAULT_PARAMS, s.cloth), s.cue), s.cueOz); table = buildTable(params, POCKETS[pocketKey]);
+      pocketKey = s.pockets; base = withCloth(DEFAULT_PARAMS, s.cloth); params = withCueBuild(base, build); table = buildTable(params, POCKETS[pocketKey]);
       balls = s.balls.map(cloneBall); match = structuredClone(s.match); mode = 'aim'; live = null; pending = null;
       potted = (s.potted ?? []).map(p => ({ ...p })); prunePots();
       picks = { ball: null, pocket: null }; pushArmed = false;
-      aimAtNext();
+      equip(); aimAtNext();
     },
 
     // ---- match
@@ -375,7 +400,7 @@ export function createController(opts = {}) {
     newGame(g, goal, more = {}) {
       if (mode === 'run') return;
       remember(); potted = []; take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) }));
-      mode = 'aim'; stroke.phi = 0; stroke.pull = 0; aimAtNext();
+      mode = 'aim'; stroke.phi = 0; stroke.pull = 0; equip(); aimAtNext();
     },
     /** Start this match (or drill) again from 0–0, keeping its game, goal and race. */
     restart() { api.newGame(match.game, match.goal, { race: match.race, drill: match.drill?.key }); },
@@ -386,15 +411,48 @@ export function createController(opts = {}) {
 
     // ---- equipment
     /** @param {ClothKey} key */
-    setCloth(key) { params = withCloth(params, key); return CLOTHS[key]; },
-    /** @param {CueKey} key */
-    setCue(key) { params = withCue(params, key); return CUES[key]; },
-    /** Cue weight, ounces (one of CUE_WEIGHTS). @param {number} oz */
-    setCueWeight(oz) { params = withCueWeight(params, oz); },
+    setCloth(key) { base = withCloth(base, key); equip(); return CLOTHS[key]; },
+    /**
+     * Put a cue in one of a seat's four slots (it must be a cue for that slot); the shooter's hand follows at once.
+     * @param {import('../contracts').Seat} seat @param {CueSlot} s @param {string} id @returns {CueBuild}
+     */
+    setCueSlot(seat, s, id) { loadouts[seat] = withSlot(loadouts[seat], s, id); equip(); return buildIn(loadouts[seat], s); },
+    /** Both seats' cues at once (a saved rack). @param {readonly [CueLoadout, CueLoadout]} l */
+    setLoadouts(l) { loadouts = checkLoadouts(l); equip(); },
+    /** The cue rack for the settings: slots, the cues each may hold, and every cue's metrics and scores. */
+    cueRack,
     /** @param {PocketKey} key */
     setPockets(key) { if (mode === 'run') return; pocketKey = key; table = buildTable(params, POCKETS[key]); },
   };
   return api;
+}
+
+/**
+ * Both seats' racks, every slot checked (an unknown cue, or one in a slot it is not for, throws before anything changes).
+ * @param {readonly [CueLoadout, CueLoadout]} l @returns {[CueLoadout, CueLoadout]}
+ */
+function checkLoadouts(l) {
+  const [a, b] = [0, 1].map(seat => SLOTS.reduce((acc, s) => withSlot(acc, s, l[seat]?.[s]), DEFAULT_LOADOUTS[seat]));
+  return [a, b];
+}
+
+/**
+ * One cue as the rack shows it: what it is made of, what the strike makes of it, and its scores.
+ * @typedef {{ build: CueBuild, parts: string, basis: string, metrics: import('./cues.js').CueMetrics, scores: import('./cues.js').CueScores, rating: Partial<Record<CueSlot, number>> }} CueSheet
+ */
+/** @type {Map<string, CueSheet>} */
+const sheets = new Map();
+/** The rack, the same for every controller (computed once per cue). */
+function cueRack() {
+  /** @param {string} id @returns {CueSheet} */
+  const sheet = id => {
+    let s = sheets.get(id); if (s) return s;
+    const build = CUE_BUILDS[id]; if (!build) throw new Error(`unknown cue ${id}`);
+    const metrics = cueMetrics(build), scores = cueScores(metrics);
+    s = { build, parts: cueParts(build), basis: CUES[build.shaft].basis, metrics, scores, rating: Object.fromEntries(build.slots.map(k => [k, SLOT_RATING[k](scores)])) };
+    sheets.set(id, s); return s;
+  };
+  return { slots: SLOTS, names: SLOT_NAMES, jumpElevation: JUMP_ELEVATION, options: (/** @type {CueSlot} */ slot) => cuesFor(slot).map(c => c.id), sheet };
 }
 
 /** @typedef {ReturnType<typeof createController>} Controller */

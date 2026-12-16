@@ -24,10 +24,37 @@ export interface Cue {
   readonly name: string;
   /** effective shaft end mass, kg; 0 turns squirt off */
   readonly endMass: number;
+  /** where the endmass comes from: `known: <source>` or `inferred: <how>` */
+  readonly basis: string;
 }
-export type CueKey = 'xld' | 'ld' | 'standard' | 'none';
+/** Shaft keys. Append only: a shot link stores a shaft by its index in CUES. */
+export type CueKey = 'xld' | 'ld' | 'standard' | 'none' | 'kielwood' | 'ash' | 'birch' | 'hickory' | 'locust' | 'purpleheart' | 'carbon';
 
-/** Physical constants, SI units. Immutable: a cloth or cue change builds a new value with `withCloth` or `withCue`. */
+/** Cue tip preset: restitution (speed passed on) and miscue limit (largest offset / R a chalked tip grips). */
+export interface Tip { readonly name: string; readonly eTip: number; readonly miscue: number; }
+export type TipKey = 'supersoft' | 'soft' | 'medium' | 'hard' | 'phenolic';
+
+/** The four cues a player carries; the game picks one per stroke (break, jump, then by game). */
+export type CueSlot = 'break' | 'jump' | 'game' | 'straight';
+/** One whole cue: shaft, tip, weight, and the share of the slate's rebound a ball it drives into the bed keeps. */
+export interface CueBuild {
+  readonly id: string;
+  readonly name: string;
+  /** which slots it may fill */
+  readonly slots: readonly CueSlot[];
+  readonly shaft: CueKey;
+  readonly tip: TipKey;
+  /** weight, ounces */
+  readonly oz: number;
+  /** Params.jumpKeep while this cue is on the ball */
+  readonly jumpKeep: number;
+  /** short description shown in the cue rack */
+  readonly blurb: string;
+}
+/** A player's four cues, by cue build id. */
+export type CueLoadout = Readonly<Record<CueSlot, string>>;
+
+/** Physical constants, SI units. Immutable: a cloth or cue change builds a new value with `withCloth` or `withCueBuild`. */
 export interface Params {
   readonly R: number; readonly m: number; readonly g: number;
   /** moment of inertia of a solid ball, 2/5 m R^2 */
@@ -40,6 +67,7 @@ export interface Params {
   readonly L: number; readonly W: number;
   readonly cloth: ClothKey;
   readonly cue: CueKey;
+  readonly tip: TipKey;
   /** cue weight in ounces; cueM is the same weight in kg */
   readonly cueOz: number;
 }

@@ -7,6 +7,7 @@ import { seeded } from '../src/rng.js';
 import { advance } from '../src/physics/events.js';
 import { SAMPLE_EVERY } from '../src/physics/shot.js';
 import { matrix } from './rail-matrix.js';
+import { CUE_BUILDS, cueMetrics } from '../src/app/cues.js';
 
 const P = PP.DEFAULT_PARAMS, { R, L, W } = P;
 const run = (w, maxT = 40) => { let n = 0; while (PP.anyMoving(w) && n < maxT/PP.H) { PP.step(w); n++; } return n; };
@@ -105,7 +106,7 @@ function railMatrix() {
   return out;
 }
 /** Peak height of a centre-ball jump, mm (bottom above the cloth). @param {number} th @param {number} V */
-function jumpPeak(th, V) { const b = PP.makeBall(0, 0.5, 0.635); PP.strike(P, b, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V }); return b.vz*b.vz/(2*P.g)*1000; }
+function jumpPeak(th, V, Pm = P) { const b = PP.makeBall(0, 0.5, 0.635); PP.strike(Pm, b, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V }); return b.vz*b.vz/(2*Pm.g)*1000; }
 /** OpenBilliards' measured oblique cells (9 ft Diamond, no english): incidence, speed at the rail, measured normal restitution, its sd. */
 export const OBLIQUE = Object.freeze([[31.75, 0.795, 0.529, 0.02, 'slow'], [33.23, 3.70, 0.70, 0.05, 'fast'], [49.92, 0.834, 0.562, 0.038, 'slow'], [48.69, 3.41, 0.71, 0.034, 'fast']]);
 const range = xs => `${f2(Math.min(...xs))}–${f2(Math.max(...xs))}`;
@@ -127,6 +128,18 @@ export function breakTiming() {
   while (PP.anyMoving(w) && n < 40/PP.H) { const f0 = performance.now(); for (let i = 0; i < perFrame; i += SAMPLE_EVERY) { advance(w, SAMPLE_EVERY*PP.H); n += SAMPLE_EVERY; } worst = Math.max(worst, performance.now() - f0); }
   const ms = performance.now() - t0, play = n*PP.H;
   return { play, ms, worst, share: ms/(play*1000) };
+}
+
+/** The cue rack: squirt at R/2 per shaft, what a phenolic tip adds, how high the jump cue jumps. */
+function cueFigures() {
+  const sq = k => { const b = PP.makeBall(0, 0.5, 0.635); return PP.strike(PP.withCue(P, k), b, { phi: 0, theta: 0, a: 0.5, b: 0, V: 2 }).squirtDeg; };
+  const launch = tip => PP.centreBallSpeed(PP.withCueBuild(P, { shaft: 'standard', tip, oz: 19, jumpKeep: P.jumpKeep }), 1);
+  const jc = CUE_BUILDS['jmp-predator'], jp = PP.withCueBuild(P, jc);
+  return {
+    'cue-sq-kielwood': f1(sq('kielwood')), 'cue-sq-hickory': f1(sq('hickory')), 'cue-sq-purpleheart': f1(sq('purpleheart')), 'cue-sq-birch': f1(sq('birch')),
+    'cue-phenolic-gain': f0(100*(launch('phenolic')/launch('hard') - 1)), 'cue-supersoft-loss': f1(100*(1 - launch('supersoft')/launch('hard'))),
+    'cue-jump-45-4': f0(jumpPeak(45, 4, jp)), 'cue-jump-launch': f2(cueMetrics(jc).launch),
+  };
 }
 
 /** @returns {Record<string, string>} */
@@ -158,6 +171,7 @@ export function figures() {
     'rail-roll-ratio': f2(headOn(true)), 'stun-residual': f3(stunResidual()),
     'masse-m': f2(masse()), 'english-rebound': (englishRebound()).toFixed(0),
     'roll-back': f2(rollBack()), ...railMatrix(),
+    ...cueFigures(),
     'rev-45': f1(english45(1)), 'none-45': f1(english45(0)), 'run-45': f1(english45(-1)),
   };
 }

@@ -1,5 +1,5 @@
 // Physics public surface. Imports nothing outside physics/.
-export { DEFAULT_PARAMS, CLOTHS, CUES, POCKETS, withCloth, withCue, withCueWeight, CUE_WEIGHTS, centreBallSpeed } from './params.js';
+export { DEFAULT_PARAMS, CLOTHS, CUES, TIPS, POCKETS, withCloth, withCue, withCueWeight, withCueBuild, CUE_WEIGHTS, CUE_OZ_RANGE, centreBallSpeed } from './params.js';
 export { makeBall, cloneBall, isMoving, isAirborne, slateBounce, motionState, slipVel, advanceBall, rotate, orthonormalize, keOf, randomOrientation } from './ball.js';
 export { buildTable } from './table.js';
 export { resolveBallBall, resolveCluster, resolveCushion, strike, tipContact } from './collide.js';

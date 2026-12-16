@@ -90,6 +90,16 @@
       "evidence": ["src/physics/collide.js#squirtDeg", "src/contracts.d.ts#endMass"]
     },
     {
+      "id": "cue-rack",
+      "prefLabel": "cue rack",
+      "altLabel": ["cues", "loadout"],
+      "definition": "The four cues each player carries: a break cue, a jump cue, an 8, 9 and 10-ball cue and a 14.1 cue. The game hands the shooter one for each stroke: the break cue on a break, the jump cue at a cue angle of 25° up to 60°, otherwise the game's playing cue.",
+      "scopeNote": "A cue is a shaft (its end mass sets squirt), a tip (its restitution and miscue limit) and a weight. 'Loadout' is the code's word (CueLoadout); the UI says cue rack.",
+      "related": ["squirt", "tip-offset", "cue-elevation"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#CueLoadout", "src/contracts.d.ts#CueBuild", "src/app/cues.js#slotFor", "index.html: 'Cue rack'"]
+    },
+    {
       "id": "throw",
       "prefLabel": "throw",
       "definition": "The object ball leaving off the line of centres because friction between the two balls at contact drags it sideways; cut angle, speed and english change how much.",
