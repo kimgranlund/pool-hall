@@ -78,7 +78,9 @@ test('trays: under the table at phone, tablet and desktop sizes, flat or turned 
       assert.equal(g.look.shadow, 'none', `${at}: the gully has no rail lines`);
       for (const k of /** @type {const} */ (['g0', 'g1'])) {
         const gap = g[k].t - g.table.b;
-        const [lo, hi] = h > w && w <= 900 ? [28, 36] : [36, 44];   // 24 px above the score line, 16 px in the upright layout (6 px on a touch phone on its side, see toolbar.test.js)
+        // 24 px above the score line, 16 px in the upright layout (6 px on a touch phone on its side, see toolbar.test.js),
+        // then the score line's row (--score-h: 28 px, 17 px on a phone or a short window on its side)
+        const want = (h > w && w <= 900 ? 16 : 24) + (w <= 600 || (w > h && h <= 520) ? 17 : 28), [lo, hi] = [want - 5, want + 3];
         assert.ok(gap >= lo && gap <= hi, `${at}: ${k} sits under the table, clear of it (gap ${gap.toFixed(1)} px)`);
         // within the table's width, or a 320 px row centred under a narrower (turned) table, never past the column
         const row = Math.min(g.col.r - g.col.l, Math.max(g.table.r - g.table.l, 320)), mid = (g.table.l + g.table.r)/2;

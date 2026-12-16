@@ -6,7 +6,7 @@
 <title>Pool Hall</title>
 <meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag back to stroke; settings in a dialog, full-screen player mode, slow-motion replay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
 @property --lx { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
 @property --ly { syntax: '<percentage>'; inherits: false; initial-value: 50%; }
@@ -27,7 +27,7 @@
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-gold:0 0 8px var(--gold-glow);
  /* depiction */
- --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;
+ --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body)/1.6 var(--font-body);overflow-x:clip}
@@ -151,7 +151,7 @@ a{color:var(--cream)}
 .pod{display:flex;z-index:6;pointer-events:none;gap:calc(var(--r)*.5);align-items:center;justify-content:center;padding:calc(var(--r)*.35);border-radius:calc(var(--r)*.9);background:var(--glass-pod);box-shadow:var(--shadow-pod)}
 .pod>*{display:none}
 [data-tool=spin] .pod>.face,[data-tool=spin] .pod>.side,[data-tool=angle] .pod>.face,[data-tool=angle] .pod>.side,[data-tool=power] .pod>.pw,[data-fine=true] .pod>.fine{display:block}
-.pod .face{position:relative;width:calc(var(--r)*8);aspect-ratio:1;border-radius:50%;background:var(--cueball-face)}
+.pod .face{position:relative;width:calc(var(--r)*8);aspect-ratio:1;border-radius:50%;background:var(--cueball-dots),var(--cueball-face)}   /* the dotted cue ball, as on the table and in the brand foundation */
 /* the cue angle on the face's upper-left rim, as on the spin control: 0° at 9 o'clock, 80° near 12 */
 .pod .face::before{content:"";position:absolute;inset:calc(var(--r)*-.7);border-radius:50%;background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),var(--edge-strong) 0 80deg,transparent 0);
  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4));mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4))}
@@ -216,10 +216,14 @@ a{color:var(--cream)}
 #tablewrap.endmin #endcard{display:none}#tablewrap:not(.endmin) #endshow{display:none}
 #endshow{align-self:start;justify-self:center;z-index:30;margin-top:10px;border-radius:var(--radius-pill);background:var(--glass-card);border-color:var(--gold);color:var(--gold)}
 /* the score line: each player's name and detail at the ends of the trays' label row, the score and the game between them */
-#scoreline{position:absolute;left:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:12px;height:17px;font-size:var(--text-s);line-height:17px;pointer-events:none}
-#scoreline .pl{display:flex;gap:6px;min-width:0;white-space:nowrap}
+/* --score-h is the row's height; the view leaves the same room (SCORE_H in src/view/index.js) and the trays' hidden name row plus its 3 px gap fill it */
+.game{--score-h:28px}
+@media(max-width:600px),(max-height:520px) and (orientation:landscape){.game{--score-h:17px}}   /* a phone keeps the old row: every pixel goes to the table, and the larger figures may stand a little proud of it */
+#scoreline{position:absolute;left:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px;height:var(--score-h);font-size:var(--text-m);line-height:var(--score-h);pointer-events:none}
+#scoreline .pl{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
 #scoreline #p1{justify-content:flex-end}#p1::before{order:2}   /* player 2's turn dot sits at the outer edge, as player 1's does, so both names start the same distance in */
-.pl .nm{flex:none;max-width:100%;font-weight:600;color:var(--mute);overflow:hidden;text-overflow:ellipsis}   /* the name keeps its width; the detail gives way first */
+/* the brand's type: names in Archivo narrowed, every number in its figure style (Archivo at 72% width, weight 800, tabular) */
+.pl .nm{flex:none;max-width:100%;font:700 var(--text-l)/1 var(--font-display);font-stretch:88%;color:var(--mute);overflow:hidden;text-overflow:ellipsis}   /* the name keeps its width; the detail gives way first */
 .pl .det{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
 .pl .det:empty{display:none}
 /* the shooter: full ink and an amber dot (not brightness alone); the other player stays readable at --mute */
@@ -227,9 +231,10 @@ a{color:var(--cream)}
 .pl::before{content:"";flex:none;align-self:center;width:7px;height:7px;border-radius:50%;background:transparent}
 .pl.turn::before{background:var(--amber)}
 .pl.won .nm{color:var(--gold)}
-#scoreline .mid{margin:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap}
-#scoreline .pts{font:800 var(--text-m)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink)}
-#scoreline .gm{color:var(--mute)}
+#scoreline .mid{margin:0;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+#scoreline .pts{font:800 var(--text-xl)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--ink)}
+#scoreline .gm{font:700 var(--text-l)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--mute)}
+@media(max-width:1000px),(max-height:520px) and (orientation:landscape){.pl .nm{font-size:var(--text-m)}.pl .det{font-size:var(--text-s)}#scoreline .pts{font-size:var(--text-l)}#scoreline .gm{font-size:var(--text-m)}}
 #gamename.vh+#gamerace .rv:empty::before{content:"–";font-weight:600}   /* between the scores: the race as "(5)", or a dash with no race to show */
 @media(max-width:600px){#gamename:not(.vh){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#scoreline{column-gap:4px}#scoreline .pl{gap:4px}#p0::before{margin-right:2px}#p1::before{margin-left:2px}#scoreline .mid{gap:6px}#gamerace .rv{display:none}#gamename.vh+#gamerace::before{content:"–";font-weight:600}}   /* a phone: the names and details need the row, so a dash stands between the scores; the race and a drill's name are for screen readers only */
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
@@ -276,8 +281,10 @@ button.ic svg .solid{fill:currentColor;stroke:none}
  .toolbar button.ic{width:44px;min-height:44px}
  .game{--bar-h:52px}
 }
-/* the key legend floats over the head of the table (the score line runs along its foot): shown by Keys, and by itself while a modifier changes what a drag does */
-#legend{position:absolute;left:50%;top:calc(var(--lift) + 20px);translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
+/* the key legend sits at the top of the window (Kim, 2026-12-16), across the table's column so it never runs under the
+   side columns: shown by Keys, and by itself while a modifier changes what a drag does. The column's top is the game's
+   top padding less its 12 px of room, so 8 px from the window is 20 px less that padding (12 px where the padding is 8 px) */
+#legend{position:absolute;left:50%;top:calc(20px - clamp(8px,1.4vw,18px));translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
  background:var(--glass-legend);backdrop-filter:blur(6px);font-size:var(--text-m);color:var(--mute);pointer-events:none}
 #legend.open,.center:has(#table:is([data-tool=spin],[data-tool=angle],[data-tool=power],[data-tool=call],[data-fine=true])) #legend{display:flex}
 #legend span{transition:color .12s}#legend span.on{color:var(--amber)}
@@ -299,7 +306,7 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #sbwrap:hover .surface,#sbwrap.swiping .surface{opacity:1}
 .cloth2{left:calc(55cqw - var(--rx));top:calc(54cqw + 37cqw*var(--c) - var(--rx)*var(--s));width:calc(2*var(--rx));height:calc(2*var(--rx)*var(--s) + 1px);border-radius:50%;background:color-mix(in srgb,var(--felt) 55%,var(--bg));--rx:43cqw}
 #pad{left:18cqw;top:17cqw;width:74cqw;aspect-ratio:1;border-radius:50%;cursor:pointer;
- background:var(--cueball-face)}
+ background:var(--cueball-dots),var(--cueball-face)}
 #pad .eq{left:0;right:0;top:calc(50% - 50%*var(--s));height:calc(100%*var(--s));min-height:0;border:1.5px solid rgba(0,0,0,.3);border-radius:50%;clip-path:inset(50% -2px -2px -2px)}
 #pad .foot{left:50%;top:calc(50% + 50%*var(--c));width:4cqw;height:4cqw;margin:-2cqw;border-radius:50%;background:rgba(0,0,0,.45)}
 #paddot{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--chalk);border:2px solid var(--chalk-ring);box-shadow:var(--shadow-knob)}
@@ -379,6 +386,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .toolbar .grp+.grp{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--edge);padding-top:2px;margin-top:1px}
  .toolbar button.ic{width:40px;min-height:34px}
  .toolbar button.ic::after,.toolbar .grp:first-child button.ic:first-child::after,.toolbar .grp:last-child button.ic:last-child::after{left:calc(100% + 8px);right:auto;bottom:auto;top:50%;translate:0 -50%}
+ #legend{top:12px}
  .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay .rates button{min-height:28px}
 }
 /* upright phones and narrow tablets: the table (turned on its side by the view) on top with the score line under it, then
@@ -386,6 +394,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(orientation:portrait) and (max-width:900px){
  .game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;grid-template-areas:"center" "info" "right" "bar";row-gap:6px;
   padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+ #legend{top:12px}
  .left{display:none}
  .game{--info-h:64px;--lift:0px}   /* one column: the shot controls and toolbar stack below, and an upright phone needs all its height */
  .right{flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible}
@@ -451,7 +460,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 /* potted-ball trays: a plain row per player under the table, with no tray drawn (flat or turned), balls rolling in from the middle */
 #trays{position:absolute;inset:0;pointer-events:none}   /* a layer over the table's box; the view places each tray */
 .tray{position:absolute;display:grid;gap:3px;justify-items:start}.tray[data-seat="1"]{justify-items:end}
-.tray .who{font-size:var(--text-xs);line-height:14px;letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--amber)}
+.tray .who{font-size:var(--text-xs);line-height:calc(var(--score-h) - 3px);letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--amber)}
 .gully{position:relative;height:calc(var(--r)*2 + 4px);overflow:hidden}
 .gully .ball{position:absolute;left:2px;top:2px}
   #table:focus { outline: none; }
