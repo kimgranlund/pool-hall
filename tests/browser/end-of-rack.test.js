@@ -73,7 +73,9 @@ test('race to N: the card counts the race and shows the match stats; winning the
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await openTable(page, srv.url); await page.waitForSelector('.ball[data-id="0"]');
-    assert.equal(await page.locator('#gamerace').innerText(), 'race to 5', 'the score line says the race');
+    assert.equal(await page.locator('#gamerace .rv').textContent(), '(5)', 'the score line shows the race as (5)');
+    assert.equal(await page.locator('#gamerace .vh').textContent(), 'race to 5', 'screen readers hear the race');
+    assert.ok(!(await page.locator('#gamename').isVisible()) || (await page.locator('#gamename').boundingBox()).width <= 1, 'no game name in the score line');
     await page.click('#settingsbtn');
     assert.equal(await page.locator('#race').inputValue(), '5', 'the settings show the race');
     await page.selectOption('#race', '3'); await page.click('#closesettings'); await frame(page);

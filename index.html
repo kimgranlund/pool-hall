@@ -229,7 +229,7 @@ a{color:var(--cream)}
 #scoreline .mid{margin:0;display:flex;align-items:baseline;gap:10px;white-space:nowrap}
 #scoreline .pts{font:800 var(--text-m)/1 var(--font-display);font-variant-numeric:tabular-nums;color:var(--ink)}
 #scoreline .gm{color:var(--mute)}
-#gamerace:not(:empty)::before{content:" · "}
+#gamename:not(.vh)+#gamerace .rv:not(:empty)::before{content:" · "}
 @media(max-width:600px){#scoreline .gm{display:none}#scoreline{column-gap:6px}#scoreline .pl{gap:4px}#scoreline .mid{gap:6px}#pts1::before{content:"–";margin-right:6px;color:var(--mute);font-weight:600}}   /* a phone: the names, details and scores need the row; the game name is in Settings */
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -464,7 +464,7 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <!-- the score line runs along the trays' label row; the view places it under the table -->
   <div id="scoreline" role="group" aria-label="Score">
    <div class="pl" id="p0"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span></div>
-   <p class="mid"><b class="pts" id="pts0" aria-hidden="true">0</b><span class="gm"><span id="gamename">9-ball</span><span id="gamerace"></span></span><b class="pts" id="pts1" aria-hidden="true">0</b></p>
+   <p class="mid"><b class="pts" id="pts0" aria-hidden="true">0</b><span class="gm"><span id="gamename" class="vh">9-ball</span><span id="gamerace"><span class="rv" aria-hidden="true"></span><span class="vh"></span></span></span><b class="pts" id="pts1" aria-hidden="true">0</b></p>
    <div class="pl" id="p1"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span></div>
   </div>
  </div>
