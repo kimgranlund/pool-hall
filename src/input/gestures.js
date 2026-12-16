@@ -104,6 +104,20 @@ export function pullDelta(aimDir, from, to, fine) {
  */
 export const radialPull = (origin, to) => Math.hypot(to[0] - origin[0], to[1] - origin[1])*PULL_GAIN;
 
+/** Screen points either side of the drawn cue that still count as pressing on it (touch only; docs/mobile-full-bleed.md
+ *  section 10, a starting value). */
+export const CUE_GRAB_PX = 14;
+/**
+ * Whether a touch at `p` presses on the cue stick: behind the cue ball along the aim, past the ball itself (6 cm, about
+ * two radii of a 57.15 mm ball, so a press on the ball still places it) and short of the cue's butt (1.5 m), within `tol`
+ * metres of the line. @param {[number, number]} cue @param {[number, number]} dir unit aim @param {[number, number]} p
+ * @param {number} tol metres
+ */
+export function onCueStick(cue, dir, p, tol) {
+  const vx = p[0] - cue[0], vy = p[1] - cue[1], behind = -(vx*dir[0] + vy*dir[1]), off = Math.abs(vx*dir[1] - vy*dir[0]);
+  return behind > 0.06 && behind < 1.5 && off <= tol;
+}
+
 /** Pull length per metre of pointer travel along the cue: 2, so full power takes half the drag it took at 1 (Kim, 2026-12-15). */
 export const PULL_GAIN = 2;
 

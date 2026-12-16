@@ -5,12 +5,13 @@
 //         Shift: one tenth
 //   Cmd+Shift (Ctrl+Shift) drag: tip offset (english, follow, draw)     V held + drag: cue elevation (Shift: a tenth)
 //   Cmd (Mac) / Ctrl drag: the distance from the press, any direction, loads power; release to shoot (Shift during the drag: a tenth)
+//   touch: press on the drawn cue behind the cue ball and pull back along it; release to shoot, back to the start calls it off
 //   Option/Alt is never used: in Claude's artifact viewer it opens commenting
 //   C + click a ball: call it     click a pocket mark: call it
 //   press the cue ball with ball in hand: place it
 
 import { markAt } from './controls.js';
-import { ELEV_PX, FINE, SPIN_PX, aimRotate, armPx, modsOf, radialPull } from './gestures.js';
+import { CUE_GRAB_PX, ELEV_PX, FINE, SPIN_PX, aimRotate, armPx, modsOf, onCueStick, pullDelta, radialPull } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').InputView} InputView */
@@ -18,7 +19,7 @@ import { ELEV_PX, FINE, SPIN_PX, aimRotate, armPx, modsOf, radialPull } from './
 
 /**
  * @typedef {({ kind: 'aim', at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, arm: number }
- *   | { kind: 'power', at: [number, number], r: number, sx: number, sy: number, far: boolean }
+ *   | { kind: 'power', at: [number, number], r: number, sx: number, sy: number, far: boolean, line?: boolean }
  *   | { kind: 'spin' | 'angle', px: number, py: number }
  *   | { kind: 'place' }) & { id: number }} Drag   id: the pointer that drives it; a second finger is ignored
  */
@@ -28,6 +29,12 @@ export function bindTable(tableEl, c, view, sh) {
   /** @type {Drag | null} */ let drag = null;
   /** @param {PointerEvent} e @returns {[number, number]} */
   const world = e => view.toWorld(e.clientX, e.clientY);
+  /** Whether a press lands on the drawn cue stick. @param {PointerEvent} e @param {[number, number]} p */
+  const onStick = (e, p) => {
+    const cue = c.cuePos(); if (!cue) return false;
+    const q = view.toWorld(e.clientX + CUE_GRAB_PX, e.clientY), tol = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    return onCueStick(cue, c.aimDir(), p, tol);
+  };
 
   tableEl.addEventListener('pointerdown', e => {
     if (e.button !== 0 || drag) return;   // a second finger while one drives a drag changes nothing
@@ -46,6 +53,11 @@ export function bindTable(tableEl, c, view, sh) {
     if (tool === 'spin' || tool === 'angle') { if (c.beginAdjust()) { sh.acted(); drag = { kind: tool, px: e.clientX, py: e.clientY, id }; sh.lock(tool); } return; }
     if (tool === 'power') { if (c.beginPull()) { sh.acted(); drag = { kind: 'power', at: p, r: 0, sx: e.clientX, sy: e.clientY, far: false, id }; sh.lock('power'); } else view.status('Nothing to shoot right now.'); return; }
     if (!fine && c.beginPlace(p[0], p[1])) { sh.acted(); drag = { kind: 'place', id }; tableEl.style.cursor = 'grabbing'; return; }
+    // a finger on the drawn cue pulls it back along the line (power by the pull, release shoots)
+    if (!fine && e.pointerType !== 'mouse' && onStick(e, p)) {
+      if (c.beginPull()) { sh.acted(); drag = { kind: 'power', at: p, r: 0, sx: e.clientX, sy: e.clientY, far: false, line: true, id }; sh.lock('power'); }
+      return;
+    }
     // a press alone never moves the aim: a drag turns it once it has really moved (4 px with a mouse, 10 with a finger,
     // so a tap never aims)
     if (fine) sh.acted();
@@ -84,7 +96,9 @@ export function bindTable(tableEl, c, view, sh) {
           sh.setMods(modsOf(e, sh.mac, sh.held())); break;
         }
         if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= armPx(e.pointerType)) drag.far = true;
-        const p = world(e), r = radialPull(drag.at, p); c.setPull(c.pull() + (r - drag.r)*(fine ? FINE : 1)); drag.r = r; break;
+        const p = world(e);
+        if (drag.line) { c.setPull(c.pull() + pullDelta(c.aimDir(), drag.at, p, fine)); drag.at = p; break; }
+        const r = radialPull(drag.at, p); c.setPull(c.pull() + (r - drag.r)*(fine ? FINE : 1)); drag.r = r; break;
       }
       case 'spin': {
         const s = m.stroke; c.setTip(s.a + (e.clientX - drag.px)/SPIN_PX, s.b - (e.clientY - drag.py)/SPIN_PX);

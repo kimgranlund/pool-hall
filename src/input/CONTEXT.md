@@ -14,7 +14,8 @@
 
 - A plain drag turns the aim by the pointer's turn around the cue ball and never points the cue at the pointer; a stroke
   drag loads power by its distance from the press, in any direction (Kim, 16 Dec 2026: the player drags whichever way
-  suits the hand). A modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
+  suits the hand). On a touch screen a press on the drawn cue behind the cue ball pulls it back along the line
+  (`onCueStick`, `pullDelta`; docs/mobile-full-bleed.md section 10). A modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
 - Letter keys are ignored while Cmd or Ctrl is held, and Alt or Cmd with an arrow is left alone, so browser shortcuts
   keep working.
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the

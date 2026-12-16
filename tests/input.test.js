@@ -1,6 +1,6 @@
 // Input rules without a DOM: which tool the held keys select, and the one-tenth fine factor and
 // the power drag gain.
-import { DRAG_PX, FINE, PULL_GAIN, TAP_MS, TAP_PX, aimTurn, armPx, isMac, isTap, modsOf, pullDelta, radialPull, toolOf } from '../src/input/gestures.js';
+import { DRAG_PX, FINE, PULL_GAIN, TAP_MS, TAP_PX, aimTurn, armPx, isMac, isTap, modsOf, onCueStick, pullDelta, radialPull, toolOf } from '../src/input/gestures.js';
 import { replayKey } from '../src/input/bindings.js';
 import { check } from './helpers.js';
 
@@ -30,6 +30,11 @@ check('a stroke drag loads by distance from the press in any direction (twice th
   return [ways.every(t => Math.abs(radialPull(o, t) - 0.4) < 1e-3) && radialPull(o, o) === 0, ways.map(t => radialPull(o, t).toFixed(4)).join(' ')];
 });
 
+check('a touch counts as on the cue stick behind the ball, near its line, and not on the ball or in front of it', () => {
+  const cue = /** @type {[number, number]} */ ([1, 0.6]), dir = /** @type {[number, number]} */ ([1, 0]), tol = 0.02;
+  const on = onCueStick(cue, dir, [0.8, 0.61], tol), ahead = onCueStick(cue, dir, [1.2, 0.6], tol), ball = onCueStick(cue, dir, [0.97, 0.6], tol), wide = onCueStick(cue, dir, [0.8, 0.65], tol);
+  return [on && !ahead && !ball && !wide, `${on} ${ahead} ${ball} ${wide}`];
+});
 // replay keys
 const idle = { active: false, t: 0, duration: 0, rate: 1, paused: false }, run = { active: true, t: 1, duration: 4, rate: 0.5, paused: false };
 check('replay: P plays the last shot, or nothing when none is kept', () => [replayKey('p', idle, 2)?.do === 'play' && replayKey('P', idle, 0) === null, '']);
