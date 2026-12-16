@@ -15,6 +15,7 @@ Read this first, then only the file the task needs. README.md has the layout and
 | Which layer may import which | README.md, Layout | `tests/boundaries.test.js` |
 | How the physics and rules work, and how sure we are of each claim | `doc.html` | `npm run verify` |
 | A colour, font, corner radius, font size or shadow of the page chrome (design tokens) | `tokens.json`, declared in the `:root` rule of `index.html` | `tests/tokens.test.js`; `node tools/style-diff.js <before> <after>` for a change meant to look the same |
+| Which lane a pull request is in, what merges itself and what waits for Kim | `docs/merging.md`; the gate is `tools/pr-gate.js` | `tests/pr-gate.test.js` |
 | What a physics change owes: the source it is compared with, the golden fixture, the shot-link version | `.claude/rules/physics.md` | `tests/golden.test.js` and `tests/shotcode.test.js` (a changed fixture needs a new shot-link version; presets the golden scenarios skip are not covered); the source is checked in review |
 | How to animate and render the table without wasted layout, paint or compositing (CSS, `src/view/`) | `.claude/rules/css-motion.md` | `tests/css-motion.test.js` |
 
@@ -37,10 +38,13 @@ Rules for changes:
   `needs Kim` when only Kim can do it (a check on a real device, a decision, a GitHub setting).
 - This repository is the source of truth. The project's shared folder `/mnt/project-files/css-pool/` is a stale copy
   from before the repo existed; do not edit it.
-- Push rule (set up with this repository on 2026-12-15; change it here if it should differ): push work to a `claude/<topic>` branch and open a pull request;
-  never push to `main`, never `--no-verify`, and merge only when Kim asks for that merge. Before asking Kim to merge,
-  have a fresh-context Fable subagent (the Agent tool, given the diff and not your conclusions) review the pull request,
-  and fix or answer what it finds. Commit and push work in progress on long tasks.
+- Push rule (2026-12-16, replaces the 2026-12-15 rule): push work to a `claude/<topic>` branch and open a pull request
+  whose body starts with a `Lane:` line (quick, standard or deep; `docs/merging.md`). Never push to `main`, never
+  `--no-verify`, never merge by hand. Quick and standard pull requests merge themselves when CI is green. A deep one
+  gets the independent review first: the `reviewer` agent (`.claude/agents/reviewer.md`, Fable, read-only) given the
+  diff and not your conclusions; fix or answer what it finds, then add the `reviewed` label. The gate holds anything
+  under its Kim paths (CI, the agents' rules, dependencies, the golden fixture and shot-link version) as `needs Kim`;
+  review those the same way, then ask Kim to merge. Commit and push work in progress on long tasks, as a draft.
 - Never use a `*_API_KEY` environment variable to call a model (Fable included) for reviews or development work. Those keys
   are for the game's runtime only (Kim, 2026-12-15).
 - Skills: `.claude/skills/verify` before calling work done; `.claude/skills/profile-break` for any rendering change.
