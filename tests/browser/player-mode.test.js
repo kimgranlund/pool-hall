@@ -74,9 +74,15 @@ test('player mode: button, backslash and #play; Keys shows the legend', async ()
     assert.equal(await page.locator('#legend').isVisible(), false);
     await page.click('#keysbtn');
     assert.equal(await page.locator('#legend').isVisible(), true);
-    // pinned to the top of the window, clear of the table (Kim, 2026-12-16)
-    const lg = await page.evaluate(() => ({ top: document.getElementById('legend').getBoundingClientRect().top, bottom: document.getElementById('legend').getBoundingClientRect().bottom, table: document.getElementById('table').getBoundingClientRect().top }));
-    assert.ok(lg.top <= 12 && lg.bottom < lg.table, `the legend sits at the top of the window, above the table ${JSON.stringify(lg)}`);
+    // at the top of the window, above the table and inside the table's column, clear of the side columns (Kim, 2026-12-16)
+    for (const [w, h] of [[1300, 800], [900, 600]]) {
+      const pg = await browser.newPage({ viewport: { width: w, height: h } });
+      await pg.goto(srv.url); await pg.waitForSelector('.ball[data-id="0"]'); await pg.click('#keysbtn'); await pg.click('#spinbtn');
+      const lg = await pg.evaluate(() => { const R = s => document.querySelector(s).getBoundingClientRect(), l = R('#legend'), c = R('.center');
+        return { top: l.top, bottom: l.bottom, l: l.left, r: l.right, table: R('#table').top, cl: c.left, cr: c.right }; });
+      assert.ok(lg.top >= 4 && lg.top <= 12 && lg.bottom < lg.table && lg.l >= lg.cl && lg.r <= lg.cr, `${w}x${h}: the legend sits at the top of the window, above the table, in its column ${JSON.stringify(lg)}`);
+      await pg.close();
+    }
     await page.goto(srv.url + '#play'); await page.waitForSelector('.ball[data-id="0"]');
     assert.equal(await on(), true, '#play opens in player mode');
     assert.deepEqual(errors, []);

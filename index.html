@@ -234,7 +234,7 @@ a{color:var(--cream)}
 #scoreline .mid{margin:0;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
 #scoreline .pts{font:800 var(--text-xl)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--ink)}
 #scoreline .gm{font:700 var(--text-l)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--mute)}
-@media(max-width:600px),(max-height:520px) and (orientation:landscape){.pl .nm{font-size:var(--text-m)}.pl .det{font-size:var(--text-s)}#scoreline .pts{font-size:var(--text-l)}#scoreline .gm{font-size:var(--text-m)}}
+@media(max-width:1000px),(max-height:520px) and (orientation:landscape){.pl .nm{font-size:var(--text-m)}.pl .det{font-size:var(--text-s)}#scoreline .pts{font-size:var(--text-l)}#scoreline .gm{font-size:var(--text-m)}}
 #gamename.vh+#gamerace .rv:empty::before{content:"–";font-weight:600}   /* between the scores: the race as "(5)", or a dash with no race to show */
 @media(max-width:600px){#gamename:not(.vh){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#scoreline{column-gap:4px}#scoreline .pl{gap:4px}#p0::before{margin-right:2px}#p1::before{margin-left:2px}#scoreline .mid{gap:6px}#gamerace .rv{display:none}#gamename.vh+#gamerace::before{content:"–";font-weight:600}}   /* a phone: the names and details need the row, so a dash stands between the scores; the race and a drill's name are for screen readers only */
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
@@ -281,8 +281,10 @@ button.ic svg .solid{fill:currentColor;stroke:none}
  .toolbar button.ic{width:44px;min-height:44px}
  .game{--bar-h:52px}
 }
-/* the key legend is pinned to the top of the window (Kim, 2026-12-16), above the table: shown by Keys, and by itself while a modifier changes what a drag does */
-#legend{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));translate:-50% 0;z-index:25;width:max-content;max-width:calc(100vw - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
+/* the key legend sits at the top of the window (Kim, 2026-12-16), across the table's column so it never runs under the
+   side columns: shown by Keys, and by itself while a modifier changes what a drag does. The column's top is the game's
+   top padding less its 12 px of room, so 8 px from the window is 20 px less that padding (12 px where the padding is 8 px) */
+#legend{position:absolute;left:50%;top:calc(20px - clamp(8px,1.4vw,18px));translate:-50% 0;z-index:25;width:max-content;max-width:calc(100% - 16px);display:none;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin:0;padding:7px 14px;border-radius:var(--radius-m);
  background:var(--glass-legend);backdrop-filter:blur(6px);font-size:var(--text-m);color:var(--mute);pointer-events:none}
 #legend.open,.center:has(#table:is([data-tool=spin],[data-tool=angle],[data-tool=power],[data-tool=call],[data-fine=true])) #legend{display:flex}
 #legend span{transition:color .12s}#legend span.on{color:var(--amber)}
@@ -384,6 +386,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .toolbar .grp+.grp{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--edge);padding-top:2px;margin-top:1px}
  .toolbar button.ic{width:40px;min-height:34px}
  .toolbar button.ic::after,.toolbar .grp:first-child button.ic:first-child::after,.toolbar .grp:last-child button.ic:last-child::after{left:calc(100% + 8px);right:auto;bottom:auto;top:50%;translate:0 -50%}
+ #legend{top:12px}
  .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay .rates button{min-height:28px}
 }
 /* upright phones and narrow tablets: the table (turned on its side by the view) on top with the score line under it, then
@@ -391,6 +394,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(orientation:portrait) and (max-width:900px){
  .game{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto auto;grid-template-areas:"center" "info" "right" "bar";row-gap:6px;
   padding:8px 8px max(8px,env(safe-area-inset-bottom))}
+ #legend{top:12px}
  .left{display:none}
  .game{--info-h:64px;--lift:0px}   /* one column: the shot controls and toolbar stack below, and an upright phone needs all its height */
  .right{flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible}
