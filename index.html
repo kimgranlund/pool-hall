@@ -5,6 +5,7 @@
 <!-- the full-bleed layout adds viewport-fit=cover while it shows (src/view/index.js); the other layouts keep Safari's safe-area margins -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pool Hall</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag back to stroke; settings in a dialog, full-screen player mode, slow-motion replay.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
@@ -26,7 +27,7 @@
  /* corner (panel: corners) */
  --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-l:20px;--radius-pill:99px;
  /* shadow */
- --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);
+ --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
  /* depiction */
  --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;
 }
@@ -85,7 +86,7 @@ a{color:var(--ivory)}
 .rackline{height:1px;transform-origin:0 50%;background:rgba(240,236,224,.42);box-shadow:0 0 1px rgba(240,236,224,.25)}
 .rackarc{position:absolute;box-sizing:border-box;border:1px solid rgba(240,236,224,.42);border-radius:50%;pointer-events:none}
 .headline{width:1px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.35) 0 5px,transparent 5px 10px)}
-.callring{width:calc(var(--r)*2.9);height:calc(var(--r)*2.9);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--glow-accent)}
+.callring{width:calc(var(--r)*2.9);height:calc(var(--r)*2.9);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}   /* the accent on cloth is 1.7:1; the ink keyline on both sides gives it 10.6:1 at its edges */
 .pmark{border-radius:50%;cursor:pointer;z-index:3;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);transition:box-shadow .15s}
 .pmark:hover{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}
 .pmark.on{box-shadow:inset 0 0 0 3px var(--accent),0 0 12px var(--accent-glow-strong)}
@@ -145,7 +146,7 @@ a{color:var(--ivory)}
   linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 35%,rgba(0,0,0,0) 60%,rgba(0,0,0,.45)),
   linear-gradient(90deg,#3b6fa8 0 .8%,#f2eee2 .8% 2.4%,#e9d3a4 2.4% 56%,#1b1b1b 56% 57%,#6b3a1c 57% 66%,#22140c 66% 70%,#2e2e2e 70% 88%,#141414 88%)}
 /* fine aim: the aim line turns the accent (the 1-ball yellow) while Shift holds it to a tenth */
-[data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(246,180,14,.95) 0 6px,transparent 6px 11px)}
+[data-fine=true] .guide{background:repeating-linear-gradient(90deg,rgba(246,180,14,.95) 0 6px,transparent 6px 11px);box-shadow:0 0 0 1px rgba(11,13,16,.7)}   /* an ink keyline: the accent alone is 1.7:1 on the cloth */
 .guide.obj.nothrow{background:repeating-linear-gradient(90deg,rgba(255,255,255,.28) 0 2px,transparent 2px 6px)}   /* the line of centres, shown faintly when throw bends the real path off it */
 [data-tool=spin]{cursor:move}[data-tool=angle]{cursor:ns-resize}[data-tool=power]{cursor:grab}[data-tool=call]{cursor:pointer}
 /* the pod: mini controls beside the cue ball while a modifier is held */
@@ -206,7 +207,7 @@ a{color:var(--ivory)}
 .endstats span{color:var(--mute)}.endstats .h{color:var(--ink);font-weight:600;text-align:right;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .endstats .n{color:var(--ink);text-align:right;font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums}
 /* a drill's target: where the cue ball should stop */
-.drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--glow-accent);pointer-events:none}
+.drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
 .endcap{margin:0 0 16px;font-size:var(--text-s);color:var(--mute)}
 .endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .endacts button:not(.primary){font-size:var(--text-m);padding:0 4px}
@@ -463,6 +464,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .fig .shadow{fill:var(--chart-shadow);opacity:.75}.fig .pen{fill:var(--chart-shadow);opacity:.3}
 .srcs{font-size:var(--text-m)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px 40px}
+/* the lock-up (docs/brand.md): the Pocket icon, one ball width, then the wordmark; one yellow ball per lock-up, so the icon keeps it and the words carry none */
+.lockup{display:flex;align-items:center;gap:12px;margin:0 0 24px}.lockup svg{width:48px;height:48px;flex:none}
+.lockup .tile{fill:var(--bg)}.lockup .bed{fill:var(--ivory)}.lockup .one{fill:var(--accent)}
+.wordmark{font:800 var(--text-xl)/1 var(--font-display);font-stretch:80%;letter-spacing:-.02em;color:var(--ink)}
 .verdict{font-size:var(--text-lead);line-height:1.5;max-width:75ch;color:var(--ink)}
 .tag{display:inline-block;font-size:var(--text-m);padding:1px 8px;border-radius:var(--radius-pill);border:1px solid var(--edge-strong);color:var(--mute);margin-left:4px}
 .k{color:var(--chart-known)}.i{color:var(--chart-inferred)}.u{color:var(--chart-unverified)}

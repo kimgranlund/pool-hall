@@ -2,7 +2,7 @@
 
 A pool table drawn with DOM and CSS only, on a physics engine and a rules engine for six games.
 The write-up is `doc.html` (the page loads it under the table); this file only says how to work on the code.
-AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses.
+AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses. `icon.svg` is the favicon, the Pocket mark cut for small sizes (`docs/brand.md`).
 
 ## Layout
 
