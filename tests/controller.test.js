@@ -128,8 +128,13 @@ const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c
   const c2 = createController({ game: 'straight', seed: 3 }); c2.setAim(0); c2.setPower(0.5); c2.fire(); play(c2);
   check('cue rack: 14.1 plays the 14.1 cue after the break', () => [c2.model().cueSlot === 'straight' && c2.model().cueBuild.id === c2.model().loadouts[c2.model().match.turn].straight, `${c2.model().cueSlot} ${c2.model().cueBuild.id}`]);
   for (const game of /** @type {const} */ (['onepocket', 'bank', 'eight', 'ten'])) {
-    const g = createController({ game, seed: 4 }); g.setAim(0); g.setPower(0.5); g.fire(); play(g);
-    check(`cue rack: ${game} plays the 8, 9 and 10-ball cue after the break`, () => [g.model().match.brk || g.model().cueSlot === 'game', `${g.model().cueSlot}`]);
+    // break until the break is over, taking the first option of any choice, then the cue in hand must be the playing cue
+    const g = createController({ game, seed: 4 });
+    for (let i = 0; i < 12 && (g.model().match.brk || g.model().match.choice); i++) {
+      const ch = g.model().match.choice; if (ch) { g.choose(ch.options[0].id); continue; }
+      g.setAim(0); g.setPower(0.9); g.fire(); play(g);
+    }
+    check(`cue rack: ${game} plays the 8, 9 and 10-ball cue after the break`, () => [!g.model().match.brk && !g.model().match.choice && g.model().cueSlot === 'game', `brk ${g.model().match.brk} ${g.model().cueSlot}`]);
   }
   check('cue rack: setLoadouts checks both racks before changing either', () => { const before = c.model().loadouts; try { c.setLoadouts([{ break: 'brk-maple', jump: 'jmp-maple', game: 'pl-house', straight: 'pl-house' }, { break: 'nope', jump: 'jmp-maple', game: 'pl-house', straight: 'pl-house' }]); return [false, 'accepted']; } catch { return [c.model().loadouts[0] === before[0], c.model().loadouts[0].break]; } });
   check('cue rack: a bad rack given at start throws the rack error', () => { try { createController({ game: 'nine', loadouts: /** @type {any} */ ([{ break: 'x' }, {}]) }); return [false, 'accepted']; } catch (e) { return [/unknown cue/.test(String(e)), String(e)]; } });

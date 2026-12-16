@@ -32,6 +32,9 @@ export const CLOTHS = Object.freeze({
  * ferrule: endmass is mostly the last few inches of wood). That is `inferred`, and `basis` says so.
  * Stiffness is left out: squirt follows endmass, and stiffness changes it far less (Alciatore, TP A-31).
  */
+// Densities are average dried weights (about 12% moisture) as The Wood Database lists them; ash and hickory were
+// checked against second sources (European ash: 677 kg/m3 oven-dry, BioResources 2018; shagbark hickory: 50 lb/ft3),
+// the others were not re-checked from here.
 const MAPLE = 705;   // hard maple, kg/m3 (average dried weight)
 /** @param {string} name @param {number} density kg/m3 @param {string} basis */
 const wood = (name, density, basis) => Object.freeze({ name, endMass: +(0.008*density/MAPLE).toFixed(5), basis });
@@ -42,9 +45,9 @@ export const CUES = Object.freeze({
   standard: Object.freeze({ name: 'Hard rock maple', endMass: 0.008, basis: 'known: Alciatore, 2.5 deg at R/2 (standard maple shaft)' }),
   none: Object.freeze({ name: 'No squirt', endMass: 0, basis: 'a practice aid: no real shaft' }),
   kielwood: Object.freeze({ name: 'Kielwood (torrefied maple)', endMass: 0.0068, basis: 'inferred: players report torrefied maple shafts at about 3.3-3.5 oz against about 4 oz for plain maple (forum reports, not a test), so 0.85 of maple\'s endmass' }),
-  ash: wood('European ash', 710, 'inferred: density 710 kg/m3 against maple 705'),
+  ash: wood('European ash', 680, 'inferred: density 680 kg/m3 against maple 705'),
   birch: wood('Yellow birch', 690, 'inferred: density 690 kg/m3 against maple 705'),
-  hickory: wood('Hickory', 830, 'inferred: density 830 kg/m3 against maple 705'),
+  hickory: wood('Hickory', 800, 'inferred: density 800 kg/m3 (shagbark) against maple 705'),
   locust: wood('Black locust', 770, 'inferred: density 770 kg/m3 against maple 705'),
   purpleheart: wood('Purpleheart', 905, 'inferred: density 905 kg/m3 against maple 705'),
   carbon: Object.freeze({ name: 'Carbon fibre', endMass: 0.0054, basis: 'inferred: a second-hand report of Alciatore\'s 2019 test puts a carbon shaft (Revo) level with a low-deflection maple one (Z-2); the original was not checked' }),
@@ -54,8 +57,9 @@ export const CUES = Object.freeze({
  * Cue tips: restitution (how much of the stroke reaches the ball) and the miscue limit (the largest tip
  * offset, as a fraction of R, that a chalked tip grips). Alciatore and Jewett measured restitution 0.71-0.75
  * for leather playing tips and 0.81-0.87 for phenolic break and jump tips with their Cue Stick Efficiency Tester
- * (drdavepoolinfo.com/faq/cue-tip/efficiency/, "What affects how well a cue delivers speed to the cue ball?"; read
- * from search excerpts, the page itself did not load here). Where each leather hardness falls inside 0.71-0.75 is `inferred` (softer tips lose more).
+ * (drdavepoolinfo.com/faq/cue-tip/efficiency/, "What affects how well a cue delivers speed to the cue ball?", and the
+ * same ranges in his "approximate values for pool equipment physical properties"; TP B.22 uses 0.85 phenolic and 0.73
+ * leather. Read from search excerpts of those pages, which do not load from here). Where each leather hardness falls inside 0.71-0.75 is `inferred` (softer tips lose more).
  * The miscue limit of about R/2 holds for any chalked leather tip; that a phenolic tip holds chalk less and
  * miscues sooner is `inferred` from players' reports, not measured.
  */

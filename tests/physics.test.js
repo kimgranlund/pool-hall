@@ -217,8 +217,8 @@ for (const [a, want] of [[0.5/3, 1], [1/3, 2]]) {
 // the cue rack's shafts and tips (src/physics/params.js CUES, TIPS)
 { const sqAt = (/** @type {import('../src/contracts').CueKey} */ k) => PP.strike(PP.withCue(P, k), PP.makeBall(0, 0.5, 0.635), { phi: 0, theta: 0, a: 0.4, b: 0, V: 2 }).squirtDeg;
   check('cue shafts: shot links store a shaft by index, so the order is pinned (append only)', () => [Object.keys(PP.CUES).join() === 'xld,ld,standard,none,kielwood,ash,birch,hickory,locust,purpleheart,carbon', Object.keys(PP.CUES).join()]);
-  const byDensity = ['kielwood', 'birch', 'standard', 'ash', 'locust', 'hickory', 'purpleheart'].map(k => sqAt(/** @type {any} */ (k)));
-  check('cue shafts: squirt rises with the wood\'s density (kielwood < birch < maple < ash < locust < hickory < purpleheart)', () => [byDensity.every((v, i) => i === 0 || v > byDensity[i - 1]), byDensity.map(v => v.toFixed(2)).join(' ')]);
+  const byDensity = ['kielwood', 'ash', 'birch', 'standard', 'locust', 'hickory', 'purpleheart'].map(k => sqAt(/** @type {any} */ (k)));
+  check('cue shafts: squirt rises with the wood\'s density (kielwood < ash < birch < maple < locust < hickory < purpleheart)', () => [byDensity.every((v, i) => i === 0 || v > byDensity[i - 1]), byDensity.map(v => v.toFixed(2)).join(' ')]);
   check('cue shafts: every shaft says whether its endmass is known or inferred', () => [Object.values(PP.CUES).every(c => /^(known|inferred|a practice aid)/.test(c.basis)), '']);
   check('cue shafts: carbon is set level with low-deflection maple (inferred from a second-hand report)', () => [Math.abs(sqAt('carbon') - sqAt('ld')) < 1e-12, sqAt('carbon').toFixed(3)]);
   const T = PP.TIPS, leather = [T.supersoft, T.soft, T.medium, T.hard];
