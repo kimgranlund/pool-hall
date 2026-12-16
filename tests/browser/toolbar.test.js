@@ -194,7 +194,9 @@ test('rules text: a choice shows whole on desktop, an upright phone and a phone 
 test('score line: potted balls line up with each player\'s text, the same distance in on both sides', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+    for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
     await openTable(page, srv.url);
     await page.evaluate(() => {
       const c = window.__pool.controller, s0 = c.snapshot(), pot = [[1, 0], [2, 0], [9, 1], [4, 1]];
@@ -209,7 +211,9 @@ test('score line: potted balls line up with each player\'s text, the same distan
       const b0 = [...tray(0)].map(R), b1 = [...tray(1)].map(R);
       return { t: { l: t.left, r: t.right }, p0: text('p0'), p1: text('p1'), b0: Math.min(...b0.map(b => b.left)), b1: Math.max(...b1.map(b => b.right)) };
     });
-    assert.ok(Math.abs(g.b0 - g.p0.l) <= 1 && Math.abs(g.b1 - g.p1.r) <= 1, `balls line up with the text ${JSON.stringify(g)}`);
-    assert.ok(Math.abs((g.p0.l - g.t.l) - (g.t.r - g.p1.r)) <= 1, `both players' text the same distance in ${JSON.stringify(g)}`);
+    assert.ok(Math.abs(g.b0 - g.p0.l) <= 1 && Math.abs(g.b1 - g.p1.r) <= 1, `${w}x${h}: balls line up with the text ${JSON.stringify(g)}`);
+    assert.ok(Math.abs((g.p0.l - g.t.l) - (g.t.r - g.p1.r)) <= 1, `${w}x${h}: both players' text the same distance in ${JSON.stringify(g)}`);
+    await ctx.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });

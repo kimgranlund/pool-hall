@@ -31,7 +31,8 @@ const RACK_CORNER = 0.6;
  *  and the players' details need it. */
 const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
 /** Each tray starts this far in from its table edge so its first ball lines up with the player's name, past the 7 px
- *  turn dot and its 6 px gap (less the gully's 2 px wall); the same on both sides (Kim, 2026-12-15). */
+ *  turn dot and its 6 px of space (a 6 px gap, or 4 px plus a 2 px margin on a phone; less the gully's 2 px wall); the
+ *  same on both sides (Kim, 2026-12-15). */
 const TRAY_INSET = 11;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
