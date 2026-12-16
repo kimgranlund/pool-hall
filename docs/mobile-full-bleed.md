@@ -1,207 +1,283 @@
 # Plan: full-bleed upright phone UI
 
-Status: plan only, waiting for Kim's go-ahead. Nothing here is built yet.
-Source: Kim's mockup of 16 Dec 2026 (two Pro Max frames: a bare table, and the same table with the score line and toolbar shown).
+Status: plan only. It waits for Kim's go-ahead and nothing is built. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
+one with a bare table and one with the score line and toolbar shown. Tracking is issue #50, Kim's decisions are #51 and the device
+check is #52. "Controls layer" below means the layer that a tap shows and hides. The word overlay already names the on-table guides
+in `src/view/overlay.js`.
 
 ## What the mockup asks for
 
-1. **Table:** upright, filling the screen. The left and right screen edges cut the table at the **back edge of the cushions**. The wood
-   and the outer halves of the pockets are off screen. The top and bottom rails show, under the Dynamic Island and the home indicator.
-2. **Bare table by default:** no score line, toolbar, shot controls or rules text. Only the cloth, the balls and the cue.
-3. **Tap without a drag** (on the table, not on a ball or a pocket mark) shows or hides an overlay:
-   - Top: the score line ("Player 4 (11) 3 Computer"), with each player's potted balls as small dots under their name. These replace the trays.
-   - Bottom: one rounded toolbar with three groups, settings and full screen | rules text, spin, replay | restart, undo, redo.
+1. **Table:** upright and filling the screen. The left and right screen edges cut the table at the back of the cushions, so the side
+   wood is off screen and the pockets are cut by the edges. The wood at the two ends shows, under the Dynamic Island and the home indicator.
+2. **A bare table by default:** cloth, balls and cue, with no chrome.
+3. **A tap without a drag** anywhere on the table shows or hides the controls layer. That includes a tap on a ball, because a touch
+   screen gives a tap on a ball no meaning today; calling a ball needs the C key. Pocket marks keep their meaning (see section 2).
+   The layer has two parts:
+   - At the top, the score line ("Player 4 (11) 3 Computer"), with each player's potted balls as dots under the name.
+   - At the bottom, one rounded toolbar: settings and full screen | rules text, spin, replay | restart, undo, redo.
 
 ## 1. Crop geometry
 
 ### The rule
 
-The table is turned (head string at the bottom, as in PR 40). In world metres the screen's horizontal axis is world *y* and the
-vertical axis is world *x*. The cloth element (`.cloth` in `src/view/table.js`) already spans the cushion back lines,
-`x ∈ [−CUSH, L + CUSH]` and `y ∈ [−CUSH, W + CUSH]`, with `CUSH = 0.05 m` (`src/view/scene.js`).
+The table is turned, with the head string at the bottom as in PR 40. On screen x is world y and screen y is world x.
+`src/view/index.js:107` applies `translateY(Wt) rotate(-90deg)` and `Mapping.Y` is in `src/view/scene.js`, which give
+screen x = (W − y + B)·k and screen y = (L + B − x)·k. The cloth element (`.cloth`, `src/view/table.js`) already spans the cushion back
+lines, x ∈ [−CUSH, L + CUSH] and y ∈ [−CUSH, W + CUSH], with `CUSH = 0.05 m`.
 
 ```
-k   = min( vw / (W + 2·CUSH),  vh / (L + 2·CUSH) )      px per metre; W + 2·CUSH = 1.37 m, L + 2·CUSH = 2.64 m (9 ft table)
-box = the turned table element, (W + 2B)·k wide and (L + 2B)·k tall, centred in the viewport (left and top may be negative)
+k   = min( vw / (W + 2·CUSH),  vh / (L + 2·CUSH) )     px per metre; W + 2·CUSH = 1.37 m, L + 2·CUSH = 2.64 m on the 9 ft table
+box = the turned table element, (W + 2B)·k wide and (L + 2B)·k tall, centred on the viewport (its left and top may be negative)
 ```
 
-- **Screen left edge = world y = W + CUSH** (the cushion back line on the top-side-pocket side).
-  **Screen right edge = world y = −CUSH.** This holds whenever width is the limit (`vh/vw ≥ 2.64/1.37 = 1.927`).
-- Vertically the table is centred. It shows as much of the end rails as fits: all of them when `vh/vw ≥ 2.912/1.37 = 2.126`, less below that.
-  It never crops past the end cushions' back lines.
-- When height is the limit (`vh/vw < 1.927`), the cushion back lines meet the top and bottom edges instead, and an even strip of side rail shows left and right.
-  The rule never cuts into the cushions or the cloth.
-- `vw` and `vh` are the layout viewport (`innerWidth`, and `innerHeight` or `100dvh`), *not* inset by the safe area. The safe area
-  is used only to check that the cushion noses (where balls play) sit inside it. The rails under the island are wanted.
+- **The screen's left edge is world y = W + CUSH**, the side with the top side pocket. **The right edge is y = −CUSH.** The foot end is
+  at the top of the screen. This holds whenever width is the limit, that is when `vh/vw ≥ 2.64/1.37 = 1.927`.
+- The table is centred vertically. It shows all of the end wood when `vh/vw ≥ 2.912/1.37 = 2.126` and less of it below that, but
+  never crops past the end cushions' back lines.
+- When height is the limit (`vh/vw < 1.927`), the end cushions' back lines meet the top and bottom edges and an even strip of side wood
+  shows. The rule never cuts the cushions or the cloth.
+- `vw` and `vh` are the viewport (`innerWidth` and `innerHeight`), not the column and not inset by the safe area. The safe area is used
+  only to check that the cushion noses, where the balls play, sit inside it.
 
-The pockets follow the physics geometry. On the cut line, a corner pocket (centre 30 mm outside both noses, r 62 mm) shows about 70%
-of its circle. A side pocket (centre 69 mm outside the nose, r 64 mm) shows its inner 37% or so, cut through its middle. This matches the mockup.
+**Pockets (physics geometry, `src/physics/table.js`).** A corner pocket's centre is 30 mm outside both noses, with r 62 mm. About 70% of
+its circle shows on screen. A side pocket's centre is 69 mm outside its nose, which puts it 19 mm beyond the cut, with r 64 mm. Only
+45 mm of its 128 mm width shows, about 32% of its area. The mockup agrees.
 
-### Numbers per iPhone (computed from `DEFAULT_PARAMS` and `buildTable`; the script is in the PR description)
+### Numbers per phone (computed from `DEFAULT_PARAMS` and `buildTable`; the script is in the PR description)
 
-| iPhone (viewport, CSS px) | h/w | k px/m | limited by | ball Ø px | table length on screen | nose from top edge |
+| phone (viewport, CSS px) | h/w | k px/m | limited by | ball Ø px | table length on screen | top cushion nose from the top edge |
 |---|---|---|---|---|---|---|
-| 17 Pro Max, 16 Pro Max (440 × 956) | 2.173 | 321 | width | 18.4 | 935, 21 px spare | 70 px |
-| Air (420 × 912) | 2.171 | 307 | width | 17.5 | 893 | 67 |
-| 17 Pro, 16 Pro (402 × 874) | 2.174 | 293 | width | 16.8 | 854 | 64 |
-| 16 Plus, 15 Pro Max (430 × 932) | 2.167 | 314 | width | 17.9 | 914 | 67 |
-| 16, 15 Pro, 15 (393 × 852) | 2.168 | 287 | width | 16.4 | 835 | 62 |
-| 16e, 14, 13 (390 × 844) | 2.164 | 285 | width | 16.3 | 829 | 60 |
-| 13 mini (375 × 812) | 2.165 | 274 | width | 15.6 | 797 | 58 |
-| SE 2nd/3rd gen (375 × 667) | 1.779 | 253 | height | 14.4 | 667 (rails cropped) | 13 |
-| Pro Max in Claude's viewer (about 440 × 780) | 1.773 | 296 | height | 16.9 | 780 (rails cropped) | 15 |
-| 16:9 Android (360 × 640) | 1.778 | 242 | height | 13.8 | 640 (rails cropped) | 13 |
+| iPhone 17 Pro Max, 16 Pro Max (440 × 956) | 2.173 | 321 | width | 18.4 | 935 px, 21 px spare | 70 px |
+| iPhone Air (420 × 912) | 2.171 | 307 | width | 17.5 | 893 | 67 |
+| iPhone 17 Pro, 16 Pro (402 × 874) | 2.174 | 293 | width | 16.8 | 854 | 64 |
+| iPhone 16 Plus, 15 Pro Max (430 × 932) | 2.167 | 314 | width | 17.9 | 914 | 67 |
+| iPhone 16, 15 Pro, 15 (393 × 852) | 2.168 | 287 | width | 16.4 | 835 | 62 |
+| iPhone 16e, 14, 13 (390 × 844) | 2.164 | 285 | width | 16.3 | 829 | 60 |
+| iPhone 13 mini (375 × 812) | 2.165 | 274 | width | 15.6 | 797 | 58 |
+| iPhone SE 2nd and 3rd gen (375 × 667) | 1.779 | 253 | height | 14.4 | 667, end wood cropped | 13 |
+| Pro Max in Claude's viewer (about 440 × 780) | 1.773 | 296 | height | 16.9 | 780, end wood cropped | 15 |
+| 16:9 Android (360 × 640) | 1.778 | 242 | height | 13.9 | 640, end wood cropped | 13 |
 
-Every Face ID iPhone is about 2.17:1. On each one the mockup's crop fits exactly: the cushion back lines are at the side edges, and the
-whole table length fits with 15 to 21 px to spare. On a Pro Max the top cushion nose is 70 px down, below a 62 px top
-inset (that inset is from memory, not checked). The SE, the Claude viewer and 16:9 phones are height-limited. There about 6 cm of
-side rail shows each side and the end rails are cropped. The table is still about twice the size it is when it lies flat in today's
-upright layout. For example, a 360 × 640 phone today lies flat with about a 7 px ball, and gets 13.8 px.
+Every Face ID iPhone has an aspect ratio of about 2.17. On each of them the mockup's crop is exact and the whole table length fits.
+The top cushion nose then sits at 58 to 70 px. The top safe-area insets are about 47 to 62 px, but those are from memory and
+unverified (#52). On the 16 and 17 Pro the margin is only 2 to 3 px, and the corner pocket centres at the foot end lie inside the inset band.
 
-Screenshots of the rule applied to today's table (CSS override, not the build): `crop-promax.png` (440 × 956, dashed lines at the
-assumed 62 / 34 px insets) and `crop-short-viewport.png` (440 × 780), in the project's `mobile-full-bleed/` folder.
+The SE, the Claude viewer and 16:9 phones are height-limited: about 6 cm of side wood shows on each side. Even so, the table is about
+twice the size of today's flat table on those screens. On a 360 × 640 phone the ball grows from about 7 px to 14 px.
+
+The project folder `mobile-full-bleed/` holds two screenshots of this rule applied to today's table with a CSS override (not a build,
+and not in the repo). `crop-promax.png` is 440 × 956, with dashed lines at the assumed 62 px and 34 px insets. `crop-short-viewport.png` is 440 × 780.
 
 ### When the layout applies
 
-The full-bleed layout applies on a **touch phone held upright**: `(orientation: portrait) and (pointer: coarse)`, width ≤ 480 px (`PHONE_COLUMN`),
-and `vh/vw ≥ 1.6`. This replaces PR 40's `ROTATE_GAIN_PHONE` rule for that case. Today's 16:9 phones, which PR 40 keeps flat, stand
-upright too, because the full-bleed table is about twice as large. Tablets, desktop and phones on their side keep today's layouts.
+The bleed layout applies when **player mode is on and the phone is a touch screen held upright**: `(orientation: portrait) and
+(pointer: coarse)`, viewport width ≤ 480 px and `vh/vw ≥ 1.6`. At 1.6 the whole railed width still fits (2.64/1.642 = 1.608).
+
+It is limited to player mode because `.table` has `touch-action: none` and `.game` is `100dvh` with the write-up below it. A table that
+covers the whole viewport leaves no place to start a scroll down to the write-up. Player mode hides the write-up already (`index.html`,
+`[data-player]`). Kim to confirm (#51). The proposal is also that an upright touch phone opens in player mode, as `#play` does today.
+
+Outside player mode, and on narrow windows without touch, PR 40's rule (`ROTATE_GAIN_PHONE`) stays as it is.
 
 ### Code changes
 
-- `src/view/index.js` `fit()`: a third result, `{ mode: 'bleed', k }`. `build()` sizes the table from `k` instead of the column's width,
-  and centres it on the viewport. `.game` gets `data-layout="bleed"` so the CSS can drop the grid rows. `toWorld()` already maps
-  through `getBoundingClientRect`, so it works when the box is wider than the screen (checked in the override: the cloth rect is 0 to 440).
-- `index.html` viewport meta: add `viewport-fit=cover`. Without it `env(safe-area-inset-*)` reads 0 and Safari keeps the page
-  out of the island and home indicator areas. Add a web app manifest (`display: standalone` or `fullscreen`) and
-  `apple-mobile-web-app-status-bar-style: black-translucent`, so a home-screen launch draws under the status bar.
-- `.game[data-layout=bleed]`: `padding: 0`, `overflow: clip` on both axes. The trays are not built: potted balls move to the score line.
-- The cue may run off the bottom edge, as in the mockup. That is already allowed by `.center`'s overflow rules.
+- In `src/view/index.js`, `fit()` takes the **viewport** size as well as the column `box`, because the bleed decision cannot depend on
+  a column whose padding the decision itself removes. It returns a third result, `{ mode: 'bleed', k }`. `buildKey` includes the mode
+  and the viewport size. `build()` sizes the table from `k`, centres it on the viewport, and sets `data-layout="bleed"` on `.game`.
+- `build()` also writes `--nose-top` and `--nose-bottom`, computed from `k` and the box (no layout read).
+- `toWorld()` maps through `getBoundingClientRect`, so it still works when the box is wider than the screen. The override confirmed
+  this: the cloth rect runs from 0 to 440.
+- A rebuild clears the table (`root.innerHTML = ''`). iOS collapsing its toolbar, or turning the phone, must not rebuild mid-drag, so
+  `resize()` holds a rebuild until the pointer lifts.
+- In `index.html`, add `viewport-fit=cover` to the viewport meta. Without it `env(safe-area-inset-*)` reads 0 and Safari keeps the page
+  clear of the island. For a home-screen launch that draws under the status bar, add `apple-mobile-web-app-capable`,
+  `apple-mobile-web-app-status-bar-style: black-translucent` and a manifest with `display: standalone`. None of this applies inside
+  the Claude viewer's frame.
+- `.game[data-layout=bleed]` gets `padding: 0`, the `.center` padding and `--lift` set to 0, and `overflow: clip`. The trays are not
+  built; potted balls move to the score line. The cue may run off the bottom edge.
 
 ### Browser full screen on iPhone
 
-iPhone Safari still has no element full screen: only `<video>` can go full screen there. This is
-[WebKit bug 206854](https://bugs.webkit.org/show_bug.cgi?id=206854), and per caniuse and a comment of June 2026 it was still open in
-the iOS 27 betas. So on an iPhone the full-screen button gives player mode only, and the screen is true edge to edge only when the
-game is launched from the home screen. In a Safari tab the address bar takes height, so the viewport is height-limited and the
-end rails are cropped. On iPhone the full-screen button's tooltip can suggest Add to Home Screen. Kim to decide.
+iPhone Safari still has no element full screen; only `<video>` can go full screen
+([WebKit bug 206854](https://bugs.webkit.org/show_bug.cgi?id=206854), still open in the iOS 27 betas according to caniuse and a June
+2026 comment). On an iPhone the full-screen button therefore gives player mode only.
+
+The screen is truly edge to edge only when the game is launched from the home screen. In a Safari tab the address bar takes height and
+the end wood is cropped. Because nothing scrolls, the bar will probably not collapse; that is inferred and needs a check (#52). Whether
+the button should mention Add to Home Screen is for Kim (#51).
 
 ## 2. Tap versus drag
 
-Today a press on the table in aim mode starts an `aim` drag. It arms after `DRAG_PX = 4` px of travel, and a press that never arms does nothing.
-A pocket mark calls a pocket. A press on the cue ball with ball in hand starts a placement. The C key plus a click calls a ball.
+Today, in `src/input/table.js`:
 
-The overlay toggles on a **tap**, which is a pointer-up that meets all of these:
+- One `drag` variable holds the press. A second finger overwrites it, and any `pointerup` ends it.
+- A press outside the `aim` mode returns early. With a referee choice pending, a press prints "Choose an option under the table first."
+- With the aim tool, a press on a pocket mark calls that pocket.
+- With ball in hand, a press on the cue ball starts a placement.
+- Any other press starts an aim drag, which arms after `DRAG_PX = 4` px of travel.
+
+The new rules:
+
+- **Pointer ids.** A tap is tracked per `pointerId`, in its own listener on the table, registered before the existing one and
+  independent of `drag`. A tap needs to be the only pointer active on the page for its whole life. That count includes fingers on the
+  spin pad and the power bar, kept in a page-wide set updated on `pointerdown` and on `pointerup`/`pointercancel` in the capture phase.
+  The existing handlers also learn to ignore a second pointer on the table instead of restarting the aim, which fixes a bug that exists today.
+- **A tap** is a `pointerup` with:
 
 | condition | value | why |
 |---|---|---|
-| pointer type | `touch` or `pen` (in the bleed layout, a mouse click counts too) | the layout only exists on touch phones |
 | travel from down to up | < `TAP_PX = 10` px | finger jitter. Android's default touch slop is 8 dp; 10 px gives a little more (inferred, to tune on a device) |
-| press time | < `TAP_MS = 300` ms | longer presses are a deliberate hold, not a tap |
-| pointers | the only active pointer for its whole life | a second finger means a gesture, never a tap |
-| started on | the cloth or rails, not a `.pmark`, not the cue ball while placing, not with the call tool | those presses already mean something |
-| drag state | the aim drag never armed | an aim, stroke or placement never toggles |
-| mode | `aim` or `run` (never during `pull`) | a tap while balls run should show the score |
+| press time | < `TAP_MS = 300` ms | a longer press is deliberate, not a tap |
+| pointers | the only one active, as above | a second finger means a gesture |
+| target | not a `.pmark` (tested on the target, whatever the tool) | a pocket mark calls its pocket |
+| result | no aim drag armed, no placement started, no stroke started | a press that did something never toggles |
+| mode | any but `pull` (`aim`, `adjust`, `place`, `run`) | a tap while the balls run should show the score |
 
-Changes:
+- With a referee choice pending, a tap toggles the controls layer as usual. The choice buttons show anyway (section 3), and the message
+  becomes "Choose an option first." in `table.js` and `keys.js`.
+- On a touch pointer the aim drag **arms at `TAP_PX`**, not at 4 px, so finger wobble during a tap does not re-aim the cue. A mouse keeps 4 px.
+- `src/input/gestures.js` gets `TAP_PX`, `TAP_MS` and a pure `isTap({ travel, ms, others, didSomething })`, with tests in `tests/input.test.js`.
+- `.table` has `touch-action: none`, so double-tap zoom is off and iOS adds no tap delay.
 
-- `src/input/gestures.js`: `TAP_PX`, `TAP_MS`, and a pure `isTap({ travel, ms, pointers, armed })` with unit tests in `tests/input.test.js`.
-- On a touch pointer, **arm the aim drag at `TAP_PX`**, not `DRAG_PX`. Otherwise a 5 px finger wobble during a tap re-aims the cue. A mouse keeps 4 px.
-- `src/input/table.js`: start tracking the tap in `pointerdown` *before* the `m.mode !== 'aim'` early return, so a tap while balls run still counts.
-  Decide in `pointerup`, and drop the tap on `pointercancel` or on a second `pointerdown`.
-- Double-tap zoom is already off: `.table` has `touch-action: none`. That also keeps iOS from delaying the tap.
+**Side pocket marks.** A `.pmark` is centred on its pocket, so the cut puts a side pocket's mark about 6 px off screen and leaves a
+strip about 15 px wide. That is under WCAG 2.5.8's 24 px, and pocket marks are the only way to call a pocket by touch. In the bleed
+layout the side marks are therefore drawn with their centre clamped at least 14 px inside the screen edge, a 28 px target. The
+corner marks sit 6 px from the edge and keep their place.
 
-## 3. What the overlay shows and hides
+Safari's edge swipe for going back may compete with presses and drags that start near a side cushion. This is suspected and needs a
+device check (#52); a home-screen launch has no back swipe.
 
-State: `data-hud="shown" | "hidden"` on `.game`, starting `hidden` in the bleed layout. Every other layout ignores it.
+## 3. The controls layer: what it shows and hides
+
+Its state is `data-controls="shown" | "hidden"` on `.game`. It starts hidden in the bleed layout, and other layouts ignore it.
+
+Today these parts live in four places: `#scoreline` in `#tablewrap`; `.info` (status, choice, push, hint, thinking); `.right` (spin,
+power, replay); and the toolbar `<nav>`. In the bleed layout they are positioned with CSS from the same elements, not re-parented, so
+the other layouts are unchanged. They show and hide by the selectors below, and the same toolbar `<nav>` is restyled with no second
+copy. Because there is no single container, there is also no single `aria-controls` target; see section 4.
 
 | part | hidden | shown |
 |---|---|---|
-| score line (names, scores, race) and potted-ball dots | hidden | top, below `max(safe top + 8 px, top cushion nose + 8 px)` |
-| toolbar, 8 buttons at 44 px (settings, full screen \| rules text, spin, replay \| restart, undo, redo) | hidden | bottom, its lower edge 12 px above the bottom cushion nose and never inside the bottom safe area |
-| top and bottom scrims (the darkening in the mockup) | hidden | static gradients, opacity only |
-| spin and cue-angle panel, power bar | hidden | as a sheet above the toolbar, while Spin is pressed |
-| replay scrub bar and speeds | hidden | as a sheet above the toolbar, while a replay runs |
-| rules text (status, hint) | hidden, still announced | a pill under the score line, while Rules text is pressed |
-| referee choice buttons (push out, take or pass back) | **always shown when a choice is pending** | same | 
-| end card | always, as today | same |
+| score line (names, scores, race) and potted-ball dots | hidden | top, below `max(safe top + 8 px, --nose-top + 8 px)` |
+| toolbar: 8 buttons (settings, full screen \| rules text, spin, replay \| restart, undo, redo) | hidden | bottom, its lower edge 12 px above `--nose-bottom` and never inside the bottom safe area. Buttons are 44 px, or 40 px when the viewport is ≤ 375 px wide (eight 44 px buttons are 352 px) |
+| top and bottom scrims | hidden | static gradients, opacity only |
+| spin and cue-angle panel, power bar | hidden | a sheet above the toolbar while Spin is pressed |
+| replay scrub bar and speeds | hidden | a sheet above the toolbar while a replay runs |
+| rules text (`#status`, `#hint`) | clipped (screen readers still hear it) | a pill under the score line while Rules text is pressed |
+| referee choice (`#choice`, `#push`) | **always shown when a choice is pending** | the same |
+| `#thinking` | a small pill under the top cushion while the computer thinks | the same |
+| end card | as today | the same |
+| `#endshow` | placed below `--nose-top`, not 10 px from the top of the box (which is under the island) | the same |
+| `#legend` | not shown: its Keys button is gone and a touch phone has no keys | the same |
 
-The view writes the nose positions as `--nose-top` and `--nose-bottom` when it builds, so the overlay lines up with the cushions on every phone.
+The view sets the score line's position from the tray layout today and hides it when there are no trays (`build()` in
+`src/view/index.js`). In the bleed layout it uses the nose variables instead.
 
-Today's toolbar has 10 buttons. The mockup's has 8: **Keys** becomes **Rules text** (a phone has no keyboard), and **Speed** and **Copy shot
-link** move into Settings and the replay sheet. The mockup's first icon in the third group (two circling arrows) is read here as Restart rack.
-That reading is Kim's to confirm.
+**Toolbar.** The mockup has 8 buttons where today's toolbar has 10. **Keys** becomes **Rules text**. **Speed** and **Copy shot link** move
+into Settings and the replay sheet. The mockup's first icon in the third group (two circling arrows) is read here as Restart rack;
+Kim to confirm (#51).
 
-**Auto-hide**
+**Hiding.**
 
-- Hide when an aim drag arms, a stroke starts or a placement starts, so the table is bare while you play. Showing the overlay never
-  blocks aiming: a drag that starts on the cloth goes to the table, and only the overlay's own controls take pointer events.
-- No timer while it is your turn: you may be reading the score while you think.
-- Stay shown while a sheet (spin, replay, rules text) or Settings is open, or while focus is inside the overlay.
-- A new referee message with the overlay hidden shows the rules-text pill alone for 3 s (opacity only). That is a proposal for Kim to decide.
+- The layer hides when an aim drag arms, a stroke starts or a placement starts. Any open sheet closes then too, and the spin pad's
+  touch map is cleared, so the table is bare while you play.
+- While the layer shows, only its own controls take pointer events. A drag that starts on the cloth goes to the table, even in the band
+  where the toolbar sits.
+- No timer hides it while it is your turn, so you can read the score while you think.
+- A new referee message while the layer is hidden shows the rules-text pill alone. It stays until the next tap, stroke or message, not
+  on a timer, so slow readers are not rushed. Kim to confirm (#51).
+
+**First run.** The first time the bleed layout opens, a one-line hint, "Tap the table for controls", stays until the first tap. A flag
+in `localStorage` keeps it from showing again.
 
 ## 4. Accessibility and keyboard
 
-- The hidden overlay is `visibility: hidden` plus `inert`, so it is out of the tab order and the accessibility tree. `#status` stays a
-  live region outside the overlay, visually hidden when the overlay is hidden, so VoiceOver still reads fouls and turns.
-- A visually hidden **"Show controls"** button comes first in the tab order (`aria-expanded`, `aria-controls` = the overlay). It is how
-  VoiceOver users and keyboard users toggle the overlay. Focus moving into the overlay shows it.
-- Key **H** toggles the overlay. It is a new `BINDINGS` row (ctx `player`), so the help list and `tests/bindings.test.js` pick it up. H is free today.
-- The toggle needs no drag, and every toolbar target is 44 × 44 px (WCAG 2.5.8 asks for at least 24).
-- Under `prefers-reduced-motion`, the overlay fades with no slide.
+- The hidden parts are `visibility: hidden`, so they are out of the tab order and the accessibility tree. `#status` is clipped
+  instead (the `.vh` pattern), because a hidden live region stops announcing. `inert` is not used, so focus can still reach the
+  Show controls button.
+- **Show controls button.** It comes first in the tab order with `aria-expanded`. It is visually hidden until it has focus, and then it
+  shows (the skip-link pattern), so sighted keyboard, Switch Control and Voice Control users can see what they are activating. It also
+  carries the accessible name for VoiceOver users, for whom a tap on the table is not discoverable.
+- **Key H** toggles the layer. It needs a new binding context, `'controls'`, not `'player'`: `player.js` builds `PLAYER_KEYS` from every
+  `player` row and would make H toggle full screen. The context is added to the `Binding` typedef in `src/input/bindings.js`, covered by
+  the "no key claimed by two contexts" test in `tests/bindings.test.js`, and read with `keyAt` (by position), as the shot keys are.
+  H is unbound today.
+- The help text changes in `bindings.js` (the pointer, player and Keys rows) to say what a tap does on a phone.
+- The toggle needs no drag, and every toolbar target is at least 40 × 40 px.
+- Under `prefers-reduced-motion`, the layer fades without sliding.
 
 ## 5. CSS motion and design tokens (`.claude/rules/css-motion.md`)
 
-- The overlay is a **sibling above** `.table`, never an ancestor of the balls. The top and bottom parts each sit on their own layer.
-  They animate `opacity` and `transform` only (about 160 ms, slide 8 px), and set `will-change` only while they animate.
-- **No `backdrop-filter`** on the toolbar or the score line. Over moving balls the backdrop has to be blurred again every frame. Use
-  `--glass-card` or `--glass-legend` plus a static scrim instead. Measure one variant with blur to put a number on that choice.
-- The potted-ball dots are written only when the potted set changes, not every frame.
-- Colours, radii, fonts and sizes come from `tokens.json` (`--radius-pill`, `--glass-*`, `--scrim`, `--text-*`). A new token goes into
-  `tokens.json` and `:root` together. The scrim gradients use `--scrim`.
-- Reading the nose positions is a layout read, done once per build, not per frame.
+- The layer's parts sit **above** `.table` as siblings, never as ancestors of the balls. The top part and the bottom part each get
+  their own layer. They animate `opacity` and `transform` only, about 160 ms with an 8 px slide.
+- To end a fade, `visibility` switches with a step at the end of the transition (`transition: opacity .16s, transform .16s, visibility 0s .16s`).
+  It is discrete, not animated, so it keeps to the transform-and-opacity rule. `will-change` is set only while the layer animates.
+- **No `backdrop-filter`** on the toolbar or the score line, because over moving balls the backdrop is re-filtered every frame. They use
+  `--glass-card` or `--glass-legend` plus a static scrim. One perf variant with blur puts a number on that choice.
+- The potted-ball dots are written only when the potted set changes. The nose variables are computed, not read from layout.
+- Tokens come from `tokens.json` (`--radius-pill`, `--glass-*`, `--text-*`). `--scrim` is documented as the settings dialog backdrop,
+  so its role is widened in `tokens.json`, or a new `--scrim-table` token goes into `tokens.json` and `:root` together.
 
 ## 6. Frame-cost measurement
 
-- `tools/perf-break.js`: add a `promax` size, 440 × 956 at DPR 3 with touch. Run `node tools/perf-break.js base 3 promax` before
-  (today's upright layout) and after (bleed with the overlay hidden). Report fps, main-thread and compositor ms per frame, paint ms and layer count.
-- Extra variants: `hud` (break with the overlay shown) and `hudblur` (shown with `backdrop-filter`). The expected result, which still has to be checked:
-  hidden costs about the same as today because the table is bigger but there is less chrome, `hud` adds about 2 layers, and `hudblur` costs clearly more compositor time.
-- `node tools/perf-paints.js`: toggling the overlay must not repaint `.table` or its children.
+- Add a `promax` size to `tools/perf-break.js` (440 × 956, DPR 3, touch, player mode). Today an unknown size name silently falls back
+  to desktop; make that throw.
+- Variants today are CSS strings only, so add a state hook (a `setup` script per variant) for `controls` (the layer shown) and
+  `controlsblur` (shown, with `backdrop-filter`).
+- Report fps, main-thread and compositor ms per frame, paint ms and layer count. Compare before (today's upright layout at 440 × 956)
+  with after, for hidden, shown and blur.
+- The table area and the light map's blend groups grow about 1.9×, so the hidden case may cost more than today. That is a reason to
+  measure, not a prediction.
+- `node tools/perf-paints.js` must show that toggling the layer repaints nothing in `.table`.
+- The existing `phone` (390 × 664, h/w 1.70) and `viewer` sizes enter the bleed layout once they run in player mode, so their
+  baselines change. The PR will say so and keep a non-player run for comparison.
 
 ## 7. Tests
 
-- A new browser test, `bleed.test.js`, at 440 × 956, 393 × 852, 375 × 812, 375 × 667 and 440 × 780:
-  - The cloth rect's left and right edges sit at 0 and `vw` (±1 px) when width-limited, and its top and bottom at 0 and `vh` when height-limited.
-  - The cushion noses fall inside the viewport.
-  - A tap toggles `data-hud`. A 12 px drag aims and does not toggle. A tap on a pocket mark calls the pocket and does not toggle.
-  - H toggles the overlay, and the Show controls button exists.
-- `tests/input.test.js`: `isTap` table cases.
-- `tests/browser/trays.test.js` and `tests/browser/player-mode.test.js`: update for the bleed layout.
-- `npm run verify` and `npm run test:browser` green in CI.
+- A new browser test, `bleed.test.js`, at 440 × 956, 393 × 852, 375 × 812, 375 × 667 and 440 × 780, each with `hasTouch` and player mode:
+  - The cloth rect's sides sit at 0 and `vw` (±1 px) when width-limited, and its ends at 0 and `vh` when height-limited.
+  - The noses are inside the viewport.
+  - A tap toggles `data-controls`. A 12 px drag aims and does not toggle. A tap on a side pocket mark calls the pocket and does not toggle.
+  - A two-finger press does not toggle. H toggles. The Show controls button shows on focus.
+- `tests/input.test.js`: table cases for `isTap`.
+- `tests/browser/toolbar.test.js` opens 390 × 844 with touch and asserts ten 44 px buttons. It stays outside player mode (today's
+  layout) and gains a bleed case with 8 buttons.
+- `tests/browser/trays.test.js` and `tests/browser/player-mode.test.js` run without touch, so they never reach bleed. That is unchanged,
+  and the PR says so.
+- `tools/style-diff.js` (`phone` size): rerun it to confirm that outside player mode nothing moves.
+- Docs: `doc.html` (the trays under the table) gets a sentence on the phone layout. `vocabulary.json` gains "controls layer" with
+  evidence, and the `tray` concept notes the potted-ball dots. The doc keeps "cushion" for the rubber and calls the frame "wood", so
+  it does not clash with `rail`, which is an altLabel of cushion.
+- CI must be green on `npm run verify` and `npm run test:browser`.
 
-## 8. What cannot be checked without a real device (a `needs Kim` issue)
+## 8. What cannot be checked without a real device (#52)
 
-- The real safe-area insets, and whether the island covers only rail. The 62 / 34 px used here are from memory.
-- Safari tab versus home-screen launch: the actual viewport heights with iOS 26's toolbar, and how `100dvh` and `innerHeight` behave as it collapses.
-- Whether 10 px / 300 ms feels right for a thumb, and how often a tap is mistaken for an aim or an aim for a tap.
-- VoiceOver: the Show controls button, and the announcements while hidden.
-- Frame cost on an A-series GPU. Headless Chromium composites in software, so its numbers only rank variants.
-- The Claude app's viewer, which ties to issue #42.
+- The real safe-area insets, whether the island covers only wood, and the 2 to 3 px nose margin on the 16 and 17 Pro.
+- A Safari tab against a home-screen launch: the viewport height with iOS 26's toolbar, whether the bar ever collapses, and the edge swipe for going back.
+- Whether 10 px and 300 ms feel right for a thumb, and how often a tap and an aim are mistaken for each other.
+- VoiceOver: the Show controls button, and announcements while the layer is hidden.
+- Frame cost on an A-series GPU. Headless Chromium composites in software and only ranks the variants.
+- The Claude app's viewer (#42).
 
-## 9. Open decisions for Kim
+## 9. Open decisions for Kim (#51)
 
-1. **How to shoot with the overlay hidden** (asked separately on a card). The mockup has no power bar, and a touch screen has no Cmd key.
-   Options: pull back on the cue stick; a slim power strip at one edge; or the power bar only in the overlay's spin sheet.
-2. What the first icon of the third toolbar group is: Restart rack or something else.
-3. Whether a new referee message flashes the rules text for 3 s while the overlay is hidden.
-4. On iPhone, whether the full-screen button should point people to Add to Home Screen.
-5. Whether 16:9 phones should also stand upright full-bleed (proposed: yes).
+1. **How to shoot on a touch phone with the layer hidden.** The mockup has no power bar, and a phone has no Cmd key, so today the
+   power bar is the only touch stroke. The options are: pull back on the cue stick, a slim power strip at one edge, or the power bar
+   only in the spin sheet.
+2. Is the bleed layout player-mode only, and does an upright touch phone open in player mode?
+3. What the first icon of the third toolbar group is.
+4. Does a referee message show the rules text while the layer is hidden?
+5. Should the iPhone full-screen button mention Add to Home Screen?
+6. Should 16:9 phones also stand upright full-bleed? Proposed: yes.
 
 ## Order of work (each step one PR)
 
-1. Crop geometry, viewport meta and manifest, the bleed layout with the overlay always hidden, and the geometry browser test.
-2. Tap detection, the toggle, the H key, the Show controls button and auto-hide.
-3. The overlay content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
-4. The touch stroke gesture, as Kim decides.
-5. A device check on an iPhone, by Kim.
+Until step 4 lands, the bleed layout is switched on only by a `#bleed` flag in the URL. Without the flag a phone would lose its only
+touch stroke and its toolbar.
+
+1. Crop geometry: `fit()` with the viewport size, the viewport meta and manifest, the bleed layout with the layer hidden, the pocket
+   mark clamp, and the geometry part of `bleed.test.js`.
+2. Tap detection with pointer ids, the toggle, the H key and its binding context, the Show controls button, hiding rules and the first-run hint.
+3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
+4. The touch stroke, as Kim decides. Then the flag is removed.
+5. A device check on an iPhone by Kim (#52).
