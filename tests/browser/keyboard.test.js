@@ -56,12 +56,22 @@ test('keyboard layouts: letter keys act by position and the help shows the layou
     const a1 = (await tip()).a;
     assert.ok(a1 < a0, `tip moved left: ${a0} -> ${a1}`);
     const th0 = (await tip()).theta;
-    await press('a', 'KeyQ');                 // the key printed A, at US Q: lower the cue, not tip left
+    await press('a', 'KeyQ');                 // the key printed A, at US Q: lower the cue (already level), not tip left
+    await press('e', 'KeyE');                 // raise the cue
     const s2 = await tip();
-    assert.ok(s2.a === a1 && s2.theta <= th0, `A at KeyQ is the cue angle key: a ${s2.a}, theta ${th0} -> ${s2.theta}`);
+    assert.ok(s2.a === a1 && s2.theta > th0, `A at KeyQ and E at KeyE work the cue angle: a ${s2.a}, theta ${th0} -> ${s2.theta}`);
     await press('z', 'KeyW');                 // with the two presses above, teaches the page AZERTY's W A S D and Q E places
+    // a shifted press (the fine modifier) prints another character and must not teach the layout
+    await page.evaluate(() => document.getElementById('table')?.dispatchEvent(new KeyboardEvent('keydown', { key: '<', code: 'KeyW', shiftKey: true, bubbles: true })));
+    // the legend keeps the current tool lit through a re-write of the help
+    await page.evaluate(() => document.getElementById('table')?.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift', code: 'ShiftLeft', bubbles: true })));
     const dts = await page.evaluate(() => [...document.querySelectorAll('#keyhelp dt')].map(d => d.textContent));
     assert.ok(dts.some(t => t === 'Z Q S D') && dts.some(t => t === 'A E'), `the help shows the layout's letters: ${dts.slice(0, 14).join(' | ')}`);
+    const lit = await page.evaluate(() => [...document.querySelectorAll('#legend [data-k].on')].map(e => e.getAttribute('data-k')));
+    assert.deepEqual(lit, ['aim'], 'the aim tool stays lit after the help is re-written');
+    await press('c', 'KeyI');                 // Dvorak prints C where a US keyboard has I
+    const hint = await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); c.restore({ ...s, match: { ...s.match, inHand: 'anywhere', winner: null, choice: null } }); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(document.body.innerText)))); });
+    assert.ok(/move it with C J K L/.test(hint), `the hint prints the layout: ${hint.match(/move it with[^.]*/)?.[0]}`);
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

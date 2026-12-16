@@ -155,7 +155,7 @@ export function createView(els) {
       document.querySelectorAll('#legend [data-k]').forEach(e => { const k = /** @type {HTMLElement} */ (e).dataset.k; e.classList.toggle('on', k === t.tool || (k === 'fine' && t.fine)); });
     },
     /** How a letter key's cap reads on this keyboard (by its US position). @param {(k: string) => string} f */
-    setKeyCaps(f) { setKeyCaps(f); },
+    setKeyCaps(f) { setKeyCaps(f); boardKey = ''; },
     /** Print modifier names the way this platform labels its keys. @param {boolean} mac */
     setKeyNames(mac) {
       const names = mac ? { stroke: '⌘ Cmd', shift: '⇧ Shift' } : { stroke: 'Ctrl', shift: 'Shift' };

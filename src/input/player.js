@@ -8,7 +8,7 @@
 // Replay: drives window.__pool.replay (main.js) when the page has it: Replay plays the last shot or
 // stops, the scrub bar follows state() each frame and seeks, the rate buttons set 1, ½ or ¼ speed.
 
-import { BINDINGS } from './bindings.js';
+import { BINDINGS, capAt } from './bindings.js';
 /** The keys that toggle player mode, from the bindings table. */
 const PLAYER_KEYS = BINDINGS.flatMap(b => b.ctx === 'player' ? b.keys : []);
 
@@ -122,7 +122,7 @@ export function bindReplay(get) {
       if (share) dis(share, !r.link || n === 0);
       const o = r.opened?.();   // a shared shot opened from a link: say so, and warn when this browser plays it differently
       if (o && o !== seen) { seen = o; say('error' in o ? `That shot link could not be read: ${o.error}` : o.same ? 'Playing a shared shot.' : o.older ? 'Playing a shared shot, recorded with an earlier physics version, so balls may stop elsewhere.' : `Playing a shared shot. This browser's physics differs slightly (up to ${(o.worst*1000).toFixed(1)} mm).`); }
-      at(btn, 'aria-label', s.active ? 'Stop the replay (P)' : 'Replay the last shot (P)');
+      at(btn, 'aria-label', s.active ? `Stop the replay (${capAt('p')})` : `Replay the last shot (${capAt('p')})`);
       at(btn, 'aria-pressed', String(s.active));
       const show = s.active || (!!note && !note.hidden);   // the scrub bar and speeds show while a replay runs or a note is up
       if (box.hasAttribute('data-active') !== show) box.toggleAttribute('data-active', show);

@@ -94,7 +94,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
 ]));
 
 /**
- * One context's key lookup: KeyboardEvent.key (via keyOf) to its action. Throws at load if two rows claim one key.
+ * One context's key lookup: the key as keyAt names it (a letter by its US position) to its action. Throws at load if two rows claim one key.
  * @template {string} A @param {'shot' | 'replay' | 'replaying'} ctx @returns {Map<string, A>}
  */
 function lookup(ctx) {
@@ -115,7 +115,7 @@ function lookup(ctx) {
  * What a key does to the replay, by the replay rows above. At any time: play the last shot or stop one running,
  * step the rate. While a replay runs: pause or resume, scrub, stop, and every other key is blocked ('block').
  * null: not a replay key, so the normal shot keys apply.
- * @param {string} key KeyboardEvent.key @param {ReplayState} s @param {number} count shots kept @returns {ReplayCommand}
+ * @param {string} key the key as keyAt names it @param {ReplayState} s @param {number} count shots kept @returns {ReplayCommand}
  */
 export function replayKey(key, s, count) {
   const k = keyOf(key), any = REPLAY_KEYS.get(k);
@@ -141,7 +141,7 @@ const keyName = k => ({ ' ': 'Space', arrowleft: '←', arrowright: '→', arrow
 const esc = (/** @type {string} */ s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** {stroke} {shift} and [X] to key markup; the view's setKeyNames prints the platform's names. @param {string} s */
 export const keyMarkup = s => esc(s).replace(/\{(stroke|shift)\}/g, (_, k) => `<kbd data-key="${k}">${({ stroke: 'Ctrl', shift: 'Shift' })[/** @type {'stroke'} */ (k)]}</kbd>`)
-  .replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${/^[a-z]@$/.test(k) ? capAt(k[0]) : k}</kbd>`);
+  .replace(/\[(\]|[^\]]+)\]/g, (_, k) => `<kbd>${/^[a-z]@$/.test(k) ? esc(capAt(k[0])) : k}</kbd>`);
 
 /** The help term for a row: its dt, or its keys as key caps. @param {Binding} b */
 export function termOf(b) {
