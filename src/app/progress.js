@@ -57,8 +57,8 @@ export const xpOf = c => Math.floor(c.seconds/60)*XP.minute + c.racks*XP.rack + 
  * The stroke as it was played and what the referee made of it. elevationDeg is rounded as the controller rounds it to
  * pick the cue (cues.js elevationDegOf), so the slot and the feats agree at the zone's edges; aimHit is the first ball
  * on the straight aim line at the stroke (no jump, no curve), or null, and aimFull whether that line runs within R of its
- * centre (half-ball or fuller).
- * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean }} ShotFacts
+ * centre (half-ball or fuller); beyond: the balls farther along that line than it by more than a ball.
+ * @typedef {{ record: ShotRecord, foul: FoulKind | null, a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, beyond: readonly number[] }} ShotFacts
  */
 
 /**
@@ -68,7 +68,7 @@ export const xpOf = c => Math.floor(c.seconds/60)*XP.minute + c.racks*XP.rack + 
  * bank: the ball hit first is pocketed after a cushion; combo: a ball pocketed that was not hit first and that another
  * ball struck (the record cannot tell the cue ball's second contact from an object ball's, so a carom counts too);
  * jump: a jump-cue stroke with at most JUMP_SIDE_MAX side, aimed half-ball or fuller at a ball, whose cue ball,
- * without a cushion, first hits a different ball (it went over the one in its way); masse: the cue above the jump
+ * without a cushion, first hits a ball beyond it on the aim line (it went over the one in its way); masse: the cue above the jump
  * zone with at least MASSE_TIP side, and the cue ball, without a cushion, first hits a ball off its straight aim line
  * when that line held no ball or held one fully (it curved round it).
  * @param {ShotFacts} s @returns {Feat[]}
@@ -83,7 +83,7 @@ export function featsOf(s) {
   if (r.kick) out.push('kick');
   if (r.pots.some(p => p.id === r.first && (r.hist[p.id]?.cushions ?? 0) > 0)) out.push('bank');
   if (r.pots.some(p => p.id !== r.first && r.hist[p.id]?.kissed)) out.push('combo');
-  if (s.slot === 'jump' && Math.abs(s.a) <= JUMP_SIDE_MAX && s.aimHit != null && s.aimFull && offLine) out.push('jump');
+  if (s.slot === 'jump' && Math.abs(s.a) <= JUMP_SIDE_MAX && s.aimHit != null && s.aimFull && r.first != null && s.beyond.includes(r.first)) out.push('jump');
   if (s.slot !== 'jump' && s.elevationDeg >= JUMP_ELEVATION[1] && Math.abs(s.a) >= MASSE_TIP && offLine && (s.aimHit == null || s.aimFull)) out.push('masse');
   return out;
 }
@@ -100,7 +100,9 @@ export function featsOf(s) {
 export function shotCounts(o) {
   const d = noCounts();
   if (o.after.game === 'drill') return d;
-  if (o.earning[o.shooter]) for (const f of featsOf({ ...o.facts, foul: o.after.foul })) d.feats[f]++;
+  // no feats on a stroke that loses the rack without a foul (8-ball's 8 down early or in an uncalled pocket)
+  const lost = o.before.winner == null && o.after.winner != null && o.after.winner !== o.shooter;
+  if (o.earning[o.shooter] && !lost) for (const f of featsOf({ ...o.facts, foul: o.after.foul })) d.feats[f]++;
   const w = o.after.winner;
   if (o.before.winner == null && w != null && o.earning[w]) {
     d.racks = 1;
@@ -120,7 +122,7 @@ function addCounts(a, b, k, floor = true) {
 
 const isCount = (/** @type {unknown} */ v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 /** @param {unknown} l @returns {l is CueLoadout} */
-const isLoadout = l => !!l && typeof l === 'object' && SLOTS.every(k => { const id = /** @type {Record<string, unknown>} */ (l)[k]; return typeof id === 'string' && !!CUE_BUILDS[id] && CUE_BUILDS[id].slots.includes(k); });
+const isLoadout = l => !!l && typeof l === 'object' && SLOTS.every(k => { const id = /** @type {Record<string, unknown>} */ (l)[k]; return typeof id === 'string' && Object.hasOwn(CUE_BUILDS, id) && CUE_BUILDS[id].slots.includes(k); });
 
 /**
  * A saved profile read back, or why it cannot be. Another version, or anything malformed, is refused whole (the
@@ -228,6 +230,10 @@ export function createProgress(opts = {}) {
     },
     /** A new rack, match or drill set starts: the end card's "this rack" counts from here. */
     rackStart() { rackBase = xpOf(profile.counts); cached = null; },
+    /** Where "this rack" counts from, and setting it back (undo and redo of a new rack). */
+    rackBase: () => rackBase,
+    /** @param {number} b */
+    setRackBase(b) { rackBase = b; cached = null; },
     /** The saved cue racks, or null for the defaults. */
     loadouts: () => profile.loadouts && /** @type {[CueLoadout, CueLoadout]} */ ([{ ...profile.loadouts[0] }, { ...profile.loadouts[1] }]),
     /** @param {readonly [CueLoadout, CueLoadout]} l */

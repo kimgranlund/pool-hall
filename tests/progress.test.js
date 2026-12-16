@@ -9,7 +9,7 @@ import { seeded } from '../src/rng.js';
 import { P, check } from './helpers.js';
 
 const rec = (o = {}) => ({ brk: false, first: 3, pots: [], scratch: false, jumped: [], railAfter: true, railBalls: [], hist: {}, calledBall: 3, calledAtContact: false, kick: false, calledPocket: 2, push: false, lowestBefore: 1, legalBefore: [], ...o });
-const facts = (o = {}, r = {}) => ({ record: rec(r), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', aimHit: 3, aimFull: true, ...o });
+const facts = (o = {}, r = {}) => ({ record: rec(r), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', aimHit: 3, aimFull: true, beyond: [], ...o });
 const BOTH = [true, true], P1 = [true, false];
 const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
@@ -36,12 +36,13 @@ check('feats: a bank is the ball hit first pocketed off a cushion', () => [same(
 check('feats: a combination pockets a ball, not the one hit first, that another ball struck; two balls dropping apart is not one', () => [same(featsOf(facts({}, { first: 3, pots: [{ id: 5, pocket: 1 }], hist: { 5: { cushions: 0, kissed: true } } })), ['combo'])
   && featsOf(facts({}, { first: 3, pots: [{ id: 5, pocket: 1 }], hist: { 5: { cushions: 0, kissed: false } } })).length === 0]);
 check('feats: a jump is a jump-cue stroke that first hits a ball past the one on its aim line; the cue angle alone earns nothing (review of PR 57)', () => [
-  same(featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 4 })), ['jump'])
+  same(featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 4, beyond: [3] })), ['jump'])
+  && featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 4, beyond: [] })).length === 0   // the ball hit was nearer, clipped by squirt (third review)
   && featsOf(facts({ slot: 'jump', elevationDeg: 35, aimHit: 3 })).length === 0
   && featsOf(facts({ slot: 'jump', aimHit: 4 }, { first: null })).length === 0
   && featsOf(facts({ slot: 'jump', aimHit: 4 }, { kick: true })).every(f => f !== 'jump')
-  && featsOf(facts({ slot: 'jump', aimHit: 4, aimFull: false })).length === 0
-  && featsOf(facts({ slot: 'jump', aimHit: 4, a: 0.3 })).length === 0]);
+  && featsOf(facts({ slot: 'jump', aimHit: 4, aimFull: false, beyond: [3] })).length === 0
+  && featsOf(facts({ slot: 'jump', aimHit: 4, a: 0.3, beyond: [3] })).length === 0]);
 check('feats: a massé is the cue above the zone, the tip off centre, and a first hit off the aim line (it curved)', () => [
   same(featsOf(facts({ elevationDeg: JUMP_ELEVATION[1], a: -0.3, aimHit: null })), ['masse'])
   && same(featsOf(facts({ elevationDeg: 70, a: 0.3, aimHit: 4 })), ['masse'])
@@ -55,12 +56,13 @@ check('feats: every feat has a weight', () => [FEATS.every(f => XP.feat[f] > 0)]
 const ctx = { params: P, rng: seeded(7) }, table = PP.buildTable(P);
 const st = (o = {}) => ({ ...RU.newGame('nine', ctx, table, { race: 3 }).state, brk: false, ...o });
 const won = (seat, o = {}) => { const s = st(o); s.winner = seat; s.players[seat].racks = o.racks ?? 1; return s; };
-check('wins: a rack won by a player counts', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0), earning: BOTH }); return [d.racks === 1 && d.matches === 0]; });
-check('wins: the rack that wins the race counts the match too', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0, { racks: 3 }), earning: BOTH }); return [d.racks === 1 && d.matches === 1]; });
+check('wins: a rack won by a player counts', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0) }); return [d.racks === 1 && d.matches === 0]; });
+check('wins: the rack that wins the race counts the match too', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0, { racks: 3 }) }); return [d.racks === 1 && d.matches === 1]; });
 check('wins: a break and run counts on top', () => {
   const a = won(0); a.players[0].stats = { ...a.players[0].stats, breakAndRuns: 1 };
-  return [shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: a, earning: BOTH }).breakAndRuns === 1];
+  return [shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: a }).breakAndRuns === 1];
 });
+check('feats: none on a stroke that loses the rack without a foul (8-ball\'s 8 down early); the winner still gets the rack', () => { const d = shotCounts({ facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: won(1) }); return [FEATS.every(f => d.feats[f] === 0) && d.racks === 1, JSON.stringify(d)]; });
 check('wins: a rack the computer loses by its own foul is the player\'s', () => { const d = shotCounts({ facts: facts(), shooter: 1, earning: P1, before: st(), after: won(0) }); return [d.racks === 1, JSON.stringify(d)]; });
 check('wins: the computer seat earns nothing, its feats included', () => {
   const d = shotCounts({ facts: facts({}, { kick: true }), shooter: 1, earning: P1, before: st(), after: won(1) });
@@ -241,4 +243,10 @@ check('two tabs: points another tab earned are not announced as this shot\'s unl
   for (let i = 1; i <= Math.ceil(UNLOCK_ORDER[0].unlockXp/XP.rack); i++) a.shot(i, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0) });
   b.shot(1, { facts: facts({ foul: 'scratch' }), shooter: 0, earning: BOTH, before: st(), after: st({ foul: 'scratch' }) });
   return [b.summary().seq === 0 && b.xp() >= UNLOCK_ORDER[0].unlockXp, `${b.summary().seq} ${b.xp()}`];
+});
+check('rack points: undo of a new rack brings the finished rack\'s points back, and redo clears them again', () => {
+  const p = createProgress({ now: () => 0 }), c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => p.shot(t, { ...o, after: won(0) }) } });
+  c.setAim(0); c.setPower(0.6); c.fire(); play(c);
+  c.newGame('nine'); const fresh = c.model().xp.rack; c.undo(); const back = c.model().xp.rack; c.redo(); const again = c.model().xp.rack;
+  return [fresh === 0 && back === XP.rack && again === 0, `${fresh} ${back} ${again}`];
 });

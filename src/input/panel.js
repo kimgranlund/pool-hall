@@ -258,7 +258,10 @@ export function bindPanel(c, view, sh) {
   }
   seatSel.addEventListener('change', renderRack);
   for (const k of rack.slots) slotSel(k).addEventListener('change', () => {
-    const b = c.setCueSlot(seat(), k, slotSel(k).value); renderRack();
+    /** @type {import('../contracts').CueBuild} */ let b;
+    // a cue that undo locked again while Settings stayed open: refuse it and redraw the pickers
+    try { b = c.setCueSlot(seat(), k, slotSel(k).value); } catch (e) { renderRack(); view.status(e instanceof Error ? e.message : String(e)); return; }
+    renderRack();
     view.status(`${rack.names[k]}: ${b.name} (${rack.sheet(b.id).parts}).`);
   });
   const openRack = () => { seatSel.value = String(c.model().match.turn); renderRack(); };

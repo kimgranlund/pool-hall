@@ -271,6 +271,15 @@
       "evidence": ["src/app/cues.js#JUMP_ELEVATION", "src/view/hud.js#renderElevation", "index.html: 'the jump zone'"]
     },
     {
+      "id": "masse",
+      "prefLabel": "massé",
+      "definition": "A stroke with the cue raised steeply, past the jump zone, and side on the tip, so the cue ball curves. For experience points it counts when the cue ball, with no cushion first, hits a ball off its straight aim line.",
+      "scopeNote": "Played with the playing cue: the jump cue is only for the jump zone.",
+      "related": ["jump-zone", "cue-elevation", "english"],
+      "scheme": "pool",
+      "evidence": ["src/app/progress.js#MASSE_TIP", "src/app/cues.js#JUMP_ELEVATION"]
+    },
+    {
       "id": "bank",
       "prefLabel": "bank",
       "altLabel": ["bank shot"],
@@ -284,7 +293,8 @@
       "id": "combination",
       "prefLabel": "combination",
       "altLabel": ["combo"],
-      "definition": "A shot that pockets a ball other than the one the cue ball hit first.",
+      "definition": "A shot that pockets a ball other than the one the cue ball hit first, struck by another ball.",
+      "scopeNote": "The shot record cannot tell the cue ball's second contact from an object ball's, so a carom counts as a combination for experience points.",
       "scheme": "pool",
       "evidence": ["src/app/progress.js#featsOf", "src/contracts.d.ts#Feat"]
     }
