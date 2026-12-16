@@ -30,6 +30,15 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
 
 - The golden tests pin only some presets (`.claude/rules/physics.md` lists them); a change to another cloth, cue or
   pocket passes them and still owes a source and a `VERSION` bump.
+- The 0.5 ms stepper is not the reference in a chatter (one ball catching another again and again inside a substep): its
+  contact search holds velocities fixed over the substep, so a re-contact the balls' acceleration brings inside one is
+  found only at the next substep. Compare a chatter with `step(world, H/32)`, which converges to the event solver
+  (`tests/events.test.js`, issue #58). `step` also stops after 64 contacts in one substep and does not move the balls for
+  the rest of it, so a contact found again and again at one instant freezes the table for that long.
+- Both solvers ignore a ball-ball contact closing slower than `V_TOUCH`, as they do a rail's (issue #58, #44): rounding
+  leaves touching pairs closing at about 1e-14 m/s, and `resolveBallBall` can read that speed the other way and do
+  nothing, so the same contact was found at the same instant until the burst handoff. The event solver hits a touching
+  pair that keeps closing when it closes at 2 `V_TOUCH` (`firstHit`).
 - `Math.sin`, `exp` and `atan2` need not round alike across browsers, so a long shot can end a little elsewhere in
   another browser. A shot link says so rather than failing.
 - A figure `doc.html` quotes comes from `tools/figures.js`; `npm run verify` fails until `npm run docs` recomputes it.

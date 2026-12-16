@@ -23,17 +23,56 @@ for (const [name, s, more] of /** @type {[string, any, any[]][]} */ ([
   ['jump over a ball', { phi: 0, theta: 30*Math.PI/180, a: 0, b: 0, V: 5 }, [PP.makeBall(1, 0.85, 0.5)]],
 ])) { const g = gapOf(s, more); check(`events: ${name} ends within 0.1 mm of the stepper`, () => [g < 1e-4, `${(g*1000).toFixed(4)} mm`]); }
 
-// A sliding cue ball that catches a slower ball closes on it again ever sooner after each contact (an inelastic
-// pair), an endless run of events. Past 64 contacts in half a millisecond the rest of that piece goes to the stepper.
-check('events: a chattering pair runs out in good time, with the same balls on the table as the stepper', () => {
-  const m = createController({ game: 'nine', seed: 8 }).model();
-  const input = { phi: 3.768, theta: 0, a: -0.18111567240132476, b: 0.12725370220109908, V: 5 };
-  const world = () => { const w = PP.createWorld({ params: m.params, table: m.table, balls: m.balls.map(PP.cloneBall) }); PP.strike(m.params, w.balls[0], input); return w; };
-  const a = world(), t0 = performance.now(); PP.toRest(a, 20); const ms = performance.now() - t0;
-  const b = world(); for (let n = 0; n < 40000 && PP.anyMoving(b); n++) PP.step(b);
-  const gap = Math.max(...a.balls.map((x, i) => x.on !== b.balls[i].on ? Infinity : x.on ? Math.hypot(x.x - b.balls[i].x, x.y - b.balls[i].y) : 0));
-  // the push itself differs by 0.2 mm, and the nine balls it scatters spread that to about 20 mm, as a break does
-  return [ms < 1000 && gap < 0.03, `${ms.toFixed(0)} ms, largest end gap ${(gap*1000).toFixed(3)} mm`];
+// Issue #58. A cue ball sliding into a slower ball can catch it again and again, every 0.75 ms here, for a tenth of a
+// second (9-ball, seed 8, at about 2.32-2.43 s). The 0.5 ms stepper is not the reference there: its contact search holds
+// velocities fixed over a substep, so it misses a re-contact that the balls' acceleration brings inside one and snaps the
+// chatter to whole substeps; it ends 7 mm from the event solver. At 1/32 of the substep it ends within 0.02 mm of it, with
+// the aim moved 1e-5 rad either way too. The shot itself is that sensitive: such a move shifts where the nine balls stop by
+// about 2 mm in both solvers alike, as a break does.
+/** The stepper at 1/32 of its substep, to rest. @param {() => any} make */
+const fine = make => { const w = make(); for (let n = 0; n < 40000*32 && PP.anyMoving(w); n++) PP.step(w, PP.H/32); return w; };
+/** @param {any} a @param {any} b */
+const endGap = (a, b) => Math.max(...a.balls.map((/** @type {any} */ x, /** @type {number} */ i) => x.on !== b.balls[i].on ? Infinity : x.on ? Math.hypot(x.x - b.balls[i].x, x.y - b.balls[i].y) : 0));
+/** A rack shot: the controller's table and balls for a game and seed, struck with `input`. @param {'nine' | 'eight'} game @param {number} seed @param {any} input */
+const rackShot = (game, seed, input) => { const m = createController({ game, seed }).model();
+  return () => { const w = PP.createWorld({ params: m.params, table: m.table, balls: m.balls.map(PP.cloneBall) }); PP.strike(m.params, w.balls[0], input); return w; }; };
+check('events: a long chatter ends within 0.1 mm of the stepper at 1/32 substep, with the aim moved 1e-5 rad either way, and in good time', () => {
+  const out = [0, 1e-5, -1e-5].map(d => {
+    const make = rackShot('nine', 8, { phi: 3.768 + d, theta: 0, a: -0.18111567240132476, b: 0.12725370220109908, V: 5 });
+    const a = make(), t0 = performance.now(); PP.toRest(a, 20);
+    return { d, ms: performance.now() - t0, gap: endGap(a, fine(make)) };
+  });
+  return [out.every(o => o.ms < 1000 && o.gap < 1e-4), out.map(o => `${o.d}: ${(o.gap*1000).toFixed(3)} mm, ${o.ms.toFixed(0)} ms`).join('; ')];
+});
+
+// Two touching balls closing slower than V_TOUCH are not a contact, in either solver (issue #58, as on a rail in #44).
+// Rounding leaves such pairs at 1e-14 m/s; the event solver found that contact at the same instant again and again, while
+// resolveBallBall, reading the speed the other way, did nothing, until the burst handoff took over. In this 8-ball shot it
+// ended 203 mm from the fine stepper.
+check('events: two touching balls closing slower than V_TOUCH are not a contact in either solver', () => {
+  const out = ['events', 'step'].map(how => {
+    const a = PP.makeBall(1, 1, 0.5), b = PP.makeBall(2, 1 + 2*P.R, 0.5); a.vx = 0.5 + 1e-7; a.wy = a.vx/P.R; b.vx = 0.5; b.wy = b.vx/P.R;
+    const w = PP.createWorld({ balls: [a, b] }); if (how === 'events') advance(w, 4*PP.H); else for (let k = 0; k < 4; k++) PP.step(w);
+    return w.events.filter(e => e.type === 'ball').length;
+  });
+  return [out.every(n => n === 0), `ball contacts: events ${out[0]}, stepper ${out[1]}`];
+});
+// ... and a touching pair that the rear ball's spin turns into the front one is hit when it starts to close, not passed
+// through: the event solver let it sink 5 mm in before.
+check('events: a touching ball that its topspin drives into another is stopped by it in either solver', () => {
+  const out = ['events', 'step'].map(how => {
+    const a = PP.makeBall(1, 1, 0.5), b = PP.makeBall(2, 1 + 2*P.R, 0.5); a.vx = 0.5; a.wy = 2*a.vx/P.R; b.vx = 0.5; b.wy = b.vx/P.R;
+    const w = PP.createWorld({ balls: [a, b] }); let deep = 0;
+    for (let k = 0; k < 100; k++) { if (how === 'events') advance(w, 4*PP.H); else for (let j = 0; j < 4; j++) PP.step(w); deep = Math.max(deep, 2*P.R - Math.hypot(b.x - a.x, b.y - a.y)); }
+    return deep;
+  });
+  return [out.every(d => d < 2e-5), `deepest overlap: events ${(out[0]*1e6).toFixed(2)} um, stepper ${(out[1]*1e6).toFixed(2)} um`];
+});
+check('events: the 8-ball shot that met a rounding-level touch ends within 0.5 mm of the stepper at 1/32 substep', () => {
+  const make = rackShot('eight', 3, { phi: 0.42434694880513496, theta: 0, a: 0.2249276705784723, b: -0.02390511780977249, V: 7.232177694793791 });
+  const a = make(); PP.toRest(a, 30);
+  const g = endGap(a, fine(make));
+  return [g < 5e-4, `${(g*1000).toFixed(3)} mm`];
 });
 
 // the next-event memo (issue #13) only skips searches: 2 ms calls with it and without it must match bit for bit,
