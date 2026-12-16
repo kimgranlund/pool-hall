@@ -74,6 +74,9 @@ test('player mode: button, backslash and #play; Keys shows the legend', async ()
     assert.equal(await page.locator('#legend').isVisible(), false);
     await page.click('#keysbtn');
     assert.equal(await page.locator('#legend').isVisible(), true);
+    // pinned to the top of the window, clear of the table (Kim, 2026-12-16)
+    const lg = await page.evaluate(() => ({ top: document.getElementById('legend').getBoundingClientRect().top, bottom: document.getElementById('legend').getBoundingClientRect().bottom, table: document.getElementById('table').getBoundingClientRect().top }));
+    assert.ok(lg.top <= 12 && lg.bottom < lg.table, `the legend sits at the top of the window, above the table ${JSON.stringify(lg)}`);
     await page.goto(srv.url + '#play'); await page.waitForSelector('.ball[data-id="0"]');
     assert.equal(await on(), true, '#play opens in player mode');
     assert.deepEqual(errors, []);
