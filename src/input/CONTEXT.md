@@ -1,0 +1,25 @@
+# src/input: working here
+
+## Invariants
+
+- Input imports no other layer at runtime (`tests/boundaries.test.js`); it calls controller and view commands handed
+  to it by `src/main.js`.
+- `src/input/bindings.js` is the one table of keys. A new key goes there, and the keyboard, the help list and the legend follow;
+  `tests/bindings.test.js` fails when two contexts claim one key or a key handled elsewhere is missing from it.
+- Step sizes live in `src/input/gestures.js`, and the help prints them from the same constants the keys use.
+- The held modifiers live once in `src/input/index.js`, so the table, the keys and the on-table mini controls agree on what a
+  drag does now.
+
+## Decisions
+
+- A plain drag aims; a modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
+- Letter keys are ignored while Cmd or Ctrl is held, and Alt or Cmd with an arrow is left alone, so browser shortcuts
+  keep working.
+- Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the
+  cue-angle dial and the power bar (`tests/browser/toolbar.test.js`).
+
+## Traps
+
+- The stroke key is Cmd on a Mac and Ctrl elsewhere (`isMac` in `src/input/gestures.js`); the browser tests run on Linux, so they
+  drag with Ctrl.
+- Browser tests cover this folder (`npm run test:browser`); `tests/input.test.js` covers only the pure rules.

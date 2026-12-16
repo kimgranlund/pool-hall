@@ -6,36 +6,26 @@ AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures)
 
 ## Layout
 
+`src/`, each layer under it, `tests/`, `tools/` and `docs/` carry an `INDEX.md` (what each file holds) and a `CONTEXT.md`
+(the invariants, decisions and traps for working there); `node tools/check-context.js` fails when an `INDEX.md` and its
+folder disagree.
+
 ```
+src/                 the game's code, one folder per layer
 src/contracts.d.ts   every type that crosses a module boundary
-src/physics/         engine: params, balls, table, collisions, strike, world step, aimQuery,
-                     shot.js (a whole shot run to rest and sampled, for the worker)
-src/rules/           reducer: games, racks, shot record, call
-src/app/             controller (modes, shot lifecycle, undo/redo); SimPorts: in-thread (sim-port.js)
-                     and worker (worker-sim.js plays back what sim-worker.js simulates ahead)
-src/app/ai/          computer player: geometry (pots, banks, combos, 1- and 2-rail kicks, leave), evaluate (simulate + referee +
-                     score), plan (search and levels), pool (AI workers, ai-worker.js), driver (plays a seat)
-src/view/            DOM writer: table (turned on its side when that fits a tall box better), balls, overlays and
-                     the on-table pod, the score line, the shot controls
-src/input/           table drags by held modifier, keys, shot controls, settings -> controller commands;
-                     player.js: full-screen player mode, the Keys legend, the toolbar's spin and speed buttons, the replay controls
+src/physics/         the engine: params, balls, table, collisions, the strike, the stepper and the event solver
+src/rules/           the reducer: games, drills, racks, the shot record and the call
+src/app/             the controller (modes, shot lifecycle, undo/redo), the SimPorts, preview, replay, shot links,
+                     the cue rack, and the computer player (src/app/ai/)
+src/view/            the DOM writer: table, balls, overlays, the score line, trays, the shot controls' display
+src/input/           pointer, keys, shot controls and settings turned into controller commands; the bindings table
 src/main.js          wiring and the frame loop
+src/rng.js           the seeded random source
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
-tools/figures.js     every engine figure the write-up quotes, computed
-tools/doc-figures.js checks (or with --write, rewrites) the figures and test counts in doc.html against tools/figures.js
-tools/check-context.js the vocabulary, the routes in AGENTS.md, rules and skills, and this Layout's tools list, against the repo
-tools/solver-compare.js the stepper and the event solver on the same shots: node tools/solver-compare.js
-tools/golden-from-v1.cjs recorded tests/fixtures/physics-golden.json from the pre-module engine (history; not run)
-tools/ai-node-worker.js the AI worker for Node, used by tools/ai-bench.js
-tools/rail-matrix.js the engine against OpenBilliards' measured angled-rail matrix, read as the footage was: node tools/rail-matrix.js
-tools/ai-bench.js    computer against computer, headless: node tools/ai-bench.js nine 4 pro strong 4
-tools/perf-break.js  frame cost of a break under phone emulation, per CSS variant: node tools/perf-break.js base,cv 3
-tools/perf-paints.js which elements repaint during a break
-tools/style-diff.js  computed styles and screenshots of two checkouts, view by view: node tools/style-diff.js <before> <after>
-tools/start-check.sh fresh checkout: npm ci, Chromium launch, npm run verify
-tools/pr-gate.js     the merge gate: lane, paths and labels -> auto-merge, wait or needs Kim (docs/merging.md)
+tools/               the checks npm run verify runs, the merge gate, and the benches and profilers
+docs/                guides AGENTS.md routes to (adding a game, merging)
 .github/             CI, the PR gate, CI-on-main and stale workflows, the PR template, the ruleset for main
-.claude/              rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
+.claude/             rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```
 
 Imports run one way: rules may import physics, app may import both, and view and input import no
@@ -50,7 +40,7 @@ npm run check          tsc --checkJs, strict, over src/
 npm test               every tests/*.test.js, headless (no browser)
 npm run test:browser   every tests/browser/*.test.js in Chromium (doc.html, Validation, says what they cover)
 npm run docs           recompute the figures and check counts in doc.html
-npm run verify         check + test + fail if doc.html, vocabulary.json or the paths AGENTS.md, rules and skills name disagree with the code
+npm run verify         check + test + fail if doc.html, vocabulary.json, the folder indexes or the paths AGENTS.md, rules, skills and folder docs name disagree with the code
 ```
 
 Serve the folder over HTTP to play (ES modules do not load from `file://`), for example `npx serve .`.

@@ -1,0 +1,29 @@
+# tools: what each script does
+
+The why and the traps are in `CONTEXT.md` beside this file. `node tools/check-context.js` fails when this list and the
+folder disagree.
+
+Checks `npm run verify` runs
+- `check-context.js`: the vocabulary, the routes in AGENTS.md, rules, skills, guides and folder docs, every `INDEX.md` against its folder, and README's Layout, against the repo.
+- `doc-figures.js`: checks (or with `--write`, rewrites) the figures and test counts in `doc.html` against `figures.js`.
+- `figures.js`: every engine figure the write-up quotes, computed from the engine.
+
+The merge gate (a Kim path)
+- `pr-gate.js`: lane, paths and labels to auto-merge, wait or needs Kim (`docs/merging.md`).
+
+Setup
+- `start-check.sh`: a fresh checkout's start check: `npm ci`, a Chromium launch, `npm run verify`.
+
+Benches and comparisons
+- `solver-compare.js`: the stepper and the event solver on the same shots: how far apart they end and how long each took.
+- `rail-matrix.js`: the engine against OpenBilliards' measured angled-rail matrix, read as the footage was.
+- `ai-bench.js`: computer against computer, headless, per level: `node tools/ai-bench.js nine 4 pro strong 4`.
+- `ai-node-worker.js`: the AI worker for Node, used by `ai-bench.js`.
+
+Rendering
+- `perf-break.js`: frame cost of a break under phone emulation, per CSS variant: `node tools/perf-break.js base,cv 3`.
+- `perf-paints.js`: which elements repaint during a break.
+- `style-diff.js`: computed styles and screenshots of two checkouts, view by view: `node tools/style-diff.js <before> <after>`.
+
+History
+- `golden-from-v1.cjs`: recorded the golden fixture from the pre-module engine; kept for the record, not run.
