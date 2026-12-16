@@ -47,8 +47,27 @@ export function resolveBallBall(P, b1, b2) {
   b1.wx += dw1[0]/I; b1.wy += dw1[1]/I; b1.wz += dw1[2]/I;
   b2.wx += dw2[0]/I; b2.wy += dw2[1]/I; b2.wz += dw2[2]/I;
   // vertical impulse: level contacts leave it to the slate, as before; a tilted one moves the balls up or down
-  if (air) { lift(P, b1, J1[2]/P.m); lift(P, b2, J2[2]/P.m); }
+  if (!air) return;
+  lift(P, b1, J1[2]/P.m); lift(P, b2, J2[2]/P.m);
+  // a ball cannot rest on another: the higher one is set just touching (no overlap carried into the next search) and,
+  // after a slow contact, leaves at V_SEP along the line of centres and V_OFF sideways, so it falls off the top in a
+  // few hops instead of riding it (standing in for gravity's pull down the slope it sits on, which free flight does
+  // not feel; the energy comes from its fall)
+  const hi = b1.z >= b2.z ? b1 : b2, lo = hi === b1 ? b2 : b1, s = hi === b1 ? -1 : 1, gap = 2*R - d;
+  if (gap > 0) { hi.x += s*nx*gap; hi.y += s*ny*gap; hi.z = Math.max(0, hi.z + s*nz*gap); }
+  if (vn < V_RIDE) {
+    const dx = s*nx, dy = s*ny, dz = s*nz, sep = (hi.vx - lo.vx)*dx + (hi.vy - lo.vy)*dy + (hi.vz - lo.vz)*dz;
+    if (sep < V_SEP) { hi.vx += (V_SEP - sep)*dx; hi.vy += (V_SEP - sep)*dy; hi.vz += (V_SEP - sep)*dz; }
+    let ox = hi.x - lo.x, oy = hi.y - lo.y, oh = Math.hypot(ox, oy);
+    if (oh < 1e-9) { ox = 1; oy = 0; oh = 1; }   // dead centre: any way off will do; this one is deterministic
+    const away = ((hi.vx - lo.vx)*ox + (hi.vy - lo.vy)*oy)/oh;
+    if (away < V_OFF) { hi.vx += (V_OFF - away)*ox/oh; hi.vy += (V_OFF - away)*oy/oh; }
+  }
 }
+/** A contact with a ball in the air closing slower than this (m/s) is a ball riding another, not a hit. */
+const V_RIDE = 0.3;
+/** The least speed (m/s) a riding ball leaves the one under it with, along the line of centres and sideways. */
+const V_SEP = 0.1, V_OFF = 0.2;
 /** Add a vertical speed change to a ball; on the cloth, a push down is answered by the slate. @param {Params} P @param {BallState} b @param {number} dvz */
 function lift(P, b, dvz) {
   if (isAirborne(b)) { b.vz += dvz; if (b.z <= 0 && b.vz < 0) slateBounce(P, b, -b.vz); return; }
@@ -68,7 +87,7 @@ const CLUSTER_TOL = 0.0005, K_HERTZ = 3.5e8, DT_C = 1e-6;
 function clusterOf(P, balls, b1, b2) {
   const tol = 2*P.R + CLUSTER_TOL, set = [b1, b2], seen = new Set(set);
   for (let i = 0; i < set.length; i++) for (const o of balls) {
-    if (!o.on || seen.has(o)) continue;
+    if (!o.on || seen.has(o) || isAirborne(o)) continue;   // a ball in the air above a cluster is not frozen into it
     if (Math.hypot(o.x - set[i].x, o.y - set[i].y) < tol) { seen.add(o); set.push(o); }
   }
   return set;

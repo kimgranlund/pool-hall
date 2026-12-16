@@ -169,6 +169,24 @@ function cut(rolling, speed, cutDeg = 30) {
   PP.resolveBallBall(P0, a, b);
   const nx = Math.sqrt(3)/2, nz = -0.5, vn = 2*nx + 0.5*0.5, down = (1 + P0.eBall)/2*vn*(-nz);
   check('airborne contact: a tilted impact keeps horizontal momentum, throws the lower ball up at eSlate of its push down, adds no energy', () => [Math.abs(a.vx + b.vx - px0) < 1e-12 && Math.abs(b.vz - P0.eSlate*down) < 1e-12 && PP.keOf(P0, a) + PP.keOf(P0, b) <= e0 + 1e-12, `vz ${b.vz.toFixed(4)} vs ${(P0.eSlate*down).toFixed(4)}`]);
+  // a ball cannot ride another (review of PR 43): one dropped dead centre on a resting ball falls off in a few hops in
+  // both solvers, never sinking into it; and a ball in the air above two frozen balls is not pulled into their cluster
+  const drop = (/** @type {'st' | 'ev'} */ solver, /** @type {number} */ off) => {
+    const a = PP.makeBall(0, 1 + off, 0.6), b = PP.makeBall(1, 1, 0.6); a.z = 2*P.R + 0.05;
+    const w = PP.createWorld({ params: P, balls: [a, b] }); let pen = 0;
+    for (let n = 0; n < 20000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); pen = Math.max(pen, 2*P.R - Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)); }
+    return { moving: PP.anyMoving(w), hits: w.events.filter(e => e.type === 'ball').length, pen };
+  };
+  const drops = [drop('st', 0), drop('ev', 0), drop('st', 1e-4), drop('ev', 1e-4)];
+  check('airborne contact: a ball dropped on another falls off it in a few hops, never sinking in, in both solvers', () => [drops.every(d => !d.moving && d.hits < 20 && d.pen < 1e-5), JSON.stringify(drops)]);
+  const E = (/** @type {any} */ w) => w.balls.reduce((/** @type {number} */ t, /** @type {any} */ x) => t + (x.on ? PP.keOf(P, x) + P.m*P.g*x.z : 0), 0);
+  const cl = ['st', 'ev'].map(solver => {
+    const c = PP.makeBall(0, 0.3, 0.635), o = PP.makeBall(1, 0.36802, 0.65111), q = PP.makeBall(2, 0.36802 + 2*P.R + 1e-5, 0.65111), w = PP.createWorld({ params: P, balls: [c, o, q] });
+    PP.strike(P, c, { phi: 0, theta: 78.57*Math.PI/180, a: 0, b: 0.038, V: 2.131 }); const e0 = E(w); let most = e0;
+    for (let n = 0; n < 20000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); most = Math.max(most, E(w)); }
+    return most - e0;
+  });
+  check('airborne contact: a ball landing on two frozen balls adds no energy (it is not solved as part of their cluster)', () => [cl.every(g => g < 0.01), cl.map(g => g.toExponential(2)).join(' ')]);
   const l1 = PP.makeBall(0, 0.5, 0.6), l2 = PP.makeBall(1, 0.5 + 2*P.R, 0.6); l1.vx = 2; PP.resolveBallBall(P, l1, l2);
   check('airborne contact (control): a level contact on the cloth still moves nothing up or down', () => [l1.vz === 0 && l2.vz === 0 && l1.z === 0 && l2.z === 0, `${l1.vz} ${l2.vz}`]); }
 // squirt direction: right english (a > 0) deflects the ball LEFT of the aim line (Alciatore TP A-31); size matches OpenBilliards' TP A-31 eq 13 kernel (2.150 deg at a = 0.375, ratio 20)
