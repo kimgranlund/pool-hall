@@ -20,14 +20,15 @@ import { createTrays } from './tray.js';
 const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05;
 /** The single-column layout: the same media query as index.html's "upright phones and narrow tablets" rule. */
 const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
-/** The short landscape layout: the same media query as index.html's rule that puts the toolbar beside the table. */
-const SHORT = '(max-height:520px) and (orientation:landscape)';
+/** A phone on its side: index.html's short landscape layout (the toolbar beside the table) on a touch screen. A short
+ *  desktop window is not one: it keeps the full gap under the table. */
+const SHORT = '(max-height:520px) and (orientation:landscape) and (pointer:coarse)';
 /** Rack outline corner radius, in ball radii: a little rounding, like a worn wooden rack frame. */
 const RACK_CORNER = 0.6;
 /** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray.
- *  The gap is 16 px (Kim, 2026-12-15: space between the table and the score line), 6 px on a short landscape screen
- *  (a phone on its side), where every pixel goes to the table. */
-const TRAY_GAP = 16, TRAY_GAP_SHORT = 6, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
+ *  The gap is 24 px (Kim, 2026-12-15: "the text is still too close to the table" at 16 px), 6 px on a phone on its side,
+ *  where every pixel goes to the table. */
+const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
