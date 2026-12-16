@@ -261,6 +261,16 @@ function cut(rolling, speed, cutDeg = 30) {
   // the backstop: resolveCushion answers a speed into the rail under V_TOUCH with null and stops it moving in
   { const b = PP.makeBall(1, 1, P.R); b.vx = 0.5; b.vy = -5e-7; const r = PP.resolveCushion(P, b, 0, 1);
     check('rail: resolveCushion takes a speed into the rail under 1 um/s as a touch (null, that speed set to zero)', () => [r === null && b.vy === 0 && b.vx === 0.5, `${r} ${b.vy}`]); }
+  // issue #46: a ball a micron into a rail at its end, on the jaw's nose, whose spin turns it in later and carries it
+  // onto the rail; the event solver sank it 0.46 mm (no search came while it turned in), the stepper 1 um
+  const nose = ['st', 'ev'].map(solver => {
+    const b = PP.makeBall(1, 0.08803708084085154, 0.028574), w = PP.createWorld({ params: P, balls: [b] }), T = PP.buildTable(P);
+    Object.assign(b, { vx: -0.05, vy: 1e-5, wx: 10, wy: 52.603954588994384, wz: -27.060204036533833 }); let deep = 0;
+    for (let n = 0; n < 2000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w);
+      deep = Math.max(deep, P.R - b.y, ...T.points.map(p => P.R + p.r - Math.hypot(b.x - p.x, b.y - p.y))); }
+    return deep;
+  });
+  check('rail: a ball on a jaw nose turned in by its spin and carried onto the rail stays out in both solvers (issue #46)', () => [nose.every(d => d < 1e-5), nose.map(d => d.toExponential(1)).join(' ')]);
   // control: a slow real hit just above the floor is still a rail contact, in both solvers
   const slow = ['st', 'ev'].map(solver => {
     const b = PP.makeBall(1, 1, P.R), w = PP.createWorld({ params: P, balls: [b] }); b.vy = -1e-5;
