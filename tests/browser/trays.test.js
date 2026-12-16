@@ -76,7 +76,8 @@ test('trays: under the table at phone, tablet and desktop sizes, flat or turned 
       assert.equal(g.look.shadow, 'none', `${at}: the gully has no rail lines`);
       for (const k of /** @type {const} */ (['g0', 'g1'])) {
         const gap = g[k].t - g.table.b;
-        assert.ok(gap >= 18 && gap <= 26, `${at}: ${k} sits just under the table (gap ${gap.toFixed(1)} px)`);
+        const [lo, hi] = h <= 520 && w > h ? [18, 26] : [28, 36];   // 16 px of space above the score line, 6 px on a phone on its side
+        assert.ok(gap >= lo && gap <= hi, `${at}: ${k} sits under the table, clear of it (gap ${gap.toFixed(1)} px)`);
         assert.ok(g[k].l >= g.table.l - 0.5 && g[k].r <= g.table.r + 0.5, `${at}: ${k} within the table's width`);
         assert.ok(g[k].b <= g.col.b + 1 && g.table.t >= g.col.t - 1, `${at}: table and ${k} inside the column`);
       }

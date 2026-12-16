@@ -20,10 +20,14 @@ import { createTrays } from './tray.js';
 const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05;
 /** The single-column layout: the same media query as index.html's "upright phones and narrow tablets" rule. */
 const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
+/** The short landscape layout: the same media query as index.html's rule that puts the toolbar beside the table. */
+const SHORT = '(max-height:520px) and (orientation:landscape)';
 /** Rack outline corner radius, in ball radii: a little rounding, like a worn wooden rack frame. */
 const RACK_CORNER = 0.6;
-/** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray. */
-const TRAY_GAP = 6, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
+/** Tray room in pixels: gap to the table, the name line, a gully's wall (on top of one ball's width), and slots per tray.
+ *  The gap is 16 px (Kim, 2026-12-15: space between the table and the score line), 6 px on a short landscape screen
+ *  (a phone on its side), where every pixel goes to the table. */
+const TRAY_GAP = 16, TRAY_GAP_SHORT = 6, TRAY_LABEL = 17, TRAY_WALL = 4, TRAY_SLOTS = 15;
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
@@ -45,12 +49,14 @@ export function createView(els) {
   // (an upright phone, a tall narrow window): the head string then runs along the bottom, as if standing at the head end
   let box = { w: els.wrap.clientWidth, h: els.wrap.clientHeight };
   const upright = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
+  const short = typeof matchMedia === 'function' ? matchMedia(SHORT) : null;
+  const trayGap = () => short?.matches ? TRAY_GAP_SHORT : TRAY_GAP;
   /** Fitted table width (its long side) and whether it is turned. @param {Model} m @returns {{ w: number, rot: boolean }} */
   // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
   // one ball's width, 2R in table units.
   const fit = m => {
     const P = m.params, Lb = P.L + 2*B, Wb = P.W + 2*B, h = box.h || Infinity;
-    const below = trays ? TRAY_GAP + TRAY_LABEL + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
+    const below = trays ? trayGap() + TRAY_LABEL + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
     const flat = Math.min(box.w, (h - below)/(Wb + ball)*Lb);
     const turned = box.h ? Math.min(box.w/Wb*Lb, (box.h - below)/(Lb + ball)*Lb) : 0;
     return turned > (upright?.matches ? ROTATE_GAIN_UPRIGHT : ROTATE_GAIN)*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
@@ -71,8 +77,8 @@ export function createView(els) {
     // the table and the trays are centred together in the column
     const across = f.rot ? Ht : Wt, down = f.rot ? Wt : Ht;   // the table's width and height on screen
     const rT = Math.min(M.r, (across/2 - 4 - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
-    const extra = trays ? TRAY_GAP + TRAY_LABEL + thick : 0;
-    const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + TRAY_GAP;
+    const extra = trays ? trayGap() + TRAY_LABEL + thick : 0;
+    const left = (box.w - across)/2, top = (box.h - down - extra)/2, y = top + down + trayGap();
     trayLayout = { len: across/2 - 4, r: rT, at: [{ x: left, y }, { x: left + across/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width
     if (els.score) { const sc = els.score.style; sc.left = left + 'px'; sc.top = y + 'px'; sc.width = across + 'px'; sc.display = trays ? '' : 'none'; }
