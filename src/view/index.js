@@ -67,7 +67,10 @@ export function createView(els) {
 
   // the table fits the centre column in both directions, turned on its side when that makes it clearly bigger
   // (an upright phone, a tall narrow window): the head string then runs along the bottom, as if standing at the head end
-  let box = { w: els.wrap.clientWidth, h: els.wrap.clientHeight };
+  // the column's size, rounded down: clientWidth and clientHeight round to the nearest pixel, so a 525.6 px column
+  // read as 526 let the table and trays fill it to half a pixel past its edge
+  const column = () => { const r = els.wrap.getBoundingClientRect(); return { w: Math.floor(r.width), h: Math.floor(r.height) }; };
+  let box = column();
   const upright = typeof matchMedia === 'function' ? matchMedia(UPRIGHT) : null;
   const short = typeof matchMedia === 'function' ? matchMedia(SHORT) : null;
   const trayGap = () => short?.matches ? TRAY_GAP_SHORT : upright?.matches ? TRAY_GAP_UPRIGHT : TRAY_GAP;
@@ -192,7 +195,7 @@ export function createView(els) {
     /** @param {string} r */ setRail(r) { opts.rail = r; root.dataset.rail = r; },
     /** @param {string} m */ setMetal(m) { opts.metal = m; root.dataset.metal = m; },
     /** Re-measure the centre column; the next render rebuilds when the fitted size moved by more than 2 px. */
-    resize() { const w = els.wrap.clientWidth, h = els.wrap.clientHeight; if (Math.abs(w - box.w) > 2 || Math.abs(h - box.h) > 2) box = { w, h }; },
+    resize() { const c = column(); if (Math.abs(c.w - box.w) > 2 || Math.abs(c.h - box.h) > 2) box = c; },
   };
 }
 /** @typedef {ReturnType<typeof createView>} View */

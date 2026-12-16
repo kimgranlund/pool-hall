@@ -117,7 +117,7 @@ test('audit reports a literal colour, font, radius or font size in a chrome rule
 });
 
 test('audit reports :root and the manifest disagreeing', () => {
-  assert.match(findings({ css: css.replace('--gold:#ffe08a', '--gold:#ffe08b') }), /--gold is #ffe08b, tokens\.json says #ffe08a/);
+  assert.match(findings({ css: css.replace('--accent:#f6b40e', '--accent:#f6b40f') }), /--accent is #f6b40f, tokens\.json says #f6b40e/);
   assert.match(findings({ css: css.replace(':root,::backdrop{', ':root,::backdrop{--stray:1px;') }), /--stray is declared but not in tokens\.json/);
   const m = clone(); m.tokens.push({ name: '--ghost', group: 'page', value: '#000', role: 'x' });
   assert.match(findings({ m }), /--ghost is in tokens\.json but not declared/);
@@ -159,4 +159,38 @@ test('the text and corner scales have no near-duplicate steps', () => {
   assert.match(scaleGaps(m).join('\n'), /--text-near \(13\.5px\) and --text-m \(14px\) are closer than 8%/);
   const c = clone(); c.tokens.push({ name: '--radius-near', group: 'corner', value: '18px', role: 'x' });
   assert.match(scaleGaps(c).join('\n'), /--radius-m \(16px\) and --radius-near \(18px\)/);
+});
+
+// The brand foundation (15 Dec 2026): the ball colours carry meaning only (which ball, which player, which data
+// series) and never become chrome; the one exception is the accent, which is the 1-ball yellow by choice. The ivory
+// is the cue ball's. Both are read from the ball sets in src/view/scene.js, so a change to the set reaches this check.
+const scene = read('src/view/scene.js');
+/** @param {string} set @returns {{ colors: string[], one: string, ivory: string }} */
+function ballSet(set) {
+  const line = new RegExp(`^\\s*${set}:\\s*\\{.*$`, 'm').exec(scene)?.[0] ?? '';
+  const colors = [...line.matchAll(/\d:'(#[0-9a-f]{6})'/gi)].map(x => x[1].toLowerCase());
+  return { colors, one: colors[0], ivory: (/ivory:'(#[0-9a-f]{6})'/i.exec(line)?.[1] ?? '').toLowerCase() };
+}
+const CHROME = new Set(['page', 'accent', 'shadow']);
+/** @param {typeof manifest} m @returns {string[]} */
+function brandAudit(m) {
+  /** @type {string[]} */ const out = [];
+  const modern = ballSet('aramith'), balls = new Set([...modern.colors, ...ballSet('traditional').colors]);
+  if (modern.colors.length !== 8) out.push('src/view/scene.js: could not read the aramith ball set');
+  const value = (/** @type {string} */ n) => m.tokens.find(t => t.name === n)?.value.toLowerCase();
+  if (value('--accent') !== modern.one) out.push(`--accent is ${value('--accent')}, the 1 ball is ${modern.one}`);
+  if (value('--ivory') !== modern.ivory) out.push(`--ivory is ${value('--ivory')}, the cue ball's ivory is ${modern.ivory}`);
+  for (const t of m.tokens) if (CHROME.has(t.group) && t.name !== '--accent')
+    for (const [hex] of t.value.toLowerCase().matchAll(/#[0-9a-f]{6}\b/g)) if (balls.has(hex)) out.push(`${t.name} borrows the ball colour ${hex}; ball colours are for balls, players and data`);
+  return out;
+}
+
+test('the chrome takes its accent and ivory from the ball set and borrows no other ball colour', () => {
+  assert.deepEqual(brandAudit(manifest), []);
+  const b = clone(); /** @type {any} */ (b.tokens.find(t => t.name === '--face')).value = '#1F3FAE';
+  assert.match(brandAudit(b).join('\n'), /--face borrows the ball colour #1f3fae/);
+  const a = clone(); /** @type {any} */ (a.tokens.find(t => t.name === '--accent')).value = '#ffe08a';
+  assert.match(brandAudit(a).join('\n'), /--accent is #ffe08a, the 1 ball is #f6b40e/);
+  const i = clone(); /** @type {any} */ (i.tokens.find(t => t.name === '--ivory')).value = '#efe4c8';
+  assert.match(brandAudit(i).join('\n'), /--ivory is #efe4c8/);
 });
