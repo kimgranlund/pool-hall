@@ -2,9 +2,10 @@
 //   vocabulary.json  shape (the KOS fields validate_kos.py reads), unique labels, every concept used
 //                    somewhere, no retired label (hiddenLabel) in the UI or docs, and every
 //                    `path#identifier` evidence still naming a file that holds that identifier
-//   routes           every repo path written in backticks in AGENTS.md, a rule (.claude/rules/*.md) or a skill
+//   routes           every repo path written in backticks in AGENTS.md, a rule (.claude/rules/*.md), a guide (docs/*.md) or a skill
 //                    (.claude/skills/*/SKILL.md) exists, wherever it sits (src/, .claude/, .github/, docs/ ...),
 //                    and every `npm run <script>` names a script in package.json
+//   README.md       its Layout block names every file in tools/, and every tools/ file it names exists
 //   node tools/check-context.js     exit 1 listing every finding (tests/check-context.test.js plants faults)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -62,12 +63,13 @@ function checkVocabulary() {
   return v.concepts.length;
 }
 
-/** The files an agent is routed by: the entry, the rules and the skills. */
+/** The files an agent is routed by: the entry, the rules, the skills and the guides in docs/. */
 function routeFiles() {
   /** @type {string[]} */ const files = ['AGENTS.md'];
   const dir = (/** @type {string} */ d) => existsSync(root + d) ? readdirSync(root + d) : [];
   for (const f of dir('.claude/rules')) if (f.endsWith('.md')) files.push(`.claude/rules/${f}`);
   for (const d of dir('.claude/skills')) if (existsSync(root + `.claude/skills/${d}/SKILL.md`)) files.push(`.claude/skills/${d}/SKILL.md`);
+  for (const f of dir('docs')) if (f.endsWith('.md')) files.push(`docs/${f}`);   // guides AGENTS.md routes to
   return files;
 }
 /** Top-level entries and every file name in the repo (not node_modules or .git), to tell a repo path from other text. */
@@ -116,6 +118,17 @@ function checkRoutes() {
   return n;
 }
 
+/** README's Layout block must name every file in tools/ and nothing in tools/ that is gone. */
+function checkReadme() {
+  const text = read('README.md'), at = text.indexOf('## Layout'), open = text.indexOf('```', at), close = text.indexOf('```', open + 3);
+  if (at < 0 || open < 0 || close < 0) return fail('README.md: no ## Layout block with a fenced file list');
+  const block = text.slice(open + 3, close), named = new Set([...block.matchAll(/^tools\/([\w-]+(?:\.[\w-]+)+)/gm)].map(m => m[1]));   // a row's own name, at line start
+  const have = readdirSync(root + 'tools').filter(f => !f.startsWith('.') && statSync(root + 'tools/' + f).isFile());
+  for (const f of have) if (!named.has(f)) fail(`README.md Layout does not list tools/${f}`);
+  for (const f of named) if (!have.includes(f)) fail(`README.md Layout lists tools/${f}, which does not exist`);
+}
+
 const n = checkVocabulary(), routes = checkRoutes();
+checkReadme();
 if (errors.length) { console.error(`context check failed:\n  ${errors.join('\n  ')}`); process.exit(1); }
-console.log(`context: ${n} vocabulary concepts and ${routes} routes in AGENTS.md, rules and skills match the repo`);
+console.log(`context: ${n} vocabulary concepts and ${routes} routes in AGENTS.md, rules, skills and guides, and README's tools list, match the repo`);
