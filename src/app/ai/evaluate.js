@@ -115,12 +115,12 @@ export function playOut(s, balls, input, picks) {
 /**
  * Whether a good result came by luck: the shooter kept the turn or won the rack from a ball the shot was not played
  * for. A pot is played for its called ball in its called pocket; a safety, a kick or the hidden sweep is played for no
- * pot at all. The break is exempt: it is played for whatever drops.
+ * pot at all. The break stroke itself (no ball picked) is exempt: it is played for whatever drops.
  * @param {AiState} s @param {MatchState} st @param {BallState[]} rest @param {Task['picks']} picks
  */
 export function lucky(s, st, rest, picks) {
   const me = s.match.turn;
-  if (s.match.brk || !(st.winner === me || (st.winner == null && st.turn === me && !st.choice))) return false;
+  if ((s.match.brk && picks.ball == null) || !(st.winner === me || (st.winner == null && st.turn === me && !st.choice))) return false;
   const dropped = rest.filter(b => b.id !== 0 && !b.on && s.balls.some(q => q.id === b.id && q.on));
   if (!dropped.length) return false;   // kept by rule, not by a pot
   return !(picks.ball != null && picks.pocket != null && dropped.some(b => b.id === picks.ball && b.pocket === picks.pocket));

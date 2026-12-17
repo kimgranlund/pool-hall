@@ -36,8 +36,8 @@ while (racks < Number(racksArg) && shots < Number(process.env.MAX_SHOTS ?? 400))
   const kept = after.winner === seat || (after.winner == null && after.turn === seat);
   if (kept) stats[seat].kept++;
   if (/foul|scratch|wrong ball|no rail/i.test(msg)) stats[seat].fouls++;
-  // luck: the turn was kept, or the rack won, without the planned ball going in (a safety or kick that potted something)
-  const potted = [...onBefore].filter(id => !c.model().balls.some(b => b.id === id && b.on)), planned = p?.picks.ball != null && p.kind === 'pot' && potted.includes(p.picks.ball);
+  // luck: the turn was kept, or the rack won, without the called ball going in its called pocket (lucky() in src/app/ai/evaluate.js)
+  const potted = [...onBefore].filter(id => !c.model().balls.some(b => b.id === id && b.on)), planned = p?.picks.ball != null && p.picks.pocket != null && c.model().balls.some(b => b.id === p.picks.ball && !b.on && b.pocket === p.picks.pocket);
   const luck = kept && potted.length > 0 && !planned && p?.kind !== 'break';
   if (luck) stats[seat].luck++;
   if (p?.kind === 'safety') stats[seat].safeties++;

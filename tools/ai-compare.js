@@ -14,8 +14,8 @@ const PP = await import(path.resolve(newRoot, 'src/physics/index.js')), { evalua
 const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
 const all = JSON.parse(fs.readFileSync(file, 'utf8')).filter((/** @type {any} */ p) => !p.match.choice && p.match.winner == null);
 const n = Number(nArg), step = Math.max(1, Math.floor(all.length/n)), pos = all.filter((/** @type {any} */ _, /** @type {number} */ i) => i % step === 0).slice(0, n);
-/** what a plan is worth struck with a real player's error, judged by the new evaluator */
-const judge = (/** @type {any} */ s, /** @type {any} */ p, /** @type {number} */ k) => evaluate(s, { ...p, refine: null, noise: N.plan.noiseRows(N.plan.planSigma(N.plan.LEVELS.pro, p.V), 32, N.rng.seeded(1000 + k)) });
+/** what a plan is worth under the level's planning error (at least a real player's), judged by the new evaluator */
+const judge = (/** @type {any} */ s, /** @type {any} */ p, /** @type {number} */ k) => evaluate(s, { ...p, refine: null, noise: N.plan.noiseRows(N.plan.planSigma(N.plan.LEVELS[level], p.V), 32, N.rng.seeded(1000 + k)) });
 /** @type {Record<string, any>[]} */ const rows = [];
 for (const [k, x] of pos.entries()) {
   const s = { params: P, table, balls: x.balls, match: x.match }, r = /** @type {Record<string, any>} */ ({});

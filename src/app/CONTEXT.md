@@ -24,8 +24,10 @@
   every shot under at least the Computer Olympiad's 2006 stroke error (`REAL` in `src/app/ai/plan.js`, with its
   source), even at a level that strikes more precisely, and a ball that drops from a shot not played for it (a safety,
   a kick, the wrong pocket) earns nothing (`lucky` in `src/app/ai/evaluate.js`); bad luck still counts in full.
-  `tools/ai-compare.js` measures a planner change on saved tables: on 40 9-ball tables at pro this cut the planner's
-  over-claim from 70 to 31 points and raised what the chosen shots were really worth from 75 to 92.
+  `tools/ai-compare.js` measures a planner change on saved tables. On 40 9-ball tables at pro, judged by the new
+  evaluator over 32 strokes at the tournament error, the planner's over-claim fell from 70 to 31 points and the
+  chosen shots' mean score rose from 75 to 92. That judge shares the new objective, and a pro still strikes at its own
+  tighter error, so these are not game results.
 
 ## Traps
 
