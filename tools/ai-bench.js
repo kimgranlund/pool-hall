@@ -1,6 +1,7 @@
 // Computer against computer, headless: plays racks through the real controller and driver and
 // reports what each level does. Usage: node tools/ai-bench.js [game] [racks] [levelA] [levelB] [workers]
-// For an A/B test, CTRL='{"combos":0}' defines level "ctrl" as pro with those settings changed (on both seats with OLD).
+// For an A/B test, CTRL='{"combos":0}' defines level "ctrl" as pro with those settings changed (on both seats with OLD);
+// CTRL2 likewise defines "ctrl2" for Player 2.
 // OLD=<checkout> plays Player 1 with the computer player of another checkout (git worktree add /tmp/old main), for
 // an A/B of two versions; SEED=n changes the racks. DUMP=positions.json saves every table a shot was planned on (breaks left out), for tools/ai-compare.js.
 import { Worker } from 'node:worker_threads';
@@ -16,6 +17,7 @@ const [game = 'nine', racksArg = '4', A = 'pro', B = 'pro', nW = '4'] = process.
 export const nodeWorker = () => { const w = new Worker(new URL('./ai-node-worker.js', import.meta.url)), o = { onmessage: null, onerror: null, postMessage: m => w.postMessage(m), terminate: () => w.terminate() };
   w.on('message', data => o.onmessage?.({ data })); w.on('error', e => o.onerror?.(e)); return o; };
 if (process.env.CTRL) /** @type {any} */ (LEVELS).ctrl = { ...LEVELS.pro, ...JSON.parse(process.env.CTRL) };
+if (process.env.CTRL2) /** @type {any} */ (LEVELS).ctrl2 = { ...LEVELS.pro, ...JSON.parse(process.env.CTRL2) };
 const pool = createPool({ spawn: nodeWorker, size: Number(nW) });
 /** Player 1's driver and pool: this checkout's, or with OLD set, another checkout's (its own planner in its own workers). */
 const seatA = process.env.OLD ? await (async root => {

@@ -189,3 +189,24 @@ export function leave(P, table, balls, legal, opt = {}) {
   }
   return best;
 }
+
+/**
+ * Problem balls among `ids`: a ball with no clear lane to any pocket counts one, a ball touching
+ * another with one lane at most counts a half. These are the balls a runout stalls on, so a player
+ * should break them out early, or leave them to the other player.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number[]} ids @param {{ pockets?: number[] }} [opt]
+ */
+export function problems(P, table, balls, ids, opt = {}) {
+  const R = P.R; let n = 0;
+  for (const id of ids) {
+    const o = balls.find(b => b.id === id && b.on); if (!o) continue;
+    let lanes = 0;
+    for (const pk of table.pockets) {
+      if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
+      const [tx, ty] = target(pk, R); if (clear(balls, R, o.x, o.y, tx, ty, [0, o.id])) lanes++;
+    }
+    const touching = balls.some(b => b.on && b.id !== 0 && b.id !== o.id && Math.hypot(b.x - o.x, b.y - o.y) < 2.1*R);
+    n += lanes === 0 ? 1 : touching && lanes <= 1 ? 0.5 : 0;
+  }
+  return n;
+}

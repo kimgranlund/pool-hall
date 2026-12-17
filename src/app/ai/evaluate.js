@@ -6,7 +6,7 @@
 import { advance, aimQuery, anyMoving, cloneBall, createWorld, strike, toRest } from '../../physics/index.js';
 import { GAMES, buildCall, resolve, shotRecord } from '../../rules/index.js';
 import { seeded } from '../../rng.js';
-import { leave, target } from './geometry.js';
+import { leave, problems, target } from './geometry.js';
 
 /** @typedef {import('../../contracts').Params} Params */
 /** @typedef {import('../../contracts').Table} Table */
@@ -38,9 +38,10 @@ const WIN = 1000;
  * safety, the break-even make chance is 0.5/(1.3 - 2*even) = 0.56, a little less with `ball` for the progress of a
  * pot. PickPocket, the 2006 Computer Olympiad winner, played safe below a make chance of 0.5 (Smith, Artificial
  * Intelligence 171, 2007). `inHand`: extra cost of giving ball in hand; `point`: per point in the games that count
- * points; `ball`: per ball potted on a kept turn.
+ * points; `ball`: per ball potted on a kept turn; `problem`: per problem ball (`problems` in geometry.js) a player has
+ * that the other has not, in the games where each player has balls of their own.
  */
-export const W8 = { turn: 150, even: 0.2, inHand: 20, point: 15, ball: 10 };
+export const W8 = { turn: 150, even: 0.2, inHand: 20, point: 15, ball: 10, problem: 20 };
 /** What a table with leave `lv` is worth to the player shooting next. @param {number} lv */
 export const turnValue = lv => W8.turn*(lv - W8.even);
 
@@ -110,8 +111,11 @@ export function scoreOutcome(s, st, balls, w = 0) {
   const shooter = st.turn, g = GAMES[st.game];
   const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
   const lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), opt), pos = field(s, st, balls, w);
-  if (shooter === me) return pts + pos + turnValue(lv) + W8.ball*potted(s, balls);
-  return pts + pos - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
+  // problem balls count only where the players' balls differ (8-ball groups); in the other games they share every ball
+  const own = (/** @type {0 | 1} */ seat) => g.legalFirst({ ...st, turn: seat }, balls), mine = own(me), theirs = own(op);
+  const prob = mine.join() === theirs.join() ? 0 : -W8.problem*(problems(s.params, s.table, balls, mine) - problems(s.params, s.table, balls, theirs));
+  if (shooter === me) return pts + pos + prob + turnValue(lv) + W8.ball*potted(s, balls);
+  return pts + pos + prob - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
 }
 
 /** Simulate one stroke to rest and referee it. @param {AiState} s @param {BallState[]} balls @param {ShotInput} input @param {Task['picks']} picks */
