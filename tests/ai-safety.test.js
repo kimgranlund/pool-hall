@@ -55,6 +55,56 @@ test('ai safety: facing a 73° cut on the 6 at full power, the pro plays safe', 
   assert.equal(p.kind, 'safety', `${p.tag.shot} V=${p.V.toFixed(1)} value ${p.value.toFixed(0)}`);
 });
 
+test('ai safety: the leaders are judged on fresh strokes, not the few that put them in the lead', async () => {
+  // a stub evaluator: one pot X scores best struck exactly and on its eight finalist strokes, then poorly when struck
+  // again; the safeties score the other way round. Blending the finalist strokes back in (the old confirm) played X.
+  const s = nineState([[0, 2.481, 0.767], [6, 2.284, 1.236], [7, 2.348, 0.487], [8, 0.775, 0.607], [9, 1.163, 0.381]]);
+  const key = (/** @type {any} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.V} ${t.a} ${t.b}`;
+  const stub = (/** @type {number} */ xLater, potsSecond = -80) => {
+    let call = 0, x = '';
+    return async (/** @type {any} */ _s, /** @type {any[]} */ tasks) => {
+      call++; if (call === 1) x = key(tasks.find(t => t.refine));
+      return tasks.map(t => {
+        const isX = key(t) === x, pot = !!t.refine || t.tag.shot === 'direct';
+        const [mean, kept] = call === 1 ? (isX ? [200, 1] : pot ? [0, 1] : [-20, 0])
+          : call === 2 ? (isX ? [160, 0.6] : pot ? [potsSecond, 0.2] : [-40, 0])
+          : (isX ? [xLater, 0.4] : pot ? [-60, 0.2] : [-10, 0]);
+        const n = Math.max(1, t.noise.length);
+        return { phi: t.phi, values: Array(n).fill(mean), mean, kept, after: null };
+      });
+    };
+  };
+  const p = await plan(s, 'pro', stub(-50), seeded(1));
+  assert.equal(p.kind, 'safety', `${p.tag.shot} V=${p.V.toFixed(1)}`);
+  assert.equal((await plan(s, 'pro', stub(160), seeded(1))).kind, 'pot', 'control: a pot that holds up struck again is played');
+  // the three leaders all pots (the others at -30, above every safety): the best safety is struck again with them
+  assert.equal((await plan(s, 'pro', stub(-50, -30), seeded(1))).kind, 'safety');
+});
+
+test('ai safety: a pot and a safety too close to call are struck again before the pot is played', async () => {
+  // a stub: on the re-strike the pot X swings between keeping the table and giving it away, 20 above the best safety
+  // on average, well inside its noise; struck DUEL times more, it comes out `xDuel`
+  const s = nineState([[0, 2.481, 0.767], [6, 2.284, 1.236], [7, 2.348, 0.487], [8, 0.775, 0.607], [9, 1.163, 0.381]]);
+  const key = (/** @type {any} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.V} ${t.a} ${t.b}`;
+  const stub = (/** @type {number} */ xDuel) => {
+    let call = 0, x = '';
+    return async (/** @type {any} */ _s, /** @type {any[]} */ tasks) => {
+      call++; if (call === 1) x = key(tasks.find(t => t.refine));
+      return tasks.map(t => {
+        const isX = key(t) === x, pot = !!t.refine || t.tag.shot === 'direct', n = Math.max(1, t.noise.length);
+        const [mean, kept, swing] = call === 1 ? (isX ? [200, 1, 0] : pot ? [0, 1, 0] : [-20, 0, 0])
+          : call === 2 ? (isX ? [100, 0.6, 0] : pot ? [-80, 0.2, 0] : [-40, 0, 0])
+          : call === 3 ? (isX ? [10, 0.5, 90] : pot ? [-60, 0.2, 0] : [-10, 0, 5])
+          : (isX ? [xDuel, 0.5, 90] : [-10, 0, 5]);
+        const values = Array.from({ length: n }, (_, i) => mean + (i % 2 ? -swing : swing));
+        return { phi: t.phi, values, mean, kept, after: null };
+      });
+    };
+  };
+  assert.equal((await plan(s, 'pro', stub(-40), seeded(1))).kind, 'safety');
+  assert.equal((await plan(s, 'pro', stub(30), seeded(1))).kind, 'pot', 'control: a pot that holds up struck again is played');
+});
+
 test('ai safety: a pot it keeps the table with is played over a safety, a long pot needs a clear edge', () => {
   const plan0 = (/** @type {string} */ kind, /** @type {number} */ value, /** @type {number} */ kept) => ({ place: null, phi: 0, theta: 0, a: 0, b: 0, V: 1, picks: { ball: 1, pocket: null }, value, kept, kind, tag: { shot: /** @type {const} */ ('direct') } });
   // a safety valued level with or just above a sure pot (the pot leaves no easy next shot): the pot

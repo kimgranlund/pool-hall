@@ -239,12 +239,26 @@ export async function plan(s, level, evalBatch, rng) {
   best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: tasks[order[i]].refine ? 'pot' : t.V >= 8 ? 'break' : 'safety', tag: t.tag }));
   if (L.deep) await deepen(s, best, second, evalBatch);
   if (L.samples > 1 && best.length > 1) {
-    // a handful of strokes flatters a long shot that made it once (a 9 worth 1000 dropped in one of eight strokes): the
-    // leaders are struck again, twice as often, before one is chosen
-    // and any pot that looks sure, since `choose` may take it over a better-valued safety on that rate
-    const lead = best.map((p, i) => i).sort((i, j) => best[j].value - best[i].value), top = lead.filter((i, k) => k < CONFIRM || (best[i].kind === 'pot' && best[i].kept >= SURE));
-    const more = await evalBatch(s, top.map(i => ({ ...fin[i], noise: noiseRows(planSigma(L, fin[i].V), 2*L.samples + 1, rng).slice(1) })));
-    top.forEach((i, k) => { best[i].value = (best[i].value + 2*more[k].mean)/3; best[i].kept = (best[i].kept + 2*more[k].kept)/3; });
+    // the leaders reached the lead because their few strokes scored high, so those strokes flatter them (a pot that
+    // kept the table 12 times in 24 keeps it 1 in 5 struck 240 times): they are struck again, twice as often, and
+    // judged on the new strokes alone. Also struck: any pot that looks sure and the best safety, the two `choose` weighs.
+    const lead = best.map((p, i) => i).sort((i, j) => best[j].value - best[i].value), safe = lead.find(i => best[i].kind === 'safety');
+    const top = lead.filter((i, k) => k < CONFIRM || i === safe || (best[i].kind === 'pot' && best[i].kept >= SURE));
+    /** @param {number} n strokes per finalist @param {number[]} ks indices into top */
+    const strike = (n, ks) => evalBatch(s, ks.map(k => ({ ...fin[top[k]], noise: noiseRows(planSigma(L, fin[top[k]].V), n + 1, rng).slice(1) })));
+    const judge = (/** @type {TaskResult[]} */ rs, /** @type {number[]} */ ks) => ks.map((k, j) => ({ ...best[top[k]], value: rs[j].mean, kept: rs[j].kept, se: sd(rs[j].values)/Math.sqrt(rs[j].values.length), k }));
+    const all = top.map((i, k) => k);
+    let now = judge(await strike(2*L.samples, all), all).sort((a, b) => b.value - a.value);
+    // a pot short of sure and a safety too close to call on those strokes (a pot's strokes either keep the table or
+    // give it away, so its value swings most): both are struck `DUEL` times the samples again, judged on those alone
+    const c = /** @type {typeof now[number]} */ (choose(now)), sf = now.find(p => p.kind === 'safety');
+    if (c.kind === 'pot' && c.kept < SURE && sf && c.value - sf.value < 2*Math.hypot(c.se, sf.se)) {
+      // the duel settles it: only the pair and any sure pot (which `choose` prefers anyway) stay in the running, so a
+      // plan judged on fewer strokes cannot win because the pair came out low
+      const two = [c.k, sf.k], again = judge(await strike(DUEL*L.samples, two), two);
+      now = [...again, ...now.filter(p => !two.includes(p.k) && p.kind === 'pot' && p.kept >= SURE)];
+    }
+    best = now.map(({ se, k, ...p }) => p);   // the choice is among the re-struck; it replaces any `deepen` lookahead too
   }
   best.sort((a, b) => b.value - a.value);
   return choose(best);
@@ -269,8 +283,10 @@ export function choose(best) {
 /** Make rates (under the planning error) above which a pot is always taken and below which it needs a clear edge. */
 export const SURE = 0.7, LONG = 0.35, MARGIN = 20;
 
-/** How many finalists are struck again before the choice. */
-export const CONFIRM = 3;
+const mean = (/** @type {number[]} */ v) => v.reduce((a, b) => a + b, 0)/v.length;
+const sd = (/** @type {number[]} */ v) => { const m = mean(v); return Math.sqrt(v.reduce((a, b) => a + (b - m)**2, 0)/Math.max(1, v.length - 1)); };
+/** How many finalists are struck again before the choice, and how many times the samples a close pot-or-safety call gets. */
+export const CONFIRM = 3, DUEL = 8;
 /** Pot candidates a shot class may put among the finalists, and the share of finalists kept for safeties. */
 const SAME_LINE = 2, SAFE_SHARE = 1/3;
 const isPot = (/** @type {Cand} */ t) => t.tag.shot === 'direct' || t.tag.shot === 'bank' || t.tag.shot === 'combo' || t.tag.shot === 'move';

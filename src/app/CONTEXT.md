@@ -40,7 +40,7 @@
   break-even and its source). Before, keeping the table was worth 100 even with no shot while leaving the other player
   none was worth 0, so a pot with a one-in-five chance beat a perfect safety. The search also keeps a third of its
   finalists for safeties and at most two strokes of one pot line (`finalists` in `src/app/ai/plan.js`), and strikes
-  the three leaders again before choosing (`CONFIRM`). Measured head to head with both seats striking at the tournament
+  the three leaders again before choosing (`CONFIRM`; how they are judged is the entry on fresh strokes below). Measured head to head with both seats striking at the tournament
   error (`CTRL` and `OLD` in `tools/ai-bench.js`, the new version always seat 2): 44 racks to 30 over the version
   before in 9-ball (74 racks, about 1.7 standard errors, suggestive rather than settled), 15 to 7 in 8-ball (22 racks);
   a checkout without the zero-sum value (the old `W8` in `evaluate.js`) went 12 to 15 over 27 racks. The search takes
@@ -50,6 +50,18 @@
   one under 35% needs a clear edge over the best safety (thresholds tuned, not sourced). The value alone scored a sure pot that left no easy next shot
   level with a safety, since a shooter with no shot counts below zero. Head to head against the version before (both
   seats at the tournament error, new in seat 2): 30 racks to 20 in 9-ball, 18 to 12 in 8-ball.
+- The search judges its leaders on strokes that did not pick them (`plan` in `src/app/ai/plan.js`, Kim, 2026-12-17:
+  shots "too fantastical and simply not viable"). The leaders lead because their few strokes scored high, so those
+  strokes flatter them most where a shot's outcome swings most: a 73° cut at full power kept the table 12 times in 24
+  on the strokes that made it a leader and 1 time in 5 struck 240 times, and it was played over a safety worth about
+  17 more. The re-strike now replaces the earlier estimate instead of being averaged with it, the best safety is always
+  among the re-struck, and the choice is made among the re-struck only. A pot short of sure that is within two
+  standard errors of the best safety is struck `DUEL` times the samples more beside it (64 at pro, 24 at club), and
+  then only that pair and any sure pot stay in the running. The case rests on that table, not on strength: there
+  (search seeds 11 to 40, measured with a script, not in the tests) the thin cut was chosen in no search of 30,
+  against 3 before; head to head against the version before (both seats at the tournament error, new in seat 2) it
+  went 22 racks to 28 in 9-ball and 26 to 24 in 8-ball, even within noise, and costs about 0.25 s more a shot.
+  The re-strike also replaces any `deepen` lookahead (no level uses `deep` today).
 
 ## Traps
 
