@@ -29,6 +29,18 @@
   chosen shots' mean score rose from 75 to 92. That judge shares the new objective, and a pro still strikes at its own
   tighter error, so these are not game results.
 
+- The computer player plays safe when that is worth more (Kim, 2026-12-17: "They should play safety when it makes
+  sense"). A table is valued zero-sum: worth `turnValue(lv)` to whoever shoots next and the negative to the other
+  player, below zero when the shooter's best make chance is under `W8.even` (`src/app/ai/evaluate.js` gives the
+  break-even and its source). Before, keeping the table was worth 100 even with no shot while leaving the other player
+  none was worth 0, so a pot with a one-in-five chance beat a perfect safety. The search also keeps a third of its
+  finalists for safeties and at most two strokes of one pot line (`finalists` in `src/app/ai/plan.js`), and strikes
+  the three leaders again before choosing (`CONFIRM`). Measured head to head with both seats striking at the tournament
+  error (`CTRL` and `OLD` in `tools/ai-bench.js`, the new version always seat 2): 44 racks to 30 over the version
+  before in 9-ball (74 racks, about 1.7 standard errors, suggestive rather than settled), 15 to 7 in 8-ball (22 racks);
+  a checkout without the zero-sum value (the old `W8` in `evaluate.js`) went 12 to 15 over 27 racks. The search takes
+  about 1.5 s a shot at pro instead of 0.85 s.
+
 ## Traps
 
 - `src/app/shotcode.js` is a Kim path (`docs/merging.md`). Anything that moves where a link's balls stop needs a

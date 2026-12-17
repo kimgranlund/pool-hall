@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as PP from '../src/physics/index.js';
 import { GAMES, newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
-import { W8, evaluate, lucky, passedValue, playOut, scoreOutcome } from '../src/app/ai/evaluate.js';
+import { turnValue, evaluate, lucky, passedValue, playOut, scoreOutcome } from '../src/app/ai/evaluate.js';
 import { leave } from '../src/app/ai/geometry.js';
 import { LEVELS, REAL, plan, planSigma } from '../src/app/ai/plan.js';
 import { evalLocal } from '../src/app/ai/pool.js';
@@ -31,7 +31,7 @@ test('ai realism: a ball dropped by a shot not played for it earns nothing; the 
   const safety = evaluate(s, { ...stroke, picks: { ball: 1, pocket: null } });
   const wrongPocket = evaluate(s, { ...stroke, picks: { ball: 1, pocket: (corner.i + 1) % table.pockets.length } });
   assert.equal(called.kept, 1, 'control: the called pot keeps the table');
-  assert.ok(called.mean > 100, `called pot scores ${called.mean}`);
+  assert.ok(called.mean > 60, `called pot scores ${called.mean}`);
   assert.equal(safety.kept, 0); assert.equal(wrongPocket.kept, 0);
   assert.ok(safety.mean <= 0 && wrongPocket.mean <= 0, `luck scored ${safety.mean}, ${wrongPocket.mean}`);
 });
@@ -60,7 +60,7 @@ test('ai realism: every level plans under at least the tournament stroke error; 
 test('ai realism: a lucky keep scores what the passed table is worth to the other player, a lucky win nothing, and a bad result in full', () => {
   const s = straightIn(), m = s.match, rest = s.balls.map(b => b.id === 1 ? { ...b, on: false, pocket: corner.i } : b);
   const op = /** @type {0 | 1} */ (m.turn === 0 ? 1 : 0), passed = { ...m, turn: op };
-  const theirs = -W8.leaveTheirs*leave(P, table, rest, GAMES.nine.legalFirst(passed, rest));
+  const theirs = -turnValue(leave(P, table, rest, GAMES.nine.legalFirst(passed, rest)));
   assert.ok(theirs < -10, `the 2 is left easy for them: ${theirs}`);
   assert.equal(passedValue(s, m, rest, 150), theirs);
   assert.equal(passedValue(s, { ...m, winner: m.turn }, rest, 1000), 0);
