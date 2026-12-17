@@ -371,6 +371,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .set select{min-width:min(220px,40vw)}
 .set input[type=checkbox]{width:22px;height:22px;accent-color:var(--felt);justify-self:end}
 .xpline{margin:4px 0 8px;font-size:var(--text-s);color:var(--mute)}
+/* the game log, shown to copy by hand where the clipboard is refused */
+.logtext{display:block;width:100%;height:8em;margin:0 0 8px;font:var(--text-xs) var(--font-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-m)}
+.logtext[hidden]{display:none}
 .cuecard{padding:8px 0;border-bottom:1px solid var(--line)}
 .cuecard table{width:100%;border-collapse:collapse;font-size:var(--text-s);font-variant-numeric:tabular-nums}
 .cuecard caption{text-align:left;color:var(--mute);padding:0 0 6px}
@@ -641,6 +644,9 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small>Racks to win the match; open play never ends</small></label><select id="race"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></div>
   <div class="set"><label for="p2">Player 2<small>Who plays the second seat</small></label><select id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></div>
   <div class="set" id="goalwrap" hidden><label for="goal">Points to win</label><select id="goal"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></div>
+  <div class="set"><label for="logbtn">Game log<small>Every shot this visit, each with a link that replays it: copy it and paste it to report how a game went</small></label><button id="logbtn" type="button">Copy</button></div>
+  <p id="lognote" class="xpline" role="status" hidden></p>
+  <textarea id="logtext" class="logtext" readonly hidden aria-label="Game log, to copy by hand"></textarea>
   <h3>Table</h3>
   <div class="set"><label for="pockets">Pocket sizes<small>Corner / side mouth, jaw to jaw</small></label><select id="pockets"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></div>
   <div class="set"><label for="cloth">Cloth<small>Sliding and rolling friction</small></label><select id="cloth"><option value="t860">Simonis 860</option><option value="t760">Simonis 760 (fast)</option><option value="worn">Worn or humid</option></select></div>

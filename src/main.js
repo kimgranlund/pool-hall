@@ -5,6 +5,8 @@ import { workerSim } from './app/worker-sim.js';
 import { createDriver } from './app/ai/driver.js';
 import { createPool } from './app/ai/pool.js';
 import { createReplay } from './app/replay.js';
+import { createGameLog } from './app/gamelog.js';
+import { encodeShot } from './app/shotcode.js';
 import { createPreview } from './app/preview.js';
 import { createProgress } from './app/progress.js';
 import { GAMES } from './rules/index.js';
@@ -18,13 +20,23 @@ const tableEl = /** @type {HTMLElement} */ (document.querySelector('#table'));
 const wrap = /** @type {HTMLElement} */ (document.querySelector('#tablewrap'));
 // physics runs ahead in a worker; if one cannot start (an old browser, file://), the port runs it here
 const replay = createReplay();
+// every shot of this visit, to copy from Settings and pass on for review
+const log = createGameLog();
 const preview = createPreview({ spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/preview-worker.js', import.meta.url), { type: 'module' })) : null });
-const sim = workerSim({ onShot: t => replay.record({ ...t, pockets: c.model().pockets }), spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null });
+const sim = workerSim({ onShot: t => {
+  const pockets = c.model().pockets; replay.record({ ...t, pockets });
+  const cue = t.balls.find(b => b.id === 0);
+  try { if (cue) log.attachLink([cue.x, cue.y], `${LIVE}#${encodeShot(t, pockets)}`); } catch (e) { console.warn('game log link:', e); }
+}, spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null });
 // the profile (experience points, cue unlocks, the cue racks) is saved on this device; a frame that refuses storage keeps it for this visit
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 // the computer seat earns nothing: only a human player's shots and wins count
 const progress = createProgress({ storage, earns: seat => seat === 0 || ai.level() == null });
-const c = createController({ game: 'nine', sim, progress, loadouts: progress.loadouts() ?? undefined });
+const c = createController({ game: 'nine', sim, progress, loadouts: progress.loadouts() ?? undefined,
+  onSettled: s => {
+    const computer = s.seat === 1 && ai.level() != null, p = computer ? ai.lastPlan() : null;
+    log.add(s, { by: computer ? `computer (${ai.level()})` : s.before.players[s.seat].name, plan: p ? { shot: p.tag.shot, p: p.tag.p, value: Math.round(p.value*1000)/1000 } : null });
+  } });
 const view = createView({ table: tableEl, wrap, trays: document.getElementById('trays'), score: document.getElementById('scoreline') });
 bindInput(tableEl, c, view, navigator);
 
@@ -82,4 +94,5 @@ openHash(); addEventListener('hashchange', openHash);
   replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
   progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
-  toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y) };
+  toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y),
+  log: { shots: log.shots, text: () => log.text({ at: new Date().toISOString(), players: c.model().match.players.map((p, i) => i === 1 && ai.level() != null ? `computer (${ai.level()})` : p.name) }) } };

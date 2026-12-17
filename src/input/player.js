@@ -84,6 +84,25 @@ function bindSpeed() {
   sync();
 }
 
+/**
+ * The game log button in Settings: copies every shot of this visit (src/app/gamelog.js), or shows it to copy by hand.
+ * @param {() => { text(): string, shots(): readonly unknown[] } | undefined} get
+ */
+export function bindLog(get) {
+  const btn = $('#logbtn'), note = $('#lognote'), box = /** @type {HTMLTextAreaElement | null} */ ($('#logtext'));
+  if (!btn || !note || !box) return;
+  btn.addEventListener('click', async () => {
+    const l = get(); if (!l) return;
+    const text = l.text(), n = l.shots().length;
+    note.hidden = false;
+    try { await navigator.clipboard.writeText(text); box.hidden = true; note.textContent = `Copied ${n} shot${n === 1 ? '' : 's'}. Paste it where you report the game.`; }
+    catch {   // the clipboard was refused (a frame may not allow it): show the log, selected, to copy by hand
+      box.value = text; box.hidden = false; box.focus(); box.select();
+      note.textContent = `The browser would not copy it: ${n} shot${n === 1 ? '' : 's'} below, selected; copy them by hand.`;
+    }
+  });
+}
+
 /** @param {() => Replay | undefined} get */
 export function bindReplay(get) {
   const box = $('#replay'), btn = /** @type {HTMLButtonElement} */ ($('#replaybtn')), scrub = /** @type {HTMLInputElement} */ ($('#scrub'));

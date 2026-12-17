@@ -101,7 +101,8 @@ export const GUIDE_PULL = PULL_MAX/2;
 const HISTORY = 50;
 
 /**
- * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout], progress?: import('./progress.js').Progress }} [opts]
+ * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout], progress?: import('./progress.js').Progress, onSettled?: (s: import('./gamelog.js').Settled) => void }} [opts]
+ *   `onSettled` hears each shot the rules resolved, for the game log
  *   progress: the saved profile (experience points, cue unlocks, the saved racks); without one every cue is open and nothing is counted
  */
 export function createController(opts = {}) {
@@ -126,7 +127,7 @@ export function createController(opts = {}) {
   /** @type {Snapshot[]} */ let future = [];    // states undone, most recent last
   /** @type {Call | null} */ let pending = null;
   /** The stroke as played, for the profile: spin and the cue angle are reset after the stroke, the record comes at rest. */
-  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, over: boolean, done: boolean, cue: { x: number, y: number, z: number } | null } | null} */ let played = null;
+  /** @type {{ tag: number, seat: Seat, earning: [boolean, boolean], a: number, b: number, elevationDeg: number, slot: CueSlot, aimHit: number | null, aimFull: boolean, over: boolean, done: boolean, cue: { x: number, y: number, z: number } | null, phi: number, V: number, start: [number, number] } | null} */ let played = null;
   /** Each shot gets a tag; the snapshot before it (in history) and after it (in future, once undone) carry it, so the
    *  profile can take a shot's points back on undo and give them again on redo. */
   let shotTag = 0; const tags = /** @type {WeakMap<Snapshot, number>} */ (new WeakMap());
@@ -262,6 +263,8 @@ export function createController(opts = {}) {
       const before = match, record = shotRecord(sim.events(), match, pending);
       take(resolve(match, balls, record, ctx()));
       const p = played;
+      try { if (p && pending) opts.onSettled?.({ seat: p.seat, record, before, after: match, call: pending, stroke: { phi: p.phi, a: p.a, b: p.b, elevationDeg: p.elevationDeg, V: p.V }, cue: p.start }); }
+      catch (e) { console.warn('game log:', e); }
       try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull, over: p.over }, shooter: p.seat, earning: p.earning, before, after: match }); }
       finally { pending = null; played = null; aimAtNext(); }
       return;
@@ -425,7 +428,7 @@ export function createController(opts = {}) {
       // side cannot squirt or swerve round it: hitting another ball first means it went over (profile: the jump feat)
       const ux = Math.cos(stroke.phi), uy = Math.sin(stroke.phi);
       const aimFull = !!hb && Math.abs((hb.y - c.y)*ux - (hb.x - c.x)*uy) <= params.R;
-      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, over: false, done: false, cue: { x: c.x, y: c.y, z: c.z } };
+      played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, over: false, done: false, cue: { x: c.x, y: c.y, z: c.z }, phi: stroke.phi, V, start: [c.x, c.y] };
       pending = lastCall = buildCall(game(), match, balls, aim, picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
       const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
