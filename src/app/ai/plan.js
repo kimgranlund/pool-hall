@@ -253,10 +253,12 @@ export async function plan(s, level, evalBatch, rng) {
     // give it away, so its value swings most): both are struck `DUEL` times the samples again, judged on those alone
     const c = /** @type {typeof now[number]} */ (choose(now)), sf = now.find(p => p.kind === 'safety');
     if (c.kind === 'pot' && c.kept < SURE && sf && c.value - sf.value < 2*Math.hypot(c.se, sf.se)) {
+      // the duel settles it: only the pair and any sure pot (which `choose` prefers anyway) stay in the running, so a
+      // plan judged on fewer strokes cannot win because the pair came out low
       const two = [c.k, sf.k], again = judge(await strike(DUEL*L.samples, two), two);
-      now = [...now.filter(p => !two.includes(p.k)), ...again];
+      now = [...again, ...now.filter(p => !two.includes(p.k) && p.kind === 'pot' && p.kept >= SURE)];
     }
-    best = now.map(({ se, k, ...p }) => p);
+    best = now.map(({ se, k, ...p }) => p);   // the choice is among the re-struck; it replaces any `deepen` lookahead too
   }
   best.sort((a, b) => b.value - a.value);
   return choose(best);
