@@ -5,9 +5,12 @@
 // A tap on the cue ball opens the spin face instead (step 4b): the spin control, beside the ball, with the named spins;
 // data-face="open" on .game, placed by --fx and --fy. A tap anywhere else on the table, a press that does something, H,
 // Escape or the controls showing close it.
+// A tap on an object ball aims at it full ball, and a tap on a pocket after that aims the cut that pots it (step 4c). The
+// tap's meaning goes by what is under it, in this order: a pocket mark (it calls; table.js), the cue ball, an object ball,
+// a pocket once a ball was tapped, bare cloth (docs/mobile-full-bleed.md section 10).
 
 import { BINDINGS, keyAt } from './bindings.js';
-import { BALL_TAP_PX, isTap } from './gestures.js';
+import { BALL_TAP_PX, POCKET_TAP_PX, cutAim, fullAim, isTap } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').Shared} Shared */
@@ -80,11 +83,36 @@ export function bindControls(tableEl, c, sh, view) {
     const [x, y] = facePlace(ball, { w: rc.width, h: rc.height }, { w: innerWidth, h: innerHeight });
     game.style.setProperty('--fx', `${x}px`); game.style.setProperty('--fy', `${y}px`);
   };
+  /** A screen point on the table, and the length of one point there. @param {number} x @param {number} y */
+  const at = (x, y) => { const p = view.toWorld(x, y), q = view.toWorld(x + 1, y); return { p, px: Math.hypot(q[0] - p[0], q[1] - p[1]) }; };
   /** Whether a press lands on the cue ball, with BALL_TAP_PX to spare for a finger. @param {PointerEvent} e */
   const onCueBall = e => {
     const cue = c.cuePos(); if (!cue) return false;
-    const p = view.toWorld(e.clientX, e.clientY), q = view.toWorld(e.clientX + BALL_TAP_PX, e.clientY);
-    return Math.hypot(p[0] - cue[0], p[1] - cue[1]) <= c.model().params.R + Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const { p, px } = at(e.clientX, e.clientY);
+    return Math.hypot(p[0] - cue[0], p[1] - cue[1]) <= c.model().params.R + BALL_TAP_PX*px;
+  };
+  /** The object ball nearest a tap, within BALL_TAP_PX of its edge. @param {number} x @param {number} y @returns {number | null} its id */
+  const ballAt = (x, y) => {
+    const m = c.model(), { p, px } = at(x, y), reach = m.params.R + BALL_TAP_PX*px;
+    let best = null, bd = Infinity;
+    for (const b of m.balls) { const d = Math.hypot(b.x - p[0], b.y - p[1]); if (b.id && b.on && d <= reach && d < bd) { best = b.id; bd = d; } }
+    return best;
+  };
+  /** The pocket whose mouth is within POCKET_TAP_PX of a tap (the mouth shows even where the screen cuts the hole). @param {number} x @param {number} y */
+  const pocketAt = (x, y) => {
+    const m = c.model(), { p, px } = at(x, y);
+    return m.table.pockets.find(k => Math.hypot(k.mx - p[0], k.my - p[1]) <= k.r + POCKET_TAP_PX*px || Math.hypot(k.x - p[0], k.y - p[1]) <= k.r) ?? null;
+  };
+  /** The ball last tapped, which a tap on a pocket cuts in. @type {number | null} */
+  let target = null;
+  /** A tap on the table that is no cue ball and no open face: aim at a ball, cut it to a pocket, or nothing. @returns {boolean} whether it aimed */
+  const aimTap = (/** @type {number} */ x, /** @type {number} */ y) => {
+    const m = c.model(), cue = c.cuePos(); if (m.mode !== 'aim' || !cue) return false;
+    const id = ballAt(x, y);
+    if (id != null) { const b = m.balls.find(b => b.id === id); if (b) { target = id; c.setAim(fullAim(cue, [b.x, b.y])); return true; } }
+    const b = target == null ? null : m.balls.find(b => b.id === target && b.on), k = b ? pocketAt(x, y) : null;
+    if (b && k) { c.setAim(cutAim(cue, [b.x, b.y], [k.mx, k.my], m.params.R)); return true; }
+    return false;
   };
   /** The player asked (a tap, H, the button): toggle, and the first-run hint has done its job. */
   const toggle = () => {
@@ -118,7 +146,7 @@ export function bindControls(tableEl, c, sh, view) {
     if (!p || p.id !== e.pointerId) return;
     if (!isTap({ travel: Math.hypot(e.clientX - p.x, e.clientY - p.y), ms: e.timeStamp - p.t, alone: p.alone, acted: p.acted })) return;
     // the cue ball opens the spin face; with the face open, any tap on the table closes it and does nothing else
-    if (faceOpen()) closeFace(); else if (p.ball) openFace(); else toggle();
+    if (faceOpen()) closeFace(); else if (p.ball) openFace(); else if (!aimTap(e.clientX, e.clientY)) { target = null; toggle(); }
   });
   tableEl.addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; });
 

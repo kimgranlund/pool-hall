@@ -56,7 +56,7 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     });
     assert.ok(room.top >= 6 && room.bottom >= 6, `focus ring room ${JSON.stringify(room)}`);
     await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(150);
-    const buttons = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].map(b => {
+    const buttons = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => {
       const r = b.getBoundingClientRect(); return { id: b.id, name: b.getAttribute('aria-label') ?? '', w: r.width, h: r.height };
     }));
     assert.ok(buttons.length >= 9, `nine or more toolbar buttons: ${buttons.length}`);
@@ -119,7 +119,7 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     await openTable(phone, srv.url);
     assert.ok(await phone.locator('#pad').isVisible() && await phone.locator('#power').isVisible(), 'touch: spin and power show');
     assert.equal(await phone.locator('#spinbtn').getAttribute('aria-pressed'), 'true');
-    const sizes = await phone.evaluate(() => [...document.querySelectorAll('.toolbar button')].map(b => b.getBoundingClientRect()));
+    const sizes = await phone.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()));
     // 44 px tall; ten buttons share 390 px, so about 36 px wide (WCAG 2.5.8 asks 24)
     for (const r of sizes) { assert.ok(r.height >= 44 && r.width >= 35, `touch target ${r.width}×${r.height}`); assert.ok(r.left >= 0 && r.right <= 390, 'inside the screen'); }
     // 9-ball: the racks won are the big numbers, so no "0 racks" label repeats them between the names (Kim, 16 Dec 2026)
