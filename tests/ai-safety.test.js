@@ -1,12 +1,13 @@
 // The computer player plays safe when that is worth more than the pot: the table is valued zero-sum, the safeties
-// reach the final choice, and a long, thin pot at full power loses to a safety that hides the cue ball.
+// reach the final choice, a long, thin pot at full power loses to a safety that hides the cue ball, and a pot it makes
+// is never given up for a safety (choose).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as PP from '../src/physics/index.js';
 import { newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
 import { W8, scoreOutcome, turnValue } from '../src/app/ai/evaluate.js';
-import { finalists, plan } from '../src/app/ai/plan.js';
+import { LONG, MARGIN, SURE, choose, finalists, plan } from '../src/app/ai/plan.js';
 import { evalLocal } from '../src/app/ai/pool.js';
 
 const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
@@ -52,4 +53,29 @@ test('ai safety: facing a 73° cut on the 6 at full power, the pro plays safe', 
   const s = nineState([[0, 2.481, 0.767], [6, 2.284, 1.236], [7, 2.348, 0.487], [8, 0.775, 0.607], [9, 1.163, 0.381]]);
   const p = await plan(s, 'pro', evalLocal, seeded(11));
   assert.equal(p.kind, 'safety', `${p.tag.shot} V=${p.V.toFixed(1)} value ${p.value.toFixed(0)}`);
+});
+
+test('ai safety: a pot it keeps the table with is played over a safety, a long pot needs a clear edge', () => {
+  const plan0 = (/** @type {string} */ kind, /** @type {number} */ value, /** @type {number} */ kept) => ({ place: null, phi: 0, theta: 0, a: 0, b: 0, V: 1, picks: { ball: 1, pocket: null }, value, kept, kind, tag: { shot: /** @type {const} */ ('direct') } });
+  // a safety valued level with or just above a sure pot (the pot leaves no easy next shot): the pot
+  assert.equal(choose([plan0('safety', -18, 0), plan0('pot', -20, 1)]).kind, 'pot');
+  assert.equal(choose([plan0('safety', 40, 0), plan0('pot', -20, 0.6)]).kind, 'safety', 'control: an ordinary pot still loses to a better safety');
+  // a long pot a little better than the best safety: the safety; far better (a 9 for the rack): the pot
+  assert.equal(choose([plan0('pot', 10, 0.25), plan0('safety', 0, 0)]).kind, 'safety');
+  assert.equal(choose([plan0('pot', 300, 0.3), plan0('safety', 0, 0)]).kind, 'pot');
+  assert.equal(choose([plan0('pot', 10, 0.5), plan0('safety', 0, 0)]).kind, 'pot', 'control: a fair chance wins on value');
+  // edges: kept exactly SURE is sure, exactly LONG is not long, a long pot exactly MARGIN better still loses
+  assert.equal(choose([plan0('safety', 30, 0), plan0('pot', -20, SURE)]).kind, 'pot');
+  assert.equal(choose([plan0('pot', 1, LONG), plan0('safety', 0, 0)]).kind, 'pot');
+  assert.equal(choose([plan0('pot', MARGIN, 0.2), plan0('safety', 0, 0)]).kind, 'safety');
+  // a long pot on top, a safety, and a sure pot below both: the sure pot
+  const sure = plan0('pot', -10, 0.9);
+  assert.equal(choose([plan0('pot', 10, 0.2), plan0('safety', 0, 0), sure]), sure);
+});
+
+test('ai safety: a pot of the 6 that keeps the table but leaves no easy next shot is played, not a safety', async () => {
+  // a table from a computer-against-computer rack where the search valued this pot level with a safety and played safe
+  const s = nineState([[0, 0.791, 0.228], [6, 0.402, 0.662], [7, 1.882, 0.029], [8, 1.791, 0.029], [9, 1.989, 0.465]]);
+  const p = await plan(s, 'pro', evalLocal, seeded(57));
+  assert.equal(p.kind, 'pot', `${p.tag.shot} value ${p.value.toFixed(0)} kept ${p.kept.toFixed(2)}`);
 });
