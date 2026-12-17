@@ -39,6 +39,12 @@ test('ai safety: finalists hold at most two strokes of one pot line and a third 
   for (const pk of [3, 4]) assert.equal(f.filter(i => tasks[i].picks.pocket === pk).length, 2, `line to pocket ${pk}`);
   assert.deepEqual(f.filter(i => tasks[i].tag.shot === 'safety'), [12, 13, 14], 'the best safeties fill what the capped lines leave');
   assert.deepEqual(f.slice(0, 2), [0, 1], 'best first');
+  // four lines whose capped strokes alone would fill all seven places: only the reservation lets a safety in
+  const many = [3, 4, 5, 1].flatMap(pk => [1, 2, 3].map(V => pot(V, pk))), withSafes = [...many, ...[1, 2, 3].map(safe)];
+  const r = withSafes.map((t, i) => ({ phi: 0, values: [], mean: t.tag.shot === 'direct' ? 150 - i : 20 - i, kept: 0, after: null }));
+  const g = finalists(withSafes, r, 7);
+  assert.deepEqual(g.filter(i => withSafes[i].tag.shot === 'safety'), [12, 13], 'two of seven kept for safeties');
+  assert.equal(g.filter(i => withSafes[i].tag.shot === 'direct').length, 5);
 });
 
 test('ai safety: facing a 73° cut on the 6 at full power, the pro plays safe', async () => {

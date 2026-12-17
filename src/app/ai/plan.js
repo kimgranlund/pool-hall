@@ -172,7 +172,7 @@ function safetyTasks(s, L, place, balls) {
     if (canReach(s.params, balls, cue.x, cue.y, o)) {
       reach = true;
       // hit fractions from full to thin on both sides, soft to firm, rolling or with draw to hold the cue ball back
-      for (const f of SAFE_FRACTIONS) for (const V of SAFE_SPEEDS) for (const sb of [0, -0.3]) {
+      for (const sb of [0, -0.3]) for (const f of SAFE_FRACTIONS) for (const V of SAFE_SPEEDS) {   // spin outermost, so taking every k-th keeps both
         const off = Math.asin(Math.max(-1, Math.min(1, f*2*R/l)));
         tasks.push({ place, phi: base + off, theta: 0, a: 0, b: sb, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'safety' } });
       }
@@ -258,7 +258,9 @@ const isPot = (/** @type {Cand} */ t) => t.tag.shot === 'direct' || t.tag.shot =
 /**
  * The candidates struck again with error: the best by the exact first pass, but at most `SAME_LINE` speeds and spins of
  * one pot line, and a third of the places kept for the best safeties. Struck exactly, a hard pot that drops beats every
- * safety, so without both rules the finalists can be eight versions of one long shot and no safety at all.
+ * safety, so without both rules the finalists can be eight versions of one long shot and no safety at all. Safeties,
+ * kicks and the sweep are not capped: their strokes on one ball differ in fraction, speed or direction, and leave the
+ * cue ball in different places.
  * @param {Cand[]} tasks @param {TaskResult[]} first @param {number} n @returns {number[]} task indices, best first
  */
 export function finalists(tasks, first, n) {

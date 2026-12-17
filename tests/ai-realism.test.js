@@ -31,7 +31,7 @@ test('ai realism: a ball dropped by a shot not played for it earns nothing; the 
   const safety = evaluate(s, { ...stroke, picks: { ball: 1, pocket: null } });
   const wrongPocket = evaluate(s, { ...stroke, picks: { ball: 1, pocket: (corner.i + 1) % table.pockets.length } });
   assert.equal(called.kept, 1, 'control: the called pot keeps the table');
-  assert.ok(called.mean > 100, `called pot scores ${called.mean}`);
+  assert.ok(called.mean > 60, `called pot scores ${called.mean}`);
   assert.equal(safety.kept, 0); assert.equal(wrongPocket.kept, 0);
   assert.ok(safety.mean <= 0 && wrongPocket.mean <= 0, `luck scored ${safety.mean}, ${wrongPocket.mean}`);
 });

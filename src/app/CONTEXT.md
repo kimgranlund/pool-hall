@@ -36,8 +36,10 @@
   none was worth 0, so a pot with a one-in-five chance beat a perfect safety. The search also keeps a third of its
   finalists for safeties and at most two strokes of one pot line (`finalists` in `src/app/ai/plan.js`), and strikes
   the three leaders again before choosing (`CONFIRM`). Measured head to head with both seats striking at the tournament
-  error (`CTRL` and `OLD` in `tools/ai-bench.js`): 44 racks to 30 over the version before in 9-ball, 15 to 7 in
-  8-ball; without the zero-sum value, 12 to 15. The search takes about 1.5 s a shot at pro instead of 0.85 s.
+  error (`CTRL` and `OLD` in `tools/ai-bench.js`, the new version always seat 2): 44 racks to 30 over the version
+  before in 9-ball (74 racks, about 1.7 standard errors, suggestive rather than settled), 15 to 7 in 8-ball (22 racks);
+  a checkout without the zero-sum value (the old `W8` in `evaluate.js`) went 12 to 15 over 27 racks. The search takes
+  about 1.5 s a shot at pro instead of 0.85 s.
 
 ## Traps
 

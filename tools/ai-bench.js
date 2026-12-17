@@ -4,6 +4,8 @@
 // OLD=<checkout> plays Player 1 with the computer player of another checkout (git worktree add /tmp/old main), for
 // an A/B of two versions; SEED=n changes the racks. DUMP=positions.json saves every table a shot was planned on (breaks left out), for tools/ai-compare.js.
 import { Worker } from 'node:worker_threads';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { LEVELS } from '../src/app/ai/plan.js';
 import { createController } from '../src/app/controller.js';
 import { createDriver } from '../src/app/ai/driver.js';
@@ -17,10 +19,10 @@ if (process.env.CTRL) /** @type {any} */ (LEVELS).ctrl = { ...LEVELS.pro, ...JSO
 const pool = createPool({ spawn: nodeWorker, size: Number(nW) });
 /** Player 1's driver and pool: this checkout's, or with OLD set, another checkout's (its own planner in its own workers). */
 const seatA = process.env.OLD ? await (async root => {
-  const spawn = () => { const w = new Worker(new URL(`file://${root}/tools/ai-node-worker.js`)), o = { onmessage: null, onerror: null, postMessage: m => w.postMessage(m), terminate: () => w.terminate() };
+  const spawn = () => { const w = new Worker(pathToFileURL(path.resolve(root, 'tools/ai-node-worker.js'))), o = { onmessage: null, onerror: null, postMessage: m => w.postMessage(m), terminate: () => w.terminate() };
     w.on('message', data => o.onmessage?.({ data })); w.on('error', e => o.onerror?.(e)); return o; };
-  if (process.env.CTRL) { const old = (await import(`${root}/src/app/ai/plan.js`)).LEVELS; old.ctrl = { ...old.pro, ...JSON.parse(process.env.CTRL) }; }
-  return { createDriver: (await import(`${root}/src/app/ai/driver.js`)).createDriver, pool: (await import(`${root}/src/app/ai/pool.js`)).createPool({ spawn, size: Number(nW) }) };
+  if (process.env.CTRL) { const old = (await import(pathToFileURL(path.resolve(root, 'src/app/ai/plan.js')).href)).LEVELS; old.ctrl = { ...old.pro, ...JSON.parse(process.env.CTRL) }; }
+  return { createDriver: (await import(pathToFileURL(path.resolve(root, 'src/app/ai/driver.js')).href)).createDriver, pool: (await import(pathToFileURL(path.resolve(root, 'src/app/ai/pool.js')).href)).createPool({ spawn, size: Number(nW) }) };
 })(process.env.OLD) : { createDriver, pool };
 const c = createController({ game, seed: Number(process.env.SEED ?? 99) });
 const drv = [seatA.createDriver(c, { evalBatch: seatA.pool.evalBatch, seat: 0, seed: 1, showMs: 0, wait: async () => {} }), createDriver(c, { evalBatch: pool.evalBatch, seat: 1, seed: 2, showMs: 0, wait: async () => {} })];
