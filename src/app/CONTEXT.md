@@ -74,7 +74,11 @@
   the planner's one-shot physics lookahead (`deep`) showed no gain (20 to 18 in 9-ball, 12 to 15 in 8-ball) and
   stays off. Trap: pattern play makes a full-power pot that leaves shape rank higher when struck exactly, so it
   reaches the finalists more often; before the leaders were judged on fresh strokes (entry above) it took the 73°
-  cut in `tests/ai-safety.test.js` in 10 of 30 searches, after it 1 in 30 (main: 0).
+  cut in `tests/ai-safety.test.js` in 10 of 30 searches, after it 1 in 30 (main: 0). Cost: about 0.03 s a shot
+  (1.49 against 1.46 s in 9-ball, 2.08 against 2.06 s in 8-ball, in those head-to-heads). Known limits: below about
+  3° of cut the spots are straight follow and draw only, and above it a fan of ±0.5 rad about the tangent line, so
+  a small cut's follow or draw straight along the line is not offered; on an open 8-ball table both groups count as
+  next; spots are not checked for a scratch path.
 
 ## Traps
 

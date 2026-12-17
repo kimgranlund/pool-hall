@@ -195,8 +195,7 @@ export function leave(P, table, balls, legal, opt = {}) {
   }
   if (!opt.next) return lines.reduce((m, l) => Math.max(m, l.p), 0);
   lines.sort((a, b) => b.p - a.p);
-  for (const [k, l] of lines.entries()) {
-    if (k >= PATTERN_LINES) { best = Math.max(best, l.p*(1 - PATTERN)); continue; }
+  for (const l of lines.slice(0, PATTERN_LINES)) {   // a later line scores under the 4th's floor, p*(1 - PATTERN)
     const rest = balls.filter(b => b.id !== l.pot), nextIds = opt.next(rest).filter(id => rest.some(b => b.id === id && b.on));   // none left: the last ball
     let follow = nextIds.length ? 0 : 1;   // the last ball: nothing after it
     for (const [x, y] of nextIds.length ? shapeSpots(P, rest, cue.x, cue.y, l) : []) {
