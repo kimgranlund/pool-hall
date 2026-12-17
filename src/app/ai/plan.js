@@ -246,8 +246,25 @@ export async function plan(s, level, evalBatch, rng) {
     top.forEach((i, k) => { best[i].value = (best[i].value + 2*more[k].mean)/3; best[i].kept = (best[i].kept + 2*more[k].kept)/3; });
   }
   best.sort((a, b) => b.value - a.value);
-  return best[0];
+  return choose(best);
 }
+
+/**
+ * Pot or safety, the way a player decides (PickPocket, the 2006 Computer Olympiad winner, considered a safety only when
+ * its best shot's chance was below 0.5; Smith, Artificial Intelligence 171, 2007). A pot that keeps the table at least
+ * `SURE` of the time is played, never a safety instead, even when it leaves no easy next shot: the next turn can be a
+ * safety. A pot that keeps it under `LONG` of the time is played only when it beats the best safety by `MARGIN`
+ * (a 9 for the rack does). In between, the better value wins. Kim, 2026-12-17: "played Safety for no reason".
+ * @param {Plan[]} best finalists, best value first @returns {Plan}
+ */
+export function choose(best) {
+  const top = best[0], safe = best.find(p => p.kind === 'safety'), sure = best.find(p => p.kind === 'pot' && p.kept >= SURE);
+  if (top.kind === 'safety') return sure ?? top;
+  if (top.kind === 'pot' && safe && top.kept < LONG && top.value <= safe.value + MARGIN) return sure ?? safe;
+  return top;
+}
+/** Make rates (under the planning error) above which a pot is always taken and below which it needs a clear edge. */
+export const SURE = 0.7, LONG = 0.35, MARGIN = 20;
 
 /** How many finalists are struck again before the choice. */
 export const CONFIRM = 3;

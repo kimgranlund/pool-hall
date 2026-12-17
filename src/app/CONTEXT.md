@@ -45,6 +45,10 @@
   before in 9-ball (74 racks, about 1.7 standard errors, suggestive rather than settled), 15 to 7 in 8-ball (22 racks);
   a checkout without the zero-sum value (the old `W8` in `evaluate.js`) went 12 to 15 over 27 racks. The search takes
   about 1.5 s a shot at pro instead of 0.85 s.
+- The last word between a pot and a safety is a player's rule, not the value alone (`choose` in `src/app/ai/plan.js`,
+  Kim, 2026-12-17: "played Safety for no reason"). A pot that keeps the table 70% of the time or more is always played;
+  one under 35% needs a clear edge over the best safety. The value alone scored a sure pot that left no easy next shot
+  level with a safety, since a shooter with no shot counts below zero.
 
 ## Traps
 
