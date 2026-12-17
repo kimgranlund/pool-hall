@@ -15,6 +15,11 @@
 
 ## Decisions
 
+- The game log (`gamelog.js`, Kim 2026-12-17: "a game-log ... so we can review the session") takes each shot as the
+  rules settle it (`onSettled`) and its replay link from the worker's finished tape. The two arrive in either order, so
+  the link is matched to its shot by the cue ball's start. The log keeps text, not tapes (a tape is 1 to 5 MB), so a
+  link replays with this build's physics: after a physics change it may play out differently.
+
 - Shots run ahead in a worker and are played back on the frame clock (option C), so the break's cluster solves never
   land inside a frame. The in-thread port stays for tests and for a page where no worker starts.
 - The aim preview is a real simulation of the stroke as set, cut short or run to rest, not a geometric guess

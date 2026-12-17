@@ -6,7 +6,7 @@ import { isMac, toolOf } from './gestures.js';
 import { bindTable } from './table.js';
 import { bindKeys } from './keys.js';
 import { bindPanel } from './panel.js';
-import { bindPlayer, bindReplay } from './player.js';
+import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 
@@ -63,4 +63,5 @@ export function bindInput(tableEl, c, view, nav) {
   bindPanel(c, view, sh);
   bindPlayer();
   bindReplay(() => /** @type {any} */ (window).__pool?.replay);
+  bindLog(() => /** @type {any} */ (window).__pool?.log);
 }

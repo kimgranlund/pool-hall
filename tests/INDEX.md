@@ -11,6 +11,7 @@ Physics
 - `shot.test.js`: a shot simulated ahead and played back through the worker port ends bit for bit as in-thread.
 
 Rules and matches
+- `gamelog.test.js`: the game log: one entry per shot, replay links matched before or after the shot settles, text that parses back, the oldest shots dropped past the limit.
 - `progress.test.js`: experience points and cue unlocks: each feat, wins and who earns, the saved profile, undo and redo, two tabs, the controller refusing a locked cue, a real jump through the controller.
 - `rules.test.js`: scripted shot records for each game, the foul taxonomy, then real breaks for every game.
 - `match.test.js`: races, match stats and the drills, scripted and with real physics.
