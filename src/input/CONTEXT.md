@@ -27,7 +27,7 @@
   cues, balls, set once), Aim & view (aim aids, dotted cue ball, playback speed, the phone layout) and Controls (touch
   gestures on a touch screen, then the keys). The dotted cue ball is an aid to reading spin, so it sits with the aim
   aids, not the ball set. A caller that opens Settings for one setting shows its tab first (`showTab`), since
-  a control in a hidden tab cannot take focus (17 Dec 2026, from a request by Kim to separate the settings by concept).
+  a control in a hidden tab cannot take focus (Kim chose these four tabs, 17 Dec 2026).
 - Letter keys are ignored while Cmd or Ctrl is held, and Alt or Cmd with an arrow is left alone, so browser shortcuts
   keep working.
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the
