@@ -22,6 +22,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `preview-draw.test.js`: the drawn preview follows the predicted paths and hides when off.
 - `preview-accuracy.test.js`: the full preview ends where the balls really stop.
 - `gamelog.test.js`: a human and a computer shot are logged with links that replay them, and Settings copies the log.
+- `settings-tabs.test.js`: the settings tabs: Play first, one panel at a time, arrow keys, the last tab kept, Change game opens Play, touch gestures on a phone only.
 - `replay.test.js`: the last shot replays at quarter speed from the recording.
 - `replay-keys.test.js`: replay from the keyboard.
 - `shotcode.test.js`: a shot link opened in a fresh page replays that shot ball for ball.

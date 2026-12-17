@@ -8,6 +8,7 @@ import { bindKeys } from './keys.js';
 import { bindPanel } from './panel.js';
 import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
+import { bindSettingsTabs } from './settings.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -61,6 +62,7 @@ export function bindInput(tableEl, c, view, nav) {
   bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
+  bindSettingsTabs();
   bindPlayer();
   bindReplay(() => /** @type {any} */ (window).__pool?.replay);
   bindLog(() => /** @type {any} */ (window).__pool?.log);

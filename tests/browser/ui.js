@@ -7,6 +7,11 @@ export async function inSettings(page, fn) {
   await fn(page.locator('#settings'));
   await page.click('#closesettings');
 }
+/** Show the settings tab that holds a setting (the dialog open), so it can be changed. @param {import('playwright').Page} page @param {string} sel */
+export async function settingTab(page, sel) {
+  const id = await page.$eval(sel, e => /** @type {HTMLElement} */ (e.closest('[role=tabpanel]')).id);
+  await page.click(`#settings [role=tab][aria-controls="${id}"]`);
+}
 /** @param {import('playwright').Page} page @param {string} game */
 export async function pickGame(page, game) { await inSettings(page, async () => { await page.selectOption('#game', game); }); await page.waitForTimeout(120); }
 

@@ -23,6 +23,11 @@
   (`fullAim`, `cutAim`: geometry only, no throw or squirt, so a cut aimed this way can still miss by the throw). A finger
   drag there is the lever (`leverTurn`): the drag's turn around the cue ball at 0.2° to 0.02° a point by its distance,
   so coarse aim comes from tapping a ball, not from the drag (step 4c).
+- Settings has four tabs by how often each is opened: Play (game, race, Player 2, the game log), Equipment (table,
+  cues, balls, set once), Aim & view (aim aids, dotted cue ball, playback speed, the phone layout) and Controls (touch
+  gestures on a touch screen, then the keys). The dotted cue ball is an aid to reading spin, so it sits with the aim
+  aids, not the ball set. A caller that opens Settings for one setting shows its tab first (`showTab`), since
+  a control in a hidden tab cannot take focus (Kim chose these four tabs, 17 Dec 2026).
 - Letter keys are ignored while Cmd or Ctrl is held, and Alt or Cmd with an arrow is left alone, so browser shortcuts
   keep working.
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the

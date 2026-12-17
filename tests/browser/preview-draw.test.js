@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre, openTable } from './ui.js';
+import { aimAt, centre, openTable, settingTab } from './ui.js';
 
 test('aim preview is drawn from its paths', async () => {
   const srv = await serve(), browser = await chromium.launch();
@@ -28,7 +28,7 @@ test('aim preview is drawn from its paths', async () => {
     const cueBox = await page.locator('.ball[data-id="0"]').boundingBox(), tbl = await page.locator('.overlay').boundingBox();
     assert.ok(m && Math.hypot(+m[1] + tbl.x - (cueBox.x + cueBox.width/2), +m[2] + tbl.y - (cueBox.y + cueBox.height/2)) < 3, `the cue path starts at the cue ball: ${seen.first}`);
     // Settings: the select shows the current length, and Off switches the preview off
-    await page.click('#settingsbtn');
+    await page.click('#settingsbtn'); await settingTab(page, '#previewlen');
     assert.equal(await page.locator('#previewlen').inputValue(), 'short', 'Settings shows Short');
     await page.selectOption('#previewlen', 'off');
     assert.equal(await page.evaluate(() => window.__pool.preview.length()), 'off', 'the select sets the length');

@@ -5,6 +5,7 @@
 // pointer; with Shift held it moves a tenth as far, and once a drag has gone fine it stays
 // relative, so letting go of Shift never makes the value jump.
 
+import { showTab } from './settings.js';
 import { DRAG_PX, ELEV_PX, FINE, NUDGE, NUDGE_EVERY, NUDGE_FAST, NUDGE_HOLD, STEP, SWIPE_LINGER, WHEEL_PX, quickTip } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -221,7 +222,7 @@ export function bindPanel(c, view, sh) {
     if (c.model().match.drill) startPicked(lastMatchGame); else c.restart();
     view.clearTrace();
   });
-  $('#endchange').addEventListener('click', () => { dlg.showModal(); $('#game').focus(); });
+  $('#endchange').addEventListener('click', () => { showTab('play'); dlg.showModal(); $('#game').focus(); });
   $('#endhide').addEventListener('click', () => { wrap2.classList.add('endmin'); $('#endshow').focus(); });
   $('#endshow').addEventListener('click', () => { wrap2.classList.remove('endmin'); $('#endnext').focus(); });
   $('#endcard').addEventListener('keydown', e => { if (e.key === 'Escape') { wrap2.classList.add('endmin'); $('#endshow').focus(); e.stopPropagation(); } });
