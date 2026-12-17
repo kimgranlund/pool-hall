@@ -23,6 +23,7 @@ App
 - `shotcode.test.js`: shot links round-trip exactly and replay the shot; `VERSION` agrees with the fixture (a Kim path).
 - `ai.test.js`: the computer player's geometry, search and driver.
 - `ai-shots.test.js`: combinations, two-rail kicks and one-pocket position play, each with a control that turns it off.
+- `ai-problems.test.js`: problem balls: a ball with no lane to a pocket, counted against its owner in 8-ball.
 - `ai-safety.test.js`: the computer player plays safe when that is worth more: the zero-sum table value, safeties among the finalists, a hard pot that loses to a safety.
 - `ai-realism.test.js`: the computer player chooses as a real player would: luck earns nothing, and shots are chosen under a real stroke error.
 

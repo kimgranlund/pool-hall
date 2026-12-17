@@ -164,6 +164,14 @@
       "evidence": ["src/app/ai/evaluate.js#lucky", "src/app/ai/evaluate.js#passedValue"]
     },
     {
+      "id": "problem-ball",
+      "prefLabel": "problem ball",
+      "altLabel": ["trouble ball"],
+      "definition": "A ball a runout stalls on: no clear lane to any pocket, or touching another ball with one lane at most. In 8-ball the computer player counts its own against it and the other player's for it.",
+      "scheme": "pool",
+      "evidence": ["src/app/ai/geometry.js#problems", "src/app/ai/evaluate.js#W8"]
+    },
+    {
       "id": "stroke-error",
       "prefLabel": "stroke error",
       "altLabel": ["execution error", "execution noise"],
