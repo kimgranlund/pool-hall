@@ -1,0 +1,55 @@
+// The computer player plays safe when that is worth more than the pot: the table is valued zero-sum, the safeties
+// reach the final choice, and a long, thin pot at full power loses to a safety that hides the cue ball.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as PP from '../src/physics/index.js';
+import { newGame } from '../src/rules/index.js';
+import { seeded } from '../src/rng.js';
+import { W8, scoreOutcome, turnValue } from '../src/app/ai/evaluate.js';
+import { finalists, plan } from '../src/app/ai/plan.js';
+import { evalLocal } from '../src/app/ai/pool.js';
+
+const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
+/** A 9-ball table after the break with these balls, Player 2 to shoot. */
+function nineState(/** @type {[number, number, number][]} */ spec) {
+  const m = newGame('nine', { params: P, rng: seeded(1) }, table).state;
+  return { params: P, table, balls: spec.map(([id, x, y]) => PP.makeBall(id, x, y)), match: { ...m, brk: false, inHand: 'none', turn: /** @type {0 | 1} */ (1) } };
+}
+
+test('ai safety: the table is worth to the shooter what it costs the other player, and no shot is worth less than none to face', () => {
+  // the cue ball frozen behind a wall from the 1: whoever shoots next has no pot
+  const wall = [2, 3, 4, 5, 6, 7].map((id, i) => /** @type {[number, number, number]} */ ([id, 1.0, 0.52 + (i - 2.5)*2.05*P.R]));
+  const s = nineState([[0, 0.8, 0.52], ...wall, [1, 1.3, 0.52], [9, 2.2, 1.0]]);
+  const mine = scoreOutcome(s, s.match, s.balls), theirs = scoreOutcome(s, { ...s.match, turn: 0 }, s.balls);
+  assert.equal(mine, turnValue(0)); assert.equal(theirs, -turnValue(0));
+  assert.ok(mine < 0 && theirs > 0, `facing a hidden ball ${mine}, leaving one ${theirs}`);
+  assert.ok(turnValue(1) > 0 && W8.even > 0 && W8.even < 0.5);
+});
+
+test('ai safety: finalists hold at most two strokes of one pot line and a third safeties (control: the plain top seven hold none)', () => {
+  const pot = (/** @type {number} */ V, /** @type {number} */ pocket) => ({ place: null, phi: 0, theta: 0, a: 0, b: 0, V, picks: { ball: 1, pocket }, refine: { id: 1, dir: /** @type {[number, number]} */ ([1, 0]) }, noise: [], tag: { shot: /** @type {const} */ ('direct') } });
+  const safe = (/** @type {number} */ V) => ({ ...pot(V, 0), picks: { ball: 1, pocket: null }, refine: null, tag: { shot: /** @type {const} */ ('safety') } });
+  // two pot lines of six strokes each, all better struck exactly than any safety
+  const tasks = [...[1, 2, 3, 4, 5, 6].map(V => pot(V, 3)), ...[1, 2, 3, 4, 5, 6].map(V => pot(V, 4)), ...[1, 2, 3, 4].map(safe)];
+  const first = tasks.map((t, i) => ({ phi: 0, values: [], mean: t.tag.shot === 'direct' ? 150 - i : 20 - i, kept: 0, after: null }));
+  const plain = first.map((r, i) => i).sort((i, j) => first[j].mean - first[i].mean).slice(0, 7);
+  assert.equal(plain.filter(i => tasks[i].tag.shot === 'safety').length, 0, 'control');
+  const f = finalists(tasks, first, 7);
+  assert.equal(new Set(f).size, 7);
+  for (const pk of [3, 4]) assert.equal(f.filter(i => tasks[i].picks.pocket === pk).length, 2, `line to pocket ${pk}`);
+  assert.deepEqual(f.filter(i => tasks[i].tag.shot === 'safety'), [12, 13, 14], 'the best safeties fill what the capped lines leave');
+  assert.deepEqual(f.slice(0, 2), [0, 1], 'best first');
+  // four lines whose capped strokes alone would fill all seven places: only the reservation lets a safety in
+  const many = [3, 4, 5, 1].flatMap(pk => [1, 2, 3].map(V => pot(V, pk))), withSafes = [...many, ...[1, 2, 3].map(safe)];
+  const r = withSafes.map((t, i) => ({ phi: 0, values: [], mean: t.tag.shot === 'direct' ? 150 - i : 20 - i, kept: 0, after: null }));
+  const g = finalists(withSafes, r, 7);
+  assert.deepEqual(g.filter(i => withSafes[i].tag.shot === 'safety'), [12, 13], 'two of seven kept for safeties');
+  assert.equal(g.filter(i => withSafes[i].tag.shot === 'direct').length, 5);
+});
+
+test('ai safety: facing a 73° cut on the 6 at full power, the pro plays safe', async () => {
+  // a table from a computer-against-computer rack, where the pro used to fire the cut and keep the table under a third of the time
+  const s = nineState([[0, 2.481, 0.767], [6, 2.284, 1.236], [7, 2.348, 0.487], [8, 0.775, 0.607], [9, 1.163, 0.381]]);
+  const p = await plan(s, 'pro', evalLocal, seeded(11));
+  assert.equal(p.kind, 'safety', `${p.tag.shot} V=${p.V.toFixed(1)} value ${p.value.toFixed(0)}`);
+});

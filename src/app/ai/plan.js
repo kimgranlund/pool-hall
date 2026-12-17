@@ -2,12 +2,13 @@
 // every pocket, with a grid of speeds and spins, safeties at several hit fractions, one-rail
 // kicks, and cue-ball placements with ball in hand); the physics and the rules score each one
 // with `evaluate`; the best few are replayed with execution noise so the choice favours shots
-// that still work when struck a little off. Levels differ in search breadth and in how precisely
-// they strike the ball.
+// that still work when struck a little off. That noise is never less than a real player's (REAL),
+// so no level chooses a shot only a machine could make. Levels differ in search breadth and in how
+// precisely they strike the ball.
 
 import { GAMES, headSpot, placementZone } from '../../rules/index.js';
 import { canReach, clear, comboLines, kickAims, leave, makeChance, potLines, target } from './geometry.js';
-import { W8 } from './evaluate.js';
+import { turnValue } from './evaluate.js';
 
 /** @typedef {import('./evaluate.js').AiState} AiState */
 /** @typedef {import('./evaluate.js').Task} Task */
@@ -22,7 +23,14 @@ import { W8 } from './evaluate.js';
  *   finalists: number, samples: number, deep: boolean, combos: number, kicks2: boolean, moves: number, field: number,
  *   sigma: [number, number, number, number] }} LevelDef
  */
-/** @typedef {Omit<Task, 'noise' | 'refine'> & { value: number, kept: number, kind: string }} Plan */
+/**
+ * What a candidate is, for choosing and for reading the choice back: a pot line's kind (direct, bank, combo), a
+ * one-pocket move, a safety (a soft hit, a kick off one or two rails, or the hidden sweep), a break, or the fallback;
+ * `p` is the geometric make chance of a pot line.
+ * @typedef {{ shot: 'direct' | 'bank' | 'combo' | 'move' | 'safety' | 'kick' | 'kick2' | 'sweep' | 'break' | 'fallback', p?: number, cut?: number }} Tag
+ */
+/** @typedef {Task & { tag: Tag }} Cand */
+/** @typedef {Omit<Task, 'noise' | 'refine'> & { value: number, kept: number, kind: string, tag: Tag }} Plan */
 
 /**
  * lines: pot lines tried; combos: two-ball combinations tried; kicks2: two-rail kicks when hidden;
@@ -33,20 +41,33 @@ import { W8 } from './evaluate.js';
  */
 /** @type {Record<Level, LevelDef>} */
 export const LEVELS = {
-  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 5,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
-  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 10, places: 3, finalists: 6, samples: 6, deep: false, combos: 2, kicks2: true, moves: 3, field: 12, sigma: [0.0016, 0.03, 0.02, 0.02] },
-  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 16, places: 4, finalists: 8, samples: 8, deep: false, combos: 4, kicks2: true, moves: 5, field: 12, sigma: [0.0007, 0.02, 0.01, 0.01] },
+  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
+  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, combos: 2, kicks2: true, moves: 3, field: 12, sigma: [0.0016, 0.03, 0.02, 0.02] },
+  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, combos: 4, kicks2: true, moves: 5, field: 12, sigma: [0.0007, 0.02, 0.01, 0.01] },
 };
 const MAX_V = 6, HARD_BREAK = ['eight', 'nine', 'ten', 'bank'];
+/** Safety strokes tried on each reachable legal ball: hit fractions (of a full ball, + to the left) and cue speeds (m/s). */
+export const SAFE_FRACTIONS = [0, 0.35, -0.35, 0.65, -0.65, 0.9, -0.9], SAFE_SPEEDS = [0.7, 1.1, 1.6, 2.3, 3.2];
 /** Offsets (rad) tried around each two-rail mirror aim, and the most kick tasks one search adds. */
 export const KICK_FAN = [-0.064, -0.048, -0.032, -0.016, 0, 0.016, 0.032, 0.048, 0.064], MAX_KICKS = 140;
 
 /** Standard normal draw. @param {Rng} rng */
 export const gauss = rng => Math.sqrt(-2*Math.log(1 - rng()))*Math.cos(2*Math.PI*rng());
-/** n execution errors for a level, the first one exact. @param {LevelDef} L @param {number} n @param {Rng} rng @returns {Task['noise']} */
-export function noiseRows(L, n, rng) {
+/**
+ * The error a shot is chosen under: never less than a real player's. The Computer Olympiad's 2006 pool tournament
+ * perturbed every stroke by Gaussian noise of 0.125 deg in aim, 0.075 m/s in cue speed and 0.5 mm in tip offset
+ * (Smith, "PickPocket: A computer billiards shark", Artificial Intelligence 171, 2007); a level that strikes more
+ * precisely still plans as if it struck like that, so it never chooses a shot only a machine could make.
+ * Aim (rad), tip (fractions of R). Speed is absolute, so it is a fraction of each stroke's own speed (planSigma).
+ */
+export const REAL = { aim: 0.125*Math.PI/180, speed: 0.075, tip: 0.0005/0.028575 };
+/** The planning error for a stroke of cue speed V. @param {LevelDef} L @param {number} V @returns {LevelDef['sigma']} */
+export const planSigma = (L, V) => [Math.max(L.sigma[0], REAL.aim), Math.max(L.sigma[1], REAL.speed/Math.max(V, 0.5)), Math.max(L.sigma[2], REAL.tip), Math.max(L.sigma[3], REAL.tip)];
+
+/** n stroke errors with these deviations, the first one exact. @param {LevelDef['sigma']} sg @param {number} n @param {Rng} rng @returns {Task['noise']} */
+export function noiseRows(sg, n, rng) {
   /** @type {Task['noise']} */ const rows = [[0, 0, 0, 0]];
-  while (rows.length < n) rows.push([gauss(rng)*L.sigma[0], gauss(rng)*L.sigma[1], gauss(rng)*L.sigma[2], gauss(rng)*L.sigma[3]]);
+  while (rows.length < n) rows.push([gauss(rng)*sg[0], gauss(rng)*sg[1], gauss(rng)*sg[2], gauss(rng)*sg[3]]);
   return rows;
 }
 
@@ -101,12 +122,12 @@ function potTasks(s, L, place, balls) {
     combos.sort((a, b) => b.p - a.p);
     chosen.push(...combos.slice(0, L.combos));
   }
-  /** @type {Task[]} */ const tasks = [];
+  /** @type {Cand[]} */ const tasks = [];
   for (const l of chosen) {
     const vb = baseSpeed(l.d, l.kind === 'combo' ? 1.25*l.e : l.e, l.cut, l.kind === 'bank');
     for (const k of L.speeds) for (const [a, b] of L.spins) tasks.push({
       place, phi: l.phi, theta: 0, a, b, V: Math.min(MAX_V, vb*k), picks: { ball: l.pot, pocket: l.pocket },
-      refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field,
+      refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field, tag: { shot: l.kind, p: l.p, cut: l.cut },
     });
   }
   return [...tasks, ...moveTasks(s, L, place, balls)];
@@ -122,7 +143,7 @@ function moveTasks(s, L, place, balls) {
   const mine = s.match.players[s.match.turn].pocket;
   if (s.match.game !== 'onepocket' || mine == null || L.moves <= 0) return [];
   const { R, L: TL, W } = s.params, cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), pk = s.table.pockets[mine], [tx, ty] = target(pk, R);
-  /** @type {{ t: Task, cost: number }[]} */ const out = [];
+  /** @type {{ t: Cand, cost: number }[]} */ const out = [];
   for (const o of balls) {
     if (!o.on || o.id === 0) continue;
     const e = Math.hypot(tx - o.x, ty - o.y); if (e < 0.25) continue;   // close enough already: a pot line covers it
@@ -133,7 +154,7 @@ function moveTasks(s, L, place, balls) {
     if (cut > 1.1 || !clear(balls, R, cue.x, cue.y, gx, gy, [0, o.id])) continue;
     for (const f of [0.45, 0.75]) out.push({ cost: d + e*(1 - f) + cut, t: {
       place, phi: Math.atan2(vy, vx), theta: 0, a: 0, b: 0, V: Math.min(MAX_V, baseSpeed(d, f*e, cut, false)*0.8),
-      picks: { ball: o.id, pocket: mine }, refine: { id: o.id, dir: [ux, uy] }, noise: [], field: L.field,
+      picks: { ball: o.id, pocket: mine }, refine: { id: o.id, dir: [ux, uy] }, noise: [], field: L.field, tag: { shot: 'move' },
     } });
   }
   out.sort((a, b) => a.cost - b.cost);
@@ -143,20 +164,21 @@ function moveTasks(s, L, place, balls) {
 /** Safeties: soft hits on legal balls at several fractions, and one-rail kicks. @param {AiState} s @param {LevelDef} L @param {[number, number] | null} place @param {BallState[]} balls */
 function safetyTasks(s, L, place, balls) {
   const { R } = s.params, cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), legal = GAMES[s.match.game].legalFirst(s.match, balls);
-  /** @type {Task[]} */ const tasks = [];
+  /** @type {Cand[]} */ const tasks = [];
   let reach = false;
   for (const id of legal) {
     const o = balls.find(b => b.id === id && b.on); if (!o) continue;
     const dx = o.x - cue.x, dy = o.y - cue.y, l = Math.hypot(dx, dy), base = Math.atan2(dy, dx);
     if (canReach(s.params, balls, cue.x, cue.y, o)) {
       reach = true;
-      for (const f of [0, 0.5, -0.5, 0.85, -0.85]) for (const V of [0.9, 1.5, 2.3]) {
+      // hit fractions from full to thin on both sides, soft to firm, rolling or with draw to hold the cue ball back
+      for (const sb of [0, -0.3]) for (const f of SAFE_FRACTIONS) for (const V of SAFE_SPEEDS) {   // spin outermost, so taking every k-th keeps both
         const off = Math.asin(Math.max(-1, Math.min(1, f*2*R/l)));
-        tasks.push({ place, phi: base + off, theta: 0, a: 0, b: V > 2 ? -0.2 : 0, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field });
+        tasks.push({ place, phi: base + off, theta: 0, a: 0, b: sb, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'safety' } });
       }
     }
     for (const phi of kickAims(s.params, s.table, balls, cue.x, cue.y, o)) for (const V of [1.6, 2.6])
-      tasks.push({ place, phi, theta: 0, a: 0, b: 0, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field });
+      tasks.push({ place, phi, theta: 0, a: 0, b: 0, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'kick' } });
   }
   // spread the budget over balls and kinds: every k-th task
   const pick = tasks.length <= L.safeties ? tasks : Array.from({ length: L.safeties }, (_, i) => tasks[Math.floor(i*tasks.length/L.safeties)]);
@@ -166,9 +188,9 @@ function safetyTasks(s, L, place, balls) {
     if (L.kicks2) for (const id of legal) {
       const o = balls.find(b => b.id === id && b.on); if (!o) continue;
       for (const phi of kickAims(s.params, s.table, balls, cue.x, cue.y, o, 2)) for (const dp of KICK_FAN)
-        if (pick.length < MAX_KICKS) pick.push({ place, phi: phi + dp, theta: 0, a: 0, b: 0, V: 3.5, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field });
+        if (pick.length < MAX_KICKS) pick.push({ place, phi: phi + dp, theta: 0, a: 0, b: 0, V: 3.5, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'kick2' } });
     }
-    for (let i = 0; i < 90; i++) for (const V of [2.2, 3.4]) pick.push({ place, phi: i*2*Math.PI/90, theta: 0, a: 0, b: 0, V, picks: { ball: legal[0] ?? null, pocket: null }, refine: null, noise: [], field: L.field });
+    for (let i = 0; i < 90; i++) for (const V of [2.2, 3.4]) pick.push({ place, phi: i*2*Math.PI/90, theta: 0, a: 0, b: 0, V, picks: { ball: legal[0] ?? null, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'sweep' } });
   }
   return pick;
 }
@@ -177,10 +199,10 @@ function safetyTasks(s, L, place, balls) {
 function breakTasks(s) {
   const { W } = s.params, h = headSpot(s.params), objs = s.balls.filter(b => b.on && b.id !== 0);
   const head = objs.reduce((m, b) => b.x < m.x ? b : m, objs[0]);
-  /** @type {Task[]} */ const tasks = [];
+  /** @type {Cand[]} */ const tasks = [];
   for (const dy of [0, 0.12*W, -0.12*W]) for (const V of [8.5, 10]) {
     const x = h.x - 0.02, y = h.y + dy;
-    tasks.push({ place: [x, y], phi: Math.atan2(head.y - y, head.x - x), theta: 0, a: 0, b: -0.05, V, picks: { ball: null, pocket: null }, refine: null, noise: [] });
+    tasks.push({ place: [x, y], phi: Math.atan2(head.y - y, head.x - x), theta: 0, a: 0, b: -0.05, V, picks: { ball: null, pocket: null }, refine: null, noise: [], tag: { shot: 'break' } });
   }
   return tasks;
 }
@@ -198,7 +220,7 @@ function withCue(s, place) {
  */
 export async function plan(s, level, evalBatch, rng) {
   const L = LEVELS[level], m = s.match, inHand = m.inHand !== 'none';
-  /** @type {Task[]} */ let tasks;
+  /** @type {Cand[]} */ let tasks;
   if (m.brk && HARD_BREAK.includes(m.game)) tasks = breakTasks(s);
   else {
     const places = inHand ? placements(s, L) : [null];
@@ -207,17 +229,54 @@ export async function plan(s, level, evalBatch, rng) {
   }
   if (!tasks.length) {   // nothing found at all: a firm hit at the first legal ball
     const c = /** @type {BallState} */ (s.balls.find(b => b.id === 0)), id = GAMES[m.game].legalFirst(m, s.balls)[0], o = s.balls.find(b => b.id === id) ?? c;
-    tasks = [{ place: null, phi: Math.atan2(o.y - c.y, o.x - c.x), theta: 0, a: 0, b: 0, V: 2.5, picks: { ball: id ?? null, pocket: null }, refine: null, noise: [] }];
+    tasks = [{ place: null, phi: Math.atan2(o.y - c.y, o.x - c.x), theta: 0, a: 0, b: 0, V: 2.5, picks: { ball: id ?? null, pocket: null }, refine: null, noise: [], tag: { shot: 'fallback' } }];
   }
   const first = await evalBatch(s, tasks);
-  const order = first.map((r, i) => i).sort((i, j) => first[j].mean - first[i].mean);
+  const order = finalists(tasks, first, Math.max(1, L.finalists));
   /** @type {Plan[]} */ let best = [];
-  const fin = order.slice(0, Math.max(1, L.finalists)).map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(L, L.samples, rng) }));
-  const second = L.samples > 1 ? await evalBatch(s, fin) : fin.map((t, i) => first[order[i]]);
-  best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: tasks[order[i]].refine ? 'pot' : tasks[order[i]].V >= 8 ? 'break' : 'safety' }));
+  const fin = order.map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(planSigma(L, tasks[i].V), L.samples, rng) }));
+  const second = L.samples > 1 ? await evalBatch(s, fin) : order.map(i => first[i]);
+  best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: tasks[order[i]].refine ? 'pot' : t.V >= 8 ? 'break' : 'safety', tag: t.tag }));
   if (L.deep) await deepen(s, best, second, evalBatch);
+  if (L.samples > 1 && best.length > 1) {
+    // a handful of strokes flatters a long shot that made it once (a 9 worth 1000 dropped in one of eight strokes): the
+    // leaders are struck again, twice as often, before one is chosen
+    const top = best.map((p, i) => i).sort((i, j) => best[j].value - best[i].value).slice(0, CONFIRM);
+    const more = await evalBatch(s, top.map(i => ({ ...fin[i], noise: noiseRows(planSigma(L, fin[i].V), 2*L.samples + 1, rng).slice(1) })));
+    top.forEach((i, k) => { best[i].value = (best[i].value + 2*more[k].mean)/3; best[i].kept = (best[i].kept + 2*more[k].kept)/3; });
+  }
   best.sort((a, b) => b.value - a.value);
   return best[0];
+}
+
+/** How many finalists are struck again before the choice. */
+export const CONFIRM = 3;
+/** Pot candidates a shot class may put among the finalists, and the share of finalists kept for safeties. */
+const SAME_LINE = 2, SAFE_SHARE = 1/3;
+const isPot = (/** @type {Cand} */ t) => t.tag.shot === 'direct' || t.tag.shot === 'bank' || t.tag.shot === 'combo' || t.tag.shot === 'move';
+
+/**
+ * The candidates struck again with error: the best by the exact first pass, but at most `SAME_LINE` speeds and spins of
+ * one pot line, and a third of the places kept for the best safeties. Struck exactly, a hard pot that drops beats every
+ * safety, so without both rules the finalists can be eight versions of one long shot and no safety at all. Safeties,
+ * kicks and the sweep are not capped: their strokes on one ball differ in fraction, speed or direction, and leave the
+ * cue ball in different places.
+ * @param {Cand[]} tasks @param {TaskResult[]} first @param {number} n @returns {number[]} task indices, best first
+ */
+export function finalists(tasks, first, n) {
+  const order = first.map((r, i) => i).sort((i, j) => first[j].mean - first[i].mean);
+  const line = (/** @type {Cand} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.place}`;
+  /** @type {number[]} */ const out = [], per = /** @type {Map<string, number>} */ (new Map());
+  const safes = order.filter(i => !isPot(tasks[i])).slice(0, Math.round(n*SAFE_SHARE));
+  for (const i of order) {
+    if (out.length + safes.filter(j => !out.includes(j)).length >= n) break;
+    if (!isPot(tasks[i])) { if (!out.includes(i)) out.push(i); continue; }
+    const k = line(tasks[i]), c = per.get(k) ?? 0; if (c >= SAME_LINE) continue;
+    per.set(k, c + 1); out.push(i);
+  }
+  for (const j of safes) if (out.length < n && !out.includes(j)) out.push(j);
+  for (const i of order) if (out.length < n && !out.includes(i)) out.push(i);   // too few lines: fill with the rest
+  return out;
 }
 
 /** The next shot's search, narrow and exact, used to look one shot ahead. @type {LevelDef} */
@@ -238,10 +297,10 @@ async function deepen(s, best, res, evalBatch) {
   }).filter(j => j != null);
   const done = await Promise.all(jobs.map(j => j.tasks.length ? evalBatch(j.s2, j.tasks) : Promise.resolve([])));
   jobs.forEach((j, k) => {
-    const next = done[k].length ? Math.max(...done[k].map(r => r.mean)) : -W8.leaveTheirs*0.3;
+    const next = done[k].length ? Math.max(...done[k].map(r => r.mean)) : -turnValue(0.3);
     const g = GAMES[j.s2.match.game], lv = leave(s.params, s.table, j.s2.balls, g.legalFirst(j.s2.match, j.s2.balls), gameOpts(j.s2));
-    // a kept table with a good next pot scores about keep + leaveMine*0.6 ~ 136, so 0.45x puts it on the leave scale (~60)
-    const guessed = W8.leaveMine*lv, found = 0.45*Math.max(-200, Math.min(400, next));
+    // the found value already includes the turn after it, so half of it stands in for the guessed leave
+    const guessed = turnValue(lv), found = 0.5*Math.max(-200, Math.min(400, next));
     best[j.i].value += best[j.i].kept*(found - guessed);
   });
 }
