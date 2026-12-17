@@ -113,19 +113,23 @@ test('CI on main: starts only when main\'s head has no CI run, one at a time', (
   assert.doesNotMatch(gate, /schedule:/, 'the gate never runs on a schedule, where it has no pull request');
 });
 
-test('CI on main: which runs start CI, and which report a red main', () => {
+test('CI on main: which runs wake it, and how it reports a red main', () => {
   const wf = read('.github/workflows/main-ci.yml');
-  const start = wf.slice(wf.indexOf('\n  start:'), wf.indexOf('\n  report:')), report = wf.slice(wf.indexOf('\n  report:'));
-  const cond = (/** @type {string} */ job) => (/^ {4}if: (.+)$/m.exec(job) ?? [])[1];
-  assert.equal(cond(start), "github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_dispatch')");
-  assert.equal(cond(report), "github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.head_branch == github.event.repository.default_branch && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out' || github.event.workflow_run.conclusion == 'startup_failure')");
+  assert.equal((/^ {4}if: (.+)$/m.exec(wf) ?? [])[1], "github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'");
+  assert.deepEqual([...wf.matchAll(/^ {2}([\w-]+):\s*$/gm)].map(m => m[1]).filter(j => wf.indexOf(`\n  ${j}:`) > wf.indexOf('\njobs:')), ['start'], 'one job: a dispatched CI run fires no workflow_run, so none may wait for one');
+  assert.match(wf, /jq '\[\.\[\] \| select\(\.conclusion != "cancelled"\)\]' all\.json > runs\.json/, 'cancelled runs do not count');
+  assert.match(wf, /latest=\$\(jq -r '\.conclusion \/\/ ""' latest\.json\); url=\$\(jq -r '\.html_url \/\/ ""' latest\.json\)/, 'latest and url come from one run');
+  assert.match(wf, /if \[ "\$runs" -eq 0 \] && \[ "\$cancelled" -ge 2 \]; then\s+latest=cancelled_repeatedly/, 'repeated cancels count as red, not as a reason to start CI again');
+  assert.match(wf, /issues\?state=all&labels=ci/, 'a closed issue for the commit is not filed again');
   assert.match(wf, /^permissions: \{\}$/m, 'write permissions are per job');
-  assert.match(report, /pull-requests: read/);
-  assert.match(report, /if \[ "\$SHA" != "\$head" \]; then .*exit 0; fi/, 'reports only the current head');
-  const dedupe = report.indexOf('grep -qxF "$title"'), create = report.indexOf('gh issue create');
+  assert.match(wf, /pull-requests: read/);
+  assert.match(wf, /jq '\[\.\[\] \| select\(\.status == "completed"\)\]\[0\] \/\/ \{\}' runs\.json > latest\.json/, 'judges the newest finished run on the head');
+  const dedupe = wf.indexOf('grep -qxF "$title"'), create = wf.indexOf('gh issue create');
   assert.ok(dedupe > 0 && dedupe < create, 'checks for an open issue on the commit before filing');
-  assert.match(report, /gh label create ci /);
-  assert.match(report, /gh issue create --repo "\$REPO" --label ci --label "needs Kim" --assignee "\$OWNER"/);
-  for (const job of [start, report]) assert.match(job, /issues\?state=open&labels=ci&per_page=100" --jq '\.\[\] \| select\(\.pull_request \| not\)/, 'issue lookups use the label the report files with, and skip pull requests');
-  assert.match(start, /= success \]; then[\s\S]*gh issue close/, 'a green head closes the red-main issues');
+  assert.match(wf, /failure\|timed_out\|startup_failure\|cancelled_repeatedly\)/);
+  assert.match(wf, /gh label create ci /);
+  assert.match(wf, /gh issue create --repo "\$REPO" --label ci --label "needs Kim" --assignee "\$OWNER"/);
+  assert.match(wf, /issues\?state=open&labels=ci&per_page=100" --jq '\.\[\] \| select\(\.pull_request \| not\)/, 'issue lookups use the label the report files with, and skip pull requests');
+  assert.match(wf, /titles=\$\(gh api [^\n]*\n\s+if printf '%s\\n' "\$titles" \| grep -qxF "\$title"/, 'a failed lookup stops the step instead of filing');
+  assert.match(wf, /success\)\s+numbers=\$\(open_red \.number\)\s+for n in \$numbers[\s\S]*gh issue close/, 'a green head closes the red-main issues');
 });

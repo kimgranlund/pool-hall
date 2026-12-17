@@ -92,5 +92,5 @@ export function shotRecord(ev, st, call) {
   const cueRailFirst = ev.some(e => (e.type === 'cushion' || e.type === 'jaw') && e.ids[0] === 0 && e.t < tFirst);
   const calledAtContact = call.ball == null && call.pocket != null && first != null && cueRailFirst;
   const calledBall = calledAtContact ? first : call.ball;
-  return { brk: st.brk, first, pots, scratch, jumped, railAfter, railBalls, hist, calledBall, calledAtContact, calledPocket: call.pocket, push: call.push, lowestBefore: call.lowestBefore, legalBefore: call.legalBefore };
+  return { brk: st.brk, first, pots, scratch, jumped, railAfter, railBalls, hist, calledBall, calledAtContact, kick: cueRailFirst && first != null, calledPocket: call.pocket, push: call.push, lowestBefore: call.lowestBefore, legalBefore: call.legalBefore };
 }

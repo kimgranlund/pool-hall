@@ -109,6 +109,9 @@ function renderEnd(m, game) {
     show.textContent = `${w.name} won · show result`;
   }
   $('#endhow').textContent = st.msg;
+  // experience points this rack (a drill set earns time only) and the next unlock (issue #37)
+  const x = m.xp, xpEl = $('#endxp'); xpEl.hidden = !x;
+  if (x) xpEl.textContent = `+${x.rack} XP ${d ? 'this set' : `this ${u}`}. ${x.xp} XP in all.` + (x.next ? ` ${x.next.name} unlocks at ${x.next.at} XP.` : ' Every cue is unlocked.');
   const shownKey = `${racks}|${d ? d.tries : ''}`;
   if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
     card.dataset.shown = shownKey;
@@ -177,11 +180,19 @@ export function renderTip(a, b, limit) {
   putText($('#tipv'), txt); putAttr($('#pad'), 'aria-valuetext', txt);
 }
 
-/** The angle on the spin control: the dial's knob and fill, and the tilt of the ball seen down the cue. @param {number} deg */
-export function renderElevation(deg) {
+/**
+ * The angle on the spin control: the dial's knob and fill, and the tilt of the ball seen down the cue. The jump zone
+ * (the angles that pick up the jump cue) is a band on the dial; inside it the readout says the jump cue is in hand.
+ * @param {number} deg @param {readonly [number, number]} zone @param {boolean} jump the jump cue is in hand
+ */
+export function renderElevation(deg, zone, jump) {
   const w = $('#sbwrap'), t = deg*Math.PI/180;
   putStyle(w, '--th', deg.toFixed(2) + 'deg');
   putStyle(w, '--s', Math.sin(t).toFixed(4)); putStyle(w, '--c', Math.cos(t).toFixed(4));
+  putStyle(w, '--j0', zone[0] + 'deg'); putStyle(w, '--j1', zone[1] + 'deg');
+  putAttr($('#shot'), 'data-jump', String(jump));
+  const v = deg.toFixed(deg < 10 && deg % 1 ? 1 : 0) + '°';
   putAttr($('#angle'), 'aria-valuenow', deg.toFixed(1));
-  putText($('#elevv'), deg.toFixed(deg < 10 && deg % 1 ? 1 : 0) + '°');
+  putAttr($('#angle'), 'aria-valuetext', jump ? `${v}, jump cue` : v);
+  putText($('#elevv'), v);   // the same width in and out of the zone: the dial's 'jump' label and colours say it (review of PR 57)
 }

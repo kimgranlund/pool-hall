@@ -20,6 +20,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
 - On an upright screen the table turns on its side when that fits the box better; aiming maps through the same
   turn (`tests/browser/player-mode.test.js`).
+- The jump cue in hand shows on the dial and the pod by colour (the accent) and by the zone band, never by a word added to a readout: " jump" changed the angle readout's width and spilled off the pod's 7-radius side box on a phone (PR 57 review). The dial's fixed "jump" label and `aria-valuetext` carry the word.
 
 ## Traps
 

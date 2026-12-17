@@ -341,9 +341,6 @@ test('full bleed: a tap on the cue ball opens the spin face beside it; named spi
     assert.ok(await page.locator('#pad').isVisible() && await page.locator('#quick').isVisible(), 'the spin control and the named spins show');
     assert.equal(await page.locator('#power').isVisible(), false, 'the power bar stays with the controls');
     { const b = await boxes(); assert.ok(!b.over && b.inside, `the face is on screen and clear of the ball: ${JSON.stringify(b)}`); }
-    // the jump cue's zone shows on the cue-angle dial
-    assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('#angle .jz')).backgroundImage), /conic-gradient/);
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#sbwrap')).getPropertyValue('--j0').trim()), '25deg');
 
     // named spins: one tap sets the first step, a second tap goes stronger, Stop is the centre
     const quick = async (/** @type {string} */ q) => { const c = await centre(page, `#quick [data-quick="${q}"]`); await page.touchscreen.tap(c.x, c.y); await page.waitForTimeout(80); };

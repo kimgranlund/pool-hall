@@ -50,6 +50,8 @@ export interface CueBuild {
   readonly jumpKeep: number;
   /** short description shown in the cue rack */
   readonly blurb: string;
+  /** experience points that unlock it; 0: in the rack from the start (src/app/cues.js, issue #37) */
+  readonly unlockXp: number;
 }
 /** A player's four cues, by cue build id. */
 export type CueLoadout = Readonly<Record<CueSlot, string>>;
@@ -208,6 +210,8 @@ export interface ShotRecord {
   calledBall: number | null;
   /** calledBall was taken from the first ball hit on a kick, not called at the stroke */
   calledAtContact: boolean;
+  /** a kick: the cue ball met a cushion or jaw before any ball, and then hit one */
+  kick: boolean;
   calledPocket: number | null;
   push: boolean;
   lowestBefore: number;
@@ -240,6 +244,45 @@ export interface PlayerStats {
   bestRun: number;
   /** racks won from this player's own break without the opponent shooting */
   breakAndRuns: number;
+}
+
+/**
+ * Advanced shots that earn experience points, each on a legal shot that is not a break or a push out
+ * (`featsOf` in src/app/progress.js holds the exact conditions): english on a shot that pockets, a kick that hits a
+ * ball, a bank, a combination, a jump over a ball in the cue ball's way, a massé that curves to a ball off the aim line.
+ */
+export type Feat = 'english' | 'kick' | 'bank' | 'combo' | 'jump' | 'masse';
+/** What a device's players have done, summed over every session. Experience points are computed from it, never stored. */
+export interface XpCounts {
+  /** seconds at the table (gaps between a player's strokes, each capped) */
+  seconds: number;
+  /** racks (games) won by a player, not the computer; drills excluded */
+  racks: number;
+  /** matches won (a race of more than one rack, won) */
+  matches: number;
+  breakAndRuns: number;
+  feats: Record<Feat, number>;
+}
+/** The saved profile, one per device (localStorage). Bump `v` when its shape changes. */
+export interface Profile {
+  v: 1;
+  counts: XpCounts;
+  /** each seat's cue rack as last set, or null for the defaults */
+  loadouts: [CueLoadout, CueLoadout] | null;
+}
+/** Experience points for the view: the total, the next cue to unlock, this rack's points and the last unlock notice. */
+export interface XpSummary {
+  xp: number;
+  /** the next cue still locked and the points it needs, or null when every cue is unlocked */
+  next: { id: string; name: string; at: number } | null;
+  /** points earned since this rack, match or drill set started */
+  rack: number;
+  /** the cues named by the latest unlock notice (kept until the next one) */
+  unlocked: string[];
+  /** counts up with each unlock notice, so a view can say so once */
+  seq: number;
+  /** false when the device refused storage: the points last only for this visit */
+  saved: boolean;
 }
 
 /** A drill in progress: one player, a set of attempts, a score. */

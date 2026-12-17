@@ -1,11 +1,14 @@
-# CI on main (docs/merging.md). A merge made by auto-merge (GITHUB_TOKEN) fires no workflows, not CI's push run either.
-# start: starts CI on main's head when that commit has no CI run yet. It runs after a green CI or PR gate run on a pull
-#   request (the moments a merge is about to land) and hourly as the backstop for merges that land after those; red PR
-#   runs and CI on main itself skip it, and a skipped job bills nothing. When main's head has a green CI run it closes
-#   the open red-main issues.
-# report: when CI on main ends red (failure, timed out, failed to start) on main's current head, it opens one
-#   `needs Kim` issue for that commit, assigned to the repository owner. A red main after an auto-merge has no push
-#   author to tell. A cancelled run (superseded, or cancelled by hand) stays quiet.
+# CI on main (docs/merging.md). A merge made by auto-merge (GITHUB_TOKEN) fires no workflows, not CI's push run either,
+# and a CI run started here by workflow_dispatch fires no workflow_run when it ends (seen 2026-12-16: the red run on
+# a69533a woke nothing). So one job does both halves, from the runs it can see:
+# - runs after a green CI or PR gate run on a pull request (the moments a merge is about to land) and hourly as the
+#   backstop, and after CI's push or hand-dispatched run on main; red PR runs skip it, and a skipped job bills nothing;
+# - starts CI on main's head when that commit has no CI run yet;
+# - when the newest finished CI run on main's head is red (failure, timed out, failed to start), opens one `needs Kim`
+#   issue for that commit, assigned to the repository owner; when it is green, closes the open ones.
+#   A cancelled run (superseded, or cancelled by hand) is not counted, unless every run on the head was cancelled and
+#   there were two or more: then the head counts as red and CI is not started again (a hung job, timed out).
+#   One issue per commit: a closed issue for the same commit is not filed again.
 name: CI on main
 
 on:
@@ -20,13 +23,14 @@ permissions: {}
 
 jobs:
   start:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'push' && github.event.workflow_run.event != 'workflow_dispatch')
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: write
       contents: read
       issues: write
+      pull-requests: read
     concurrency:
       group: main-ci-start
       cancel-in-progress: false
@@ -34,55 +38,41 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+      OWNER: ${{ github.repository_owner }}
     steps:
       - run: |
           head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)
           # CI runs on this commit, newest first, not cancelled. A PR's CI never matches, since squash makes a new commit.
-          gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&branch=$BRANCH&per_page=20" --jq '[.workflow_runs[] | select(.conclusion != "cancelled")]' > runs.json
-          runs=$(jq length runs.json)
-          case "$runs" in ''|*[!0-9]*) echo "::error::could not count CI runs on $head: $runs"; exit 1 ;; esac
-          if [ "$runs" -eq 0 ]; then
+          gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&branch=$BRANCH&per_page=20" --jq '.workflow_runs' > all.json
+          jq '[.[] | select(.conclusion != "cancelled")]' all.json > runs.json
+          runs=$(jq length runs.json); cancelled=$(jq '[.[] | select(.conclusion == "cancelled")] | length' all.json)
+          case "$runs$cancelled" in ''|*[!0-9]*) echo "::error::could not count CI runs on $head"; exit 1 ;; esac
+          # The newest finished run that counts decides; latest and url come from the same run.
+          jq '[.[] | select(.status == "completed")][0] // {}' runs.json > latest.json
+          latest=$(jq -r '.conclusion // ""' latest.json); url=$(jq -r '.html_url // ""' latest.json)
+          if [ "$runs" -eq 0 ] && [ "$cancelled" -ge 2 ]; then
+            latest=cancelled_repeatedly; url=$(jq -r '.[0].html_url' all.json)
+          elif [ "$runs" -eq 0 ]; then
             gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"; echo "started CI on $BRANCH at $head"
           else
             echo "$BRANCH at $head already has CI"
           fi
-          if [ "$(jq -r '.[0].conclusion // ""' runs.json)" = success ]; then
-            url=$(jq -r '.[0].html_url' runs.json)
-            for n in $(gh api "repos/$REPO/issues?state=open&labels=ci&per_page=100" --jq '.[] | select(.pull_request | not) | select(.title | startswith("CI is red on '"$BRANCH"'")) | .number'); do
-              gh issue comment "$n" --repo "$REPO" --body "CI is green on $BRANCH again at $head: $url"
-              gh issue close "$n" --repo "$REPO"; echo "closed #$n"
-            done
-          fi
-
-  report:
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/ci.yml' && github.event.workflow_run.head_branch == github.event.repository.default_branch && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch') && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out' || github.event.workflow_run.conclusion == 'startup_failure')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-      pull-requests: read
-    concurrency:
-      group: main-ci-report
-      cancel-in-progress: false
-    env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
-      OWNER: ${{ github.repository_owner }}
-      BRANCH: ${{ github.event.repository.default_branch }}
-      SHA: ${{ github.event.workflow_run.head_sha }}
-      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-      RUN_URL: ${{ github.event.workflow_run.html_url }}
-    steps:
-      - run: |
-          head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)
-          if [ "$SHA" != "$head" ]; then echo "$SHA is no longer the head of $BRANCH; not reporting"; exit 0; fi
-          title="CI is red on $BRANCH at ${SHA:0:7}"
-          if gh api "repos/$REPO/issues?state=open&labels=ci&per_page=100" --jq '.[] | select(.pull_request | not) | .title' | grep -qxF "$title"; then
-            echo "an open issue already names this commit"; exit 0
-          fi
-          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0] | if . then "#\(.number) \(.title)" else "none found" end') || pr="could not be looked up"
-          gh label create ci --repo "$REPO" 2>/dev/null || true
-          gh label create "needs Kim" --repo "$REPO" 2>/dev/null || true
-          gh issue create --repo "$REPO" --label ci --label "needs Kim" --assignee "$OWNER" --title "$title" \
-            --body "$(printf 'CI ended %s on %s at %s.\n\n- Merged pull request: %s\n- Run: %s\n\nOpened by .github/workflows/main-ci.yml; it closes itself when CI on %s is green again.' "$CONCLUSION" "$BRANCH" "$SHA" "$pr" "$RUN_URL" "$BRANCH")"
+          open_red() { gh api "repos/$REPO/issues?state=open&labels=ci&per_page=100" --jq '.[] | select(.pull_request | not) | select(.title | startswith("CI is red on '"$BRANCH"'")) | '"$1"; }
+          case "$latest" in
+            success)
+              numbers=$(open_red .number)
+              for n in $numbers; do
+                gh issue comment "$n" --repo "$REPO" --body "CI is green on $BRANCH again at $head: $url"
+                gh issue close "$n" --repo "$REPO"; echo "closed #$n"
+              done ;;
+            failure|timed_out|startup_failure|cancelled_repeatedly)
+              title="CI is red on $BRANCH at ${head:0:7}"
+              # Any issue, open or closed, with this exact title: a closed one means Kim has seen this commit.
+              titles=$(gh api "repos/$REPO/issues?state=all&labels=ci&per_page=100&sort=created&direction=desc" --jq '.[] | select(.pull_request | not) | .title')
+              if printf '%s\n' "$titles" | grep -qxF "$title"; then echo "an issue already names ${head:0:7}"; exit 0; fi
+              pr=$(gh api "repos/$REPO/commits/$head/pulls" --jq '.[0] | if . then "#\(.number) \(.title)" else "none found" end') || pr="could not be looked up"
+              gh label create ci --repo "$REPO" 2>/dev/null || true
+              gh label create "needs Kim" --repo "$REPO" 2>/dev/null || true
+              gh issue create --repo "$REPO" --label ci --label "needs Kim" --assignee "$OWNER" --title "$title" \
+                --body "$(printf 'CI ended %s on %s at %s.\n\n- Merged pull request: %s\n- Run: %s\n\nOpened by .github/workflows/main-ci.yml; it closes itself when CI on %s is green again.' "$latest" "$BRANCH" "$head" "$pr" "$url" "$BRANCH")" ;;
+          esac
