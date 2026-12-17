@@ -432,7 +432,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .toolbar{max-width:100%;padding:2px}.toolbar .grp,.toolbar{gap:0}
  .toolbar button.ic{width:clamp(32px,calc((100vw - 30px)/10),44px)}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
- .sethead{padding:16px 14px 4px}.setbody{padding:0 14px 20px}.settabs{gap:2px}.settabs button{padding:0 2px}   /* a phone: the four tabs need the width */
+ .sethead{padding:16px 14px 4px}.setbody{padding:0 14px 20px}.settabs{gap:2px;grid-template-columns:repeat(4,auto)}.settabs button{padding:0 2px;font-size:var(--text-s)}   /* a phone: the four tabs need the width; columns sized by their labels, so a wider font cannot clip one */
  /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
  #endcard{padding:14px 14px 12px}#endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px;font-size:var(--text-s);line-height:1.35}.endcap{margin:0 0 10px}.endxp{margin:0 0 4px;line-height:1.35}
  .endacts button{min-height:38px}
