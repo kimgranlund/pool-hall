@@ -361,9 +361,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* settings */
 #settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-m);width:min(760px,94vw);max-height:88vh;padding:0}
 #settings::backdrop{background:var(--scrim)}
-.sethead{display:flex;justify-content:space-between;align-items:center;padding:20px 26px 6px;position:sticky;top:0;background:var(--bg2);z-index:1}
+.sethead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:20px 26px 6px;position:sticky;top:0;background:var(--bg2);z-index:1}
 .sethead h2{margin:0;font-size:var(--text-xl)}
 .setbody{padding:0 26px 26px}
+/* the four tabs: what you play, what you play with, what the screen shows, how you drive it */
+.settabs{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:12px 0 4px}
+.settabs button{padding:0 6px;white-space:nowrap}
+.settabs button[aria-selected=true]{background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
+#touchhelp+.touchonly{margin-top:20px}
+@media (hover:hover) and (pointer:fine){#touchhelp,.touchonly{display:none}}
 .setbody h3{font-size:var(--text-m);color:var(--mute);font-family:var(--font-ui);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:22px 0 4px}
 .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .set label{font-size:var(--text-m)}
@@ -426,6 +432,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .toolbar{max-width:100%;padding:2px}.toolbar .grp,.toolbar{gap:0}
  .toolbar button.ic{width:clamp(32px,calc((100vw - 30px)/10),44px)}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
+ .sethead{padding:16px 14px 4px}.setbody{padding:0 14px 20px}.settabs{gap:2px}.settabs button{padding:0 2px}   /* a phone: the four tabs need the width */
  /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
  #endcard{padding:14px 14px 12px}#endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px;font-size:var(--text-s);line-height:1.35}.endcap{margin:0 0 10px}.endxp{margin:0 0 4px;line-height:1.35}
  .endacts button{min-height:38px}
@@ -637,41 +644,51 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 </nav>
 </main>
 <dialog id="settings" aria-labelledby="settingstitle">
- <div class="sethead"><h2 id="settingstitle">Settings</h2><button id="closesettings">Done</button></div>
+ <div class="sethead"><h2 id="settingstitle">Settings</h2><button id="closesettings">Done</button>
+  <div class="settabs" role="tablist" aria-label="Settings"><button role="tab" id="tab-play" aria-controls="set-play" aria-selected="true" tabindex="0" data-tab="play">Play</button><button role="tab" id="tab-gear" aria-controls="set-gear" aria-selected="false" tabindex="-1" data-tab="gear">Equipment</button><button role="tab" id="tab-view" aria-controls="set-view" aria-selected="false" tabindex="-1" data-tab="view">Aim &amp; view</button><button role="tab" id="tab-ctl" aria-controls="set-ctl" aria-selected="false" tabindex="-1" data-tab="ctl">Controls</button></div>
+ </div>
  <div class="setbody">
-  <h3>Game</h3>
-  <div class="set"><label for="game">Game<small>Changing it starts a new match or drill; Undo brings the old one back.</small></label><select id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></div>
-  <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small>Racks to win the match; open play never ends</small></label><select id="race"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></div>
-  <div class="set"><label for="p2">Player 2<small>Who plays the second seat</small></label><select id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></div>
-  <div class="set" id="goalwrap" hidden><label for="goal">Points to win</label><select id="goal"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></div>
-  <div class="set"><label for="logbtn">Game log<small>Every shot this visit, each with a link that replays it: copy it and paste it to report how a game went</small></label><button id="logbtn" type="button">Copy</button></div>
-  <p id="lognote" class="xpline" role="status" hidden></p>
-  <textarea id="logtext" class="logtext" readonly hidden aria-label="Game log, to copy by hand"></textarea>
-  <h3>Table</h3>
-  <div class="set"><label for="pockets">Pocket sizes<small>Corner / side mouth, jaw to jaw</small></label><select id="pockets"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></div>
-  <div class="set"><label for="cloth">Cloth<small>Sliding and rolling friction</small></label><select id="cloth"><option value="t860">Simonis 860</option><option value="t760">Simonis 760 (fast)</option><option value="worn">Worn or humid</option></select></div>
-  <div class="set"><label for="railfin">Rails</label><select id="railfin"><option value="walnut">Walnut</option><option value="black">Black</option></select></div>
-  <div class="set"><label for="metal">Castings</label><select id="metal"><option value="bronze">Bronze</option><option value="nickel">Nickel</option></select></div>
-  <h3>Cues</h3>
-  <div class="set"><label for="cueseat">Cue rack<small>Each player carries four cues; the game picks one for each stroke</small></label><select id="cueseat"><option value="0">Player 1</option><option value="1">Player 2</option></select></div>
-  <p id="xpline" class="xpline" hidden></p>
-  <p class="xpline">Experience points come from time at the table, racks and matches won, and english, kicks, banks, combinations, jumps and massés on legal shots. They unlock more cues. The computer earns none.</p>
-  <div class="set"><label for="cue-break">Break cue<small>For the break</small></label><select id="cue-break" data-slot="break"></select></div>
-  <div class="set"><label for="cue-jump">Jump cue<small>Picked up in the jump zone, 25° to 60° on the angle dial; a massé stays with the playing cue</small></label><select id="cue-jump" data-slot="jump"></select></div>
-  <div class="set"><label for="cue-game">8, 9 and 10-ball cue<small>Every other stroke in 8, 9 and 10-ball, one-pocket and bank pool</small></label><select id="cue-game" data-slot="game"></select></div>
-  <div class="set"><label for="cue-straight">14.1 cue<small>Every other stroke in straight pool</small></label><select id="cue-straight" data-slot="straight"></select></div>
-  <div id="cuecard" class="cuecard"><!-- generated: the four cues' metrics and scores (src/input/panel.js) --></div>
-  <h3>Balls</h3>
-  <div class="set"><label for="set">Ball set</label><select id="set"><option value="aramith">Aramith Pro</option><option value="traditional">Traditional</option></select></div>
-  <div class="set"><label for="spots">Dotted cue ball<small>Shows the cue ball's spin</small></label><input type="checkbox" id="spots" checked></div>
-  <h3>View</h3>
-  <div class="set"><label for="speed">Playback speed</label><select id="speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">1/10 speed</option></select></div>
-  <div class="set"><label for="previewlen">Aim preview<small>Where the balls go if you shoot now</small></label><select id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></div>
-  <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><input type="checkbox" id="guide" checked></div>
-  <div class="set"><label for="trace">Trace cue ball path</label><input type="checkbox" id="trace"></div>
-  <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset" checked></div>
-  <h3>Controls</h3>
-  <dl class="keys" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
+  <section role="tabpanel" id="set-play" aria-labelledby="tab-play" data-tab="play">
+   <div class="set"><label for="game">Game<small>Changing it starts a new match or drill; Undo brings the old one back.</small></label><select id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></div>
+   <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small>Racks to win the match; open play never ends</small></label><select id="race"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></div>
+   <div class="set"><label for="p2">Player 2<small>Who plays the second seat</small></label><select id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></div>
+   <div class="set" id="goalwrap" hidden><label for="goal">Points to win</label><select id="goal"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></div>
+   <div class="set"><label for="logbtn">Game log<small>Every shot this visit, each with a link that replays it: copy it and paste it to report how a game went</small></label><button id="logbtn" type="button">Copy</button></div>
+   <p id="lognote" class="xpline" role="status" hidden></p>
+   <textarea id="logtext" class="logtext" readonly hidden aria-label="Game log, to copy by hand"></textarea>
+  </section>
+  <section role="tabpanel" id="set-gear" aria-labelledby="tab-gear" data-tab="gear" hidden>
+   <h3>Table</h3>
+   <div class="set"><label for="pockets">Pocket sizes<small>Corner / side mouth, jaw to jaw</small></label><select id="pockets"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></div>
+   <div class="set"><label for="cloth">Cloth<small>Sliding and rolling friction</small></label><select id="cloth"><option value="t860">Simonis 860</option><option value="t760">Simonis 760 (fast)</option><option value="worn">Worn or humid</option></select></div>
+   <div class="set"><label for="railfin">Rails</label><select id="railfin"><option value="walnut">Walnut</option><option value="black">Black</option></select></div>
+   <div class="set"><label for="metal">Castings</label><select id="metal"><option value="bronze">Bronze</option><option value="nickel">Nickel</option></select></div>
+   <h3>Cues</h3>
+   <div class="set"><label for="cueseat">Cue rack<small>Each player carries four cues; the game picks one for each stroke</small></label><select id="cueseat"><option value="0">Player 1</option><option value="1">Player 2</option></select></div>
+   <p id="xpline" class="xpline" hidden></p>
+   <p class="xpline">Experience points come from time at the table, racks and matches won, and english, kicks, banks, combinations, jumps and massés on legal shots. They unlock more cues. The computer earns none.</p>
+   <div class="set"><label for="cue-break">Break cue<small>For the break</small></label><select id="cue-break" data-slot="break"></select></div>
+   <div class="set"><label for="cue-jump">Jump cue<small>Picked up in the jump zone, 25° to 60° on the angle dial; a massé stays with the playing cue</small></label><select id="cue-jump" data-slot="jump"></select></div>
+   <div class="set"><label for="cue-game">8, 9 and 10-ball cue<small>Every other stroke in 8, 9 and 10-ball, one-pocket and bank pool</small></label><select id="cue-game" data-slot="game"></select></div>
+   <div class="set"><label for="cue-straight">14.1 cue<small>Every other stroke in straight pool</small></label><select id="cue-straight" data-slot="straight"></select></div>
+   <div id="cuecard" class="cuecard"><!-- generated: the four cues' metrics and scores (src/input/panel.js) --></div>
+   <h3>Balls</h3>
+   <div class="set"><label for="set">Ball set</label><select id="set"><option value="aramith">Aramith Pro</option><option value="traditional">Traditional</option></select></div>
+  </section>
+  <section role="tabpanel" id="set-view" aria-labelledby="tab-view" data-tab="view" hidden>
+   <div class="set"><label for="previewlen">Aim preview<small>Where the balls go if you shoot now</small></label><select id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></div>
+   <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><input type="checkbox" id="guide" checked></div>
+   <div class="set"><label for="trace">Trace cue ball path</label><input type="checkbox" id="trace"></div>
+   <div class="set"><label for="spots">Dotted cue ball<small>Shows the cue ball's spin</small></label><input type="checkbox" id="spots" checked></div>
+   <div class="set"><label for="speed">Playback speed</label><select id="speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">1/10 speed</option></select></div>
+   <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset" checked></div>
+  </section>
+  <section role="tabpanel" id="set-ctl" aria-labelledby="tab-ctl" data-tab="ctl" hidden>
+   <p class="xpline touchonly">On a phone in full screen:</p>
+   <dl class="keys" id="touchhelp"><dt>Tap the table</dt><dd>Show or hide the score and toolbar</dd><dt>Tap the cue ball</dt><dd>Open the spin control beside it</dd><dt>Tap a ball, then a pocket</dt><dd>Aim at the ball full, then cut it into that pocket</dd><dt>Drag on the table</dt><dd>Turn the aim finely; the farther from the cue ball, the finer</dd><dt>◀ ▶</dt><dd>Nudge the aim a twentieth of a degree; hold to repeat</dd><dt>Pull back on the cue</dt><dd>Load power; let go to shoot, or slide back to the start to call it off</dd><dt>Drag the cue ball</dt><dd>Place it, with ball in hand</dd></dl>
+   <p class="xpline touchonly">With a keyboard:</p>
+   <dl class="keys" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
+  </section>
  </div>
 </dialog>
 <!-- The write-up lives in doc.html only; it is loaded here so the page reads as one. -->

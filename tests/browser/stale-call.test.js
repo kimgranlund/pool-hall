@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre, inSettings, pickGame, stroke, openTable } from './ui.js';
+import { aimAt, centre, inSettings, pickGame, settingTab, stroke, openTable } from './ui.js';
 
 test('aim guide off: the stroke calls the ball on the aim line now, not the last one drawn', async () => {
   const srv = await serve(), browser = await chromium.launch();
@@ -25,7 +25,7 @@ test('aim guide off: the stroke calls the ball on the aim line now, not the last
     await aimAt(page, apex.x, apex.y);
     assert.equal(await page.evaluate(() => window.__pool.model().aim.hit), apexId);
     // 2. guide off, aim away from the rack toward the head rail
-    await inSettings(page, async () => { await page.uncheck('#guide'); });
+    await inSettings(page, async () => { await settingTab(page, '#guide'); await page.uncheck('#guide'); });
     const cue = await centre(page, '.ball[data-id="0"]');
     await aimAt(page, cue.x - 120, cue.y);
     // 3. stroke along that line: Ctrl-drag toward the foot rail, release

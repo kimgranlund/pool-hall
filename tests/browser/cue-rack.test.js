@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { openTable, inSettings } from './ui.js';
+import { openTable, inSettings, settingTab } from './ui.js';
 
 test('cue rack: the Settings pickers set the cue the strike uses, and the card shows its metrics', async () => {
   const srv = await serve(), browser = await chromium.launch();
@@ -17,6 +17,7 @@ test('cue rack: the Settings pickers set the cue the strike uses, and the card s
     const now = () => page.evaluate(() => { const m = window.__pool.model(); return { slot: m.cueSlot, id: m.cueBuild.id, oz: m.params.cueOz, tip: m.params.tip, cue: m.params.cue }; });
     assert.deepEqual(await now(), { slot: 'break', id: 'brk-predator', oz: 19, tip: 'phenolic', cue: 'carbon' }, 'the break starts with player 1\'s break cue');
     await inSettings(page, async dlg => {
+      await settingTab(page, '#cue-break');
       assert.equal(await dlg.locator('#cue-break').inputValue(), 'brk-predator');
       assert.equal(await dlg.locator('#cuecard tbody th[scope=row]').count(), 4, 'one row per slot');
       assert.match(await dlg.locator('#cuecard tbody tr').first().textContent(), /Break cue.*Predator BK Rush in hand/);
@@ -65,6 +66,7 @@ test('cue unlocks: a fresh profile greys out locked cues with their points, a se
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await openTable(page, srv.url);
     await inSettings(page, async dlg => {
+      await settingTab(page, '#cue-break');
       const hick = dlg.locator('#cue-break option[value="brk-hickory"]');
       assert.equal(await hick.getAttribute('disabled'), '', 'a locked cue is listed but cannot be picked');
       assert.match(await hick.textContent(), /Hickory break · 800 XP/);

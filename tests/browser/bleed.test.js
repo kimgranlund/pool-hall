@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre } from './ui.js';
+import { aimAt, centre, settingTab } from './ui.js';
 
 /** @param {import('playwright').Browser} browser @param {string} url @param {number} w @param {number} h @param {boolean} [touch] */
 async function open(browser, url, w, h, touch = true) {
@@ -96,7 +96,7 @@ test('full bleed: on by default on a phone; the Settings choice turns it off, an
     assert.ok(await page.isChecked('#bleedset'));
     const pick = async (/** @type {boolean} */ on) => {
       if ((await state(page)).bleed) await page.keyboard.press('h');   // in full bleed the toolbar shows after a tap or H
-      await page.click('#settingsbtn'); await page.setChecked('#bleedset', on); await page.click('#closesettings'); await page.waitForTimeout(200);
+      await page.click('#settingsbtn'); await settingTab(page, '#bleedset'); await page.setChecked('#bleedset', on); await page.click('#closesettings'); await page.waitForTimeout(200);
     };
     await pick(false);
     assert.equal((await state(page)).bleed, false, 'off from Settings');
