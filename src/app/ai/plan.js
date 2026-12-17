@@ -36,14 +36,15 @@ import { turnValue } from './evaluate.js';
  * lines: pot lines tried; combos: two-ball combinations tried; kicks2: two-rail kicks when hidden;
  * moves: one-pocket shots that send a ball toward your pocket without potting it; field: weight of
  * where the balls lie in one-pocket (see evaluate). sigma: aim (rad), speed (fraction), tip side
- * and tip height (fractions of R), for one stroke. deep (one-shot lookahead) is off at every level:
- * over 40 racks of pro against pro-without-it it went 21-19 and cost about 0.3 s a shot.
+ * and tip height (fractions of R), for one stroke. deep (one-shot lookahead: pattern play, see `deepen`) is on at pro
+ * only. Off at every level until 2026-12-17, when, with both seats striking at the tournament error, pro with it beat
+ * pro without it 26 racks to 14 in 9-ball; the first trial, with a near-perfect stroke and the old scoring, went 21-19.
  */
 /** @type {Record<Level, LevelDef>} */
 export const LEVELS = {
   club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
   strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, combos: 2, kicks2: true, moves: 3, field: 12, sigma: [0.0016, 0.03, 0.02, 0.02] },
-  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, combos: 4, kicks2: true, moves: 5, field: 12, sigma: [0.0007, 0.02, 0.01, 0.01] },
+  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: true, combos: 4, kicks2: true, moves: 5, field: 12, sigma: [0.0007, 0.02, 0.01, 0.01] },
 };
 const MAX_V = 6, HARD_BREAK = ['eight', 'nine', 'ten', 'bank'];
 /** Safety strokes tried on each reachable legal ball: hit fractions (of a full ball, + to the left) and cue speeds (m/s). */
@@ -237,14 +238,16 @@ export async function plan(s, level, evalBatch, rng) {
   const fin = order.map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(planSigma(L, tasks[i].V), L.samples, rng) }));
   const second = L.samples > 1 ? await evalBatch(s, fin) : order.map(i => first[i]);
   best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: tasks[order[i]].refine ? 'pot' : t.V >= 8 ? 'break' : 'safety', tag: t.tag }));
-  if (L.deep) await deepen(s, best, second, evalBatch);
+  // the lookahead's correction is kept apart so the re-strike below, which averages fresh strokes, does not dilute it
+  const ahead = L.deep ? await deepen(s, best, second, evalBatch) : best.map(() => 0);
+  best.forEach((p, i) => { p.value += ahead[i]; });
   if (L.samples > 1 && best.length > 1) {
     // a handful of strokes flatters a long shot that made it once (a 9 worth 1000 dropped in one of eight strokes): the
     // leaders are struck again, twice as often, before one is chosen
     // and any pot that looks sure, since `choose` may take it over a better-valued safety on that rate
     const lead = best.map((p, i) => i).sort((i, j) => best[j].value - best[i].value), top = lead.filter((i, k) => k < CONFIRM || (best[i].kind === 'pot' && best[i].kept >= SURE));
     const more = await evalBatch(s, top.map(i => ({ ...fin[i], noise: noiseRows(planSigma(L, fin[i].V), 2*L.samples + 1, rng).slice(1) })));
-    top.forEach((i, k) => { best[i].value = (best[i].value + 2*more[k].mean)/3; best[i].kept = (best[i].kept + 2*more[k].kept)/3; });
+    top.forEach((i, k) => { best[i].value = (best[i].value - ahead[i] + 2*more[k].mean)/3 + ahead[i]; best[i].kept = (best[i].kept + 2*more[k].kept)/3; });
   }
   best.sort((a, b) => b.value - a.value);
   return choose(best);
@@ -303,10 +306,11 @@ export function finalists(tasks, first, n) {
 const NEXT = { lines: 3, speeds: [1], spins: [[0, 0], [0, 0.4], [0, -0.4]], safeties: 0, places: 0, finalists: 0, samples: 0, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, sigma: [0, 0, 0, 0] };
 
 /**
- * Look one shot ahead: where a finalist keeps the table, replace the geometric guess at the
+ * Pattern play, one shot deep: where a finalist keeps the table, replace the geometric guess at the
  * leave with the value of the best next pot the physics finds from it, weighted by how often the
  * finalist kept the table.
  * @param {AiState} s @param {Plan[]} best @param {TaskResult[]} res @param {EvalBatch} evalBatch
+ * @returns {Promise<number[]>} the correction to each finalist's value
  */
 async function deepen(s, best, res, evalBatch) {
   const me = s.match.turn;
@@ -316,13 +320,15 @@ async function deepen(s, best, res, evalBatch) {
     return { s2, tasks: potTasks(s2, NEXT, null, a.balls), i };
   }).filter(j => j != null);
   const done = await Promise.all(jobs.map(j => j.tasks.length ? evalBatch(j.s2, j.tasks) : Promise.resolve([])));
+  const out = best.map(() => 0);
   jobs.forEach((j, k) => {
     const next = done[k].length ? Math.max(...done[k].map(r => r.mean)) : -turnValue(0.3);
     const g = GAMES[j.s2.match.game], lv = leave(s.params, s.table, j.s2.balls, g.legalFirst(j.s2.match, j.s2.balls), gameOpts(j.s2));
     // the found value already includes the turn after it, so half of it stands in for the guessed leave
     const guessed = turnValue(lv), found = 0.5*Math.max(-200, Math.min(400, next));
-    best[j.i].value += best[j.i].kept*(found - guessed);
+    out[j.i] = best[j.i].kept*(found - guessed);
   });
+  return out;
 }
 
 /** Answer a pending choice for the shooter. @param {AiState} s @returns {ChoiceId} */

@@ -7,7 +7,7 @@ import { newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
 import { potLines, leave } from '../src/app/ai/geometry.js';
 import { evaluate, playOut } from '../src/app/ai/evaluate.js';
-import { plan, chooseOption } from '../src/app/ai/plan.js';
+import { plan, chooseOption, LEVELS } from '../src/app/ai/plan.js';
 import { evalLocal, createPool } from '../src/app/ai/pool.js';
 import { createDriver, pullFor } from '../src/app/ai/driver.js';
 import { handleAi } from '../src/app/ai-worker.js';
@@ -149,4 +149,12 @@ test('ai driver: a jump cue left in hand by the last cue angle is put down befor
   assert.ok(s && s.slot !== 'jump', `fired with ${s?.cue} (${s?.slot})`);
   assert.deepEqual([...planned], [c.model().params.cueOz], `planned with ${[...planned]} oz, fired with ${c.model().params.cueOz} oz`);
   d.setLevel(null);
+});
+
+test('ai pattern play: the pro looks one shot ahead from the tables its finalists keep (control: with the lookahead off it does not)', async () => {
+  const s = nineState([[0, corner.mx - 1.0, corner.my - 0.5], [1, corner.mx - 0.45, corner.my - 0.25], [2, 1.2, 0.3], [9, 0.6, 1.0]]);
+  const ahead = async () => { let n = 0; await plan(s, 'pro', async (st, tasks) => { if (st !== s) n++; return evalLocal(st, tasks); }, seeded(3)); return n; };
+  assert.ok(LEVELS.pro.deep && await ahead() > 0, 'next-shot searches from kept tables');
+  LEVELS.pro.deep = false;
+  try { assert.equal(await ahead(), 0, 'control'); } finally { LEVELS.pro.deep = true; }
 });
