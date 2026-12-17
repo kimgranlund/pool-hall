@@ -306,7 +306,8 @@ assist"), on by default on phones, if Kim wants practice without it.
 4c. **Built.** A tap on an object ball aims full ball at it; a tap on a pocket's mouth (within 16 points) then aims the ghost ball that
     pots it (geometry only, no throw). A finger drag is the lever: 0.2° a point within 30 points of the cue ball, 0.02° from 300 points.
     The ‹ › nudge buttons (0.05° a tap, repeating when held) show in the toolbar in this layout only. All values unconfirmed.
-4d. The shot-controls panel leaves the controls; step 3 (the 8-button toolbar and potted dots) follows.
+4d. **Built.** The shot-controls panel leaves the controls: they bring the score line and toolbar only, the toolbar's spin button
+    opens the spin face, and the right column shows only while a replay is open. Step 3 (the 8-button toolbar and potted dots) follows.
 
 **Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
 cushion (the pull still loads when the drawn cue runs off the table); a long thin cut (the lever reaches within 0.05° of the potting
@@ -315,13 +316,13 @@ line); the cue ball by the near end (a pull toward the thumb still loads, and th
 ## Order of work (each step one PR)
 
 The bleed layout is on by default on phones (Kim, 16 Dec 2026). Settings > View > "Table fills a phone screen" turns it off,
-and the device remembers that (`localStorage` key `pool.bleed`); `?bleed` still turns it on. Until step 4 adds the pull-back stroke, the
-controls bring the shot controls too: spin, cue angle and the power bar sit in a panel above the toolbar, so a phone can still shoot
-(aim, tap for the controls, pull the power bar down and let go). Step 4 takes the panel out again.
+and the device remembers that (`localStorage` key `pool.bleed`); `?bleed` still turns it on. The phone aims by
+tapping a ball and a pocket and with the lever, sets spin on the cue ball, and shoots by pulling back on the cue (steps 4a to 4c); since
+step 4d the controls bring only the score line and the toolbar.
 
 1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
 2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
 3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
-4. The phone controls chosen in section 10, in the order 4a to 4d there. Then the shot-controls panel leaves the controls.
+4. **Built.** The phone controls chosen in section 10, in the order 4a to 4d there; the shot-controls panel has left the controls.
 5. A device check on an iPhone by Kim (#52).

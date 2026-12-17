@@ -151,6 +151,13 @@ export function bindControls(tableEl, c, sh, view) {
   tableEl.addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; });
 
   btn?.addEventListener('click', toggle);
+  // the toolbar's spin button opens the spin face in this layout (the shot controls are no longer with the controls; step 4d),
+  // before the button's own handler, which shows the shot controls elsewhere
+  document.getElementById('spinbtn')?.addEventListener('click', e => {
+    if (!bleeding()) return;
+    e.stopImmediatePropagation();
+    if (faceOpen()) closeFace(); else openFace();
+  }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && faceOpen()) { closeFace(); e.preventDefault(); } }, true);
   addEventListener('keydown', e => {
     if (!bleeding() || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !CONTROL_KEYS.includes(keyAt(e))) return;

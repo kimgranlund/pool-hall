@@ -111,21 +111,24 @@ test('full bleed: on by default on a phone; the Settings choice turns it off, an
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('full bleed: the controls bring spin and power, and the power bar shoots', async () => {
+test('full bleed: the controls bring no shot controls; the spin button opens the spin face', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
     assert.ok((await state(page)).bleed);
-    assert.equal(await page.locator('#power').isVisible(), false, 'hidden with the controls');
     await page.keyboard.press('h'); await page.waitForTimeout(300);
-    assert.ok(await page.locator('#power').isVisible() && await page.locator('#pad').isVisible(), 'spin and power show with the controls');
-    const bar = await page.locator('#power').boundingBox(), tb = await page.locator('.toolbar').boundingBox();
-    assert.ok(bar.y + bar.height <= tb.y, 'the shot controls sit above the toolbar');
-    await page.evaluate(() => window.__pool.controller.setTip(0.3, 0));
-    await page.mouse.move(bar.x + bar.width/2, bar.y + 4); await page.mouse.down();
-    await page.mouse.move(bar.x + bar.width/2, bar.y + bar.height*0.4, { steps: 4 });
-    await page.mouse.up();
-    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'run', 'the release shoots');
+    assert.ok(await page.locator('.toolbar').isVisible(), 'the toolbar shows');
+    assert.ok(!(await page.locator('#power').isVisible()) && !(await page.locator('#pad').isVisible()) && !(await page.locator('.right').isVisible()),
+      'spin and power no longer come with the controls (step 4d)');
+    // the rules text sits just above the toolbar now that no panel is between them
+    const info = await page.evaluate(() => getComputedStyle(document.querySelector('.info')).bottom), nb = await page.evaluate(() => parseFloat(document.querySelector('.game').style.getPropertyValue('--nose-bottom')));
+    assert.ok(Math.abs(parseFloat(info) - (956 - nb + 72)) < 0.05, `the rules text clears the toolbar only: ${info}`);
+    // the spin button opens the spin face (and the controls make way), and closes it again
+    const sb = await centre(page, '#spinbtn'); await page.touchscreen.tap(sb.x, sb.y); await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.face), 'open', 'the spin button opens the face');
+    assert.ok(await page.locator('#pad').isVisible() && !(await page.locator('#power').isVisible()), 'spin shows, the power bar does not');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(100);
+    assert.equal(await page.locator('.right').isVisible(), false, 'closed again: nothing of the shot controls shows');
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
