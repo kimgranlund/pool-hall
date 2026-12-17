@@ -2,8 +2,9 @@
 // every pocket, with a grid of speeds and spins, safeties at several hit fractions, one-rail
 // kicks, and cue-ball placements with ball in hand); the physics and the rules score each one
 // with `evaluate`; the best few are replayed with execution noise so the choice favours shots
-// that still work when struck a little off. Levels differ in search breadth and in how precisely
-// they strike the ball.
+// that still work when struck a little off. That noise is never less than a real player's (REAL),
+// so no level chooses a shot only a machine could make. Levels differ in search breadth and in how
+// precisely they strike the ball.
 
 import { GAMES, headSpot, placementZone } from '../../rules/index.js';
 import { canReach, clear, comboLines, kickAims, leave, makeChance, potLines, target } from './geometry.js';
@@ -22,7 +23,14 @@ import { W8 } from './evaluate.js';
  *   finalists: number, samples: number, deep: boolean, combos: number, kicks2: boolean, moves: number, field: number,
  *   sigma: [number, number, number, number] }} LevelDef
  */
-/** @typedef {Omit<Task, 'noise' | 'refine'> & { value: number, kept: number, kind: string }} Plan */
+/**
+ * What a candidate is, for choosing and for reading the choice back: a pot line's kind (direct, bank, combo), a
+ * one-pocket move, a safety (a soft hit, a kick off one or two rails, or the hidden sweep), a break, or the fallback;
+ * `p` is the geometric make chance of a pot line.
+ * @typedef {{ shot: 'direct' | 'bank' | 'combo' | 'move' | 'safety' | 'kick' | 'kick2' | 'sweep' | 'break' | 'fallback', p?: number, cut?: number }} Tag
+ */
+/** @typedef {Task & { tag: Tag }} Cand */
+/** @typedef {Omit<Task, 'noise' | 'refine'> & { value: number, kept: number, kind: string, tag: Tag }} Plan */
 
 /**
  * lines: pot lines tried; combos: two-ball combinations tried; kicks2: two-rail kicks when hidden;
@@ -43,10 +51,21 @@ export const KICK_FAN = [-0.064, -0.048, -0.032, -0.016, 0, 0.016, 0.032, 0.048,
 
 /** Standard normal draw. @param {Rng} rng */
 export const gauss = rng => Math.sqrt(-2*Math.log(1 - rng()))*Math.cos(2*Math.PI*rng());
-/** n execution errors for a level, the first one exact. @param {LevelDef} L @param {number} n @param {Rng} rng @returns {Task['noise']} */
-export function noiseRows(L, n, rng) {
+/**
+ * The error a shot is chosen under: never less than a real player's. The Computer Olympiad's 2006 pool tournament
+ * perturbed every stroke by Gaussian noise of 0.125 deg in aim, 0.075 m/s in cue speed and 0.5 mm in tip offset
+ * (Smith, "PickPocket: A computer billiards shark", Artificial Intelligence 171, 2007); a level that strikes more
+ * precisely still plans as if it struck like that, so it never chooses a shot only a machine could make.
+ * Aim (rad), tip (fractions of R). Speed is absolute, so it is a fraction of each stroke's own speed (planSigma).
+ */
+export const REAL = { aim: 0.125*Math.PI/180, speed: 0.075, tip: 0.0005/0.028575 };
+/** The planning error for a stroke of cue speed V. @param {LevelDef} L @param {number} V @returns {LevelDef['sigma']} */
+export const planSigma = (L, V) => [Math.max(L.sigma[0], REAL.aim), Math.max(L.sigma[1], REAL.speed/Math.max(V, 0.5)), Math.max(L.sigma[2], REAL.tip), Math.max(L.sigma[3], REAL.tip)];
+
+/** n stroke errors with these deviations, the first one exact. @param {LevelDef['sigma']} sg @param {number} n @param {Rng} rng @returns {Task['noise']} */
+export function noiseRows(sg, n, rng) {
   /** @type {Task['noise']} */ const rows = [[0, 0, 0, 0]];
-  while (rows.length < n) rows.push([gauss(rng)*L.sigma[0], gauss(rng)*L.sigma[1], gauss(rng)*L.sigma[2], gauss(rng)*L.sigma[3]]);
+  while (rows.length < n) rows.push([gauss(rng)*sg[0], gauss(rng)*sg[1], gauss(rng)*sg[2], gauss(rng)*sg[3]]);
   return rows;
 }
 
@@ -101,12 +120,12 @@ function potTasks(s, L, place, balls) {
     combos.sort((a, b) => b.p - a.p);
     chosen.push(...combos.slice(0, L.combos));
   }
-  /** @type {Task[]} */ const tasks = [];
+  /** @type {Cand[]} */ const tasks = [];
   for (const l of chosen) {
     const vb = baseSpeed(l.d, l.kind === 'combo' ? 1.25*l.e : l.e, l.cut, l.kind === 'bank');
     for (const k of L.speeds) for (const [a, b] of L.spins) tasks.push({
       place, phi: l.phi, theta: 0, a, b, V: Math.min(MAX_V, vb*k), picks: { ball: l.pot, pocket: l.pocket },
-      refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field,
+      refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field, tag: { shot: l.kind, p: l.p, cut: l.cut },
     });
   }
   return [...tasks, ...moveTasks(s, L, place, balls)];
@@ -122,7 +141,7 @@ function moveTasks(s, L, place, balls) {
   const mine = s.match.players[s.match.turn].pocket;
   if (s.match.game !== 'onepocket' || mine == null || L.moves <= 0) return [];
   const { R, L: TL, W } = s.params, cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), pk = s.table.pockets[mine], [tx, ty] = target(pk, R);
-  /** @type {{ t: Task, cost: number }[]} */ const out = [];
+  /** @type {{ t: Cand, cost: number }[]} */ const out = [];
   for (const o of balls) {
     if (!o.on || o.id === 0) continue;
     const e = Math.hypot(tx - o.x, ty - o.y); if (e < 0.25) continue;   // close enough already: a pot line covers it
@@ -133,7 +152,7 @@ function moveTasks(s, L, place, balls) {
     if (cut > 1.1 || !clear(balls, R, cue.x, cue.y, gx, gy, [0, o.id])) continue;
     for (const f of [0.45, 0.75]) out.push({ cost: d + e*(1 - f) + cut, t: {
       place, phi: Math.atan2(vy, vx), theta: 0, a: 0, b: 0, V: Math.min(MAX_V, baseSpeed(d, f*e, cut, false)*0.8),
-      picks: { ball: o.id, pocket: mine }, refine: { id: o.id, dir: [ux, uy] }, noise: [], field: L.field,
+      picks: { ball: o.id, pocket: mine }, refine: { id: o.id, dir: [ux, uy] }, noise: [], field: L.field, tag: { shot: 'move' },
     } });
   }
   out.sort((a, b) => a.cost - b.cost);
@@ -143,7 +162,7 @@ function moveTasks(s, L, place, balls) {
 /** Safeties: soft hits on legal balls at several fractions, and one-rail kicks. @param {AiState} s @param {LevelDef} L @param {[number, number] | null} place @param {BallState[]} balls */
 function safetyTasks(s, L, place, balls) {
   const { R } = s.params, cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), legal = GAMES[s.match.game].legalFirst(s.match, balls);
-  /** @type {Task[]} */ const tasks = [];
+  /** @type {Cand[]} */ const tasks = [];
   let reach = false;
   for (const id of legal) {
     const o = balls.find(b => b.id === id && b.on); if (!o) continue;
@@ -152,11 +171,11 @@ function safetyTasks(s, L, place, balls) {
       reach = true;
       for (const f of [0, 0.5, -0.5, 0.85, -0.85]) for (const V of [0.9, 1.5, 2.3]) {
         const off = Math.asin(Math.max(-1, Math.min(1, f*2*R/l)));
-        tasks.push({ place, phi: base + off, theta: 0, a: 0, b: V > 2 ? -0.2 : 0, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field });
+        tasks.push({ place, phi: base + off, theta: 0, a: 0, b: V > 2 ? -0.2 : 0, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'safety' } });
       }
     }
     for (const phi of kickAims(s.params, s.table, balls, cue.x, cue.y, o)) for (const V of [1.6, 2.6])
-      tasks.push({ place, phi, theta: 0, a: 0, b: 0, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field });
+      tasks.push({ place, phi, theta: 0, a: 0, b: 0, V, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'kick' } });
   }
   // spread the budget over balls and kinds: every k-th task
   const pick = tasks.length <= L.safeties ? tasks : Array.from({ length: L.safeties }, (_, i) => tasks[Math.floor(i*tasks.length/L.safeties)]);
@@ -166,9 +185,9 @@ function safetyTasks(s, L, place, balls) {
     if (L.kicks2) for (const id of legal) {
       const o = balls.find(b => b.id === id && b.on); if (!o) continue;
       for (const phi of kickAims(s.params, s.table, balls, cue.x, cue.y, o, 2)) for (const dp of KICK_FAN)
-        if (pick.length < MAX_KICKS) pick.push({ place, phi: phi + dp, theta: 0, a: 0, b: 0, V: 3.5, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field });
+        if (pick.length < MAX_KICKS) pick.push({ place, phi: phi + dp, theta: 0, a: 0, b: 0, V: 3.5, picks: { ball: id, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'kick2' } });
     }
-    for (let i = 0; i < 90; i++) for (const V of [2.2, 3.4]) pick.push({ place, phi: i*2*Math.PI/90, theta: 0, a: 0, b: 0, V, picks: { ball: legal[0] ?? null, pocket: null }, refine: null, noise: [], field: L.field });
+    for (let i = 0; i < 90; i++) for (const V of [2.2, 3.4]) pick.push({ place, phi: i*2*Math.PI/90, theta: 0, a: 0, b: 0, V, picks: { ball: legal[0] ?? null, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'sweep' } });
   }
   return pick;
 }
@@ -177,10 +196,10 @@ function safetyTasks(s, L, place, balls) {
 function breakTasks(s) {
   const { W } = s.params, h = headSpot(s.params), objs = s.balls.filter(b => b.on && b.id !== 0);
   const head = objs.reduce((m, b) => b.x < m.x ? b : m, objs[0]);
-  /** @type {Task[]} */ const tasks = [];
+  /** @type {Cand[]} */ const tasks = [];
   for (const dy of [0, 0.12*W, -0.12*W]) for (const V of [8.5, 10]) {
     const x = h.x - 0.02, y = h.y + dy;
-    tasks.push({ place: [x, y], phi: Math.atan2(head.y - y, head.x - x), theta: 0, a: 0, b: -0.05, V, picks: { ball: null, pocket: null }, refine: null, noise: [] });
+    tasks.push({ place: [x, y], phi: Math.atan2(head.y - y, head.x - x), theta: 0, a: 0, b: -0.05, V, picks: { ball: null, pocket: null }, refine: null, noise: [], tag: { shot: 'break' } });
   }
   return tasks;
 }
@@ -198,7 +217,7 @@ function withCue(s, place) {
  */
 export async function plan(s, level, evalBatch, rng) {
   const L = LEVELS[level], m = s.match, inHand = m.inHand !== 'none';
-  /** @type {Task[]} */ let tasks;
+  /** @type {Cand[]} */ let tasks;
   if (m.brk && HARD_BREAK.includes(m.game)) tasks = breakTasks(s);
   else {
     const places = inHand ? placements(s, L) : [null];
@@ -207,14 +226,14 @@ export async function plan(s, level, evalBatch, rng) {
   }
   if (!tasks.length) {   // nothing found at all: a firm hit at the first legal ball
     const c = /** @type {BallState} */ (s.balls.find(b => b.id === 0)), id = GAMES[m.game].legalFirst(m, s.balls)[0], o = s.balls.find(b => b.id === id) ?? c;
-    tasks = [{ place: null, phi: Math.atan2(o.y - c.y, o.x - c.x), theta: 0, a: 0, b: 0, V: 2.5, picks: { ball: id ?? null, pocket: null }, refine: null, noise: [] }];
+    tasks = [{ place: null, phi: Math.atan2(o.y - c.y, o.x - c.x), theta: 0, a: 0, b: 0, V: 2.5, picks: { ball: id ?? null, pocket: null }, refine: null, noise: [], tag: { shot: 'fallback' } }];
   }
   const first = await evalBatch(s, tasks);
   const order = first.map((r, i) => i).sort((i, j) => first[j].mean - first[i].mean);
   /** @type {Plan[]} */ let best = [];
-  const fin = order.slice(0, Math.max(1, L.finalists)).map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(L, L.samples, rng) }));
+  const fin = order.slice(0, Math.max(1, L.finalists)).map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(planSigma(L, tasks[i].V), L.samples, rng) }));
   const second = L.samples > 1 ? await evalBatch(s, fin) : fin.map((t, i) => first[order[i]]);
-  best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: tasks[order[i]].refine ? 'pot' : tasks[order[i]].V >= 8 ? 'break' : 'safety' }));
+  best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: tasks[order[i]].refine ? 'pot' : t.V >= 8 ? 'break' : 'safety', tag: t.tag }));
   if (L.deep) await deepen(s, best, second, evalBatch);
   best.sort((a, b) => b.value - a.value);
   return best[0];
