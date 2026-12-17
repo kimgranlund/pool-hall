@@ -440,16 +440,19 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed] :is(.toolbar,#scoreline,.right){position:fixed;z-index:3;opacity:0;visibility:hidden}
 .game[data-bleed][data-controls] :is(.toolbar,#scoreline,.right){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
 .game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,.right){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
-/* a pending choice stays above the toolbar while it shows */
-.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 244px)}
-/* until the pull-back stroke (step 4), the shot controls (spin, cue angle, power) show with the toolbar, in a 160 px panel above it; the rules text clears both */
-.game[data-bleed] .right{left:8px;right:8px;margin:0 auto;width:max-content;max-width:calc(100% - 16px);height:160px;bottom:calc(100% - var(--nose-bottom) + 72px);transform:translateY(8px);
+/* a pending choice stays above the toolbar (and the replay row, when one shows) */
+.game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
+.game[data-bleed][data-controls=shown]:has(#replay[data-active]) .info{bottom:calc(100% - var(--nose-bottom) + 160px)}
+/* the shot controls left the controls in step 4d: the phone shoots by pulling back on the cue and sets spin on the cue ball, so
+   the right column brings only the replay row, in a panel above the toolbar, and only while a replay is open */
+.game[data-bleed] .right{left:8px;right:8px;margin:0 auto;width:max-content;max-width:calc(100% - 16px);height:auto;bottom:calc(100% - var(--nose-bottom) + 72px);transform:translateY(8px);
   flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-m)}
 .game[data-bleed][data-controls=shown] .right{transform:none}
-.game[data-bleed]:not([data-controls=shown]) :is(#shot,.powrow){visibility:hidden}   /* the touch rule above shows them; hidden controls take no presses */
+.game[data-bleed]:not([data-face=open]) :is(#shot,.powrow){display:none}
+.game[data-bleed]:not([data-face=open]) .right:not(:has(#replay[data-active])){display:none}
 /* the spin face (step 4b): a tap on the cue ball opens the spin control beside the ball, larger, with the named spins under
    it; a tap anywhere else on the table closes it (src/input/controls.js, which writes --fx and --fy, the face's top left
-   corner, once as it opens). The power bar stays with the controls. */
+   corner, once as it opens). The toolbar's spin button opens it too. */
 #quick{display:none}
 .game[data-bleed]{--face-w:208px}
 .game[data-bleed][data-face=open] .right{opacity:1;visibility:visible;left:0;top:0;right:auto;bottom:auto;margin:0;width:var(--face-w);height:auto;

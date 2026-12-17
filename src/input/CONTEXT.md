@@ -26,7 +26,8 @@
 - Letter keys are ignored while Cmd or Ctrl is held, and Alt or Cmd with an arrow is left alone, so browser shortcuts
   keep working.
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the
-  cue-angle dial and the power bar (`tests/browser/toolbar.test.js`).
+  cue-angle dial and the power bar (`tests/browser/toolbar.test.js`). In the full-bleed phone layout it opens the spin face
+  instead (`controls.js` takes the click first), and power is the pull back on the cue (step 4d).
 
 ## Traps
 
