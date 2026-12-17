@@ -241,7 +241,8 @@ export async function plan(s, level, evalBatch, rng) {
   if (L.samples > 1 && best.length > 1) {
     // a handful of strokes flatters a long shot that made it once (a 9 worth 1000 dropped in one of eight strokes): the
     // leaders are struck again, twice as often, before one is chosen
-    const top = best.map((p, i) => i).sort((i, j) => best[j].value - best[i].value).slice(0, CONFIRM);
+    // and any pot that looks sure, since `choose` may take it over a better-valued safety on that rate
+    const lead = best.map((p, i) => i).sort((i, j) => best[j].value - best[i].value), top = lead.filter((i, k) => k < CONFIRM || (best[i].kind === 'pot' && best[i].kept >= SURE));
     const more = await evalBatch(s, top.map(i => ({ ...fin[i], noise: noiseRows(planSigma(L, fin[i].V), 2*L.samples + 1, rng).slice(1) })));
     top.forEach((i, k) => { best[i].value = (best[i].value + 2*more[k].mean)/3; best[i].kept = (best[i].kept + 2*more[k].kept)/3; });
   }
@@ -255,6 +256,8 @@ export async function plan(s, level, evalBatch, rng) {
  * `SURE` of the time is played, never a safety instead, even when it leaves no easy next shot: the next turn can be a
  * safety. A pot that keeps it under `LONG` of the time is played only when it beats the best safety by `MARGIN`
  * (a 9 for the rack does). In between, the better value wins. Kim, 2026-12-17: "played Safety for no reason".
+ * `SURE`, `LONG` and `MARGIN` are tuned on saved tables and head-to-head racks, not taken from a source. "Pot" is a
+ * plan of kind 'pot': direct, bank, combo, and one-pocket moves; a move rarely keeps the table, so it rarely counts as sure.
  * @param {Plan[]} best finalists, best value first @returns {Plan}
  */
 export function choose(best) {

@@ -1,12 +1,13 @@
 // The computer player plays safe when that is worth more than the pot: the table is valued zero-sum, the safeties
-// reach the final choice, and a long, thin pot at full power loses to a safety that hides the cue ball.
+// reach the final choice, a long, thin pot at full power loses to a safety that hides the cue ball, and a pot it makes
+// is never given up for a safety (choose).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as PP from '../src/physics/index.js';
 import { newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
 import { W8, scoreOutcome, turnValue } from '../src/app/ai/evaluate.js';
-import { choose, finalists, plan } from '../src/app/ai/plan.js';
+import { LONG, MARGIN, SURE, choose, finalists, plan } from '../src/app/ai/plan.js';
 import { evalLocal } from '../src/app/ai/pool.js';
 
 const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
@@ -63,6 +64,13 @@ test('ai safety: a pot it keeps the table with is played over a safety, a long p
   assert.equal(choose([plan0('pot', 10, 0.25), plan0('safety', 0, 0)]).kind, 'safety');
   assert.equal(choose([plan0('pot', 300, 0.3), plan0('safety', 0, 0)]).kind, 'pot');
   assert.equal(choose([plan0('pot', 10, 0.5), plan0('safety', 0, 0)]).kind, 'pot', 'control: a fair chance wins on value');
+  // edges: kept exactly SURE is sure, exactly LONG is not long, a long pot exactly MARGIN better still loses
+  assert.equal(choose([plan0('safety', 30, 0), plan0('pot', -20, SURE)]).kind, 'pot');
+  assert.equal(choose([plan0('pot', 1, LONG), plan0('safety', 0, 0)]).kind, 'pot');
+  assert.equal(choose([plan0('pot', MARGIN, 0.2), plan0('safety', 0, 0)]).kind, 'safety');
+  // a long pot on top, a safety, and a sure pot below both: the sure pot
+  const sure = plan0('pot', -10, 0.9);
+  assert.equal(choose([plan0('pot', 10, 0.2), plan0('safety', 0, 0), sure]), sure);
 });
 
 test('ai safety: a pot of the 6 that keeps the table but leaves no easy next shot is played, not a safety', async () => {
