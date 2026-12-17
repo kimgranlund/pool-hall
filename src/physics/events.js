@@ -100,12 +100,29 @@ function phase(P, b) {
 }
 
 /** First time in [0, T] that the polynomial goes from above zero to at or below it, or Infinity.
- *  At t = 0 an overlap counts only when it is closing (the stepper's rule for touching balls).
+ *  At t = 0 an overlap counts only when it is closing. Jaw points use it; a ball pair uses firstHit.
  * @param {number[]} c @param {number} T */
 function firstDown(c, T) {
   const f0 = poly(c, 0), d0 = c[1] ?? 0;
   if (f0 <= 0 && d0 < 0) return 0;
   for (const t of rootsIn(c, 0, T)) { if (t === 0 && f0 <= 0) continue; const d = poly(deriv(c), t); if (d < 0 || (d === 0 && poly(c, Math.min(T, t + 1e-9)) < 0)) return t; }
+  return Infinity;
+}
+
+/** First time in [0, T] that two balls whose squared distance minus (2R)^2 is the polynomial c meet closing faster than
+ *  V_TOUCH, or Infinity. A slower touch is not a hit (issue #58), as on a rail (#44): rounding leaves touching pairs closing at
+ *  1e-14 m/s, and resolveBallBall, reading the speed the other way, does nothing, so the same contact was found at the same
+ *  instant until the burst handoff. A pair that touches slower and keeps closing is hit when it closes at 2 V_TOUCH, a hair in.
+ * @param {number[]} c @param {number} T @param {number} R */
+function firstHit(c, T, R) {
+  const dc = deriv(c), lim = -4*R*V_TOUCH;   // d/dt of |d|^2 is 2|d| times the separating speed, and |d| = 2R at contact
+  /** @type {number[]} */ const at = [];
+  if (poly(c, 0) <= 0) at.push(0);
+  for (const t of rootsIn(c, 0, T)) at.push(t);
+  if (!at.length) return Infinity;   // apart throughout: no time at which they touch
+  for (const t of rootsIn([dc[0] - 2*lim, ...dc.slice(1)], 0, T)) if (poly(deriv(dc), t) < 0) at.push(t);
+  at.sort((x, y) => x - y);
+  for (const t of at) if (poly(c, t) <= 1e-12*R*R && poly(dc, t) < lim) return t;
   return Infinity;
 }
 
@@ -162,7 +179,7 @@ export function advance(world, h, opts = {}) {
           const zc = (/** @type {BallState} */ x) => isAirborne(x) ? [x.z, x.vz, -0.5*P.g] : [0, 0, 0], u = zc(c), v = zc(b), dz = [u[0] - v[0], u[1] - v[1], u[2] - v[2]];
           pp[0] += dz[0]*dz[0]; pp[1] += 2*dz[0]*dz[1]; pp[2] += dz[1]*dz[1] + 2*dz[0]*dz[2]; pp[3] += 2*dz[1]*dz[2]; pp[4] += dz[2]*dz[2];
         }
-        const tt = firstDown(pp, best);
+        const tt = firstHit(pp, best, P.R);
         if (tt < best || (tt === 0 && !fire)) { best = tt; const bb = b, cc = c; fire = () => { for (const [a, d] of resolveCluster(P, balls, bb, cc, world.stats)) world.events.push({ type: 'ball', t: world.time + t, ids: [a.id, d.id] }); }; }
       }
       if (!mi) continue;
