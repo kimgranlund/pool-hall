@@ -164,6 +164,14 @@
       "evidence": ["src/app/ai/evaluate.js#lucky", "src/app/ai/evaluate.js#passedValue"]
     },
     {
+      "id": "pattern-play",
+      "prefLabel": "pattern play",
+      "altLabel": ["position play", "shape"],
+      "definition": "Choosing each pot so the cue ball can reach a good angle on the ball after it. The computer player looks two balls deep: the next pot, and the places the cue ball can be sent from it.",
+      "scheme": "pool",
+      "evidence": ["src/app/ai/geometry.js#shapeSpots", "src/app/ai/geometry.js#PATTERN"]
+    },
+    {
       "id": "stroke-error",
       "prefLabel": "stroke error",
       "altLabel": ["execution error", "execution noise"],

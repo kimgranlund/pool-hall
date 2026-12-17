@@ -19,6 +19,7 @@ Benches and comparisons
 - `rail-matrix.js`: the engine against OpenBilliards' measured angled-rail matrix, read as the footage was.
 - `ai-bench.js`: computer against computer, headless, per level: `node tools/ai-bench.js nine 4 pro strong 4`.
 - `ai-compare.js`: two versions of the computer player on the same saved tables: the shot each chooses, what it claims, what it is worth over 32 strokes with the level's planning error.
+- `ai-runout.js`: run-out test: from saved tables the computer shoots alone with a real stroke error; paired across checkouts.
 - `ai-node-worker.js`: the AI worker for Node, used by `ai-bench.js`.
 
 Rendering

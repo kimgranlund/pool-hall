@@ -36,7 +36,9 @@ const WIN = 1000;
  * that hides the cue ball is worth something, and a pot is worth trying only when its chance beats a good safety's
  * value: with a typical leave of 0.7 after a make and 0.6 for the other player after a miss, against 0.1 after a
  * safety, the break-even make chance is 0.5/(1.3 - 2*even) = 0.56, a little less with `ball` for the progress of a
- * pot. PickPocket, the 2006 Computer Olympiad winner, played safe below a make chance of 0.5 (Smith, Artificial
+ * pot. (Since pattern play, `leave` scales each pot by its shape on the ball after, 0.7 to 1 of its chance, so these
+ * leaves read a little lower and the break-even is approximate; `choose` in plan.js has the last word.)
+ * PickPocket, the 2006 Computer Olympiad winner, played safe below a make chance of 0.5 (Smith, Artificial
  * Intelligence 171, 2007). `inHand`: extra cost of giving ball in hand; `point`: per point in the games that count
  * points; `ball`: per ball potted on a kept turn.
  */
@@ -109,7 +111,7 @@ export function scoreOutcome(s, st, balls, w = 0) {
   if (st.choice) return pts - 20;
   const shooter = st.turn, g = GAMES[st.game];
   const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
-  const lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), opt), pos = field(s, st, balls, w);
+  const lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), { ...opt, next: bs => g.legalFirst(st, bs) }), pos = field(s, st, balls, w);
   if (shooter === me) return pts + pos + turnValue(lv) + W8.ball*potted(s, balls);
   return pts + pos - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
 }

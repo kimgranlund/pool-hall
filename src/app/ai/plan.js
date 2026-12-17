@@ -334,7 +334,7 @@ async function deepen(s, best, res, evalBatch) {
   const done = await Promise.all(jobs.map(j => j.tasks.length ? evalBatch(j.s2, j.tasks) : Promise.resolve([])));
   jobs.forEach((j, k) => {
     const next = done[k].length ? Math.max(...done[k].map(r => r.mean)) : -turnValue(0.3);
-    const g = GAMES[j.s2.match.game], lv = leave(s.params, s.table, j.s2.balls, g.legalFirst(j.s2.match, j.s2.balls), gameOpts(j.s2));
+    const g = GAMES[j.s2.match.game], lv = leave(s.params, s.table, j.s2.balls, g.legalFirst(j.s2.match, j.s2.balls), { ...gameOpts(j.s2), next: bs => g.legalFirst(j.s2.match, bs) });
     // the found value already includes the turn after it, so half of it stands in for the guessed leave
     const guessed = turnValue(lv), found = 0.5*Math.max(-200, Math.min(400, next));
     best[j.i].value += best[j.i].kept*(found - guessed);
