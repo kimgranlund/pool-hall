@@ -1,6 +1,7 @@
 // Computer against computer, headless: plays racks through the real controller and driver and
 // reports what each level does. Usage: node tools/ai-bench.js [game] [racks] [levelA] [levelB] [workers]
 // For an A/B test, CTRL='{"combos":0}' defines level "ctrl" as pro with those settings changed.
+// DUMP=positions.json saves every table a shot was planned on (breaks left out), for tools/ai-compare.js.
 import { Worker } from 'node:worker_threads';
 import { LEVELS } from '../src/app/ai/plan.js';
 import { createController } from '../src/app/controller.js';
@@ -16,13 +17,15 @@ const pool = createPool({ spawn: nodeWorker, size: Number(nW) });
 const c = createController({ game, seed: 99 });
 const drv = [createDriver(c, { evalBatch: pool.evalBatch, seat: 0, seed: 1, showMs: 0, wait: async () => {} }), createDriver(c, { evalBatch: pool.evalBatch, seat: 1, seed: 2, showMs: 0, wait: async () => {} })];
 drv[0].setLevel(A); drv[1].setLevel(B);
-const stats = [0, 1].map(() => ({ shots: 0, kept: 0, fouls: 0, racks: 0, think: 0, runs: 0 }));
+const stats = [0, 1].map(() => ({ shots: 0, kept: 0, fouls: 0, racks: 0, think: 0, runs: 0, safeties: 0, luck: 0 }));
+/** @type {object[]} */ const dump = [];
 let racks = 0, inning = [0, 0], shots = 0;
 while (racks < Number(racksArg) && shots < Number(process.env.MAX_SHOTS ?? 400)) {
   const m = c.model();
   if (m.match.winner != null) { stats[m.match.winner].racks++; racks++; console.log(`rack ${racks}: ${m.match.msg}`); c.nextRack(); continue; }
   if (m.mode === 'run') { c.tick(1/30); continue; }
-  const seat = m.match.turn, before = JSON.stringify(m.match), t0 = performance.now();
+  if (process.env.DUMP && !m.match.brk) dump.push({ balls: m.balls.map(b => ({ ...b })), match: m.match });
+  const seat = m.match.turn, before = JSON.stringify(m.match), t0 = performance.now(), onBefore = new Set(m.balls.filter(b => b.on && b.id !== 0).map(b => b.id));
   drv[seat].tick();
   while (JSON.stringify(c.model().match) === before && c.model().mode !== 'run') await new Promise(r => setTimeout(r, 2));
   if (c.model().mode !== 'run') continue;   // a choice was answered
@@ -30,9 +33,17 @@ while (racks < Number(racksArg) && shots < Number(process.env.MAX_SHOTS ?? 400))
   const p = drv[seat].lastPlan();
   while (c.model().mode === 'run') c.tick(1/30);
   const after = c.model().match, msg = after.msg;
-  if (after.winner === seat || (after.winner == null && after.turn === seat)) stats[seat].kept++;
+  const kept = after.winner === seat || (after.winner == null && after.turn === seat);
+  if (kept) stats[seat].kept++;
   if (/foul|scratch|wrong ball|no rail/i.test(msg)) stats[seat].fouls++;
-  console.log(`  P${seat+1} ${p ? `${p.kind} v=${p.value.toFixed(0)} V=${p.V.toFixed(2)}` : ''} -> ${msg}`);
+  // luck: the turn was kept, or the rack won, without the called ball going in its called pocket (lucky() in src/app/ai/evaluate.js)
+  const potted = [...onBefore].filter(id => !c.model().balls.some(b => b.id === id && b.on)), planned = p?.picks.ball != null && p.picks.pocket != null && c.model().balls.some(b => b.id === p.picks.ball && !b.on && b.pocket === p.picks.pocket);
+  const luck = kept && potted.length > 0 && !planned && p?.kind !== 'break';
+  if (luck) stats[seat].luck++;
+  if (p?.kind === 'safety') stats[seat].safeties++;
+  const tag = p?.tag ? `${p.tag.shot}${p.tag.p != null ? ` p=${p.tag.p.toFixed(2)} cut=${((p.tag.cut ?? 0)*180/Math.PI).toFixed(0)}°` : ''}` : '';
+  console.log(`  P${seat+1} ${p ? `${tag} v=${p.value.toFixed(0)} kept=${p.kept.toFixed(2)} V=${p.V.toFixed(2)}` : ''} -> ${msg}${luck ? ' [luck]' : ''}`);
 }
-stats.forEach((s, i) => console.log(`P${i+1} (${i ? B : A}): racks ${s.racks}, shots ${s.shots}, kept turn ${(100*s.kept/Math.max(1,s.shots)).toFixed(0)}%, fouls ${s.fouls}, think ${(s.think/Math.max(1,s.shots)/1000).toFixed(2)} s/shot`));
+stats.forEach((s, i) => console.log(`P${i+1} (${i ? B : A}): racks ${s.racks}, shots ${s.shots}, kept turn ${(100*s.kept/Math.max(1,s.shots)).toFixed(0)}%, fouls ${s.fouls}, safeties ${s.safeties}, lucky ${s.luck}, think ${(s.think/Math.max(1,s.shots)/1000).toFixed(2)} s/shot`));
+if (process.env.DUMP) (await import('node:fs')).writeFileSync(process.env.DUMP, JSON.stringify(dump));
 process.exit(0);

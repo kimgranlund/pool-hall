@@ -18,6 +18,7 @@ Benches and comparisons
 - `solver-compare.js`: the stepper and the event solver on the same shots: how far apart they end and how long each took.
 - `rail-matrix.js`: the engine against OpenBilliards' measured angled-rail matrix, read as the footage was.
 - `ai-bench.js`: computer against computer, headless, per level: `node tools/ai-bench.js nine 4 pro strong 4`.
+- `ai-compare.js`: two versions of the computer player on the same saved tables: the shot each chooses, what it claims, what it is worth over 32 strokes with the level's planning error.
 - `ai-node-worker.js`: the AI worker for Node, used by `ai-bench.js`.
 
 Rendering

@@ -112,6 +112,33 @@ export function playOut(s, balls, input, picks) {
   return { st: out.state, balls: out.balls };
 }
 
+/**
+ * Whether a good result came by luck: the shooter kept the turn or won the rack from a ball the shot was not played
+ * for. A pot is played for its called ball in its called pocket; a safety, a kick or the hidden sweep is played for no
+ * pot at all. The break stroke itself (no ball picked) is exempt: it is played for whatever drops.
+ * @param {AiState} s @param {MatchState} st @param {BallState[]} rest @param {Task['picks']} picks
+ */
+export function lucky(s, st, rest, picks) {
+  const me = s.match.turn;
+  if ((s.match.brk && picks.ball == null) || !(st.winner === me || (st.winner == null && st.turn === me && !st.choice))) return false;
+  const dropped = rest.filter(b => b.id !== 0 && !b.on && s.balls.some(q => q.id === b.id && q.on));
+  if (!dropped.length) return false;   // kept by rule, not by a pot
+  return !(picks.ball != null && picks.pocket != null && dropped.some(b => b.id === picks.ball && b.pocket === picks.pocket));
+}
+
+/**
+ * Credit only what was called: a lucky result is scored as if the turn had passed on the table it left (a lucky
+ * win as nothing), never above what it really scored, so the search never picks a shot for its slop. A bad result
+ * counts in full.
+ * @param {AiState} s @param {MatchState} st @param {BallState[]} rest @param {number} v
+ */
+export function passedValue(s, st, rest, v) {
+  if (st.winner != null) return Math.min(v, 0);
+  const op = s.match.turn === 0 ? 1 : 0, passed = { ...st, turn: /** @type {import('../../contracts').Seat} */ (op) }, g = GAMES[st.game];
+  const opt = { pockets: st.game === 'onepocket' && st.players[op].pocket != null ? [/** @type {number} */ (st.players[op].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
+  return Math.min(v, -W8.leaveTheirs*leave(s.params, s.table, rest, g.legalFirst(passed, rest), opt));
+}
+
 /** @param {AiState} s @param {Task} t @returns {TaskResult} */
 export function evaluate(s, t) {
   const balls = startBalls(s, t.place);
@@ -120,9 +147,9 @@ export function evaluate(s, t) {
   /** @type {TaskResult['after']} */ let after = null;
   for (const [dp, dv, da, db] of t.noise.length ? t.noise : [[0, 0, 0, 0]]) {
     const { st, balls: rest } = playOut(s, balls, { phi: phi + dp, theta: t.theta, a: t.a + da, b: t.b + db, V: Math.max(0.2, t.V*(1 + dv)) }, t.picks);
-    const v = scoreOutcome(s, st, rest, t.field ?? 0);
+    const raw = scoreOutcome(s, st, rest, t.field ?? 0), luck = lucky(s, st, rest, t.picks), v = luck ? passedValue(s, st, rest, raw) : raw;
     if (!after) after = { balls: rest, match: st };
-    values.push(v); if (st.winner === me || (st.winner == null && st.turn === me && !st.choice)) kept++;
+    values.push(v); if (!luck && (st.winner === me || (st.winner == null && st.turn === me && !st.choice))) kept++;
   }
   return { phi, values, mean: values.reduce((a, b) => a + b, 0)/values.length, kept: kept/values.length, after };
 }

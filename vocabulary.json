@@ -148,6 +148,30 @@
       "evidence": ["src/contracts.d.ts#Call", "src/contracts.d.ts#CallType", "src/contracts.d.ts#calledBall"]
     },
     {
+      "id": "safety",
+      "prefLabel": "safety",
+      "altLabel": ["safe", "safety shot"],
+      "definition": "A shot played to leave the other player no good shot rather than to pot a ball, hitting a legal ball first and meeting the rail rule.",
+      "scheme": "pool",
+      "evidence": ["src/app/ai/plan.js#safetyTasks", "src/app/ai/plan.js#Tag"]
+    },
+    {
+      "id": "slop",
+      "prefLabel": "slop",
+      "altLabel": ["luck", "lucky pot"],
+      "definition": "A ball that drops from a shot not played for it: a safety or kick that pots something, or a pot in a pocket other than the one aimed at. The computer player scores it as if the turn had passed.",
+      "scheme": "pool",
+      "evidence": ["src/app/ai/evaluate.js#lucky", "src/app/ai/evaluate.js#passedValue"]
+    },
+    {
+      "id": "stroke-error",
+      "prefLabel": "stroke error",
+      "altLabel": ["execution error", "execution noise"],
+      "definition": "How far a real stroke lands from the one intended, in aim, cue speed and tip offset; the computer player chooses shots under at least a real player's.",
+      "scheme": "pool",
+      "evidence": ["src/app/ai/plan.js#REAL", "src/app/ai/plan.js#planSigma", "src/app/ai/plan.js#strokeWithError"]
+    },
+    {
       "id": "foul",
       "prefLabel": "foul",
       "definition": "A shot that breaks the rules of the game being played; it passes the table, may cost points and may give ball in hand. Its kind is one of FoulKind.",
