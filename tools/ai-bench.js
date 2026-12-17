@@ -1,7 +1,8 @@
 // Computer against computer, headless: plays racks through the real controller and driver and
 // reports what each level does. Usage: node tools/ai-bench.js [game] [racks] [levelA] [levelB] [workers]
-// For an A/B test, CTRL='{"combos":0}' defines level "ctrl" as pro with those settings changed.
-// DUMP=positions.json saves every table a shot was planned on (breaks left out), for tools/ai-compare.js.
+// For an A/B test, CTRL='{"combos":0}' defines level "ctrl" as pro with those settings changed (on both seats with OLD).
+// OLD=<checkout> plays Player 1 with the computer player of another checkout (git worktree add /tmp/old main), for
+// an A/B of two versions; SEED=n changes the racks. DUMP=positions.json saves every table a shot was planned on (breaks left out), for tools/ai-compare.js.
 import { Worker } from 'node:worker_threads';
 import { LEVELS } from '../src/app/ai/plan.js';
 import { createController } from '../src/app/controller.js';
@@ -14,8 +15,15 @@ export const nodeWorker = () => { const w = new Worker(new URL('./ai-node-worker
   w.on('message', data => o.onmessage?.({ data })); w.on('error', e => o.onerror?.(e)); return o; };
 if (process.env.CTRL) /** @type {any} */ (LEVELS).ctrl = { ...LEVELS.pro, ...JSON.parse(process.env.CTRL) };
 const pool = createPool({ spawn: nodeWorker, size: Number(nW) });
-const c = createController({ game, seed: 99 });
-const drv = [createDriver(c, { evalBatch: pool.evalBatch, seat: 0, seed: 1, showMs: 0, wait: async () => {} }), createDriver(c, { evalBatch: pool.evalBatch, seat: 1, seed: 2, showMs: 0, wait: async () => {} })];
+/** Player 1's driver and pool: this checkout's, or with OLD set, another checkout's (its own planner in its own workers). */
+const seatA = process.env.OLD ? await (async root => {
+  const spawn = () => { const w = new Worker(new URL(`file://${root}/tools/ai-node-worker.js`)), o = { onmessage: null, onerror: null, postMessage: m => w.postMessage(m), terminate: () => w.terminate() };
+    w.on('message', data => o.onmessage?.({ data })); w.on('error', e => o.onerror?.(e)); return o; };
+  if (process.env.CTRL) { const old = (await import(`${root}/src/app/ai/plan.js`)).LEVELS; old.ctrl = { ...old.pro, ...JSON.parse(process.env.CTRL) }; }
+  return { createDriver: (await import(`${root}/src/app/ai/driver.js`)).createDriver, pool: (await import(`${root}/src/app/ai/pool.js`)).createPool({ spawn, size: Number(nW) }) };
+})(process.env.OLD) : { createDriver, pool };
+const c = createController({ game, seed: Number(process.env.SEED ?? 99) });
+const drv = [seatA.createDriver(c, { evalBatch: seatA.pool.evalBatch, seat: 0, seed: 1, showMs: 0, wait: async () => {} }), createDriver(c, { evalBatch: pool.evalBatch, seat: 1, seed: 2, showMs: 0, wait: async () => {} })];
 drv[0].setLevel(A); drv[1].setLevel(B);
 const stats = [0, 1].map(() => ({ shots: 0, kept: 0, fouls: 0, racks: 0, think: 0, runs: 0, safeties: 0, luck: 0 }));
 /** @type {object[]} */ const dump = [];

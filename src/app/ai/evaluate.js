@@ -29,8 +29,20 @@ import { leave, target } from './geometry.js';
 const MAX_SECONDS = 60;
 const WIN = 1000;
 
-/** Scoring weights, in "keep the table" units. */
-export const W8 = { keep: 100, leaveMine: 60, leaveTheirs: 90, inHand: 20, point: 15 };
+/**
+ * Scoring weights. A table at rest is worth `turn*(lv - even)` to whoever shoots next, and the same with the sign
+ * turned to the other player (pool is zero-sum), where `lv` is the shooter's best make chance (`leave`). Below `even`
+ * the shooter is worse off than the player sitting down: they have no shot and must play safe or kick. So a safety
+ * that hides the cue ball is worth something, and a pot is worth trying only when its chance beats a good safety's
+ * value: with a typical leave of 0.7 after a make and 0.6 for the other player after a miss, against 0.1 after a
+ * safety, the break-even make chance is 0.5/(1.3 - 2*even) = 0.56, a little less with `ball` for the progress of a
+ * pot. PickPocket, the 2006 Computer Olympiad winner, played safe below a make chance of 0.5 (Smith, Artificial
+ * Intelligence 171, 2007). `inHand`: extra cost of giving ball in hand; `point`: per point in the games that count
+ * points; `ball`: per ball potted on a kept turn.
+ */
+export const W8 = { turn: 150, even: 0.2, inHand: 20, point: 15, ball: 10 };
+/** What a table with leave `lv` is worth to the player shooting next. @param {number} lv */
+export const turnValue = lv => W8.turn*(lv - W8.even);
 
 /** @param {AiState} s @param {[number, number] | null} place */
 function startBalls(s, place) {
@@ -82,6 +94,9 @@ export function field(s, st, balls, w) {
   return w*v;
 }
 
+/** Object balls on the table before the shot and off it after. @param {AiState} s @param {BallState[]} balls */
+const potted = (s, balls) => balls.filter(b => b.id !== 0 && !b.on && s.balls.some(q => q.id === b.id && q.on)).length;
+
 /**
  * Score a table at rest for `me`, after the rules have refereed the shot.
  * @param {AiState} s state before the shot @param {MatchState} st after @param {BallState[]} balls after
@@ -95,8 +110,8 @@ export function scoreOutcome(s, st, balls, w = 0) {
   const shooter = st.turn, g = GAMES[st.game];
   const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
   const lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), opt), pos = field(s, st, balls, w);
-  if (shooter === me) return pts + pos + W8.keep + W8.leaveMine*lv;
-  return pts + pos - W8.leaveTheirs*lv - (st.inHand !== 'none' ? W8.inHand : 0);
+  if (shooter === me) return pts + pos + turnValue(lv) + W8.ball*potted(s, balls);
+  return pts + pos - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
 }
 
 /** Simulate one stroke to rest and referee it. @param {AiState} s @param {BallState[]} balls @param {ShotInput} input @param {Task['picks']} picks */
@@ -134,9 +149,7 @@ export function lucky(s, st, rest, picks) {
  */
 export function passedValue(s, st, rest, v) {
   if (st.winner != null) return Math.min(v, 0);
-  const op = s.match.turn === 0 ? 1 : 0, passed = { ...st, turn: /** @type {import('../../contracts').Seat} */ (op) }, g = GAMES[st.game];
-  const opt = { pockets: st.game === 'onepocket' && st.players[op].pocket != null ? [/** @type {number} */ (st.players[op].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
-  return Math.min(v, -W8.leaveTheirs*leave(s.params, s.table, rest, g.legalFirst(passed, rest), opt));
+  return Math.min(v, scoreOutcome(s, { ...st, turn: s.match.turn === 0 ? 1 : 0 }, rest));
 }
 
 /** @param {AiState} s @param {Task} t @returns {TaskResult} */
