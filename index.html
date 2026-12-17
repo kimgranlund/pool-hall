@@ -28,8 +28,6 @@
  --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-pill:99px;
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
- /* page: the jump zone on the cue-angle dial (docs/brand.md) */
- --jump-zone:#6496cc;
  /* depiction */
  --felt:#3d9fbd;--cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);--cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);--chalk:#3b6fa8;--chalk-ring:#fff;--maple:#e9d3a4;
 }
@@ -158,8 +156,9 @@ a{color:var(--ivory)}
 [data-tool=spin] .pod>.face,[data-tool=spin] .pod>.side,[data-tool=angle] .pod>.face,[data-tool=angle] .pod>.side,[data-tool=power] .pod>.pw,[data-fine=true] .pod>.fine{display:block}
 .pod .face{position:relative;width:calc(var(--r)*8);aspect-ratio:1;border-radius:50%;background:var(--cueball-dots),var(--cueball-face)}   /* the dotted cue ball, as on the table and in the brand foundation */
 /* the cue angle on the face's upper-left rim, as on the spin control: 0° at 9 o'clock, 80° near 12 */
-.pod .face::before{content:"";position:absolute;inset:calc(var(--r)*-.7);border-radius:50%;background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),transparent 0),conic-gradient(from 270deg,var(--edge-strong) 0 var(--j0,25deg),var(--jump-zone) 0 var(--j1,60deg),var(--edge-strong) 0 80deg,transparent 0);
+.pod .face::before{content:"";position:absolute;inset:calc(var(--r)*-.7);border-radius:50%;background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),transparent 0),conic-gradient(from 270deg,var(--edge-strong) 0 var(--j0,25deg),var(--mute) 0 var(--j1,60deg),var(--edge-strong) 0 80deg,transparent 0);
  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4));mask:radial-gradient(closest-side,transparent calc(100% - var(--r)*.4),#000 calc(100% - var(--r)*.4))}
+.pod[data-jump=true] .face::before{background:conic-gradient(from 270deg,var(--maple) 0 var(--th,0deg),transparent 0),conic-gradient(from 270deg,var(--edge-strong) 0 var(--j0,25deg),var(--accent) 0 var(--j1,60deg),var(--edge-strong) 0 80deg,transparent 0)}
 .pod .side{position:relative;width:calc(var(--r)*7);height:calc(var(--r)*5.4);border-radius:calc(var(--r)*.5)}
 [data-tool=spin] .pod .face,[data-tool=angle] .pod .side{box-shadow:0 0 0 2px var(--accent)}
 .pod .v{position:absolute;font:600 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
@@ -321,13 +320,15 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 /* the dial: a ring of radius 42cqw about the ball's centre (55cqw, 54cqw), clipped to its upper left */
 #angle{left:calc(55cqw - 46cqw);top:calc(54cqw - 46cqw);width:92cqw;aspect-ratio:1;border-radius:50%;cursor:ns-resize;clip-path:polygon(0 0,58% 0,58% 58%,0 58%)}
 #angle .track,#angle .prog{inset:2cqw;border-radius:50%;--m:radial-gradient(closest-side,transparent calc(100% - 4cqw),#000 calc(100% - 4cqw));-webkit-mask:var(--m);mask:var(--m)}
-/* the jump zone: the cue angles that pick up the jump cue (--j0 to --j1, written by the view from the cue rack) */
-#angle .track{background:conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--jump-zone) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0)}
+/* the jump zone: the cue angles that pick up the jump cue (--j0 to --j1, written by the view from the cue rack). A grey
+   band (--mute) marks the range; it turns the accent while the cue is in it and the jump cue is in hand (#79, Kim) */
+#angle .track{background:conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--mute) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0)}
+#shot[data-jump=true] #angle .track{background:conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--accent) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0)}
 #shot[data-jump=true] #angle .prog{background:conic-gradient(from 270deg,var(--maple) 0 var(--j0,25deg),var(--accent) 0 var(--th),transparent 0)}
 #shot[data-jump=true] #angknob{background:var(--accent)}
 #shot[data-jump=true] #elevv{color:var(--accent)}
 /* the zone's name beside its band, so it is not colour alone; it makes way for the angle marks on hover */
-.jz{left:55cqw;top:54cqw;width:4em;margin:-.6em 0 0 -2em;text-align:center;font:600 var(--text-xs) var(--font-ui);color:var(--jump-zone);pointer-events:none;transition:opacity .2s;
+.jz{left:55cqw;top:54cqw;width:4em;margin:-.6em 0 0 -2em;text-align:center;font:600 var(--text-xs) var(--font-ui);color:var(--mute);pointer-events:none;transition:opacity .2s;
  transform:rotate(calc((var(--j0,25deg) + var(--j1,60deg))/2)) translateX(-55cqw) rotate(calc(-1*(var(--j0,25deg) + var(--j1,60deg))/2))}
 #sbwrap:hover .jz,#sbwrap.swiping .jz,#sbwrap.dragging .jz{opacity:0}
 #shot[data-jump=true] .jz{color:var(--accent)}
