@@ -58,7 +58,7 @@ export function bindInput(tableEl, c, view, nav) {
     learn([[e.code, e.key]]);
   }, true);
   bindKeys(c, view, sh);
-  bindControls(tableEl, c, sh);   // before the table's own listener, so a press is seen as a possible tap first
+  bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
   bindPlayer();

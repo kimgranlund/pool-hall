@@ -127,3 +127,24 @@ export const REPLAY_RATES = Object.freeze([0.25, 0.5, 1]);
 export const REPLAY_SCRUB = 0.25;
 /** Metres a ball-in-hand key moves the cue ball (a tenth with Shift). */
 export const CUE_STEP = 0.01;
+
+/** The named spins on the spin face (docs/mobile-full-bleed.md section 10): the tip offset each sets, in steps of R from the
+ *  centre. A second tap on the same name goes one step stronger, and a tap past the last step comes back to the first.
+ *  Starting values, unconfirmed: a quarter of R, then 0.45 R, just inside the 0.5 R miscue limit of a leather tip. */
+export const QUICK_STEPS = Object.freeze([0.25, 0.45]);
+/** @typedef {'stop' | 'follow' | 'draw' | 'left' | 'right'} QuickSpin */
+/** @type {Readonly<Record<QuickSpin, [number, number]>>} the direction of each name, as (a, b): a to the right, b up (follow) */
+const QUICK_DIR = Object.freeze({ stop: [0, 0], follow: [0, 1], draw: [0, -1], left: [-1, 0], right: [1, 0] });
+/**
+ * The tip a named spin sets, given the tip now: the first step, or the next one when the tip already sits on a step of
+ * this name. Stop is the centre, always. @param {QuickSpin} name @param {number} a @param {number} b @returns {[number, number]}
+ */
+export function quickTip(name, a, b) {
+  const [da, db] = QUICK_DIR[name];
+  if (!da && !db) return [0, 0];
+  const at = QUICK_STEPS.findIndex(s => Math.abs(a - da*s) < 1e-6 && Math.abs(b - db*s) < 1e-6);
+  const s = QUICK_STEPS[(at + 1) % QUICK_STEPS.length];
+  return [da*s, db*s];
+}
+/** Extra reach, in points, around the cue ball that a tap counts as on it (a finger is wider than the ball on a phone). */
+export const BALL_TAP_PX = 12;

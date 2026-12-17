@@ -1,6 +1,6 @@
 // Input rules without a DOM: which tool the held keys select, and the one-tenth fine factor and
 // the power drag gain.
-import { DRAG_PX, FINE, PULL_GAIN, TAP_MS, TAP_PX, aimTurn, armPx, isMac, isTap, modsOf, onCueStick, pullDelta, radialPull, toolOf } from '../src/input/gestures.js';
+import { DRAG_PX, FINE, PULL_GAIN, QUICK_STEPS, TAP_MS, TAP_PX, aimTurn, armPx, isMac, isTap, modsOf, onCueStick, pullDelta, quickTip, radialPull, toolOf } from '../src/input/gestures.js';
 import { replayKey } from '../src/input/bindings.js';
 import { check } from './helpers.js';
 
@@ -77,3 +77,25 @@ check('tap: TAP_MS or longer is no tap', () => [tap({ ms: TAP_MS - 1 }) && !tap(
 check('tap: a second finger at any time makes it no tap', () => [!tap({ alone: false }), '']);
 check('tap: a press that aimed, placed, called or began a stroke is no tap', () => [!tap({ acted: true }), '']);
 check('tap: a finger arms an aim drag only past the tap distance; a mouse at DRAG_PX', () => [armPx('touch') === TAP_PX && armPx('pen') === TAP_PX && armPx('mouse') === DRAG_PX && TAP_PX > DRAG_PX, '']);
+
+// the named spins on the phone's spin face: one tap sets the first step, the next tap the second, then back to the first
+const [s1, s2] = QUICK_STEPS;
+check('Follow: a first tap sets the first step of top', () => { const r = quickTip('follow', 0.1, -0.2); return [r[0] === 0 && r[1] === s1, String(r)]; });
+check('Follow again: one step stronger, then back to the first', () => { const r = quickTip('follow', 0, s1), q = quickTip('follow', 0, s2); return [r[1] === s2 && q[1] === s1, `${r} ${q}`]; });
+check('Draw and Left go the other ways; Right after Left starts at its first step', () => {
+  const d = quickTip('draw', 0, 0), l = quickTip('left', 0, 0), r = quickTip('right', -s1, 0);
+  return [d[0] === 0 && d[1] === -s1 && l[0] === -s1 && l[1] === 0 && r[0] === s1 && r[1] === 0, `${d} ${l} ${r}`]; });
+check('Stop is the centre, from anywhere', () => { const r = quickTip('stop', 0.3, -0.2); return [r[0] === 0 && r[1] === 0, String(r)]; });
+check('every step stays inside the 0.5 R miscue limit of a leather tip', () => [QUICK_STEPS.every(s => s > 0 && s < 0.5), String(QUICK_STEPS)]);
+
+// where the spin face opens: never over the cue ball, always on screen
+import { facePlace } from '../src/input/controls.js';
+{
+  const face = { w: 208, h: 320 }, screen = { w: 440, h: 956 };
+  const clear = (ball, [x, y]) => x + face.w <= ball.x - ball.r || x >= ball.x + ball.r || y + face.h <= ball.y - ball.r || y >= ball.y + ball.r;
+  const on = ([x, y]) => x >= 8 && y >= 8 && x + face.w <= screen.w - 8 && y + face.h <= screen.h - 8;
+  for (const ball of [{ x: 220, y: 100, r: 9 }, { x: 220, y: 900, r: 9 }, { x: 20, y: 478, r: 9 }, { x: 430, y: 479, r: 9 }]) {
+    const at = facePlace(ball, face, screen);
+    check(`spin face for a ball at ${ball.x}, ${ball.y}: on screen and clear of the ball`, () => [clear(ball, at) && on(at), String(at)]);
+  }
+}

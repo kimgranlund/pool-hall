@@ -8,7 +8,7 @@
 //   touch: press on the drawn cue behind the cue ball and pull back along it; release to shoot, back to the start calls it off
 //   Option/Alt is never used: in Claude's artifact viewer it opens commenting
 //   C + click a ball: call it     click a pocket mark: call it
-//   press the cue ball with ball in hand: place it
+//   drag the cue ball with ball in hand: place it (it moves once the pointer has really moved, so a tap on it is still a tap)
 
 import { markAt } from './controls.js';
 import { CUE_GRAB_PX, ELEV_PX, FINE, SPIN_PX, aimRotate, armPx, modsOf, onCueStick, pullDelta, radialPull } from './gestures.js';
@@ -21,7 +21,7 @@ import { CUE_GRAB_PX, ELEV_PX, FINE, SPIN_PX, aimRotate, armPx, modsOf, onCueSti
  * @typedef {({ kind: 'aim', at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, arm: number }
  *   | { kind: 'power', at: [number, number], r: number, sx: number, sy: number, far: boolean, line?: boolean }
  *   | { kind: 'spin' | 'angle', px: number, py: number }
- *   | { kind: 'place' }) & { id: number }} Drag   id: the pointer that drives it; a second finger is ignored
+ *   | { kind: 'place', at: [number, number], sx: number, sy: number, arm: number, moving: boolean }) & { id: number }} Drag   id: the pointer that drives it; a second finger is ignored
  */
 
 /** @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {Shared} sh */
@@ -52,7 +52,8 @@ export function bindTable(tableEl, c, view, sh) {
     tableEl.setPointerCapture(e.pointerId);
     if (tool === 'spin' || tool === 'angle') { if (c.beginAdjust()) { sh.acted(); drag = { kind: tool, px: e.clientX, py: e.clientY, id }; sh.lock(tool); } return; }
     if (tool === 'power') { if (c.beginPull()) { sh.acted(); drag = { kind: 'power', at: p, r: 0, sx: e.clientX, sy: e.clientY, far: false, id }; sh.lock('power'); } else view.status('Nothing to shoot right now.'); return; }
-    if (!fine && c.beginPlace(p[0], p[1])) { sh.acted(); drag = { kind: 'place', id }; tableEl.style.cursor = 'grabbing'; return; }
+    // ball in hand: the press holds the ball, and it moves only once the pointer has (a tap on it opens the spin face)
+    if (!fine && c.grabs(p[0], p[1])) { drag = { kind: 'place', at: p, sx: e.clientX, sy: e.clientY, arm: armPx(e.pointerType), moving: false, id }; return; }
     // a finger on the drawn cue pulls it back along the line (power by the pull, release shoots)
     if (!fine && e.pointerType !== 'mouse' && onStick(e, p)) {
       if (c.beginPull()) { sh.acted(); drag = { kind: 'power', at: p, r: 0, sx: e.clientX, sy: e.clientY, far: false, line: true, id }; sh.lock('power'); }
@@ -105,7 +106,14 @@ export function bindTable(tableEl, c, view, sh) {
         drag.px = e.clientX; drag.py = e.clientY; break;
       }
       case 'angle': c.setElevation(c.elevation() - (e.clientY - drag.py)/ELEV_PX*(fine ? FINE : 1)); drag.px = e.clientX; drag.py = e.clientY; break;
-      case 'place': { const p = world(e); c.dragCue(p[0], p[1]); break; }
+      case 'place': {
+        const p = world(e);
+        if (!drag.moving) {
+          if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.arm || !c.beginPlace(drag.at[0], drag.at[1])) break;   // grabbed where it was pressed
+          drag.moving = true; sh.acted(); tableEl.style.cursor = 'grabbing';
+        }
+        c.dragCue(p[0], p[1]); break;
+      }
     }
   });
 
@@ -115,7 +123,7 @@ export function bindTable(tableEl, c, view, sh) {
     sh.lock(null);
     if (d.kind === 'power') { if (cancelled) c.cancelPull(); else c.endPull(); }
     else if (d.kind === 'spin' || d.kind === 'angle') c.endAdjust();
-    else if (d.kind === 'place') { c.endPlace(); tableEl.style.cursor = ''; }
+    else if (d.kind === 'place' && d.moving) { c.endPlace(); tableEl.style.cursor = ''; }
   };
   tableEl.addEventListener('pointerup', e => { if (drag?.id === e.pointerId) finish(false); });
   tableEl.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) finish(true); });
