@@ -50,6 +50,14 @@
   one under 35% needs a clear edge over the best safety (thresholds tuned, not sourced). The value alone scored a sure pot that left no easy next shot
   level with a safety, since a shooter with no shot counts below zero. Head to head against the version before (both
   seats at the tournament error, new in seat 2): 30 racks to 20 in 9-ball, 18 to 12 in 8-ball.
+- The search judges its leaders on strokes that did not pick them (`plan` in `src/app/ai/plan.js`, Kim, 2026-12-17:
+  shots "too fantastical and simply not viable"). The leaders lead because their few strokes scored high, so those
+  strokes flatter them most where a shot's outcome swings most: a 73° cut at full power kept the table 12 times in 24
+  on the strokes that made it a leader and 1 time in 5 struck 240 times, and it was played over a safety worth about
+  17 more. The re-strike now replaces the earlier estimate instead of being averaged with it, and a pot short of sure
+  that is within two standard errors of the best safety is struck 64 more times beside it (`DUEL`). On that table
+  (`tests/ai-safety.test.js`, search seeds 11 to 40) the thin cut was chosen in no search of 30, against 3 before. Head to head against the version before (both seats at the tournament error, new in
+  seat 2), strength is unchanged within noise: 22 racks to 28 in 9-ball, 26 to 24 in 8-ball; about 0.25 s more a shot.
 
 ## Traps
 

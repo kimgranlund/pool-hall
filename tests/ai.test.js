@@ -64,9 +64,10 @@ test('ai search: with an easy 1 in the corner it plays the pot and keeps the tab
 test('ai search: the 9 on a straight line wins the rack', async () => {
   const s = nineState([[0, corner.mx - 0.9, corner.my - 0.45], [9, corner.mx - 0.4, corner.my - 0.2]]);
   const p = await plan(s, 'club', evalLocal, seeded(4));
-  // the plan's value is its mean over noisy strokes at club error (most, not all, drop), so check the shot itself
+  // the plan's value is its mean over six fresh strokes at club error (most, not all, drop: 920 struck 400 times,
+  // 652 to 1000 over search seeds 1 to 12), so it must be worth over half a rack, and the shot itself must win
   const { st } = playOut(s, s.balls.map(PP.cloneBall), p, p.picks);
-  assert.ok(p.picks.ball === 9 && p.value > 700 && st.winner === 1, `value ${p.value}: ${st.msg}`);
+  assert.ok(p.picks.ball === 9 && p.value > 500 && st.winner === 1, `value ${p.value}: ${st.msg}`);
 });
 
 test('ai search: a hidden 1 is reached legally, not fouled', async () => {
