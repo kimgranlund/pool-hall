@@ -405,3 +405,74 @@ test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap l
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('full bleed: tap a ball to aim at it full, then a pocket to cut it in; the lever and the nudge buttons fine-tune', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
+    // an open shot: the cue ball and the 1 ball alone, no ball in hand
+    await page.evaluate(() => {
+      const c = window.__pool.controller, s = c.snapshot();
+      c.restore({ ...s, balls: s.balls.map(b => b.id === 0 ? { ...b, on: true, x: 0.7, y: 0.45 } : b.id === 1 ? { ...b, on: true, x: 1.7, y: 0.75 } : { ...b, on: false }),
+        match: { ...s.match, inHand: null, winner: null, choice: null, brk: false } });
+    });
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    /** A table point on screen: the inverse of the page's screen-to-table map (it is affine). */
+    const screen = (/** @type {[number, number]} */ w) => page.evaluate(w => {
+      const t = window.__pool.toWorld, o = t(0, 0), ex = t(1, 0), ey = t(0, 1);
+      const a = ex[0] - o[0], b = ey[0] - o[0], c = ex[1] - o[1], d = ey[1] - o[1], det = a*d - b*c, dx = w[0] - o[0], dy = w[1] - o[1];
+      return { x: (d*dx - b*dy)/det, y: (a*dy - c*dx)/det };
+    }, w);
+    const phi = () => page.evaluate(() => window.__pool.model().stroke.phi);
+    const near = (/** @type {number} */ a, /** @type {number} */ b) => { let d = Math.abs(a - b) % (2*Math.PI); return Math.min(d, 2*Math.PI - d); };
+    const controls = () => page.evaluate(() => document.querySelector('.game').dataset.controls ?? 'hidden');
+    const m0 = await page.evaluate(() => { const m = window.__pool.model(); return { R: m.params.R, pockets: m.table.pockets.map(k => ({ mx: k.mx, my: k.my, name: k.name })) }; });
+
+    // tap the 1 ball: the aim goes to it full ball, and the controls stay hidden
+    const one = await centre(page, '.ball[data-id="1"]');
+    await page.touchscreen.tap(one.x, one.y); await page.waitForTimeout(150);
+    const full = Math.atan2(0.75 - 0.45, 1.7 - 0.7);
+    assert.ok(near(await phi(), full) < 1e-9, `full ball on the 1: ${await phi()} vs ${full}`);
+    assert.equal(await controls(), 'hidden', 'a tap on a ball aims, it does not show the controls');
+    // then a pocket: the aim goes to the ghost ball that pots it there
+    const k = m0.pockets.find(k => k.name === 'top-right corner') ?? m0.pockets[3];
+    const ks = await screen([k.mx, k.my]);
+    await page.touchscreen.tap(Math.min(Math.max(ks.x, 4), 436), Math.min(Math.max(ks.y, 4), 952)); await page.waitForTimeout(150);
+    const dx = k.mx - 1.7, dy = k.my - 0.75, n = Math.hypot(dx, dy), g = [1.7 - 2*m0.R*dx/n, 0.75 - 2*m0.R*dy/n];
+    const cut = Math.atan2(g[1] - 0.45, g[0] - 0.7);
+    assert.ok(near(await phi(), cut) < 1e-9, `cut to the ${k.name}: ${await phi()} vs ${cut}`);
+    assert.equal(await controls(), 'hidden', 'nor does a tap on the pocket');
+
+    // the nudge buttons (with the controls shown) turn 0.05° a tap: six taps bring a 0.3° miss back onto the potting line
+    await page.keyboard.press('h'); await page.waitForTimeout(250);
+    await page.evaluate(a => window.__pool.controller.setAim(a), cut + 0.3*Math.PI/180);
+    const nr = await centre(page, '#nudger');
+    for (let i = 0; i < 6; i++) { await page.touchscreen.tap(nr.x, nr.y); await page.waitForTimeout(30); }
+    assert.ok(near(await phi(), cut) < 0.05*Math.PI/180 + 1e-9, `nudged back within 0.05° of the line: off ${(near(await phi(), cut)*180/Math.PI).toFixed(3)}°`);
+    await page.keyboard.press('h'); await page.waitForTimeout(250);
+
+    // the lever: the same sideways drag turns several times finer 200 points from the cue ball than beside it
+    const cueS = await centre(page, '.ball[data-id="0"]');
+    // the aim's direction on screen, so the finger starts off to the side of the cue and moves along the aim (across the turn)
+    const ahead = await screen(await page.evaluate(() => { const c = window.__pool.controller, p = c.cuePos(), d = c.aimDir(); return [p[0] + d[0]*0.1, p[1] + d[1]*0.1]; }));
+    const ux = ahead.x - cueS.x, uy = ahead.y - cueS.y, un = Math.hypot(ux, uy), u = [ux/un, uy/un];
+    const turnBy = async (/** @type {number} */ dist) => {
+      const a0 = await phi(), sg = cueS.x - u[1]*dist >= 10 && cueS.x - u[1]*dist <= 430 && cueS.y + u[0]*dist >= 10 && cueS.y + u[0]*dist <= 946 ? 1 : -1;
+      const x = cueS.x - sg*u[1]*dist, y = cueS.y + sg*u[0]*dist;
+      await fingerDrag(page, x, y, u[0]*40, u[1]*40);
+      const d = near(await phi(), a0);
+      await page.evaluate(a => window.__pool.controller.setAim(a), a0);
+      return d*180/Math.PI;
+    };
+    const close = await turnBy(30), far = await turnBy(200);
+    assert.ok(close > 3*far, `finer far from the ball: ${close.toFixed(3)}° beside it, ${far.toFixed(3)}° far away`);
+    assert.ok(far > 0.8 && far < 1.6, `200 points out, 0.03° a point along the drag: ${far.toFixed(3)}° for 40 points`);
+
+    // a tap on bare cloth still shows the controls, and forgets the tapped ball
+    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'aim', 'no drag shot');
+    await page.touchscreen.tap(220, cueS.y > 478 ? 150 : 850); await page.waitForTimeout(250);
+    assert.equal(await controls(), 'shown');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});

@@ -19,6 +19,10 @@
 - On a phone in the full-bleed layout a tap on the cue ball opens the spin control beside the ball, with the named spins
   (`quickTip`, `facePlace`; docs/mobile-full-bleed.md section 10, step 4b). So with ball in hand a press on the cue ball
   holds it and only a move past the tap distance places it: a tap must not jump the ball toward the finger.
+- In the full-bleed layout a tap on an object ball aims at it full, and a tap on a pocket's mouth after that aims the cut
+  (`fullAim`, `cutAim`: geometry only, no throw or squirt, so a cut aimed this way can still miss by the throw). A finger
+  drag there is the lever (`leverTurn`): the drag's turn around the cue ball at 0.2° to 0.02° a point by its distance,
+  so coarse aim comes from tapping a ball, not from the drag (step 4c).
 - Letter keys are ignored while Cmd or Ctrl is held, and Alt or Cmd with an arrow is left alone, so browser shortcuts
   keep working.
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the

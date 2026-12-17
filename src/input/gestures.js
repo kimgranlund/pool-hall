@@ -148,3 +148,33 @@ export function quickTip(name, a, b) {
 }
 /** Extra reach, in points, around the cue ball that a tap counts as on it (a finger is wider than the ball on a phone). */
 export const BALL_TAP_PX = 12;
+
+/** The lever (docs/mobile-full-bleed.md section 10, fine aim): on a phone a drag turns the aim at a rate set by how far the
+ *  finger is from the cue ball, like a longer lever: LEVER_MAX a point near the ball, down to LEVER_MIN far away (radians a
+ *  point along the drag's turn around the ball). LEVER_K is the distance, in points, times the rate in degrees. Starting
+ *  values from the round 1 mock, unconfirmed: 0.2° a point within 30 points of the ball, 0.02° from 300 points out. */
+export const LEVER_MAX = 0.2*Math.PI/180, LEVER_MIN = 0.02*Math.PI/180, LEVER_K = 6*Math.PI/180;
+/** @param {number} distPx the finger's distance from the cue ball, points @returns {number} radians a point */
+export const leverRate = distPx => Math.max(LEVER_MIN, Math.min(LEVER_MAX, LEVER_K/Math.max(distPx, 1)));
+/**
+ * The lever's turn for one move: the pointer's turn around the cue ball (aimTurn), as points along its arc, at the lever's
+ * rate for that distance. @param {number} turn radians, from aimTurn @param {number} distPx @returns {number} radians
+ */
+export const leverTurn = (turn, distPx) => turn*distPx*leverRate(distPx);
+/** The nudge buttons' step, and how a held button repeats: after NUDGE_HOLD ms, every NUDGE_EVERY ms, four steps a time
+ *  after NUDGE_FAST repeats (the round 1 mock's values, unconfirmed). */
+export const NUDGE = 0.05*Math.PI/180, NUDGE_HOLD = 400, NUDGE_EVERY = 90, NUDGE_FAST = 8;
+
+/** Extra reach, in points, around a pocket's mouth that a tap counts as on the pocket (the mocks' 16 points). */
+export const POCKET_TAP_PX = 16;
+/** The aim, as an angle, that hits a ball full: cue ball centre to ball centre. @param {[number, number]} cue @param {[number, number]} ball */
+export const fullAim = (cue, ball) => Math.atan2(ball[1] - cue[1], ball[0] - cue[0]);
+/**
+ * The aim that cuts a ball into a pocket: at the ghost ball, two radii back from the ball along the line from the pocket's
+ * mouth through the ball. Geometry only: no throw or squirt. @param {[number, number]} cue @param {[number, number]} ball
+ * @param {[number, number]} mouth @param {number} R @returns {number}
+ */
+export function cutAim(cue, ball, mouth, R) {
+  const dx = mouth[0] - ball[0], dy = mouth[1] - ball[1], n = Math.hypot(dx, dy) || 1;
+  return fullAim(cue, [ball[0] - 2*R*dx/n, ball[1] - 2*R*dy/n]);
+}

@@ -261,6 +261,8 @@ a{color:var(--ivory)}
 .toolbar{justify-self:center;display:flex;align-items:center;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--bg2);border:1px solid var(--line)}
 .toolbar .grp{display:flex;gap:2px}
 .toolbar .grp+.grp{border-left:1px solid var(--edge);padding-left:3px;margin-left:1px}
+/* the aim nudge buttons (step 4c, a fallback for the finest turn): only in the full-bleed phone layout, which has no arrow keys */
+.toolbar .grp.nudge{display:none}.game[data-bleed] .toolbar .grp.nudge{display:flex}
 .toolbar button.ic{position:relative;width:40px;min-height:40px;border-radius:var(--radius-pill);background:transparent;border-color:transparent;color:var(--mute)}
 .toolbar button.ic:hover:not(:disabled){background:var(--face-hover);color:var(--ink)}
 .toolbar button.ic[aria-pressed=true],.toolbar button.ic[aria-expanded=true]{background:var(--face);border-color:var(--edge-strong);color:var(--ivory)}
@@ -615,6 +617,10 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <button id="speedbtn" class="ic" aria-label="Playback speed: real time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16a8.5 8.5 0 0117 0"/><path d="M12 16l4-5"/><path d="M6 16h0M18 16h0"/></svg><span class="badge" aria-hidden="true"></span></button>
   <button id="replaybtn" class="ic" aria-label="Replay the last shot (P)" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="play" d="M10 8.5v7l5.5-3.5z"/><path class="stop" d="M9.5 9.5h5v5h-5z"/></svg></button>
   <button id="sharebtn" class="ic" aria-label="Copy a link that replays this shot" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
+ </div>
+ <div class="grp nudge">
+  <button id="nudgel" class="ic" aria-label="Turn the aim left 0.05°"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg></button>
+  <button id="nudger" class="ic" aria-label="Turn the aim right 0.05°"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg></button>
  </div>
  <div class="grp">
   <button id="restart" class="ic" aria-label="Restart the rack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l7.5 13h-15z"/><circle cx="12" cy="13.5" r="1.6" class="solid"/></svg></button>

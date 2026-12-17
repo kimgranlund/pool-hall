@@ -99,3 +99,19 @@ import { facePlace } from '../src/input/controls.js';
     check(`spin face for a ball at ${ball.x}, ${ball.y}: on screen and clear of the ball`, () => [clear(ball, at) && on(at), String(at)]);
   }
 }
+
+// aim on a phone: tap a ball (full ball), then a pocket (the ghost ball); the lever turns finer farther from the cue ball
+import { LEVER_MAX, LEVER_MIN, cutAim, fullAim, leverRate, leverTurn } from '../src/input/gestures.js';
+{
+  const deg = Math.PI/180;
+  check('lever: 0.2° a point near the cue ball, 0.02° far from it, never outside those', () =>
+    [Math.abs(leverRate(20) - 0.2*deg) < 1e-12 && Math.abs(leverRate(400) - 0.02*deg) < 1e-12 && leverRate(0) === LEVER_MAX && leverRate(1e6) === LEVER_MIN && leverRate(60) < leverRate(30), `${leverRate(60)/deg}`]);
+  check('lever: a 10-point arc 300 points out turns 0.2°', () => { const t = leverTurn(10/300, 300); return [Math.abs(t - 0.2*deg) < 1e-12, String(t/deg)]; });
+  check('full ball: straight at the ball', () => [Math.abs(fullAim([0, 0], [1, 1]) - Math.PI/4) < 1e-12, '']);
+  const R = 0.028575, cue = [0.5, 0.3], ball = [1.5, 0.6], mouth = [2.5, 0.6];
+  check('cut: a straight-in ball is aimed full', () => { const a = cutAim([0.5, 0.6], ball, mouth, R); return [Math.abs(a) < 1e-12, String(a)]; });
+  check('cut: the aim line passes through the ghost ball, two radii behind the ball from the pocket', () => {
+    const a = cutAim(cue, ball, mouth, R), g = [ball[0] - 2*R, ball[1]];
+    const off = Math.abs((g[0] - cue[0])*Math.sin(a) - (g[1] - cue[1])*Math.cos(a));
+    return [off < 1e-12, String(off)]; });
+}

@@ -5,7 +5,7 @@
 // pointer; with Shift held it moves a tenth as far, and once a drag has gone fine it stays
 // relative, so letting go of Shift never makes the value jump.
 
-import { DRAG_PX, ELEV_PX, FINE, STEP, SWIPE_LINGER, WHEEL_PX, quickTip } from './gestures.js';
+import { DRAG_PX, ELEV_PX, FINE, NUDGE, NUDGE_EVERY, NUDGE_FAST, NUDGE_HOLD, STEP, SWIPE_LINGER, WHEEL_PX, quickTip } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').InputView} InputView */
@@ -91,6 +91,17 @@ export function bindPanel(c, view, sh) {
       const s = c.model().stroke, [a, bb] = quickTip(/** @type {import('./gestures.js').QuickSpin} */ (b.dataset.quick), s.a, s.b);
       c.setTip(a, bb);
     });
+  }
+  // the aim nudge buttons (full-bleed layout): a tap turns the aim NUDGE; held, it repeats, four steps at a time after a while
+  for (const [sel, dir] of /** @type {[string, number][]} */ ([['#nudgel', 1], ['#nudger', -1]])) {
+    const b = document.querySelector(sel); if (!b) continue;
+    let timer = 0, n = 0, held = false;
+    const step = () => { c.nudgeAim(dir*NUDGE*(n > NUDGE_FAST ? 4 : 1)); n++; timer = window.setTimeout(step, n === 1 ? NUDGE_HOLD : NUDGE_EVERY); };
+    const stop = () => { clearTimeout(timer); };
+    b.addEventListener('pointerdown', e => { if (/** @type {PointerEvent} */ (e).button !== 0) return; held = true; n = 0; step(); });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, stop);
+    // a keyboard press (Enter, Space) steps once; the click that ends a pointer press has stepped already
+    b.addEventListener('click', () => { if (held) held = false; else c.nudgeAim(dir*NUDGE); });
   }
   wrap.addEventListener('pointerdown', () => wrap.classList.add('dragging'));
   for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => wrap.classList.remove('dragging'));

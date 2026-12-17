@@ -303,7 +303,9 @@ assist"), on by default on phones, if Kim wants practice without it.
     ball is in the lower half of the screen, else below, never over it; Stop, Follow, Draw, Left and Right under it (0.25 R, a second
     tap 0.45 R; unconfirmed); a tap elsewhere or Escape closes it. The dial on the face shows the jump cue's zone (built in #57, Kim's "cue
     zone" note). With ball in hand a press on the cue ball moves it only once the finger moves, so a tap opens the face instead.
-4c. Tap a ball, then a pocket; the lever for fine aim; nudge steps on the toolbar.
+4c. **Built.** A tap on an object ball aims full ball at it; a tap on a pocket's mouth (within 16 points) then aims the ghost ball that
+    pots it (geometry only, no throw). A finger drag is the lever: 0.2° a point within 30 points of the cue ball, 0.02° from 300 points.
+    The ‹ › nudge buttons (0.05° a tap, repeating when held) show in the toolbar in this layout only. All values unconfirmed.
 4d. The shot-controls panel leaves the controls; step 3 (the 8-button toolbar and potted dots) follows.
 
 **Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
