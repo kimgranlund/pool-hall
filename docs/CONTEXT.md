@@ -20,6 +20,9 @@
   the table's column rather than mid-sentence, and history ("before issue #N…") goes in the note. Where sources
   disagree, the disagreement stays visible in a `.callout`. The components are styled in `index.html` with tokens only.
   Charts are drawn from engine series and checked like the figures (`tools/charts.js`, `tools/CONTEXT.md`).
+  Section order follows the reader: what the game does (physics, numbers, rendering, table and rules, the computer
+  opponent), then how we know (validation), then how the code is built (architecture), because a player reads from the
+  top and the architecture is for contributors (Kim, 2026-12-18, option A).
 - Settled decisions go into the repo with their reason (here, `AGENTS.md` or a folder's `CONTEXT.md`), because the
   project keeps no memory between threads.
 
