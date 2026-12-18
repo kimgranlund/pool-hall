@@ -26,6 +26,18 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   arrives and clears it when the balls run; a tap clears it in `src/input/controls.js`. No timer hides it, so a slow
   reader is not rushed (docs/mobile-full-bleed.md section 3).
 
+- The onboarding's screens show only when `view.onboarding.show()` names one; nothing calls it until input wires the
+  flow, so the game looks as before. Which screen opens when (the spec's Entry) is input's and main's, not the view's.
+- A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
+  `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title and one device-free sentence
+  (`LESSON_COPY`). Without a source the callout shows its sentence alone and the strip stays hidden.
+- The spotlight is a veil inside `.table` (rebuilt with it) that clips one big element with a radial-gradient hole,
+  moved and sized by `transform` only: a mask or clip on `.table` would repaint every moving ball (css-motion.md). It
+  follows every ball still on the table, the ring and the marked pocket, so a long or missed shot stays lit.
+- The callout is placed once per lesson, build and device, in the table's corner farthest from the lesson's target (or
+  across the table's top or bottom edge on a table under 520 px), with one layout read then, never per frame.
+- During a lesson the key strip takes the score line's row and the score line and trays hide: a lesson has no score.
+
 ## Traps
 
 - A changed gradient, custom property or text repaints its element; write at a step below what shows.

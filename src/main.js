@@ -9,6 +9,7 @@ import { createGameLog } from './app/gamelog.js';
 import { encodeShot } from './app/shotcode.js';
 import { createPreview } from './app/preview.js';
 import { createProgress } from './app/progress.js';
+import { createOnboarding } from './app/onboarding.js';
 import { GAMES } from './rules/index.js';
 import { createView } from './view/index.js';
 import { bindInput } from './input/index.js';
@@ -32,7 +33,9 @@ const sim = workerSim({ onShot: t => {
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 // the computer seat earns nothing: only a human player's shots and wins count
 const progress = createProgress({ storage, earns: seat => seat === 0 || ai.level() == null });
-const c = createController({ game: 'nine', sim, progress, loadouts: progress.loadouts() ?? undefined,
+// the first-run lessons' record; nothing opens the flow yet (its screens wait for the input wiring), so it only hears lesson drills
+const onboarding = createOnboarding({ storage });
+const c = createController({ game: 'nine', sim, progress, onboarding, loadouts: progress.loadouts() ?? undefined,
   onSettled: s => {
     const computer = s.seat === 1 && ai.level() != null, p = computer ? ai.lastPlan() : null;
     log.add(s, { by: computer ? `computer (${ai.level()})` : s.before.players[s.seat].name, plan: p ? { shot: p.tag.shot, p: p.tag.p, value: Math.round(p.value*1000)/1000 } : null });
@@ -94,5 +97,6 @@ openHash(); addEventListener('hashchange', openHash);
   replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
   progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
+  onboarding: { state: onboarding.state, missed: onboarding.missed, open: onboarding.open, view: view.onboarding },
   toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y),
   log: { shots: log.shots, text: () => log.text({ at: new Date().toISOString(), players: c.model().match.players.map((p, i) => i === 1 && ai.level() != null ? `computer (${ai.level()})` : p.name) }) } };

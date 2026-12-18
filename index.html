@@ -632,6 +632,83 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
 .callout{max-width:72ch;margin:18px 0;padding:12px 16px;border-left:3px solid var(--chart-unverified);background:var(--bg);border-radius:0 var(--radius-s) var(--radius-s) 0;font-size:var(--text-m)}
 @media(max-width:600px){.layers div{grid-template-columns:1fr}.bars div{grid-template-columns:minmax(0,1fr) auto}.bars i{grid-column:1/-1;grid-row:2}}
 @media(orientation:portrait) and (max-width:900px) and (max-height:700px){.game:not([data-bleed]) .endxp{display:none}}   /* a short upright phone outside full bleed: the line would push every action below the card (main keeps Next rack in view); the points are in Settings, Cues */
+/* first-run onboarding (src/view/onboarding.js): the welcome card, the lesson's veil, callout and key strip, the setup shelf.
+   Thumb sizes (docs/geometry.md); the accent marks only what is live: the lit caps and the control the lesson teaches */
+#obwelcome{position:relative;z-index:30;width:min(400px,92%);padding:var(--panel-pad);border-radius:var(--radius-m);background:var(--glass-card);border:1px solid var(--edge-strong);box-shadow:var(--shadow-sheet);text-align:center;animation:obin .3s both}
+#obwelcome .lockup{justify-content:center;margin:0 0 12px}
+#obwline{margin:0 0 var(--group-gap);font:400 var(--text-body)/1.4 var(--font-ui);color:var(--ink)}
+#obwelcome h2:not(.vh){margin:0 0 8px;font:800 var(--text-xl)/1.1 var(--font-display);font-stretch:80%}
+.obacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#obwelcome .obacts button{flex:1 1 140px;min-height:var(--control-h);border-radius:var(--radius-pill)}
+#obsetup .primary,#obwelcome .primary{background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
+#obsetup .primary:hover,#obwelcome .primary:hover{background:var(--ivory-hover)}
+button.link{background:none;border-color:transparent;color:var(--mute);text-decoration:underline;text-underline-offset:3px;padding:0 8px}
+button.link:hover:not(:disabled){background:none;color:var(--ink)}
+.obdev{margin:var(--caption-gap) 0 0;font-size:var(--text-m);color:var(--mute)}
+@keyframes obin{from{opacity:0;transform:translateY(8px)}}
+/* the veil: a dim over the table with one lit circle, moved and sized by transform (css-motion.md), never a mask on .table */
+.obveil{position:absolute;inset:0;z-index:8;overflow:hidden;pointer-events:none}
+.obspot{position:absolute;left:0;top:0;will-change:transform;background:radial-gradient(circle,transparent 15px,var(--scrim-table) 19px)}
+#obcall{position:absolute;z-index:26;justify-self:start;align-self:start;margin:0;padding:12px 14px;border-radius:var(--radius-m);background:var(--ivory);color:var(--bg);box-shadow:var(--shadow-sheet);font:500 var(--text-m)/1.35 var(--font-ui);transition:opacity .2s,transform .2s}
+#obcall[data-run]{opacity:0;transform:translateY(6px);pointer-events:none}
+#obcall p{margin:0}
+.obhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 4px}
+.obname{font:800 var(--text-l)/1 var(--font-display);font-stretch:80%}
+.obstep{font:700 var(--text-s)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--bg2);opacity:.7}
+#obcall[data-passed] .obname::before{content:"✓ "}
+.obrows{list-style:none;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--edge);display:grid;gap:6px}
+.obrows:empty{display:none}
+.obrows li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:baseline;font-size:var(--text-s);line-height:1.3}
+.obrows li>span:first-child{font-weight:600}
+#obcall kbd,#obstrip kbd{display:inline-block;font-size:var(--text-s);color:var(--ivory);background:var(--bg);border-color:var(--bg);transition:transform .08s}
+#obcall kbd.hit,#obstrip .cap.hit kbd{transform:translateY(2px);border-bottom-width:1px;background:var(--accent);color:var(--bg)}
+#obcall .obacts{justify-content:end;margin-top:8px}
+#obcall .obacts button{min-height:36px;border-radius:var(--radius-pill);color:var(--bg)}
+#obcall .obacts [data-ob=showme]{background:var(--bg);color:var(--ivory);border-color:var(--bg)}
+/* the key strip: every key of the lessons, this lesson's lit; it takes the score line's row while a lesson shows */
+#obstrip{position:absolute;z-index:5;display:flex;gap:4px;justify-content:center;pointer-events:none}
+#obstrip[hidden]{display:none}
+#obstrip .cap{flex:1 1 0;max-width:72px;display:grid;justify-items:center;gap:2px;padding:4px 2px;border-radius:var(--radius-xs);opacity:.35;transition:opacity .15s}
+#obstrip .cap.lit{opacity:1;box-shadow:inset 0 0 0 1px var(--accent)}
+#obstrip small{font-size:var(--text-xs);line-height:1.1;color:var(--mute);text-align:center}
+#obstrip .ges{font:600 var(--text-xs)/1.15 var(--font-ui);color:var(--ink);text-align:center}
+#obstrip[data-device=touch] .cap{max-width:none}
+.game[data-onboard=lesson] :is(#scoreline,#trays){visibility:hidden}
+.game[data-light=power] #power,.game[data-light=pad] #pad,.game[data-light=angle] #angle{box-shadow:0 0 0 2px var(--accent)}
+.game[data-bleed] #obstrip{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 8px)}
+/* the setup shelf: a sheet over the game; its foot (Start) never scrolls away */
+#obsetup{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:var(--scrim)}
+#obsetup[hidden]{display:none}
+.obpanel{width:min(760px,100%);max-height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;border-radius:var(--radius-l);background:var(--bg2);border:1px solid var(--edge-strong);box-shadow:var(--shadow-sheet);overflow:hidden;animation:obin .3s both}
+.obscroll{overflow-y:auto;padding:var(--panel-pad);display:grid;gap:var(--group-gap);align-content:start}
+#obsetup h2{margin:0;font:800 var(--text-xl)/1.1 var(--font-display);font-stretch:80%}
+#obsetup h3{margin:0;font:600 var(--text-m)/1.2 var(--font-ui);color:var(--mute)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.tile{display:grid;gap:6px;align-content:start;text-align:start;min-height:var(--control-h);padding:var(--row-pad);border-radius:var(--radius-s);border-color:transparent;font-weight:400}
+.tile[aria-pressed=true],.obseg [aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.tile b{font:700 var(--text-body)/1.1 var(--font-display);font-stretch:88%}
+.tile small{font-size:var(--text-s);line-height:1.3;color:var(--mute)}
+.tile .rack{display:flex;gap:2px}
+.tile .dot{width:12px;height:12px;border-radius:50%;background:var(--dot)}
+.tile .dot.stripe{background:linear-gradient(var(--iv) 0 30%,var(--dot) 0 70%,var(--iv) 0)}
+.obrow{display:grid;gap:var(--caption-gap)}
+.obrow[hidden]{display:none}
+.obseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--seg-pad);height:var(--control-h);padding:var(--seg-pad);box-sizing:border-box;border-radius:var(--radius-pill);background:var(--bg)}
+.obseg button{min-height:0;height:100%;padding:0;border-color:transparent;background:transparent;border-radius:var(--radius-pill)}
+.obseg [aria-pressed=true]{background:var(--face)}
+.obstepper{display:inline-flex;align-items:center;justify-self:start;gap:var(--seg-pad);height:var(--control-h);padding:var(--seg-pad);box-sizing:border-box;border-radius:var(--radius-pill);background:var(--bg)}
+.obstepper button{width:40px;min-height:0;height:100%;padding:0;border-radius:var(--radius-pill);font-size:var(--text-l)}
+.obstepper output{min-width:112px;text-align:center;font:700 var(--text-body)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums}
+.obfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:var(--row-pad) var(--panel-pad);border-top:1px solid var(--line);background:var(--bg2)}
+.obfoot .primary{min-width:160px;min-height:var(--control-h);border-radius:var(--radius-pill)}
+@media(max-width:600px){
+ #obsetup{padding:0}
+ .obpanel{width:100%;height:100%;border-radius:0;border:0}
+ .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .obfoot{padding-bottom:max(var(--row-pad),env(safe-area-inset-bottom))}
+ .obfoot .primary{flex:1}
+}
+@media(prefers-reduced-motion:reduce){#obwelcome,.obpanel{animation:none}#obcall{transition:opacity .2s}#obcall[data-run]{transform:none}}
 @media(prefers-reduced-motion:reduce){.ball.sink{transition:none}#thinking{animation:none}#endcard{animation-name:endfade}}
 @keyframes endfade{from{opacity:0}}
 /* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
@@ -674,6 +751,21 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
    <button id="endhide" class="endx" aria-label="Hide, to see the table">×</button>
   </section>
   <button id="endshow" hidden></button>
+  <!-- first-run onboarding (src/view/onboarding.js writes these; input wires each data-ob button): the welcome or resume card, the lesson's callout and key strip -->
+  <section id="obwelcome" role="dialog" aria-labelledby="obwtitle" hidden>
+   <p class="lockup"><svg viewBox="10 10 100 100" aria-hidden="true"><path class="bed" d="M10 10h56a44 44 0 0 0 44 44v56H10z"/><circle class="one" cx="96" cy="24" r="13"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
+   <h2 id="obwtitle" class="vh">Pool Hall</h2>
+   <p id="obwline">Six short shots, then a game.</p>
+   <div class="obacts"><button type="button" class="primary" data-ob="begin">Show me</button><button type="button" data-ob="skip">Skip to a game</button></div>
+   <p class="obdev"><span id="obwdev"></span> <button type="button" class="link" data-ob="device">Change</button></p>
+  </section>
+  <section id="obcall" role="status" aria-live="polite" aria-label="Lesson" hidden>
+   <p class="obhead"><b class="obname"></b><span class="obstep"></span></p>
+   <p class="obline"></p>
+   <ul class="obrows" aria-label="Ways to do it"></ul>
+   <div class="obacts"><button type="button" data-ob="showme" hidden>Show me</button><button type="button" class="link" data-ob="skip">Skip</button></div>
+  </section>
+  <div id="obstrip" aria-hidden="true" hidden></div>
   <div id="trays" role="group" aria-label="Potted balls"></div>
   <!-- the score line runs along the trays' label row; the view places it under the table -->
   <div id="scoreline" role="group" aria-label="Score">
@@ -743,6 +835,31 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
  </div>
 </nav>
 </main>
+<!-- the setup shelf that ends the onboarding (concept G): every game and drill as a tile, the opponent, the match length; Start stays in view on a phone -->
+<section id="obsetup" role="dialog" aria-modal="true" aria-labelledby="obsetuptitle" hidden>
+ <div class="obpanel">
+  <div class="obscroll">
+   <h2 id="obsetuptitle">Pick a game</h2>
+   <div class="shelf" role="group" aria-label="Games">
+    <button type="button" class="tile" data-game="eight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>8-ball</b><small>Solids or stripes, then the 8.</small></button>
+    <button type="button" class="tile" data-game="nine" aria-pressed="true"><span class="rack" aria-hidden="true"></span><b>9-ball</b><small>Lowest ball first; the 9 wins the rack.</small></button>
+    <button type="button" class="tile" data-game="ten" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>10-ball</b><small>As 9-ball, but every shot is called.</small></button>
+    <button type="button" class="tile" data-game="straight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>14.1 straight pool</b><small>Call every ball; first to the points wins.</small></button>
+    <button type="button" class="tile" data-game="onepocket" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>One-pocket</b><small>One foot corner pocket is yours.</small></button>
+    <button type="button" class="tile" data-game="bank" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>Bank pool</b><small>Only a clean bank counts.</small></button>
+   </div>
+   <h3 id="obdrillsl">Practice alone</h3>
+   <div class="shelf" role="group" aria-labelledby="obdrillsl">
+    <button type="button" class="tile" data-game="drill:stop" aria-pressed="false"><b>Stop shot</b><small>Pot it straight in and stop the cue ball.</small></button>
+    <button type="button" class="tile" data-game="drill:cut" aria-pressed="false"><b>Cut shots</b><small>Pot cuts into a corner.</small></button>
+    <button type="button" class="tile" data-game="drill:lineup" aria-pressed="false"><b>Line-up</b><small>Run the balls on the long string.</small></button>
+   </div>
+   <div class="obrow" id="obopp"><h3 id="oboppl">Opponent</h3><div class="obseg" role="group" aria-labelledby="oboppl"><button type="button" data-opp="human" aria-pressed="false">Person</button><button type="button" data-opp="club" aria-pressed="true">Club</button><button type="button" data-opp="strong" aria-pressed="false">Strong</button><button type="button" data-opp="pro" aria-pressed="false">Pro</button></div></div>
+   <div class="obrow" id="oblen"><h3 id="oblenl">Match length</h3><div class="obstepper" role="group" aria-labelledby="oblenl"><button type="button" data-len="-1" aria-label="Shorter">−</button><output id="oblenv" aria-live="polite">Race to 3</output><button type="button" data-len="1" aria-label="Longer">+</button></div></div>
+  </div>
+  <div class="obfoot"><button type="button" class="link" data-ob="more">More options</button><button type="button" class="primary" data-ob="start">Start</button></div>
+ </div>
+</section>
 <dialog id="settings" aria-labelledby="settingstitle">
  <div class="sethead"><h2 id="settingstitle">Settings</h2><button id="closesettings">Done</button>
   <div class="settabs" role="tablist" aria-label="Settings"><button role="tab" id="tab-play" aria-controls="set-play" aria-selected="true" tabindex="0" data-tab="play">Play</button><button role="tab" id="tab-gear" aria-controls="set-gear" aria-selected="false" tabindex="-1" data-tab="gear">Equipment</button><button role="tab" id="tab-view" aria-controls="set-view" aria-selected="false" tabindex="-1" data-tab="view">Aim &amp; view</button><button role="tab" id="tab-ctl" aria-controls="set-ctl" aria-selected="false" tabindex="-1" data-tab="ctl">Controls</button></div>
