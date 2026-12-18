@@ -63,6 +63,23 @@
   went 22 racks to 28 in 9-ball and 26 to 24 in 8-ball, even within noise, and costs about 0.25 s more a shot.
   The re-strike also replaces any `deepen` lookahead (no level uses `deep` today).
 
+- Pattern play is two balls deep, in the leave (Kim, 2026-12-17: "sensible pattern play"). Each likely next pot is
+  worth its chance times (1 - 0.3 + 0.3*follow), where follow is the best chance on the ball after from the places the
+  cue ball can be sent after that pot: stopped, along the tangent line, or turned by follow or draw, at three distances
+  (`shapeSpots` in `src/app/ai/geometry.js`). Run-out test on 40 saved 9-ball and 40 8-ball tables, same tables and
+  seeds (`tools/ai-runout.js`): racks run out 20 against 16 without it, balls potted 124 against 108. Head to head
+  (both at the tournament error): 27 racks to 23 in 9-ball, 21 to 19 in 8-ball. Suggestive, not settled: no one of
+  these is significant alone, but all point the same way. Two other tries did not help and were
+  dropped: the next ball judged from the ghost ball alone, and a penalty per problem ball (lost 7 to 15 in 8-ball);
+  the planner's one-shot physics lookahead (`deep`) showed no gain (20 to 18 in 9-ball, 12 to 15 in 8-ball) and
+  stays off. Trap: pattern play makes a full-power pot that leaves shape rank higher when struck exactly, so it
+  reaches the finalists more often; before the leaders were judged on fresh strokes (entry above) it took the 73°
+  cut in `tests/ai-safety.test.js` in 10 of 30 searches, after it 1 in 30 (main: 0). Cost: about 0.03 s a shot
+  (1.49 against 1.46 s in 9-ball, 2.08 against 2.06 s in 8-ball, in those head-to-heads). Known limits: below about
+  3° of cut the spots are straight follow and draw only, and above it a fan of ±0.5 rad about the tangent line, so
+  a small cut's follow or draw straight along the line is not offered; on an open 8-ball table both groups count as
+  next; spots are not checked for a scratch path.
+
 ## Traps
 
 - `src/app/shotcode.js` is a Kim path (`docs/merging.md`). Anything that moves where a link's balls stop needs a

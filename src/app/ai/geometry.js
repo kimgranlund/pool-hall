@@ -169,9 +169,14 @@ export function canReach(/** @type {Params} */ P, /** @type {readonly BallState[
 
 /**
  * How good a table is for a shooter at the cue ball: the best make chance on any legal ball, or a
- * high value with ball in hand (they can place it for a near-straight shot).
+ * high value with ball in hand (they can place it for a near-straight shot). With `next`, which
+ * names the legal balls once a ball is gone, the leave also counts shape for the ball after: each of
+ * the `PATTERN_LINES` likeliest pots is worth its chance times (1 - PATTERN + PATTERN*follow), where
+ * `follow` is the best chance on the next legal ball from any of the places the cue ball can be sent
+ * after that pot (`shapeSpots`). Of two equal pots, the one from which the cue ball can reach a shot
+ * on the ball after scores higher: pattern play two balls deep, not a whole run.
  * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number[]} legal
- * @param {{ inHand?: boolean, pockets?: number[], banks?: boolean, directs?: boolean }} [opt]
+ * @param {{ inHand?: boolean, pockets?: number[], banks?: boolean, directs?: boolean, next?: (balls: readonly BallState[]) => number[] }} [opt]
  */
 export function leave(P, table, balls, legal, opt = {}) {
   const cue = balls.find(b => b.id === 0);
@@ -183,9 +188,55 @@ export function leave(P, table, balls, legal, opt = {}) {
         best = Math.max(best, makeChance(0, 0.3, Math.hypot(tx - o.x, ty - o.y), 'direct')); } }
     return Math.max(best, opt.directs === false ? 0.3 : 0.15);
   }
+  /** @type {PotLine[]} */ const lines = [];
   for (const id of legal) {
     const o = balls.find(b => b.id === id && b.on); if (!o) continue;
-    for (const l of potLines(P, table, balls, cue.x, cue.y, o, opt)) best = Math.max(best, l.p);
+    lines.push(...potLines(P, table, balls, cue.x, cue.y, o, opt));
+  }
+  if (!opt.next) return lines.reduce((m, l) => Math.max(m, l.p), 0);
+  lines.sort((a, b) => b.p - a.p);
+  for (const l of lines.slice(0, PATTERN_LINES)) {   // a later line scores under the 4th's floor, p*(1 - PATTERN)
+    const rest = balls.filter(b => b.id !== l.pot), nextIds = opt.next(rest).filter(id => rest.some(b => b.id === id && b.on));   // none left: the last ball
+    let follow = nextIds.length ? 0 : 1;   // the last ball: nothing after it
+    for (const [x, y] of nextIds.length ? shapeSpots(P, rest, cue.x, cue.y, l) : []) {
+      const at = rest.map(b => b.id === 0 ? { ...b, x, y } : b);
+      for (const id of nextIds) {
+        const o = at.find(b => b.id === id && b.on); if (!o) continue;
+        for (const m of potLines(P, table, at, x, y, o, opt)) follow = Math.max(follow, m.p);
+      }
+    }
+    best = Math.max(best, l.p*(1 - PATTERN + PATTERN*follow));
   }
   return best;
+}
+
+/** Weight of the shape on the ball after in a leave, and how many pots are looked at for it. */
+export const PATTERN = 0.3, PATTERN_LINES = 4;
+/** How far (m) the cue ball is sent after the pot, and the turn (rad) follow or draw gives its path off the tangent line. */
+const SHAPE_DIST = [0.25, 0.6, 1.0], SHAPE_TURN = [0, 0.5, -0.5];
+
+/**
+ * Where the cue ball can be sent after pot line `l`: from the ghost ball along the tangent line
+ * (a stun shot, the 90° rule), turned toward the object ball's path (follow) or away from it (draw),
+ * at a few distances; straight on, through the object ball's spot (follow), back (draw), or stopped.
+ * Cushions are not followed: a spot past one is dropped. The physics decides the real path; this only
+ * asks whether some path leads to a shot on the next ball.
+ * @param {Params} P @param {readonly BallState[]} balls @param {number} cx @param {number} cy @param {PotLine} l
+ * @returns {[number, number][]}
+ */
+export function shapeSpots(P, balls, cx, cy, l) {
+  const { R, L, W } = P, [gx, gy] = l.ghost, [ux, uy] = l.dir;
+  const vx = gx - cx, vy = gy - cy, vl = Math.hypot(vx, vy) || 1, ax = vx/vl, ay = vy/vl;
+  let tx = ax - (ax*ux + ay*uy)*ux, ty = ay - (ax*ux + ay*uy)*uy; const tl = Math.hypot(tx, ty);
+  /** @type {[number, number][]} */ const dirs = [];
+  if (tl < 0.05) dirs.push([ux, uy], [-ux, -uy]);   // nearly straight in: follow through or draw back
+  else { tx /= tl; ty /= tl;
+    for (const a of SHAPE_TURN) { const c = Math.cos(a), s = Math.sin(a);   // a fan about the tangent line: one side is follow, the other draw
+      dirs.push([tx*c - ty*s, tx*s + ty*c]); } }
+  /** @type {[number, number][]} */ const out = [[gx, gy]];
+  for (const [dx, dy] of dirs) for (const d of SHAPE_DIST) {
+    const x = gx + dx*d, y = gy + dy*d;
+    if (x > R && x < L - R && y > R && y < W - R && clear(balls, R, gx, gy, x, y, [0, l.obj, l.pot])) out.push([x, y]);
+  }
+  return out;
 }
