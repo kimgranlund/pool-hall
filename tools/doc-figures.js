@@ -1,7 +1,7 @@
 // Fill the write-up's engine figures and check counts from the code, or check they match.
 //   node tools/doc-figures.js           check: exit 1 listing every stale figure
 //   node tools/doc-figures.js --write   rewrite doc.html (timings included)
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { figures, breakTiming, charts } from './figures.js';
@@ -21,7 +21,13 @@ function counts() {
     out['n-' + f] = (tap.match(/^ok \d+/gm) || []).length;
   }
   out['n-total'] = Object.values(out).reduce((a, b) => a + b, 0);
+  out['n-browser'] = browserTests(root + 'tests/browser/');
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, String(v)]));
+}
+
+/** Browser tests, counted from the source (each is a top-level `test(` call), since running them needs Chromium. @param {string} dir */
+export function browserTests(dir) {
+  return readdirSync(dir).filter(f => f.endsWith('.test.js')).reduce((n, f) => n + (readFileSync(dir + f, 'utf8').match(/^test\(/gm) || []).length, 0);
 }
 
 /**

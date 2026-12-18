@@ -4,10 +4,11 @@
 // Each case plants the fault it claims to catch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { renderChart, fillCharts } from '../tools/charts.js';
 import { charts, OB_RAIL } from '../tools/figures.js';
-import { checkDoc } from '../tools/doc-figures.js';
+import { checkDoc, browserTests } from '../tools/doc-figures.js';
 import { MATRIX, matrix } from '../tools/rail-matrix.js';
 
 const page = readFileSync(new URL('../doc.html', import.meta.url), 'utf8');
@@ -124,4 +125,12 @@ test('the rail-matrix charts draw each cell at its own place, under its own name
       assert.deepEqual(dot, [[x, read(r)]], `${cell}: one dot, the engine's fitted reading`);
     }
   }
+});
+
+test('browser tests are counted from their source: top-level test( calls in .test.js files, nothing else', () => {
+  const dir = mkdtempSync(tmpdir() + '/browser-count-') + '/';
+  writeFileSync(dir + 'a.test.js', "test('one', () => {});\ntest('two', async () => {});\n  test('nested is not a top-level test', () => {});\n// test('a comment')\n");
+  writeFileSync(dir + 'b.test.js', "test('three', () => {});\n");
+  writeFileSync(dir + 'serve.js', "test('a helper, not a test file', () => {});\n");
+  assert.equal(browserTests(dir), 3);
 });
