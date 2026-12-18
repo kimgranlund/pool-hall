@@ -13,6 +13,13 @@
 
 - Open work, device checks and decisions are GitHub issues, not files; `docs/issues/README.md` only points there.
   The numbered files were moved to issues on 2026-12-15.
+- The write-up (`doc.html`) is being restructured in place, one section per pull request (Kim, 2026-12-18, option A
+  of the redesign plan). Every subsection takes one shape: a heading that states its point, a one-sentence takeaway
+  (`.take`), a figure or key figures (`.glance`), at most three short paragraphs, an evidence table (`.evidence`:
+  claim, how sure, source, checked by), and an "Edge cases and history" note (`details.notes`). Confidence marks go in
+  the table's column rather than mid-sentence, and history ("before issue #N…") goes in the note. Where sources
+  disagree, the disagreement stays visible in a `.callout`. The components are styled in `index.html` with tokens only.
+  Cushions is converted first; the charts drawn from engine series wait for `tools/figures.js` to compute and check them.
 - Settled decisions go into the repo with their reason (here, `AGENTS.md` or a folder's `CONTEXT.md`), because the
   project keeps no memory between threads.
 
