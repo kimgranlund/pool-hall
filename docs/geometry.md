@@ -62,8 +62,8 @@ Thumb fits them this way:
   `popovertarget`), anchored to the button with CSS anchor positioning and a fixed fallback; Speed keeps it open
   because it steps, the other rows close it.
 - Full bleed adds the two aim-nudge buttons, so nine share the width there: 48 px tall and about 39 px wide on a 390 px
-  phone (31 before). Keys hides there, since the key legend never shows in full bleed. Whether that width stands or the
-  nudge pair gets its own pill is a decision put to Kim with the pull request.
+  phone (31 before). Keys hides there, since the key legend never shows in full bleed. Kim kept that width on
+  2026-12-18 over giving the nudge pair its own pill (which would keep 48 px but cover more of the table).
 - The bar is 58 px tall (48 + 2 × 4 padding + 2 border); `--bar-h` is computed from the tokens and registered with
   `@property` so it resolves to pixels.
 
