@@ -546,6 +546,7 @@
 </tbody></table></div>
 
 <h2 id="ai">Computer opponent: it plays the real physics</h2>
+<p class="take">The computer judges every stroke it considers with the same physics and rules you play against, and plays it through the same controller commands, so it can't see a shot the table wouldn't allow.</p>
 <figure class="fig">
 <svg viewBox="0 0 960 200" role="img" aria-label="The computer proposes candidate strokes, runs each to rest with the real physics on a pool of workers, referees it with the real rules, scores it, replays the best few with stroke noise, and plays the most reliable one.">
 <defs><marker id="af6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
@@ -561,11 +562,65 @@
 </svg>
 <figcaption>Every candidate is judged by the same physics and rules you play against, so the computer can't see a shot that the table wouldn't allow.</figcaption>
 </figure>
-<p>Player 2 is the computer by default, at the strong level; Settings switches it to club, pro or a human. The levels differ in how widely they search and how much noise they strike with: an aim error of 0.23° for club, 0.09° for strong and 0.04° for pro, as one standard deviation. Replaying the best few with that noise makes it favour shots that still work when struck a little off. The search runs on one worker fewer than the device's cores, at most four, so the table keeps drawing while it thinks, and it plays through the same controller commands as a person: answer choices, place the cue ball, set aim, spin and the call, show the aim for a moment, stroke. <span class="tag k">known</span> Headless, computer against computer: in 9-ball pro beat club 7–1 and strong 6–2; in 8-ball pro beat strong 8–4. A shot takes about 1–1.7 s of thinking on four workers. Strong and pro also try two-ball combinations and two-rail kicks, and in one-pocket they weigh where the balls sit and play moves toward their pocket. Headless A/B with seats swapped showed no measurable change in racks won (31–25 over 56 racks in 9-ball, 16–12 over 28 in one-pocket). A one-shot lookahead went 21–19 over 40 racks, so it is off.</p>
+<p>Player 2 is the computer by default, at the strong level; Settings switches it to club, pro or a human. The levels differ in how widely they search and how much noise they strike with. Replaying the best few with that noise makes it favour shots that still work when struck a little off.</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Level</th><th class="n">Aim error, one standard deviation</th><th>Also tries</th></tr></thead>
+<tbody>
+<tr><td>Club</td><td class="n">0.23°</td><td></td></tr>
+<tr><td>Strong (default)</td><td class="n">0.09°</td><td>Two-ball combinations and two-rail kicks; in one-pocket, where the balls sit and moves toward its pocket</td></tr>
+<tr><td>Pro</td><td class="n">0.04°</td><td>As strong</td></tr>
+</tbody></table></div>
+<p>The search runs on one worker fewer than the device's cores, at most four, so the table keeps drawing while it thinks. It plays as a person does: it answers choices, places the cue ball, sets aim, spin and the call, shows the aim for a moment, then strokes.</p>
+<p><span class="tag k">known</span> Headless, computer against computer, a shot takes about 1–1.7 s of thinking on four workers.</p>
+<div class="scroll"><table class="facts">
+<caption>Headless, computer against computer</caption>
+<thead><tr><th>Test</th><th>Game</th><th class="n">Racks</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Pro against club</td><td>9-ball</td><td class="n">7–1</td><td>Pro wins</td></tr>
+<tr><td>Pro against strong</td><td>9-ball</td><td class="n">6–2</td><td>Pro wins</td></tr>
+<tr><td>Pro against strong</td><td>8-ball</td><td class="n">8–4</td><td>Pro wins</td></tr>
+<tr><td rowspan="2">Combinations, kicks and one-pocket moves, on against off, seats swapped</td><td>9-ball</td><td class="n">31–25 of 56</td><td rowspan="2">No measurable change in racks won</td></tr>
+<tr><td>One-pocket</td><td class="n">16–12 of 28</td></tr>
+<tr><td>A one-shot lookahead, on against off</td><td></td><td class="n">21–19 of 40</td><td>No gain, so it is off</td></tr>
+</tbody></table></div>
 
 <h3 id="matches">Matches, stats and drills <span class="tag k">known</span></h3>
-<p>A match is a race: the first player to win the set number of racks takes it (games, in the points games, where one game to 50 is already a match). 8-ball, 9-ball and 10-ball start as a race to 5 and the points games as one game; Settings offers 1 to 11, or open play, which never ends. The race and each player's stats live in the match state the rules return, not in the page, so undo takes a shot's stats back with it and the computer opponent sees the same state it always did. After each referee'd shot the reducer counts it to the shooter: the stroke, the balls pocketed (none on a foul), whether it pocketed anything, the foul, the run of balls in this visit to the table, and a break and run when the breaker wins the rack without the opponent shooting. The end-of-rack card shows the race score and these stats for both players; once the race is won it offers a rematch, the same race from 0–0 with the other player breaking.</p>
-<p>Drills are practice for one player, a seventh <code>GameDef</code> (<code>drill</code>) with the drill in the match state, so they reuse the controller, undo, the trays and the end card. <b>Stop shot</b> sets the 1 straight in to a random corner and draws a ring where the cue ball meets it: pocket the 1 and stop the cue ball within a ball of that spot. <b>Cut shots</b> set a cut of 15–55° into a marked corner. <b>Line-up</b> puts nine balls on the long string with ball in hand: pocket them in any order until a miss or a foul ends the run. A set is ten shots or three runs. After each attempt the balls stay where they stopped and the player picks the next shot or the same one again (Space takes the next). <span data-fig="n-match">34</span> match tests check the race, the stats and every drill, and with real physics that a stroke straight at the 1 pockets every stop-shot layout, that every one has a stroke that stops on the ring, and that aiming at the ghost ball pockets most cut layouts (throw costs the rest).</p>
+<p class="take">A match is a race to a set number of racks. The race and the stats live in the match state the rules return, not in the page, so undo takes a shot's stats back with it.</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Games</th><th>Default</th></tr></thead>
+<tbody>
+<tr><td>8-ball, 9-ball, 10-ball</td><td>A race to 5 racks</td></tr>
+<tr><td>The points games</td><td>One game, since one game to 50 is already a match; the race counts games</td></tr>
+<tr><td>Any game, in Settings</td><td>1 to 11, or open play, which never ends</td></tr>
+</tbody></table></div>
+<p>Because the stats live in the match state, the computer opponent sees the same state it always did. After each refereed shot the reducer counts to the shooter:</p>
+<ul>
+<li>the stroke;</li>
+<li>the balls pocketed, none on a foul, and whether it pocketed anything;</li>
+<li>the foul;</li>
+<li>the run of balls in this visit to the table;</li>
+<li>a break and run, when the breaker wins the rack without the opponent shooting.</li>
+</ul>
+<p>The end-of-rack card shows the race score and these stats for both players. Once the race is won it offers a rematch, the same race from 0–0 with the other player breaking.</p>
+
+<h4 id="drills">Drills: practice for one player</h4>
+<p>Drills are a seventh <code>GameDef</code> (<code>drill</code>) with the drill in the match state, so they reuse the controller, undo, the trays and the end card.</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Drill</th><th>What it sets up</th><th>A set</th></tr></thead>
+<tbody>
+<tr><td><b>Stop shot</b></td><td>The 1 straight in to a random corner, with a ring where the cue ball meets it: pocket the 1 and stop the cue ball within a ball of that spot.</td><td>Ten shots</td></tr>
+<tr><td><b>Cut shots</b></td><td>A cut of 15–55° into a marked corner.</td><td>Ten shots</td></tr>
+<tr><td><b>Line-up</b></td><td>Nine balls on the long string with ball in hand: pocket them in any order until a miss or a foul ends the run.</td><td>Three runs</td></tr>
+</tbody></table></div>
+<p>After each attempt the balls stay where they stopped and the player picks the next shot or the same one again (Space takes the next).</p>
+<div class="scroll"><table class="evidence">
+<caption>Evidence</caption>
+<thead><tr><th>Claim</th><th>How sure</th><th>Source</th><th>Checked by</th></tr></thead>
+<tbody>
+<tr><td>The race, the stats and every drill work as described</td><td><span class="tag k">known</span></td><td>A design choice</td><td><span data-fig="n-match">34</span> tests in <code>match.test.js</code></td></tr>
+<tr><td>With real physics, a stroke straight at the 1 pockets every stop-shot layout, and every one has a stroke that stops on the ring</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>match.test.js</code></td></tr>
+<tr><td>Aiming at the ghost ball pockets most cut layouts; throw costs the rest</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>match.test.js</code></td></tr>
+</tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
 <p><code>npm test</code> runs <span data-fig="n-total">449</span> checks under <code>node --test</code>: <span data-fig="n-physics">117</span> physics, <span data-fig="n-golden">14</span> golden runs that hold the physics to its recorded output bit for bit, <span data-fig="n-pockets">20</span> pocket, <span data-fig="n-rules">81</span> rules, <span data-fig="n-match">34</span> match, <span data-fig="n-controller">71</span> controller, <span data-fig="n-input">46</span> input, <span data-fig="n-shot">10</span> shot-worker and <span data-fig="n-boundaries">56</span> import-boundary checks. The golden runs are re-recorded only on an intended physics change. Forty browser tests drive the real page: shots run in the worker with short main-thread frames, a replay plays the last shot back and its keys work, a shared shot link replays the same shot in a fresh page, the aim preview is drawn from its paths and ends where the balls really stop and the Settings choice switches it off, the table turns for a phone held upright, a break in every game, the end-of-rack card and a race to 3 won and replayed as a rematch, a stop-shot drill played to the end of its set, a pot rolling into the shooter's tray and undo taking it out, the trays under the table and a full tray of fifteen at six screen sizes, flat and turned, every table control and key, a called shot and a ball-in-hand placement played with keys alone (the table reached by Tab), the spin and angle control, the cue rack (a Settings choice reaching the strike, the jump cue picked up by the cue angle, locked cues greyed with their points, a rack kept after a reload, the jump zone on the dial, the angle control holding still on a phone as the cue enters it), Player 2's levels, a computer turn with ball in hand that never blocks the page for more than 50 ms, and a replay of an old bug where the rules were sent a stale called ball.</p>
