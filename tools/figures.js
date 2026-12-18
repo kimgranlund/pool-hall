@@ -218,7 +218,7 @@ export function charts() {
     },
     'jump-height': {
       key: 'jump-height',
-      label: 'Jump height against cue elevation for a centre hit with a playing cue at 3, 4, 5 and 6 m/s; at 4 m/s it passes one ball high a little above 40 degrees.',
+      label: 'Jump height against cue elevation for a centre hit with a playing cue at 3, 4, 5 and 6 m/s, with the jump zone and one ball high marked.',
       x: { min: 0, max: 60, ticks: [0, 15, 30, 45, 60], label: 'cue elevation, degrees' },
       y: { min: 0, max: 240, ticks: [0, 50, 100, 150, 200], label: "peak height of the ball's bottom, mm" },
       series: [

@@ -13,8 +13,9 @@ test('keyboard only: call, shoot and place the cue ball with keys alone', async 
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await openTable(page, srv.url);
     await pickGame(page, 'straight');
-    // reach the table with Tab alone, as a keyboard player would: at most one full lap of the page, which grows with the
-    // write-up's links and notes (a fixed count of 60 failed once the write-up had more stops than that)
+    // reach the table with Tab alone, as a keyboard player would: at most one full lap of the page. The write-up sits in
+    // the tab ring after the table (index.html loads it below the game), so from the toolbar the lap runs through every
+    // write-up link and note before it wraps; a fixed count of 60 failed once the write-up had more stops than that
     const lap = await page.evaluate(() => document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex], .scroll').length + 2);
     for (let k = 0; k < lap && await page.evaluate(() => document.activeElement?.id !== 'table'); k++) await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'table', 'Tab reaches the table');

@@ -16,7 +16,7 @@
 - The write-up (`doc.html`) is being restructured in place, one section per pull request (Kim, 2026-12-18, option A
   of the redesign plan). Every subsection takes one shape: a heading that states its point, a one-sentence takeaway
   (`.take`), a figure or key figures (`.glance`), at most three short paragraphs, an evidence table (`.evidence`:
-  claim, how sure, source, checked by), and an "Edge cases and history" note (`details.notes`). Confidence marks go in
+  claim, how sure, source, checked by; a table of plain facts, such as which cue a stroke gets, is `.facts`), and an "Edge cases and history" note (`details.notes`). Confidence marks go in
   the table's column rather than mid-sentence, and history ("before issue #N…") goes in the note. Where sources
   disagree, the disagreement stays visible in a `.callout`. The components are styled in `index.html` with tokens only.
   Charts are drawn from engine series and checked like the figures (`tools/charts.js`, `tools/CONTEXT.md`).
