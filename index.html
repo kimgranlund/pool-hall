@@ -25,9 +25,9 @@
  /* text (panel: text size) */
  --text-xs:11px;--text-s:12px;--text-m:14px;--text-body:17px;--text-l:20px;--text-xl:28px;--text-2xl:40px;--text-h1:clamp(32px,4.5vw,50px);--text-h2:clamp(24px,3vw,34px);--text-lead:clamp(18px,2vw,21px);
  /* corner (panel: corners) */
- --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-pill:99px;
+ --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-l:36px;--radius-pill:99px;
  /* size (the Thumb geometry, docs/geometry.md) */
- --control-h:48px;--control-inset:9px;--control-pad:18px;--icon:28px;--bar-pad:4px;--bar-gap:2px;
+ --control-h:48px;--control-inset:9px;--control-pad:18px;--icon:28px;--bar-pad:4px;--bar-gap:2px;--seg-pad:4px;
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
  /* depiction */
@@ -321,11 +321,19 @@ button.ic svg .solid{fill:currentColor;stroke:none}
 kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);border-bottom-width:2px;border-radius:var(--radius-xs);padding:0 5px;color:var(--ink);background:var(--kbd-face)}
 .right h2{font:600 var(--text-m) var(--font-ui);color:var(--mute);margin:0 0 6px;text-align:center}
 /* replay: the scrub bar and speeds under the power bar, shown while a replay runs or a share note is up */
-#replay{display:grid;gap:6px;width:100%;max-width:240px;margin:0 auto}
+#replay{display:grid;width:100%;max-width:240px;min-width:138px;margin:0 auto}
 #replay .sharenote{margin:0;font-size:var(--text-s);line-height:1.3;color:var(--mute)}
-#scrub{width:100%;accent-color:var(--ivory);margin:0;height:22px}
-#replay .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
-#replay .rates button{min-height:32px;padding:0;font-size:var(--text-m)}
+/* the scrub bar's box is 44 px tall so a finger can take it; its track stays thin in the middle and the box's room above
+   and below is the space between it and the speeds */
+#scrub{width:100%;accent-color:var(--ivory);margin:0;height:44px}
+/* the speeds: a Thumb segmented control (docs/geometry.md): a 48 px pill track with --seg-pad inside and between, three
+   38 px pill segments. Each segment's hit area (::before) reaches into the track's padding and half the gap, so it is
+   44 px tall and its width plus 4; #replay's 138 px least width keeps every segment's hit area at 44 px wide or more */
+#replay .rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--seg-pad);height:var(--control-h);padding:var(--seg-pad);box-sizing:border-box;
+ background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-pill)}
+#replay .rates button{position:relative;min-height:0;height:100%;padding:0;border-color:transparent;background:transparent;border-radius:var(--radius-pill);font-size:var(--text-m)}
+#replay .rates button::before{content:"";position:absolute;inset:calc(-1*var(--seg-pad)) calc(-1px - var(--seg-pad)/2)}
+#replay .rates button:hover:not(:disabled,[aria-pressed=true]){background:var(--face-hover)}
 #replay .rates button[aria-pressed=true]{background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
 /* spin and cue angle in one control: the ball seen down the cue, tilting as the cue rises, with the angle
    dial on its left rim (0° at 9 o'clock, 80° near 12). Lengths are in cqw of the control's width. --th is
@@ -369,7 +377,7 @@ kbd{font:600 var(--text-xs) var(--font-ui);border:1px solid var(--edge-strong);b
 #elevv{font:600 var(--text-m) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* the power bar sits under the spin ball's centre: the ball is centred at 55% of the spin control's width */
 .powrow{flex:1 1 auto;min-height:120px;width:100%;max-width:240px;margin:0 auto;padding-left:10%;display:flex;flex-direction:column;align-items:center;gap:8px}
-#power{position:relative;flex:1;width:44px;border-radius:var(--radius-pill);background:var(--face);border:1px solid var(--edge);cursor:ns-resize;touch-action:none;max-height:340px;overflow:hidden}
+#power{position:relative;flex:1;width:var(--control-h);border-radius:var(--radius-pill);background:var(--face);border:1px solid var(--edge);cursor:ns-resize;touch-action:none;max-height:340px;overflow:hidden}
 .powlab{display:flex;align-items:baseline;gap:8px}
 .powlab h2{margin:0}
 #pwv{font:600 var(--text-s) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -441,7 +449,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  @supports not (anchor-name:--a){#moremenu:popover-open{right:auto;left:calc(var(--bar-h) + 16px);bottom:8px}}
  .toolbar button.ic::after,.toolbar .grp:first-child button.ic:first-child::after,.toolbar .grp:last-child button.ic:last-child::after{left:calc(100% + 8px);right:auto;bottom:auto;top:50%;translate:0 -50%}
  #legend{top:12px}
- .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay .rates button{min-height:28px}
+ .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}
+ /* the replay speeds fit the 124 px column: their hit areas are 39 px wide here, under 44, so the table keeps its width
+    on a small phone (Kim, 2026-12-18; docs/geometry.md) */
+ #replay{min-width:0}
 }
 /* upright phones and narrow tablets: the table (turned on its side by the view) on top with the score line under it, then
    the rules text, the shot controls and the toolbar at the bottom, in reach of a thumb */
@@ -453,7 +464,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .game{--info-h:64px;--lift:0px}   /* one column: the shot controls and toolbar stack below, and an upright phone needs all its height */
  .right{flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible}
  #shot{width:132px}.powrow{flex:0 0 auto;width:auto;min-height:0;padding:0}#power{max-height:none;flex:1;min-height:110px}
- #replay{width:110px;margin:0;align-content:center}
+ #replay{width:138px;margin:0;align-content:center}
  /* seven buttons across: 48 px where the width allows (a 390 px phone), never under 44 (a 360 px one) */
  .toolbar button.ic{width:clamp(44px,calc((100vw - 16px - 2*var(--bar-pad) - 2px - 6*var(--bar-gap) - 2*(1px + var(--bar-gap)))/7),var(--control-h))}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
@@ -478,11 +489,13 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,.right){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
 /* a pending choice stays above the toolbar (and the replay row, when one shows) */
 .game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
-.game[data-bleed][data-controls=shown]:has(#replay[data-active]) .info{bottom:calc(100% - var(--nose-bottom) + 160px)}
+.game[data-bleed][data-controls=shown]:has(#replay[data-active]) .info{bottom:calc(100% - var(--nose-bottom) + 200px)}
 /* the shot controls left the controls in step 4d: the phone shoots by pulling back on the cue and sets spin on the cue ball, so
-   the right column brings only the replay row, in a panel above the toolbar, and only while a replay is open */
+   the right column brings only the replay row, in a panel above the toolbar, and only while a replay is open. The panel
+   takes Thumb's 36 px panel corner, and its padding is that corner less half a control (12 px), so a 48 px pill inside
+   sits concentric with it */
 .game[data-bleed] .right{left:8px;right:8px;margin:0 auto;width:max-content;max-width:calc(100% - 16px);height:auto;bottom:calc(100% - var(--nose-bottom) + 72px);transform:translateY(8px);
-  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-m)}
+  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:calc(var(--radius-l) - var(--control-h)/2);background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-l)}
 .game[data-bleed][data-controls=shown] .right{transform:none}
 .game[data-bleed]:not([data-face=open]) :is(#shot,.powrow){display:none}
 .game[data-bleed]:not([data-face=open]) .right:not(:has(#replay[data-active])){display:none}
@@ -496,8 +509,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed][data-face=open] #shot{visibility:visible;width:100%}
 .game[data-bleed][data-face=open] #sbwrap{max-width:none}
 .game[data-bleed][data-face=open] :is(.powrow,#replay){display:none}
-.game[data-bleed][data-face=open] #quick{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
-#quick button{flex:1 0 30%;min-height:44px;padding:0 4px;font-size:var(--text-s)}
+.game[data-bleed][data-face=open] #quick{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--seg-pad);margin-top:6px}
+#quick button{flex:1 0 30%;min-height:var(--control-h);padding:0 4px;border-radius:var(--radius-pill);font-size:var(--text-m)}
 .game[data-bleed] .right #tipv{display:none}.game[data-bleed] .powrow{flex:0 0 auto;width:auto;min-height:0;padding:0;justify-content:flex-end}
 .game[data-bleed] #keysbtn{display:none}   /* the key legend never shows in full bleed */
 /* nine buttons across (the nudge pair joins): as wide as the screen allows, up to 48 (about 40 on a 390 px phone) */
