@@ -20,6 +20,22 @@
   the link is matched to its shot by the cue ball's start. The log keeps text, not tapes (a tape is 1 to 5 MB), so a
   link replays with this build's physics: after a physics change it may play out differently.
 
+- The onboarding (spec: the onboarding Claude Doc, Kim 2026-12-18) keeps its record in its own file and key,
+  `onboarding.js` and `poolhall.onboarding`, not inside the profile as the spec's build order first suggested: the
+  profile is versioned counts merged across tabs (`progress.js`), and a lesson step is neither a count nor something
+  two tabs should add up. The page opens the welcome only with no profile and no record (`entry`), so a player from
+  before the flow existed is not sent through it. A pass is kept even if the stroke is undone: the player did it once.
+- The aim and cue angle lessons pass in the controller, before any stroke (`lessonTick`), since the rules never see
+  the aim or the cue angle. Aim passes when the guide's object-ball direction (throw included, `contact`) carries the
+  whole ball through the marked pocket's mouth (`sendsInto`) for `AIM_HOLD` seconds. The aim preview the spec names
+  lives in `main.js`, outside the controller, so the guide stands in for it. That window is about 0.8° wide on the
+  default table (28 steps of 0.0005 rad in `tests/onboarding.test.js`), four arrow presses, and a medium stroke
+  from its middle pots the 1. Cue angle passes once the jump cue is in hand, and only in aim mode, so a knob still
+  being dragged does not end the lesson under the finger.
+- The calling lesson refuses a stroke until a ball and a pocket are both picked by hand (`shoot`), and says which is
+  missing. `buildCall` would fill a missing call from the aim, so without this the auto-called ball would pass
+  (`src/rules/CONTEXT.md`). Other games keep the auto-call.
+
 - Shots run ahead in a worker and are played back on the frame clock (option C), so the break's cluster solves never
   land inside a frame. The in-thread port stays for tests and for a page where no worker starts.
 - The aim preview is a real simulation of the stroke as set, cut short or run to rest, not a geometric guess

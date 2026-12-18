@@ -17,6 +17,7 @@ Rules and matches
 - `match.test.js`: races, match stats, the drills and the first-run lessons, scripted and with real physics.
 
 App
+- `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call and the passes and misses it reports.
 - `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
 - `preview.test.js`: the aim preview ends where the shot ends.
 - `replay.test.js`: a replay shows what live play showed, at any rate.

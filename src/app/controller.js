@@ -7,7 +7,7 @@
 
 import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBallSpeed, cloneBall, predictContact, tipContact, withCloth, withCueBuild } from '../physics/index.js';
 import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, SLOTS, SLOT_NAMES, SLOT_RATING, buildIn, cueMetrics, cueParts, cueScores, cuesFor, elevationDegOf, isUnlocked, loadoutUnlocked, slotFor, withSlot } from './cues.js';
-import { GAMES, applyChoice, buildCall, callType, headSpot, matchOver, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
+import { GAMES, applyChoice, buildCall, callType, headSpot, isLesson, matchOver, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
 import { inThreadSim } from './sim-port.js';
 import { seeded, newSeed } from '../rng.js';
 
@@ -77,6 +77,7 @@ import { seeded, newSeed } from '../rng.js';
  * @property {readonly [CueLoadout, CueLoadout]} loadouts  each seat's four cues
  * @property {readonly [number, number]} jumpZone  cue angles, degrees, that pick up the jump cue (the jump zone on the angle dial)
  * @property {import('../contracts').XpSummary | null} xp  experience points and cue unlocks, or null when the controller keeps no profile
+ * @property {import('./onboarding.js').OnboardingState | null} onboarding  the first-run lessons' progress, or null when the controller keeps none
  */
 
 /** Drag for full power, in world metres (~45% of the table width: long enough to be precise). */
@@ -99,10 +100,25 @@ export const MAX_ELEVATION = 80;
 export const GUIDE_PULL = PULL_MAX/2;
 /** Undo depth, shots and restarts. */
 const HISTORY = 50;
+/** How long the aim lesson's line must stay in the pocket before it passes, seconds (spec: half a second). */
+export const AIM_HOLD = 0.5;
 
 /**
- * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout], progress?: import('./progress.js').Progress, onSettled?: (s: import('./gamelog.js').Settled) => void }} [opts]
+ * Whether a ball sent from `o` along the unit direction `dir` crosses the pocket's mouth with its whole width inside
+ * it: the aim lesson's pass test, on the guide's object-ball direction (throw included).
+ * @param {{ x: number, y: number }} o @param {readonly [number, number]} dir @param {import('../contracts').Pocket} p @param {number} R
+ */
+export function sendsInto(o, dir, p, R) {
+  const along = dir[0]*p.ax + dir[1]*p.ay; if (along <= 0) return false;
+  const t = ((p.mx - o.x)*p.ax + (p.my - o.y)*p.ay)/along; if (t <= 0) return false;
+  const lat = (o.x + t*dir[0] - p.mx)*p.ay - (o.y + t*dir[1] - p.my)*p.ax;
+  return Math.abs(lat) < p.half - R;
+}
+
+/**
+ * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout], progress?: import('./progress.js').Progress, onboarding?: import('./onboarding.js').Onboarding, onSettled?: (s: import('./gamelog.js').Settled) => void }} [opts]
  *   `onSettled` hears each shot the rules resolved, for the game log
+ *   onboarding: told of each lesson passed or missed; without one the lessons still play and pass, and nothing is kept
  *   progress: the saved profile (experience points, cue unlocks, the saved racks); without one every cue is open and nothing is counted
  */
 export function createController(opts = {}) {
@@ -110,6 +126,7 @@ export function createController(opts = {}) {
   /** Params without a cue: the cloth. The cue in hand is added by `equip`. */
   let base = withCloth(DEFAULT_PARAMS, opts.cloth ?? 't860');
   const progress = opts.progress ?? null;
+  const onboarding = opts.onboarding ?? null;
   /** @type {[CueLoadout, CueLoadout]} */ let loadouts = checkLoadouts(opts.loadouts ?? DEFAULT_LOADOUTS);
   /** @type {CueSlot} */ let slot = 'game';
   let build = buildIn(loadouts[0], slot);
@@ -147,6 +164,8 @@ export function createController(opts = {}) {
   /** @type {TrayBall[]} */ let potted = [];
   /** Balls already off the table when the stroke was played: they are not this shot's pots. */
   let offAtStrike = new Set(/** @type {number[]} */ ([]));
+  /** Seconds the aim lesson's line has stayed in the pocket, without a break. */
+  let held = 0;
 
   const start = newGame(opts.game ?? 'eight', ctx(), table, { goal: opts.goal });
   let match = start.state;
@@ -221,10 +240,35 @@ export function createController(opts = {}) {
   /** Record the state before a shot or restart; a new action drops whatever was undone. */
   const remember = () => { history.push(snapshot()); if (history.length > HISTORY) history.shift(); future = []; };
 
+  /** The lesson being played, or null. */
+  const lesson = () => (match.game === 'drill' && match.drill && isLesson(match.drill.key) ? match.drill.key : null);
+  /**
+   * The two lessons that pass before any stroke, judged here because the rules never see the aim or the cue angle
+   * (src/rules/CONTEXT.md): aim passes once the guide sends the 1 into the marked pocket for AIM_HOLD seconds; cue angle
+   * as soon as the cue angle picks up the jump cue. Only at rest in aim mode, so a knob still being dragged does not
+   * end the lesson under the finger. @param {number} dt
+   */
+  function lessonTick(dt) {
+    const key = lesson(), d = match.drill;
+    if (!key || !d || match.winner != null || match.choice || mode !== 'aim') { held = 0; return; }
+    if (key === 'lesson-angle') { if (slot === 'jump') passLesson(key, 'That\'s the jump zone.'); return; }
+    if (key !== 'lesson-aim' || d.pocket == null) return;
+    const aim = aimQuery(params, balls, stroke.phi), o = aim.hit === 1 ? balls.find(b => b.id === 1) : undefined;
+    const dir = guide(balls, aim)?.objDir ?? aim.objDir;
+    held = o && dir && sendsInto(o, dir, table.pockets[d.pocket], params.R) ? held + dt : 0;
+    if (held >= AIM_HOLD) passLesson(key, 'On the line.');
+  }
+  /** A lesson passed without a stroke: it ends as a stroke's pass ends it (rules/drills.js judgeLesson). @param {import('../contracts').LessonKey} key @param {string} msg */
+  function passLesson(key, msg) {
+    held = 0;
+    match = { ...match, winner: 0, inHand: 'none', msg, drill: match.drill && { ...match.drill, score: 1 } };
+    onboarding?.passed(key);
+  }
+
   /** @param {number} tick wall seconds since the last frame */
   function tick(tick) {
     cuePath = []; simDt = 0;
-    if (mode !== 'run') return;
+    if (mode !== 'run') { lessonTick(tick); return; }
     const f = sim.advance(tick, scale);
     live = f.balls; simDt = f.simDt; cuePath = f.cuePath;
     watchOver(live);
@@ -265,6 +309,8 @@ export function createController(opts = {}) {
       const p = played;
       try { if (p && pending) opts.onSettled?.({ seat: p.seat, record, before, after: match, call: pending, stroke: { phi: p.phi, a: p.a, b: p.b, elevationDeg: p.elevationDeg, V: p.V }, cue: p.start }); }
       catch (e) { console.warn('game log:', e); }
+      const key = before.drill && isLesson(before.drill.key) ? before.drill.key : null;
+      if (key && onboarding) { if (match.winner === 0) onboarding.passed(key); else onboarding.missed(key); }
       try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull, over: p.over }, shooter: p.seat, earning: p.earning, before, after: match }); }
       finally { pending = null; played = null; aimAtNext(); }
       return;
@@ -305,7 +351,7 @@ export function createController(opts = {}) {
         legal: match.winner == null ? game().legalFirst(match, now) : [],
         aim, contact: guide(now, aim),
         tip: tipContact(params, stroke).r,
-        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, jumpZone: JUMP_ELEVATION,
+        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, onboarding: onboarding ? onboarding.state() : null, jumpZone: JUMP_ELEVATION,
         trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
         canUndo: history.length > 0 && mode !== 'run', canRedo: future.length > 0 && mode !== 'run',
       };
@@ -420,6 +466,12 @@ export function createController(opts = {}) {
     shoot() {
       const c = cue();
       if (match.choice || match.winner != null || !c || !c.on || mode === 'run') return false;
+      // the calling lesson teaches the call, so the call is made by hand: buildCall would fill a missing one from the
+      // aim, and the auto-called ball would pass (src/rules/CONTEXT.md, review of PR 112)
+      if (lesson() === 'lesson-call' && (picks.ball == null || picks.pocket == null)) {
+        match = { ...match, msg: picks.ball == null ? 'Call a ball first, then a pocket.' : 'Now call a pocket.' };
+        return false;
+      }
       const V = cueSpeed(stroke.pull, match.brk);
       remember(); tags.set(/** @type {Snapshot} */ (history.at(-1)), ++shotTag);
       // who earns is fixed now: switching Player 2 while the balls roll must not move this shot's points
