@@ -33,8 +33,25 @@
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the
   cue-angle dial and the power bar (`tests/browser/toolbar.test.js`). In the full-bleed phone layout it opens the spin face
   instead (`controls.js` takes the click first), and power is the pull back on the cue (step 4d).
+- The first-run flow's hints name keys only through `bindings.js` (`lessons.js` looks each up by the action it does),
+  so a rebinding changes the lessons; only the words for what a row does and the touch gestures are the lessons' own.
+  `tests/lessons.test.js` checks every key named is bound to what it teaches and a touch screen is shown no key.
+- The device the hints are for: the view starts from `(pointer: coarse)`; a mouse press makes it the desk, a finger the
+  touch screen, and a shot key makes it the keyboard alone only while no mouse has been used this visit, since the desk's
+  hints already list the keys and a desk player who presses an arrow should not lose the drag rows (spec, Device by evidence).
+- A lesson missed is laid out again at once (the rules offer Try again; `onboarding.js` takes it), and a pass shows
+  Done for a second before the next lesson opens; after the last, or on Skip, the setup shelf. Esc in a lesson first
+  does what it always does; a second Esc puts focus on Skip, so Esc never skips by itself (spec, Rules for every step).
+- The flow never opens by itself under automation (`navigator.webdriver`, in `src/main.js`): every browser test and tool
+  opens a fresh page, and a welcome holding focus would take their keys. `tests/browser/onboarding.test.js` turns the
+  flag off to see the first visit.
+- Start on the setup shelf writes Player 2 into Settings' picker itself; the view keeps the game, race and goal pickers
+  in step with the model.
 
 ## Traps
+
+- The lesson's end is read by polling the model (every 100 ms), as the computer's thinking light is: input has no frame
+  hook. A test that passes a lesson waits for the next lesson's drill, not for the next frame.
 
 - The stroke key is Cmd on a Mac and Ctrl elsewhere (`isMac` in `src/input/gestures.js`); the browser tests run on Linux, so they
   drag with Ctrl.

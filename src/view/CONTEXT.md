@@ -26,8 +26,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   arrives and clears it when the balls run; a tap clears it in `src/input/controls.js`. No timer hides it, so a slow
   reader is not rushed (docs/mobile-full-bleed.md section 3).
 
-- The onboarding's screens show only when `view.onboarding.show()` names one; nothing calls it until input wires the
-  flow, so the game looks as before. Which screen opens when (the spec's Entry) is input's and main's, not the view's.
+- The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
+  Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
   `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title and one device-free sentence
   (`LESSON_COPY`). Without a source the callout shows its sentence alone and the strip stays hidden.

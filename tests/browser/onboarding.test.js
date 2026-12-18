@@ -1,16 +1,17 @@
-// The first-run onboarding's screens, driven through the view's API (input wires them later): the welcome, a lesson's
-// spotlight, callout and lit key strip, Show me after three misses, and the setup shelf with Start in view on a phone.
+// The first-run onboarding: the view's screens driven through its API (the welcome, a lesson's spotlight, callout and
+// lit key strip from the bindings table, Show me after three misses, the setup shelf with Start in view on a phone),
+// then the flow as a player meets it, wired by src/input/onboarding.js: the first visit, Skip, Start, the keyboard
+// alone through a lesson, a miss laid out again, Esc then Skip, and the resume line.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { HINTS } from './onboarding-fixture.js';
 
 const frame = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-/** Open the page and give the view the fixture hints for a device. */
+/** Open the page with the hints for a device (input gives the view the hints from bindings.js). */
 async function open(page, url, device) {
   await page.goto(url); await page.waitForFunction(() => window.__pool); await frame(page);
-  await page.evaluate(([h, d]) => { const v = window.__pool.onboarding.view; v.setDevice(d); v.setHints(x => h[x]); }, [HINTS, device]);
+  await page.evaluate(d => window.__pool.onboarding.view.setDevice(d), device);
 }
 /** Play a lesson: the record opens it and the controller sets it up, as input will. */
 const lesson = (page, key) => page.evaluate(k => { window.__pool.onboarding.open(k); window.__pool.controller.newGame('drill', 0, { drill: k }); window.__pool.onboarding.view.show('lesson'); }, key);
@@ -35,7 +36,8 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, Show me af
     assert.ok(!(await page.locator('#obwelcome').isVisible()) && await page.locator('#obcall').isVisible());
     assert.equal(await page.locator('#obcall .obname').innerText(), 'Aim');
     assert.equal(await page.locator('#obcall .obstep').innerText(), '1 of 6');
-    assert.equal(await page.locator('#obcall .obrows li').count(), HINTS.desk.rows['lesson-aim'].length, 'every way to aim is listed');
+    assert.equal(await page.locator('#obcall .obrows li').count(), 3, 'every way to aim is listed: the drag, the arrows, Shift');
+    assert.match(await page.locator('#obcall .obrows').innerText(), /Drag on the table[\s\S]*←\s*→[\s\S]*Shift/);
     assert.ok(await page.locator('.obveil').isVisible(), 'the table dims round the lit circle');
     assert.match(await page.locator('.obspot').evaluate(e => e.style.transform), /^translate\(.+\) scale\(/, 'the circle moves by transform');
     assert.ok(!(await page.locator('#scoreline').isVisible()), 'the strip stands in for the score line');
@@ -83,5 +85,123 @@ test('onboarding: the setup shelf on a phone: 9-ball against the club computer, 
     await page.evaluate(() => window.__pool.onboarding.view.setPick({ game: 'straight', opponent: 'pro', length: 50 })); await frame(page);
     assert.equal(await page.locator('#oblenv').innerText(), '50 points');
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/** A page that looks like a first visit: the game keeps the flow away from automation (navigator.webdriver), so turn that off. */
+async function firstVisit(browser, opts = { viewport: { width: 1300, height: 860 } }) {
+  const page = await browser.newPage(opts);
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  return page;
+}
+const state = page => page.evaluate(() => window.__pool.onboarding.state());
+const shown = page => page.evaluate(() => window.__pool.onboarding.view.screen());
+
+/**
+ * Turn the aim onto the lesson's line from the keyboard alone: arrow presses to the ghost ball's angle, then one press
+ * at a time either side of it until the lesson passes (the guide includes throw, so the line sits a little off the ghost ball).
+ */
+async function aimByKeys(page) {
+  const n = await page.evaluate(() => {
+    const m = window.__pool.model(), P = m.params, c = m.balls.find(b => b.id === 0), o = m.balls.find(b => b.id === 1), pk = m.table.pockets[m.match.drill.pocket];
+    const d = Math.hypot(pk.x - o.x, pk.y - o.y), gx = o.x - 2*P.R*(pk.x - o.x)/d, gy = o.y - 2*P.R*(pk.y - o.y)/d;
+    const [ax, ay] = window.__pool.controller.aimDir(), turn = Math.atan2(gy - c.y, gx - c.x) - Math.atan2(ay, ax);
+    return Math.round(Math.atan2(Math.sin(turn), Math.cos(turn))/(0.2*Math.PI/180));
+  });
+  for (let i = 0; i < Math.abs(n); i++) await page.keyboard.press(n > 0 ? 'ArrowLeft' : 'ArrowRight');
+  // the line must stay in the pocket for half a second of game time, which a loaded machine stretches: wait for the pass, not a fixed time
+  const passed = () => page.waitForFunction(() => window.__pool.onboarding.state().step !== 'lesson-aim', null, { timeout: 2000 }).then(() => true, () => false);
+  for (let k = 1; k < 30; k++) {
+    if (await passed()) return;
+    for (let i = 0; i < k; i++) await page.keyboard.press(k % 2 ? 'ArrowLeft' : 'ArrowRight');
+  }
+}
+
+test('onboarding flow: a first visit opens the welcome; Skip leads to the setup, and Start plays 9-ball against the club computer, race to 3', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await firstVisit(browser);
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await frame(page); await frame(page);
+    assert.equal(await shown(page), 'welcome', 'no profile and no record: the welcome (story 1)');
+    assert.ok(await page.locator('#obwelcome').isVisible());
+    await page.click('#obwelcome [data-ob=device]'); await frame(page);
+    assert.match(await page.locator('#obwdev').innerText(), /^You’re on a keyboard\./, 'Change moves to the next device');
+    await page.click('#obwelcome [data-ob=skip]'); await frame(page); await frame(page);
+    assert.equal(await shown(page), 'setup');
+    assert.equal((await state(page)).status, 'skipped', 'the record says skipped');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-ob')), 'start');
+    // pick and step back to the default, through the buttons
+    await page.click('#obsetup [data-game=straight]'); await frame(page);
+    assert.equal(await page.locator('#oblenv').innerText(), '50 points');
+    await page.click('#obsetup [data-len="1"]'); await frame(page);
+    assert.equal(await page.locator('#oblenv').innerText(), '100 points');
+    await page.click('#obsetup [data-game=nine]'); await page.click('#obsetup [data-opp=pro]'); await page.click('#obsetup [data-opp=club]'); await frame(page);
+    assert.equal(await page.locator('#oblenv').innerText(), 'Race to 3');
+    await page.click('#obsetup [data-ob=start]'); await frame(page);
+    assert.equal(await shown(page), null);
+    const m = await page.evaluate(() => ({ game: window.__pool.model().match.game, race: window.__pool.model().match.race, level: window.__pool.ai.level(), p2: document.querySelector('#p2').value, picker: document.querySelector('#race').value }));
+    assert.deepEqual(m, { game: 'nine', race: 3, level: 'club', p2: 'club', picker: '3' }, 'Start plays the pick and Settings shows it (story 7)');
+    // the record is kept: the next visit goes straight to the game
+    await page.reload(); await page.waitForFunction(() => window.__pool); await frame(page);
+    assert.equal(await shown(page), null);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is laid out again, and Esc then Skip leaves', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await firstVisit(browser);
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await frame(page); await frame(page);
+    await page.waitForFunction(() => document.activeElement?.getAttribute('data-ob') === 'begin');
+    await page.keyboard.press('Enter');   // Show me has focus
+    await frame(page);
+    assert.equal(await shown(page), 'lesson');
+    assert.equal((await state(page)).step, 'lesson-aim');
+    await page.keyboard.down('ArrowLeft');
+    assert.equal(await page.locator('#obstrip .cap.hit').getAttribute('data-cap'), '←', 'a key presses its cap');
+    await page.keyboard.up('ArrowLeft'); await frame(page);
+    assert.equal(await page.evaluate(() => window.__pool.onboarding.view.device()), 'keys', 'a shot key with no mouse in use: the keyboard\'s hints');
+    assert.ok(!(await page.locator('#obcall .obrows').innerText()).includes('Drag'), 'no drag named to a keyboard player');
+    await aimByKeys(page);
+    assert.equal((await state(page)).step, 'lesson-shoot', 'Aim passed from the keys');
+    assert.equal(await page.locator('#obcall .obline').innerText(), 'Done.');
+    await page.waitForFunction(() => window.__pool.model().match.drill?.key === 'lesson-shoot', null, { timeout: 3000 });
+    await frame(page);
+    assert.equal(await page.locator('#obcall .obstep').innerText(), '2 of 6');
+    // a miss: aim well off and shoot; the layout comes back at once, with no choice to make
+    const before = await page.evaluate(() => window.__pool.model().balls.map(b => [b.id, b.x, b.y]));
+    for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowLeft');
+    for (let i = 0; i < 12; i++) await page.keyboard.press('r');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.__pool.model().mode === 'run');
+    await page.waitForFunction(() => { const m = window.__pool.model(); return m.mode === 'aim' && !m.match.choice && m.match.drill.tries > 0; }, null, { timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => window.__pool.model().balls.map(b => [b.id, b.x, b.y])), before, 'the same layout again');
+    assert.equal(await shown(page), 'lesson');
+    // Esc does what it always does; a second Esc puts focus on Skip
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('#obcall') && document.activeElement.getAttribute('data-ob')), 'skip');
+    await page.keyboard.press('Enter'); await frame(page);
+    assert.equal(await shown(page), 'setup');
+    await page.keyboard.press('Escape'); await frame(page);
+    assert.equal(await shown(page), null, 'Esc closes the setup');
+    assert.equal(await page.evaluate(() => window.__pool.model().match.game), 'nine', 'and the lesson gives way to a game');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('onboarding flow: a flow left part way offers to carry on from that lesson', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await firstVisit(browser);
+    await page.addInitScript(() => localStorage.setItem('poolhall.onboarding', JSON.stringify({ v: 1, status: 'started', step: 'lesson-draw', passed: ['lesson-aim', 'lesson-shoot', 'lesson-power'] })));
+    await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await frame(page); await frame(page);
+    assert.equal(await shown(page), 'resume');
+    assert.equal(await page.locator('#obwline').innerText(), 'Carry on from Spin, or skip to a game.');
+    await page.click('#obwelcome [data-ob=begin]'); await frame(page);
+    assert.equal(await page.evaluate(() => window.__pool.model().match.drill?.key), 'lesson-draw');
+    assert.equal(await page.locator('#obcall .obstep').innerText(), '4 of 6');
   } finally { await browser.close(); await srv.close(); }
 });
