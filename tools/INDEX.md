@@ -5,8 +5,9 @@ folder disagree.
 
 Checks `npm run verify` runs
 - `check-context.js`: the vocabulary, the routes in AGENTS.md, rules, skills, guides and folder docs, every `INDEX.md` against its folder, and README's Layout, against the repo.
-- `doc-figures.js`: checks (or with `--write`, rewrites) the figures and test counts in `doc.html` against `figures.js`.
-- `figures.js`: every engine figure the write-up quotes, computed from the engine.
+- `doc-figures.js`: checks (or with `--write`, rewrites) the figures, charts and test counts in `doc.html` against `figures.js`.
+- `figures.js`: every engine figure and chart the write-up quotes, computed from the engine.
+- `charts.js`: draws a write-up chart as static SVG from its spec, and fills or checks the `<svg data-chart>` charts in `doc.html` (used by `doc-figures.js`).
 
 The merge gate (a Kim path)
 - `pr-gate.js`: lane, paths and labels to auto-merge, wait or needs Kim (`docs/merging.md`).
