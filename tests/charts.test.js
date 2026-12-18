@@ -1,5 +1,6 @@
 // The write-up's engine charts (tools/charts.js): the check in tools/doc-figures.js must catch a stale chart, an
-// unknown one and a broken series, and the measured ranges a chart draws must be the ones the cross-check table quotes.
+// unknown one and a broken series, and the measured ranges a chart draws must be the ones the cross-check table quotes
+// (or, for the rail matrix, the fixture holds).
 // Each case plants the fault it claims to catch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { renderChart, fillCharts } from '../tools/charts.js';
 import { charts, OB_RAIL } from '../tools/figures.js';
 import { checkDoc } from '../tools/doc-figures.js';
+import { MATRIX, matrix } from '../tools/rail-matrix.js';
 
 const page = readFileSync(new URL('../doc.html', import.meta.url), 'utf8');
 
@@ -92,4 +94,34 @@ test('the measured rail ranges a chart draws are the ones the cross-check table 
   same(OB_RAIL.rollFast, row('near-rolling arrival'));
   same(OB_RAIL.slide, row('sliding arrival(?= at 1)'));
   same(OB_RAIL.slideFast, row('sliding arrival(?= at 3)'));
+});
+
+test('tick names print in place of the numbers, and a names list that does not match the ticks fails loudly', () => {
+  const named = renderChart({ ...spec(), x: { min: 0, max: 2, ticks: [0, 1, 2], names: ['rev', 'none', 'run'], label: 'x' } });
+  assert.deepEqual([...named.matchAll(/y="274" class="s" text-anchor="middle">([^<]+)</g)].map(m => m[1]), ['rev', 'none', 'run']);
+  assert.throws(() => renderChart({ ...spec(), x: { min: 0, max: 2, ticks: [0, 1, 2], names: ['rev', 'none'], label: 'x' } }), /2 names for 3 ticks/);
+});
+
+test('a dot series draws one dot per point and no line', () => {
+  const c = spec(); c.series = [{ ...c.series[0], dots: true }];
+  const svg = renderChart(c);
+  assert.equal([...svg.matchAll(/<circle [^>]*class="dot"\/>/g)].length, 3);
+  assert.doesNotMatch(svg, /<polyline/);
+});
+
+test('the rail-matrix charts draw each cell at its own place, under its own name: the fixture\'s mean and one standard deviation as a bar, the engine\'s fitted reading as a dot', () => {
+  const specs = charts(), blocks = Object.keys(MATRIX), place = { rev: 0, none: 1, run: 2 }, rows = matrix();
+  for (const [key, mean, read] of /** @type {[string, number, (r: any) => number][]} */ ([['rail-matrix-angle', 2, r => r.fit.th], ['rail-matrix-speed', 4, r => r.fit.ratio]])) {
+    const c = specs[key], bars = (c.boxes ?? []).filter(b => !b.band), dots = c.series[0].pts;
+    assert.equal(bars.length, 12, key); assert.equal(c.series.length, 1, key); assert.equal(c.series[0].dots, true, key); assert.equal(dots.length, 12, key);
+    for (const { block, eng, m, r } of rows) {
+      const x = blocks.indexOf(block)*4 + place[/** @type {keyof typeof place} */ (eng)], cell = `${key} ${block} ${eng}`;
+      assert.equal(c.x.names?.[c.x.ticks.indexOf(x)], eng, `${cell}: the tick under it names its english`);
+      const bar = bars.find(b => (b.x0 + b.x1)/2 === x);
+      assert.ok(bar, `${cell}: a bar at x = ${x}`);
+      assert.deepEqual([bar.y0, bar.y1], [m[mean] - m[mean + 1], m[mean] + m[mean + 1]], `${cell}: the bar is the fixture's mean and sd`);
+      const dot = dots.filter(p => p[0] === x);
+      assert.deepEqual(dot, [[x, read(r)]], `${cell}: one dot, the engine's fitted reading`);
+    }
+  }
 });
