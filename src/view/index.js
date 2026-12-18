@@ -89,6 +89,7 @@ export function createView(els) {
   // allowed by the Settings choice (setBleed, src/input/panel.js; on by default) or ?bleed in the address
   let bleedFlag = typeof location === 'object' && new URLSearchParams(location.search).has('bleed');
   const game = /** @type {HTMLElement | null} */ (els.wrap.closest('.game'));
+  const shell = game;   // the .game element, under a name the render step's game rules do not hide
   let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };
   const bleeding = () => bleedFlag && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
     && vp.w > 0 && vp.w <= PHONE_COLUMN && vp.h/vp.w >= BLEED_ASPECT;
@@ -208,7 +209,12 @@ export function createView(els) {
       if (m.lastStrike && m.lastStrike !== shownStrike && m.mode === 'run') {
         shownStrike = m.lastStrike; const s = m.lastStrike;
         setStatus(s.miscue ? 'Miscue: the tip slid off. Keep the tip offset inside the dashed ring.' : `${s.cue}: cue ${s.V.toFixed(1)} m/s, ball leaves at ${s.launch.toFixed(2)} m/s, squirt ${s.squirtDeg.toFixed(2)}°.`);
-      } else if (m.mode !== 'run' && m.match.msg !== shownMsg) { shownMsg = m.match.msg; setStatus(m.match.msg); }
+      } else if (m.mode !== 'run' && m.match.msg !== shownMsg) {
+        shownMsg = m.match.msg; setStatus(m.match.msg);
+        // full bleed: a new referee message shows as a pill even with the controls hidden, until a tap or the next stroke
+        if (shell && m.match.msg) shell.dataset.say = ''; else delete shell?.dataset.say;
+      }
+      if (m.mode === 'run' && shell?.hasAttribute('data-say')) delete shell.dataset.say;
       // raising the cue into a jump's range picks up the jump cue, and lowering it puts it back: say so
       // within one turn only: a switch that comes with a new turn or a referee message would hide that message
       const turnKey = `${m.match.turn}|${m.match.msg}`;

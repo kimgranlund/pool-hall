@@ -326,7 +326,8 @@ step 4d the controls bring only the score line and the toolbar.
 3. The layer's content. **Built in part.** The score line shows each player's potted balls as dots under the name (stripes
    banded), and a static shade (`--scrim-table`) sits behind the score line and toolbar while the controls show. The
    toolbar took the Thumb geometry in PRs 94 and 95 (a More menu where the bar has no room) instead of the 8 buttons, and
-   the spin and replay sheets came with step 4. Still open: the rules-text pill (section 3, Hiding), since in full bleed the
-   referee's messages are read to screen readers but not shown.
+   the spin and replay sheets came with step 4. The referee's message shows as a pill under the score line while the
+   controls show, and alone after a new message until the next tap or stroke (section 3, Hiding; the view sets
+   `data-say`, a tap clears it). There is no Rules text button: the pill comes with the controls instead.
 4. **Built.** The phone controls chosen in section 10, in the order 4a to 4d there; the shot-controls panel has left the controls.
 5. A device check on an iPhone by Kim (#52).
