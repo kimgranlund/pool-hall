@@ -42,6 +42,7 @@
 - A lesson missed is laid out again at once (the rules offer Try again; `onboarding.js` takes it), and a pass shows
   Done for a second before the next lesson opens; after the last, or on Skip, the setup shelf. Esc in a lesson first
   does what it always does; a second Esc puts focus on Skip, so Esc never skips by itself (spec, Rules for every step).
+  The next lesson opens only if the passed lesson still shows Done then: a game started inside that second stays.
 - The flow never opens by itself under automation (`navigator.webdriver`, in `src/main.js`): every browser test and tool
   opens a fresh page, and a welcome holding focus would take their keys. `tests/browser/onboarding.test.js` turns the
   flag off to see the first visit.

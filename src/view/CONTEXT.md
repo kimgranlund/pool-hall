@@ -37,6 +37,9 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The callout is placed once per lesson, build and device, in the table's corner farthest from the lesson's target (or
   across the table's top or bottom edge on a table under 520 px), with one layout read then, never per frame.
 - During a lesson the key strip takes the score line's row and the score line and trays hide: a lesson has no score.
+- A lesson passed sets the drill's winner, but it is no finished drill: the end card does not show or take focus for
+  it (`renderEnd`), and the callout counts the lesson's own place, not the record's step, which moves on at the pass.
+  Both made the flow look as if it skipped ahead (Kim, 18 Dec 2026).
 
 ## Traps
 

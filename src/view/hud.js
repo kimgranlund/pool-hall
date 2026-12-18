@@ -74,7 +74,9 @@ const STAT_ROWS = [
  * @param {Model} m @param {GameDef} game
  */
 function renderEnd(m, game) {
-  const st = m.match, over = st.winner != null && m.mode !== 'run';
+  // a first-run lesson passed is no finished drill: the lesson's callout says Done and the next lesson follows, so no card
+  // shows and nothing takes focus (a hidden Go again under Space would lay the passed lesson out again)
+  const st = m.match, over = st.winner != null && m.mode !== 'run' && !st.drill?.key.startsWith('lesson-');
   const card = $('#endcard'), show = $('#endshow'), wrap = $('#tablewrap');
   card.hidden = !over; show.hidden = !over;
   if (!over) { wrap.classList.remove('endmin'); delete card.dataset.shown; return; }

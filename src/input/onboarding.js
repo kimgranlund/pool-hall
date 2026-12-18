@@ -131,7 +131,9 @@ export function bindOnboarding(c, view, sh, flow) {
     if (m.match.winner === 0) {
       advancing = setTimeout(() => {
         advancing = null;
-        if (!lessonOn()) return;
+        // only from the lesson that passed, still showing Done: anything that replaced it meanwhile (a new game) stays
+        const now = c.model().match;
+        if (!lessonOn() || now.drill?.key !== key || now.winner !== 0) return;
         const next = flow.record.state().step;
         if (next && next !== key) openLesson(next); else toSetup();
       }, DONE_MS);
