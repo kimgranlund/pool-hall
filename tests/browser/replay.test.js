@@ -36,3 +36,33 @@ test('replay: the last shot plays back on the table and returns to live', async 
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('replay speeds: a Thumb segmented control whose segments take a finger, 44 px each way, on an upright phone', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); const errors = []; page.on('pageerror', e => errors.push(e.message));
+    await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');
+    await page.evaluate(() => window.__pool.ai.setLevel(null));
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => window.__pool.replay.count() > 0 && window.__pool.model().mode === 'aim', null, { timeout: 30000 });
+    await page.evaluate(() => { const r = window.__pool.replay; r.play(undefined, 0.5); r.pause(); });
+    await page.waitForSelector('#replay[data-active]');
+    // each segment's hit area covers 44 whole pixels each way: probe the first and last pixel of a 44 px span round it
+    const misses = await page.evaluate(() => [...document.querySelectorAll('#replay .rates button')].flatMap(b => {
+      const r = b.getBoundingClientRect(), x0 = Math.round(r.left + r.width/2 - 22), y0 = Math.round(r.top + r.height/2 - 22), cy = r.top + r.height/2, cx = r.left + r.width/2;
+      return [[x0, cy], [x0 + 43, cy], [cx, y0], [cx, y0 + 43]].filter(([x, y]) => document.elementFromPoint(x, y) !== b)
+        .map(([x, y]) => `${b.dataset.rate} misses at (${x}, ${y}), segment ${r.left},${r.top} ${r.width}x${r.height}`);
+    }));
+    assert.deepEqual(misses, []);
+    // a tap in the track's padding above a segment picks it
+    const half = await page.locator('#replay .rates button[data-rate="0.5"]').boundingBox();
+    await page.touchscreen.tap(half.x + half.width/2, half.y - 2);
+    assert.equal(await page.getAttribute('#replay .rates button[data-rate="0.5"]', 'aria-pressed'), 'true');
+    const scrub = await page.locator('#scrub').boundingBox();
+    assert.ok(scrub.height >= 44, `the scrub bar takes a finger: ${scrub.height}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
