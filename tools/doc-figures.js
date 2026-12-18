@@ -21,11 +21,15 @@ function counts() {
     out['n-' + f] = (tap.match(/^ok \d+/gm) || []).length;
   }
   out['n-total'] = Object.values(out).reduce((a, b) => a + b, 0);
-  out['n-browser'] = browserTests(root + 'tests/browser/');
+  out['n-browser'] = browserTests(root + 'tests/browser/');   // after the sum: n-total is the headless checks only
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, String(v)]));
 }
 
-/** Browser tests, counted from the source (each is a top-level `test(` call), since running them needs Chromium. @param {string} dir */
+/**
+ * Browser tests, counted from the source, since running them needs Chromium: each top-level `test(` call in a
+ * `*.test.js` file. A `test.skip` or `test.only` is not counted, nor is a test inside a loop or a block.
+ * @param {string} dir
+ */
 export function browserTests(dir) {
   return readdirSync(dir).filter(f => f.endsWith('.test.js')).reduce((n, f) => n + (readFileSync(dir + f, 'utf8').match(/^test\(/gm) || []).length, 0);
 }

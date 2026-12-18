@@ -528,7 +528,7 @@
 <tr><td>Pro</td><td class="n">0.04°</td><td>As strong</td></tr>
 </tbody></table></div>
 <p>The search runs on one worker fewer than the device's cores, at most four, so the table keeps drawing while it thinks. It plays as a person does: it answers choices, places the cue ball, sets aim, spin and the call, shows the aim for a moment, then strokes.</p>
-<p><span class="tag k">known</span> Headless, computer against computer with both seats at the tournament error, a shot takes about 1.5 s of thinking in 9-ball and 2.1 s in 8-ball.</p>
+<p><span class="tag k">known</span> Headless, computer against computer at pro with both seats at the tournament error, a shot took about 1.5 s of thinking in 9-ball and 2.1 s in 8-ball, measured before the problem-ball and break-ball rules in the table below; the problem-ball rule added about 5% on one thread.</p>
 <div class="scroll"><table class="facts">
 <caption>Headless, computer against computer</caption>
 <thead><tr><th>Test</th><th>Game</th><th class="n">Racks</th><th>Result</th></tr></thead>
@@ -543,15 +543,15 @@
 </tbody></table></div>
 
 <h4 id="planner">What the search weighs beyond the pot</h4>
-<p><span class="tag i">inferred</span> Each of these was measured headless against the version before it, both seats at the tournament error. No one result is significant alone, so read them as directions that agree, not settled gains.</p>
+<p><span class="tag i">inferred</span> Each rule was measured headless at the tournament error against the version before it: in racks, computer against computer with the new version first, or with one shooter on saved tables. Only pro was measured for the last two. No one result is significant alone, so none of these is a settled gain.</p>
 <div class="scroll"><table class="facts">
 <thead><tr><th>Rule</th><th>What it does</th><th>Measured</th></tr></thead>
 <tbody>
-<tr><td>Pattern play</td><td>Each likely next pot counts its chance, raised by the best chance on the ball after from where the cue ball can be sent: stopped, along the tangent line, or turned by follow or draw. Two balls deep.</td><td>Run-outs 20 against 16 on 80 saved tables; racks 27–23 in 9-ball, 21–19 in 8-ball</td></tr>
-<tr><td>Leaders on fresh strokes</td><td>The three leaders are struck again and judged only on those strokes, so a shot that led on a few lucky strokes drops back. A pot close to the best safety is struck many times more beside it.</td><td>A 73° full-power cut chosen in no search of 30, against 3 before; racks 22–28 and 26–24, even within noise</td></tr>
+<tr><td>Pattern play</td><td>Each likely next pot counts its chance scaled down by up to 30%, less the better the best chance on the ball after from where the cue ball can be sent: stopped, along the tangent line, or turned by follow or draw. Two balls deep.</td><td>One shooter on 80 saved tables: 20 run-outs against 16. Racks 27–23 in 9-ball, 21–19 in 8-ball. All point the same way</td></tr>
+<tr><td>Leaders on fresh strokes</td><td>The three leaders are struck again and judged only on those strokes, so a shot that led on a few lucky strokes drops back. A pot close to the best safety is struck many times more beside it.</td><td>Not a gain in racks (22–28 in 9-ball, 26–24 in 8-ball, even within noise). Kept because it stops a lucky leader: with pattern play, a 73° full-power cut was taken in 1 search of 30, against 10 before</td></tr>
 <tr><td>Pot or safety</td><td>A pot that keeps the table 70% of the time or more is always played; one under 35% needs a clear edge over the best safety. The thresholds are tuned, not sourced.</td><td>Racks 30–20 in 9-ball, 18–12 in 8-ball</td></tr>
-<tr><td>Problem balls, 8-ball</td><td>A ball of the shooter's group with no lane to a pocket, or touching another with one lane at most, gets break-out strokes, and a shot is credited for each one it frees.</td><td>On the 16 of 205 tables that had one: 156 balls potted against 148, 8 run-outs against 5</td></tr>
-<tr><td>The break ball, straight pool</td><td>With 2 to 4 balls left before the rerack, the leave counts the best break ball still on the table: off the rack, with a lane to a pocket and a cue-ball path into the rack.</td><td>On 120 end-of-rack tables, the run went on past the rerack 20 times in 64 against 7</td></tr>
+<tr><td>Problem balls, 8-ball</td><td>A ball of the shooter's group with no lane to a pocket, or touching another with one lane at most, is a problem ball. The search tries strokes that free it, and a shot is credited for each one it frees and charged for each one it makes.</td><td>Rare after the break, and play changed on 2 of 80 ordinary tables. One shooter on the 16 of 205 tables that had one: 156 balls potted against 148, 8 run-outs against 5. Weakly positive</td></tr>
+<tr><td>The break ball, straight pool</td><td>With 2 to 4 balls left before the rerack, the leave counts the best break ball still on the table: off the rack, with a lane to a pocket and a cue-ball path into the rack. After the rerack, a pot of the loose ball counts in full only when the cue ball can go on into the rack, and the search tries those pots firmer.</td><td>One shooter on random end-of-rack tables: the run went on past the rerack (two more balls) 20 times in 64, against 7 in 64 before. Thresholds tuned; no head-to-head</td></tr>
 </tbody></table></div>
 
 <h3 id="matches">Matches, stats and drills <span class="tag k">known</span></h3>

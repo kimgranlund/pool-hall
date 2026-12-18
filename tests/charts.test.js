@@ -4,7 +4,7 @@
 // Each case plants the fault it claims to catch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { renderChart, fillCharts } from '../tools/charts.js';
 import { charts, OB_RAIL } from '../tools/figures.js';
@@ -127,8 +127,9 @@ test('the rail-matrix charts draw each cell at its own place, under its own name
   }
 });
 
-test('browser tests are counted from their source: top-level test( calls in .test.js files, nothing else', () => {
+test('browser tests are counted from their source: top-level test( calls in .test.js files, not nested, commented or helper ones', (t) => {
   const dir = mkdtempSync(tmpdir() + '/browser-count-') + '/';
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   writeFileSync(dir + 'a.test.js', "test('one', () => {});\ntest('two', async () => {});\n  test('nested is not a top-level test', () => {});\n// test('a comment')\n");
   writeFileSync(dir + 'b.test.js', "test('three', () => {});\n");
   writeFileSync(dir + 'serve.js', "test('a helper, not a test file', () => {});\n");
