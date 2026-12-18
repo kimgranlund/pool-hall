@@ -479,3 +479,47 @@ test('full bleed: tap a ball to aim at it full, then a pocket to cut it in; the 
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('full bleed: each player\'s potted balls show as dots under the name, and a shade sits behind the score line and toolbar', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
+    assert.ok((await state(page)).bleed);
+    // player 1 has potted the 7 and the 4, player 2 the 9 (a stripe)
+    await page.evaluate(() => {
+      const c = window.__pool.controller, s0 = c.snapshot();
+      const balls = s0.balls.map(b => [7, 4, 9].includes(b.id) ? { ...b, on: false, pocket: 2 } : b);
+      c.restore({ ...s0, balls, match: { ...s0.match, brk: false }, potted: [{ id: 7, seat: 0 }, { id: 4, seat: 0 }, { id: 9, seat: 1 }] });
+    });
+    const shade = () => page.evaluate(() => +getComputedStyle(document.querySelector('.center'), '::after').opacity);
+    await page.waitForTimeout(200);
+    assert.equal(await shade(), 0, 'no shade while the table is bare');
+    await page.keyboard.press('h'); await page.waitForTimeout(300);
+    const dots = await page.evaluate(() => [0, 1].map(i => {
+      const nm = document.querySelector(`#p${i} .nm`).getBoundingClientRect();
+      return { nm: { l: nm.left, r: nm.right, b: nm.bottom }, sr: document.querySelector(`#p${i} .pot .vh`)?.textContent,
+        d: [...document.querySelectorAll(`#p${i} .pot .dot`)].map(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, w: r.width, stripe: e.classList.contains('stripe'), c: e.style.getPropertyValue('--dot') }; }) };
+    }));
+    assert.equal(dots[0].d.length, 2, JSON.stringify(dots)); assert.equal(dots[1].d.length, 1, JSON.stringify(dots));
+    assert.ok(!dots[0].d[0].stripe && dots[1].d[0].stripe, 'the 9 is drawn as a stripe');
+    assert.notEqual(dots[0].d[0].c, dots[0].d[1].c, 'each dot takes its ball\'s colour');
+    assert.equal(dots[0].sr, ', potted 7, 4'); assert.equal(dots[1].sr, ', potted 9');
+    for (const p of dots) for (const d of p.d) assert.ok(d.t >= p.nm.b && d.w >= 10, `dots sit under the name, at least 10 px: ${JSON.stringify(d)}`);
+    assert.ok(Math.abs(dots[0].d[0].l - dots[0].nm.l) < 2, `player 1's dots start under the name: ${dots[0].d[0].l} vs ${dots[0].nm.l}`);
+    assert.ok(Math.abs(dots[1].d[0].r - dots[1].nm.r) < 2, `player 2's dots end under the name: ${dots[1].d[0].r} vs ${dots[1].nm.r}`);
+    assert.equal(await shade(), 1, 'the shade shows with the controls');
+    // undo takes a dot back off
+    await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); c.restore({ ...s, potted: s.potted.filter(p => p.id !== 9) }); });
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#p1 .pot .dot').count(), 0, 'a ball back on the table leaves the score line');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+    // outside full bleed the trays show the potted balls, and the score line has no dots
+    const desk = await browser.newPage({ viewport: { width: 1300, height: 900 } });
+    await desk.goto(srv.url); await desk.waitForSelector('.ball[data-id="0"]');
+    await desk.evaluate(() => { const c = window.__pool.controller, s0 = c.snapshot(); c.restore({ ...s0, balls: s0.balls.map(b => b.id === 7 ? { ...b, on: false, pocket: 2 } : b), potted: [{ id: 7, seat: 0 }] }); });
+    await desk.waitForTimeout(150);
+    assert.ok(await desk.locator('.tray .ball[data-tray="7"]').count() === 1, 'the tray has the 7');
+    assert.doesNotMatch(await desk.locator('#p0').innerText(), /potted/, 'no dots beside the trays, and a screen reader hears the pot once, from the tray');
+  } finally { await browser.close(); await srv.close(); }
+});

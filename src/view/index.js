@@ -5,7 +5,7 @@ import { Mapping, SETS, B, CUSH, lamps, line, arc, roundCorners } from './scene.
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
-import { renderBoard, renderElevation, renderPower, renderTip, setKeyCaps, setStatus } from './hud.js';
+import { renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus } from './hud.js';
 import { createTrays } from './tray.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
@@ -70,7 +70,7 @@ export function createView(els) {
   /** @type {HTMLElement[]} */ let rackLines = [];
   /** @type {HTMLElement[]} */ let rackArcs = [];
   /** @type {GameDef['rackOutline'] | undefined | null} */ let rackDrawn = null;
-  let boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '', slotTurn = '', shownUnlock = 0;
+  let potKey = '', boardKey = '', shownMsg = /** @type {string | null} */ (null), shownStrike = /** @type {object | null} */ (null), shownSlot = '', slotTurn = '', shownUnlock = 0;
   /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
 
   // the table fits the centre column in both directions, turned on its side when that makes it clearly bigger
@@ -218,6 +218,8 @@ export function createView(els) {
       if (m.xp && m.xp.seq !== shownUnlock && m.mode !== 'run') { shownUnlock = m.xp.seq; if (m.xp.unlocked.length) setStatus(`${m.match.msg} Unlocked: ${m.xp.unlocked.join(', ')} (Settings, Cues).`.trim()); }
       const key = JSON.stringify([m.match, m.picks, m.pushArmed, m.mode === 'run', m.canUndo, m.canRedo, m.pockets, m.params.cloth, m.cueBuild.id, m.callType, m.aim.hit, m.legal]);
       if (key !== boardKey) { boardKey = key; renderBoard(m, game); }
+      const pk = opts.set + JSON.stringify(m.trays);   // the score line's potted dots (full bleed has no trays)
+      if (pk !== potKey) { potKey = pk; renderPotted(m.trays, SETS[opts.set]); }
       renderPower(power);
       renderTip(m.stroke.a, m.stroke.b, m.params.miscue);
       renderElevation(m.stroke.theta*180/Math.PI, m.jumpZone, m.cueSlot === 'jump');

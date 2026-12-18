@@ -3,7 +3,7 @@
 // dialog's pickers in step with the model (undo can change game, pockets and cloth). Writes text
 // and attributes only; input owns the handlers.
 
-import { el } from './scene.js';
+import { colorOf, el } from './scene.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -143,6 +143,23 @@ function hintText(m, game) {
     : `Called: ${m.picks.ball ?? m.aim.hit ?? 'the first ball the cue ball hits'} in the ${m.picks.pocket == null ? 'pocket on the aim line' : pocketName(m.picks.pocket)}.`);
   if (m.pushArmed) parts.push('Push out armed.');
   return parts.join(' ');
+}
+
+/**
+ * Each player's potted balls as dots under the name, for the full-bleed layout, which has no trays (CSS shows them only
+ * there). Written only when the trays or the ball set change; a screen reader hears the numbers, not the dots.
+ * @param {[number[], number[]]} trays @param {import('./scene.js').BallSet} set
+ */
+export function renderPotted(trays, set) {
+  trays.forEach((ids, i) => {
+    const e = document.querySelector(`#p${i} .pot`); if (!(e instanceof HTMLElement)) return;
+    e.textContent = '';
+    for (const id of ids) {
+      const d = el(id > 8 ? 'dot stripe' : 'dot', e, 'i'); d.setAttribute('aria-hidden', 'true');
+      d.style.setProperty('--dot', colorOf(set, id)); d.style.setProperty('--iv', set.ivory);
+    }
+    if (ids.length) el('vh', e, 'span').textContent = `, potted ${ids.join(', ')}`;
+  });
 }
 
 /** @param {string} msg */

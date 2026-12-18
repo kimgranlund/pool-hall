@@ -755,9 +755,9 @@
 <p>Inside a substep, motion follows the closed-form solutions for sliding and rolling, so there is no Euler drift. Impact times are solved as a quadratic at constant velocity; at 10 m/s a ball moves 5 mm per substep, under a fifth of its radius, so nothing tunnels. It is now the reference the tests and golden runs hold the second solver to, and the second solver runs live play.</p>
 <div class="glance">
 <div><b><span data-fig="t-break-play">6.3</span> s</b><span>of play in a 15-ball break at an 8 m/s cue, sampled every 2 ms as live play runs it</span></div>
-<div><b><span data-fig="t-break-ms">200</span> ms</b><span>to compute it in Node on the last <code>npm run docs</code></span></div>
+<div><b><span data-fig="t-break-ms">190</span> ms</b><span>to compute it in Node on the last <code>npm run docs</code></span></div>
 <div><b><span data-fig="t-break-share">3</span>%</b><span>of the frame budget on average</span></div>
-<div><b><span data-fig="t-break-worst">17</span> ms</b><span>the worst 60 Hz frame</span></div>
+<div><b><span data-fig="t-break-worst">20</span> ms</b><span>the worst 60 Hz frame</span></div>
 </div>
 <p>Timings depend on the machine and are recorded, not checked.</p>
 

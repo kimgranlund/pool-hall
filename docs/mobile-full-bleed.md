@@ -323,6 +323,10 @@ step 4d the controls bring only the score line and the toolbar.
 1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
 2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
-3. The layer's content: the score line with potted dots, the 8-button toolbar, the sheets, scrims and motion, with frame costs before and after.
+3. The layer's content. **Built in part.** The score line shows each player's potted balls as dots under the name (stripes
+   banded), and a static shade (`--scrim-table`) sits behind the score line and toolbar while the controls show. The
+   toolbar took the Thumb geometry in PRs 94 and 95 (a More menu where the bar has no room) instead of the 8 buttons, and
+   the spin and replay sheets came with step 4. Still open: the rules-text pill (section 3, Hiding), since in full bleed the
+   referee's messages are read to screen readers but not shown.
 4. **Built.** The phone controls chosen in section 10, in the order 4a to 4d there; the shot-controls panel has left the controls.
 5. A device check on an iPhone by Kim (#52).
