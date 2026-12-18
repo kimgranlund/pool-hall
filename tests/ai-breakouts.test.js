@@ -20,9 +20,9 @@ function boxed(id = 3, cx = 1.27, cy = 0.55) {
   return out;
 }
 /** A state in `game` with these balls, Player 2 to shoot; in 8-ball Player 2 has solids. */
-function state(/** @type {'eight' | 'nine'} */ game, /** @type {[number, number, number][]} */ spec) {
+function state(/** @type {'eight' | 'nine'} */ game, /** @type {[number, number, number][]} */ spec, open = false) {
   const m = newGame(game, { params: P, rng: seeded(1) }, table).state;
-  const players = /** @type {any} */ (m.players.map((p, i) => game === 'eight' ? { ...p, group: i === 1 ? 'solids' : 'stripes' } : p));
+  const players = /** @type {any} */ (m.players.map((p, i) => game === 'eight' && !open ? { ...p, group: i === 1 ? 'solids' : 'stripes' } : p));
   return { params: P, table, balls: balls(spec), match: { ...m, players, brk: false, inHand: /** @type {const} */ ('none'), turn: /** @type {0 | 1} */ (1) } };
 }
 
@@ -35,13 +35,14 @@ test('ai problem balls: a ball boxed in is a problem ball, the same ball in the 
 test('ai problem balls: in 8-ball a shot that frees my boxed ball is credited W8.free (control: none in 9-ball)', () => {
   const spec = /** @type {[number, number, number][]} */ ([[0, 0.25, 0.25], ...boxed(), [1, 2.3, 0.2], [2, 0.6, 1.0]]);
   const after = balls(spec.map(([id, x, y]) => /** @type {[number, number, number]} */ (id === 3 ? [3, 2.0, 1.0] : [id, x, y])));
-  const gain = (/** @type {'eight' | 'nine'} */ game) => {
-    const s = state(game, spec), keep = W8.free;
+  const gain = (/** @type {'eight' | 'nine'} */ game, open = false) => {
+    const s = state(game, spec, open), keep = W8.free;
     const on = scoreOutcome(s, s.match, after); W8.free = 0; const off = scoreOutcome(s, s.match, after); W8.free = keep;
     return on - off;
   };
   assert.equal(gain('eight'), W8.free);
   assert.equal(gain('nine'), 0, 'control: in 9-ball every ball is both players\', so nothing is credited');
+  assert.equal(gain('eight', true), 0, 'control: an open 8-ball table, no groups yet');
 });
 
 test('ai problem balls: break-out strokes are tried on a pot whose cue ball heads into my boxed ball, not without one', () => {
@@ -56,4 +57,6 @@ test('ai problem balls: break-out strokes are tried on a pot whose cue ball head
   assert.ok(t.length > 0 && t.every(x => x.picks.ball === 1 && x.V > 1.5), `${t.length} strokes`);
   assert.equal(run('eight', spec.map(([id, x, y]) => /** @type {[number, number, number]} */ (id === 3 ? [3, 2.2, 1.1] : [id, x, y]))).length, 0, 'control: the 3 in the open');
   assert.equal(run('nine', spec).length, 0, 'control: 9-ball');
+  // the same boxed 3 behind the cue ball: no pot line sends the cue ball back to it
+  assert.equal(run('eight', spec.map(([id, x, y]) => /** @type {[number, number, number]} */ (id === 0 || id === 1 ? [id, x + 0.3, y] : [id, x - 1.15, y]))).length, 0, 'control: the boxed 3 behind');
 });

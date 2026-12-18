@@ -28,7 +28,7 @@ import { turnValue } from './evaluate.js';
  * What a candidate is, for choosing and for reading the choice back: a pot line's kind (direct, bank, combo), a
  * one-pocket move, a safety (a soft hit, a kick off one or two rails, or the hidden sweep), a break, or the fallback;
  * `p` is the geometric make chance of a pot line.
- * @typedef {{ shot: 'direct' | 'bank' | 'combo' | 'move' | 'safety' | 'kick' | 'kick2' | 'sweep' | 'break' | 'fallback', p?: number, cut?: number }} Tag
+ * @typedef {{ shot: 'direct' | 'bank' | 'combo' | 'move' | 'safety' | 'kick' | 'kick2' | 'sweep' | 'break' | 'fallback', p?: number, cut?: number, breakout?: boolean }} Tag
  */
 /** @typedef {Task & { tag: Tag }} Cand */
 /** @typedef {Omit<Task, 'noise' | 'refine'> & { value: number, kept: number, kind: string, tag: Tag }} Plan */
@@ -154,10 +154,10 @@ export function breakoutTasks(s, L, place, balls, chosen) {
       const wx = q.x - gx, wy = q.y - gy, dw = Math.hypot(wx, wy);
       // the cue ball goes on into the forward half after contact: follow bends it toward the object ball's line, draw away
       if (dw > 1.6 || (ux*wx + uy*wy)/(du*dw) < -0.2) continue;
-      const vb = baseSpeed(l.d, l.e, l.cut, false);
-      for (const k of [1.7, 2.4]) for (const b of [0.45, 0, -0.45]) tasks.push({
-        place, phi: l.phi, theta: 0, a: 0, b, V: Math.min(MAX_V, vb*k), picks: { ball: l.pot, pocket: l.pocket },
-        refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field, tag: { shot: l.kind, p: l.p, cut: l.cut },
+      const vb = baseSpeed(l.d, l.e, l.cut, false), speeds = [...new Set([1.7, 2.4].map(k => Math.min(MAX_V, vb*k)))];
+      for (const V of speeds) for (const b of [0.45, 0, -0.45]) tasks.push({
+        place, phi: l.phi, theta: 0, a: 0, b, V, picks: { ball: l.pot, pocket: l.pocket },
+        refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field, tag: { shot: l.kind, p: l.p, cut: l.cut, breakout: true },
       });
       break;   // one problem ball per line: the strokes are the same, the physics finds which one it frees
     }
@@ -333,7 +333,7 @@ const isPot = (/** @type {Cand} */ t) => t.tag.shot === 'direct' || t.tag.shot =
  */
 export function finalists(tasks, first, n) {
   const order = first.map((r, i) => i).sort((i, j) => first[j].mean - first[i].mean);
-  const line = (/** @type {Cand} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.place}`;
+  const line = (/** @type {Cand} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.place}${t.tag.breakout ? ' breakout' : ''}`;   // break-outs keep their own two places
   /** @type {number[]} */ const out = [], per = /** @type {Map<string, number>} */ (new Map());
   const safes = order.filter(i => !isPot(tasks[i])).slice(0, Math.round(n*SAFE_SHARE));
   for (const i of order) {

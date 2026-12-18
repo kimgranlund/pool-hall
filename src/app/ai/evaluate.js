@@ -106,7 +106,7 @@ function freed(s, st, balls) {
   const me = s.match.turn, op = me === 0 ? 1 : 0, g = GAMES[st.game], free = W8.free;
   const mine = g.legalFirst({ ...s.match, turn: me }, s.balls), theirs = g.legalFirst({ ...s.match, turn: op }, s.balls);
   if (mine.join() === theirs.join()) return 0;
-  const ids = mine.filter(id => id !== 8 || mine.length === 1);
+  const ids = mine.filter(id => id !== 8);   // the 8 alone is not broken out (`breakoutTasks`), so not credited either
   let before = stuckBefore.get(s.balls); if (before == null) stuckBefore.set(s.balls, before = problemBalls(s.params, s.table, s.balls, ids).length);
   return free*(before - problemBalls(s.params, s.table, balls, ids).length);
 }

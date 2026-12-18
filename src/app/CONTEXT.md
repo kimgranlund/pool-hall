@@ -87,8 +87,12 @@
   standing penalty for each player's problem balls, lost 7 racks to 15. Measured with `tools/ai-runout.js`
   (same tables and seeds, tournament error): on 80 saved 8-ball tables play changed on 2 (143 balls potted
   against 139, 14 run-outs each); problem balls are rare after the break (16 of 205 tables with groups), so on
-  those 16 tables, five seeds each: 157 balls against 148, 6 run-outs against 5, better on 8 tables and worse on 5.
-  Weakly positive, not settled. A looser rule (any touching ball with three lanes or fewer) measured the same (155).
+  those 16 tables, five seeds each: 156 balls against 148, 8 run-outs against 5, better on 6 runs and worse on 4
+  (157 and 6 before break-outs got their own two finalist places). Weakly positive, not settled. A looser rule (any
+  touching ball with three lanes or fewer) measured the same (155). Potting a problem ball counts as freeing it, on
+  top of `W8.ball`; the 8 is never counted. `strong` gets 2 break-out lines and `pro` 3; only pro was measured.
+  The before-shot count is cached on the searched `balls` array (`stuckBefore`), so a caller must not reuse one
+  array for another match or move its balls in place.
   Cost: a pro search took 3.39 s against 3.24 s on those tables (one thread), and the same on ordinary ones.
 
 ## Traps
