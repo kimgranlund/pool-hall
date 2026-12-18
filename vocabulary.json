@@ -172,6 +172,14 @@
       "evidence": ["src/app/ai/geometry.js#shapeSpots", "src/app/ai/geometry.js#PATTERN"]
     },
     {
+      "id": "break-ball",
+      "prefLabel": "break ball",
+      "altLabel": ["key ball"],
+      "definition": "In straight pool, the ball left loose when the other 14 are reracked, potted so the cue ball goes on into the new rack and opens it. The key ball is the one before it, played for position on it. The computer player keeps a break ball while two to four balls are left, and values the break shot after a rerack by whether the cue ball can reach the rack.",
+      "scheme": "pool",
+      "evidence": ["src/app/ai/geometry.js#breakBall", "src/app/ai/geometry.js#breakShot", "src/app/ai/evaluate.js#straightLeave"]
+    },
+    {
       "id": "problem-ball",
       "prefLabel": "problem ball",
       "altLabel": ["trouble ball", "break-out"],

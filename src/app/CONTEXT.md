@@ -94,6 +94,18 @@
   The before-shot count is cached on the searched `balls` array (`stuckBefore`), so a caller must not reuse one
   array for another match or move its balls in place.
   Cost: a pro search took 3.39 s against 3.24 s on those tables (one thread), and the same on ordinary ones.
+- Straight pool plans around the break ball (Kim, 2026-12-18: "should consider and keep track of potential break
+  balls"). With 2 to `KEEP_AT` (4) balls left before the rerack, a table's leave is scaled by (1 - `KEEP` + `KEEP`*q),
+  `KEEP` 0.25, q the best break ball still on the table: off the rack, a lane to a pocket, and a cue-ball path from that
+  pot into the rack (`breakBall`). Right after a rerack the loose ball's pot is worth its full chance only when the cue
+  ball can go on into the rack, else `1 - BREAK` (0.5) of it (`breakShot`, `straightLeave` in evaluate.js), and the
+  search tries it 1.7 and 2.4 times firmer (`breakStrokes` in plan.js). Before, in computer-against-computer games the
+  run went on after 1 rerack in 9. Measured on 60 random end-of-rack tables (3 to 5 balls, the shooter alone at the
+  tournament error, same seeds): balls run 164 against 121 on main, and the run went on past the rerack (two more
+  balls) 9 times in 35 reracks against 2 in 34; the value alone, without the firmer strokes, gave 159 and 7. Thresholds
+  are tuned, not sourced. Not handled: choosing the key ball on purpose (two balls deep, pattern play reaches the
+  break ball from it), and a cue ball left inside the rack area (ball in hand behind the head string) is valued as plain
+  ball in hand.
 
 ## Traps
 

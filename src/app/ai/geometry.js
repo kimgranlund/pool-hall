@@ -260,3 +260,68 @@ export function problemBalls(P, table, balls, ids, opt = {}) {
     return lanes === 0 || (touching && lanes <= 1) ? [o] : [];
   });
 }
+
+/** Weight of the break in a break shot's value, how far (m) the cue ball can travel into the rack, and the turn (rad) follow or draw gives its path. */
+export const BREAK = 0.5, BREAK_REACH = 1.2, BREAK_TURN = [0, 0.5, -0.5];
+
+/** Whether a cue ball rolling from (x, y) along unit (dx, dy) meets a ball of the rack (any of `rack`) within `reach`. */
+function hitsRack(/** @type {number} */ R, /** @type {readonly {x: number, y: number}[]} */ rack, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ dx, /** @type {number} */ dy, reach = BREAK_REACH) {
+  return rack.some(s => { const t = (s.x - x)*dx + (s.y - y)*dy; return t > 0 && t < reach && Math.abs((s.x - x)*dy - (s.y - y)*dx) < 2*R; });
+}
+
+/** The cue ball's directions after contact on line `l` struck from (cx, cy): along the tangent and turned by follow or draw; straight in, on through. */
+function afterDirs(/** @type {number} */ cx, /** @type {number} */ cy, /** @type {PotLine} */ l) {
+  const [gx, gy] = l.ghost, [ux, uy] = l.dir, vl = Math.hypot(gx - cx, gy - cy) || 1, ax = (gx - cx)/vl, ay = (gy - cy)/vl;
+  let tx = ax - (ax*ux + ay*uy)*ux, ty = ay - (ax*ux + ay*uy)*uy; const tl = Math.hypot(tx, ty);
+  if (tl < 0.05) return [[ux, uy]];
+  tx /= tl; ty /= tl;
+  return BREAK_TURN.map(a => { const c = Math.cos(a), s = Math.sin(a); return /** @type {[number, number]} */ ([tx*c - ty*s, tx*s + ty*c]); });
+}
+
+/**
+ * Straight pool's break shot, from the cue ball at (cx, cy) on break ball `ball`: the best direct pot of it, worth its
+ * chance times (1 - BREAK + BREAK*hit), where hit says the cue ball can go on into the rack (`rack`, the ball centres)
+ * after contact. A pot that leaves the rack closed is still a point, but the next shot is a safety.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number} cx @param {number} cy
+ * @param {BallState} ball @param {readonly {x: number, y: number}[]} rack
+ */
+export function breakShot(P, table, balls, cx, cy, ball, rack) {
+  let best = 0;
+  for (const l of potLines(P, table, balls, cx, cy, ball, { banks: false })) {
+    const hit = afterDirs(cx, cy, l).some(([dx, dy]) => hitsRack(P.R, rack, l.ghost[0], l.ghost[1], dx, dy)) ? 1 : 0;
+    best = Math.max(best, l.p*(1 - BREAK + BREAK*hit));
+  }
+  return best;
+}
+
+/**
+ * How good `ball` is as the break ball for the next rack, wherever the cue ball ends up: outside the rack, a clear lane
+ * to a pocket, and a cue-ball path from that pot's ghost ball into the rack, stunned off at a half-ball cut either way
+ * or turned by follow or draw. The chance of that lane's pot at a half-ball cut from 0.5 m, or 0.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {BallState} ball @param {readonly {x: number, y: number}[]} rack
+ */
+export function breakBall(P, table, balls, ball, rack) {
+  const R = P.R; if (rack.some(s => Math.hypot(s.x - ball.x, s.y - ball.y) < 2*R)) return 0;
+  let best = 0;
+  for (const pk of table.pockets) {
+    const [tx, ty] = target(pk, R), e = Math.hypot(tx - ball.x, ty - ball.y), ux = (tx - ball.x)/e, uy = (ty - ball.y)/e;
+    if (!clear(balls, R, ball.x, ball.y, tx, ty, [0, ball.id])) continue;
+    const gx = ball.x - 2*R*ux, gy = ball.y - 2*R*uy;
+    const hit = [1, -1].some(side => BREAK_TURN.some(a => { const c = Math.cos(a), s = Math.sin(a), px = -uy*side, py = ux*side;
+      return hitsRack(R, rack, gx, gy, px*c - py*s, px*s + py*c); }));
+    if (hit) best = Math.max(best, makeChance(Math.PI/6, 0.5, e, 'direct'));
+  }
+  return best;
+}
+
+/**
+ * Straight pool just after a rerack: the racked balls and the one ball left loose (the break ball), or null when the
+ * table is not a fresh rack. `rack` is the rack's ball centres (`slots` in src/rules/layout.js).
+ * @param {Params} P @param {readonly BallState[]} balls @param {readonly {x: number, y: number}[]} rack
+ * @returns {{ racked: BallState[], loose: BallState | null } | null}
+ */
+export function freshRack(P, balls, rack) {
+  const objs = balls.filter(b => b.on && b.id !== 0), inRack = (/** @type {BallState} */ b) => rack.some(q => Math.hypot(q.x - b.x, q.y - b.y) < 1.5*P.R);
+  const racked = objs.filter(inRack), out = objs.filter(b => !inRack(b));
+  return objs.length >= 14 && out.length <= 1 ? { racked, loose: out[0] ?? null } : null;
+}
