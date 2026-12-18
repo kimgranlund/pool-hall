@@ -168,6 +168,11 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
     await aimByKeys(page);
     assert.equal((await state(page)).step, 'lesson-shoot', 'Aim passed from the keys');
     assert.equal(await page.locator('#obcall .obline').innerText(), 'Done.');
+    // the passed lesson keeps its own place, and no end card shows or takes focus (Kim, 18 Dec: the flow skipped ahead)
+    await page.waitForTimeout(600); await frame(page);
+    assert.equal(await page.locator('#obcall .obstep').innerText(), '1 of 6', 'Aim\'s Done still says 1 of 6');
+    assert.ok(!(await page.locator('#endcard').isVisible()), 'no end card over a lesson passed');
+    assert.notEqual(await page.evaluate(() => document.activeElement?.id), 'endnext');
     await page.waitForFunction(() => window.__pool.model().match.drill?.key === 'lesson-shoot', null, { timeout: 3000 });
     await frame(page);
     assert.equal(await page.locator('#obcall .obstep').innerText(), '2 of 6');
@@ -203,5 +208,21 @@ test('onboarding flow: a flow left part way offers to carry on from that lesson'
     await page.click('#obwelcome [data-ob=begin]'); await frame(page);
     assert.equal(await page.evaluate(() => window.__pool.model().match.drill?.key), 'lesson-draw');
     assert.equal(await page.locator('#obcall .obstep').innerText(), '4 of 6');
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('onboarding flow: a game started during a lesson\'s Done is not replaced by the next lesson', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await firstVisit(browser);
+    await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await frame(page);
+    await page.click('#obwelcome [data-ob=begin]'); await frame(page);
+    await page.evaluate(() => { window.__pool.onboarding.open('lesson-angle'); window.__pool.controller.newGame('drill', 0, { drill: 'lesson-angle' }); window.__pool.controller.setElevation(40); });
+    await page.waitForFunction(() => window.__pool.model().match.winner === 0);   // the cue angle lesson passes with no stroke
+    await page.waitForFunction(() => document.querySelector('#obcall .obline')?.textContent === 'Done.');
+    await page.waitForTimeout(300);   // input has seen the pass
+    await page.evaluate(() => window.__pool.controller.newGame('eight'));   // as Settings or a card would, inside the Done second
+    await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => window.__pool.model().match.game), 'eight', 'the game the player chose stays');
   } finally { await browser.close(); await srv.close(); }
 });

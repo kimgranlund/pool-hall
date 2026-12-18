@@ -137,7 +137,8 @@ export function createOnboardingView(els) {
   /** The callout's words and rows; and the shot control the lesson lights. @param {Model} m @param {LessonKey} key */
   function renderCall(m, key) {
     if (!call) return;
-    const c = LESSON_COPY[key], ob = m.onboarding, i = ob && ob.index >= 0 ? ob.index : ORDER.indexOf(key), of = ob?.of ?? ORDER.length;
+    // the lesson's own place, not the record's step: the record moves on at the pass, while this lesson still shows Done
+    const c = LESSON_COPY[key], ob = m.onboarding, i = ORDER.indexOf(key), of = ob?.of ?? ORDER.length;
     const passed = m.match.winner === 0, rows = hints?.rows[key] ?? [];
     const body = JSON.stringify([key, i, of, passed, !!ob?.showMe, device, rows]);
     if (body === bodyKey) return;
