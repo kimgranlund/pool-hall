@@ -1,8 +1,14 @@
 // The write-up's engine charts (tools/charts.js): the check in tools/doc-figures.js must catch a stale chart, an
-// unknown one and a broken series. Each case plants the fault it claims to catch.
+// unknown one and a broken series, and the measured ranges a chart draws must be the ones the cross-check table quotes.
+// Each case plants the fault it claims to catch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { renderChart, fillCharts } from '../tools/charts.js';
+import { charts, OB_RAIL } from '../tools/figures.js';
+import { checkDoc } from '../tools/doc-figures.js';
+
+const page = readFileSync(new URL('../doc.html', import.meta.url), 'utf8');
 
 /** @returns {import('../tools/charts.js').Chart} */
 const spec = (pts = [[0, 0.5], [1, 0.8], [2, 0.9]]) => ({
@@ -43,4 +49,44 @@ test('a series with a missing or non-finite point, or an empty axis, fails loudl
   assert.throws(() => renderChart(spec([[0, 0.5], [1, NaN]])), /non-finite/);
   assert.throws(() => renderChart(spec([])), /missing/);
   assert.throws(() => renderChart({ ...spec(), x: { min: 1, max: 1, ticks: [], label: 'x' } }), /max <= min/);
+});
+
+test('a series or box outside the axes fails loudly, so a moved series cannot draw off the plot', () => {
+  assert.throws(() => renderChart(spec([[0, 0.5], [1, 0.49]])), /outside the axes/);
+  assert.throws(() => renderChart({ ...spec(), boxes: [{ x0: 0.5, x1: 3, y0: 0.6, y1: 0.7, lx: 0, ly: 0, label: 'wide' }] }), /outside the axes/);
+});
+
+test('a chart is found whatever order its attributes are in, and a data-chart off a closed svg fails', () => {
+  const r = fillCharts('<svg viewBox="0 0 1 1" data-chart="demo"></svg>', { demo: spec() });
+  assert.deepEqual([r.stale, r.unused], [['demo'], []]);
+  assert.throws(() => fillCharts('<div data-chart="demo"></div>', { demo: spec() }), /names 1 charts but only 0/);
+});
+
+test('the page wires both checks: a stale or unknown figure or chart is reported, timings are not checked', () => {
+  const doc = fillCharts('<span data-fig="a">1</span><span data-fig="t-x">9</span><svg data-chart="demo"></svg>', { demo: spec() }).doc;
+  const ok = checkDoc(doc, { a: '1' }, { demo: spec() }, false);
+  assert.deepEqual([ok.stale, ok.unknown], [[], []]);
+  assert.deepEqual(checkDoc(doc, { a: '2' }, { demo: spec() }, false).stale, ['a: page says 1, code gives 2']);
+  assert.deepEqual(checkDoc(doc, { a: '1' }, { demo: spec([[0, 0.5], [2, 1]]) }, false).stale, ["chart demo: the page's copy differs from what the engine draws"]);
+  assert.deepEqual(checkDoc(doc, {}, {}, false).unknown, ['a', 'chart demo']);
+});
+
+test('doc.html draws every chart the code computes, as the engine draws it now', () => {
+  const r = fillCharts(page, charts());
+  assert.deepEqual([r.stale, r.unknown, r.unused], [[], [], []]);
+});
+
+test('the measured rail ranges a chart draws are the ones the cross-check table quotes', () => {
+  /** @param {string} label @returns {[number, number][]} speeds and rebound as the table row gives them */
+  const row = label => {
+    const m = page.match(new RegExp(`<tr><td>Rail rebound, ${label} at ([\\d.]+)(?:–([\\d.]+))? m/s</td><td class="n">([\\d.]+)(?: ± ([\\d.]+)|–([\\d.]+))</td>`));
+    assert.ok(m, `cross-check row "${label}" not found`);
+    const v0 = +m[1], v1 = m[2] ? +m[2] : v0, e = +m[3];
+    return [[v0, v1], m[4] ? [+(e - +m[4]).toFixed(3), +(e + +m[4]).toFixed(3)] : [e, +m[5]]];
+  };
+  const same = (/** @type {{ v: number[], e: number[] }} */ o, /** @type {[number, number][]} */ [v, e]) => assert.deepEqual([o.v, o.e], [v, e]);
+  same(OB_RAIL.roll, row('rolling arrival'));
+  same(OB_RAIL.rollFast, row('near-rolling arrival'));
+  same(OB_RAIL.slide, row('sliding arrival(?= at 1)'));
+  same(OB_RAIL.slideFast, row('sliding arrival(?= at 3)'));
 });
