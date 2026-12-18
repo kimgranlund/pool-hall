@@ -49,9 +49,9 @@ Thumb fits them this way:
 - The 26 px dialog title takes the existing 28 px step (26 to 28 is 7.7%), as the scale's rule asks of a new size.
 - The 12 px content corner replaces the 10 px control step (10 to 12 is 20%). Controls become pills, so the step is
   left to rows and inset lists, which is where Thumb puts 12.
-- The 36 px panel corner is a new step above 16 px. It contradicts the brand's "small and few" corners
-  (`docs/brand.md`, Corners), which was a recommendation applied without Kim's explicit yes (issue #68). The corner
-  rows above wait for Kim's answer on that; the sizes and text do not.
+- The 36 px panel corner is a new step above 16 px. It replaced the brand's "small and few" corners, which had been
+  a recommendation applied without Kim's explicit yes (issue #68): Kim chose Thumb's corners in full on 2026-12-18,
+  and `docs/brand.md` (Corners) now says so.
 
 ## Open, for the view threads
 
