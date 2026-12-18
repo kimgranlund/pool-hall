@@ -24,10 +24,10 @@ Computed by the ui-geometry calculator (ladder preset): base text n = 17 px, uni
 
 | Thumb | Value | Token | First surface |
 |---|---|---|---|
-| Control height | 48 px | `--control-h` (new group `size`) | toolbar |
-| Control inset, text inset | 9 px, 18 px | `--control-inset`, `--control-pad` | toolbar |
-| Icon | 28 px (the calculator says 30; the toolbar thread picks one and says why) | `--icon` | toolbar |
-| Toolbar padding, button gap | 4 px, 2 px | `--bar-pad`, `--bar-gap` | toolbar |
+| Control height | in `tokens.json` | `--control-h` (group `size`) | toolbar (landed) |
+| Control inset, text inset | in `tokens.json` | `--control-inset`, `--control-pad` | toolbar (landed: the More menu rows) |
+| Icon | in `tokens.json` (28 px, not the calculator's 30: the glyphs are drawn on a 24 grid, and 28 keeps their stroke near 2 px and leaves the speed badge its corner) | `--icon` | toolbar (landed) |
+| Toolbar padding, button gap | in `tokens.json` | `--bar-pad`, `--bar-gap` | toolbar (landed) |
 | Control corner | pill | `--radius-pill` (exists) | toolbar |
 | Segmented inner padding | 4 px (inner buttons 48 − 8 − 2 = 38 px tall) | `--seg-pad` | shot panel |
 | Row padding, row gap, group gap | 12 px, 18 px, 18 px | `--row-pad`, `--row-gap`, `--group-gap` | Settings |
@@ -35,7 +35,7 @@ Computed by the ui-geometry calculator (ladder preset): base text n = 17 px, uni
 | Panel padding | 24 px | `--panel-pad` | Settings |
 | Panel corner | 36 px | `--radius-l` (new step) | Settings |
 | Content corner | 12 px (panel corner − panel padding) | `--radius-s`, retuned from 10 px | Settings |
-| Body text | 17 px | `--text-body`, retuned from 16 px | toolbar |
+| Body text | in `tokens.json` (retuned from 16 px) | `--text-body` | toolbar (landed) |
 | Hint, small | 14 px, 12 px | `--text-m`, `--text-s` (exist) | as used |
 | Dialog title | 28 px, not the calculator's 26 | `--text-xl` (exists) | Settings |
 
@@ -53,10 +53,25 @@ Thumb fits them this way:
   a recommendation applied without Kim's explicit yes (issue #68): Kim chose Thumb's corners in full on 2026-12-18,
   and `docs/brand.md` (Corners) now says so.
 
+## The toolbar as built
+
+- Seven buttons stay in the bar on a phone: Settings, Full screen | Spin, Replay | Undo, Redo, More. They are 48 px where
+  the screen allows and never under 44 (a 360 px phone, a 375 px tall phone on its side).
+- More shows where the bar cannot hold all ten (517 px): a landscape window under 870 px wide (its table column is
+  too narrow), an upright screen under 540 px, and a phone on its side. It is a native popover (`popover`,
+  `popovertarget`), anchored to the button with CSS anchor positioning and a fixed fallback; Speed keeps it open
+  because it steps, the other rows close it.
+- Full bleed adds the two aim-nudge buttons, so nine share the width there: 48 px tall and about 39 px wide on a 390 px
+  phone (31 before). Keys hides there, since the key legend never shows in full bleed. Whether that width stands or the
+  nudge pair gets its own pill is a decision put to Kim with the pull request.
+- The bar is 58 px tall (48 + 2 × 4 padding + 2 border); `--bar-h` is computed from the tokens and registered with
+  `@property` so it resolves to pixels.
+
 ## Open, for the view threads
 
-- Which four buttons go behind More (Keys, Share shot, Speed and Foul is a proposal, not Kim's); its menu items are
-  48 px rows.
+- Which four buttons go behind More: the toolbar thread built the explore thread's proposal, not Kim's pick. Its
+  "Foul" was the restart button (the triangle) misnamed in the fixture, so the four are Keys, Speed, Share shot and
+  Restart. Their menu items are 48 px rows (icon and name); a wide window shows them as a group in the bar instead.
 - The 38 px inner buttons of a segmented control: give them a 44 px hit area or accept 38.
 - Settings grows at 17 px text: check the short upright phone.
 - Each surface reports frame cost with the profile-break skill and before and after screenshots.
