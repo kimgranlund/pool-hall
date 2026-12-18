@@ -94,6 +94,21 @@
   The before-shot count is cached on the searched `balls` array (`stuckBefore`), so a caller must not reuse one
   array for another match or move its balls in place.
   Cost: a pro search took 3.39 s against 3.24 s on those tables (one thread), and the same on ordinary ones.
+- Straight pool plans around the break ball (Kim, 2026-12-18: "should consider and keep track of potential break
+  balls"). With 2 to `KEEP_AT` (4) balls left before the rerack, a table's leave is scaled by (1 - `KEEP` + `KEEP`*q),
+  `KEEP` 0.25 (half that at 5 balls, so a pot from 5 to 4 meets no cliff), q the best break ball still on the table:
+  off the rack, a lane to a pocket, and a cue-ball path from that pot into the rack (`breakBall`). Right after a rerack
+  the loose ball's pot is worth its full chance only when the cue ball can go on into the rack (`opensRack`, within
+  `BREAK_REACH` 1.8 m), else `1 - BREAK` (0.5) of it (`breakShot`, `straightLeave` in evaluate.js), and the search
+  tries those pots 1.7 and 2.4 times firmer (`breakStrokes` in plan.js). A ball on the head spot, where a rerack puts a
+  break ball that lay in the rack, rarely counts: no stunned or turned path from its pots reaches the rack.
+  Before: in 4 computer-against-computer games to 50 the run went on after 1 rerack in 9.
+  Measured with `tools/ai-straight-run.js` (random end-of-rack tables with 3 to 5 balls, the shooter alone at the
+  tournament error, same seeds; a run "goes on" when it pots two more balls past the rerack), 120 tables: runs went on
+  past the rerack 20 times in 64 against 7 in 64 on main, and 336 balls were run against 260 (better on 23 tables,
+  worse on 17; most of the ball gain is a few long runs). Thresholds are tuned, not sourced; only pro was measured, and a head-to-head was not run. Not handled:
+  choosing the key ball on purpose (pattern play reaches the break ball from it, two balls deep), and a cue ball left
+  in the rack area (ball in hand behind the head string) is valued as plain ball in hand.
 
 ## Traps
 

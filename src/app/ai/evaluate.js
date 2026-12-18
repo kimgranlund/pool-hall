@@ -6,7 +6,8 @@
 import { advance, aimQuery, anyMoving, cloneBall, createWorld, strike, toRest } from '../../physics/index.js';
 import { GAMES, buildCall, resolve, shotRecord } from '../../rules/index.js';
 import { seeded } from '../../rng.js';
-import { leave, problemBalls, target } from './geometry.js';
+import { BREAK, breakBall, breakShot, freshRack, leave, problemBalls, target } from './geometry.js';
+import { TRI15, slots } from '../../rules/layout.js';
 
 /** @typedef {import('../../contracts').Params} Params */
 /** @typedef {import('../../contracts').Table} Table */
@@ -113,6 +114,27 @@ function freed(s, st, balls) {
 /** Problem balls of the shooter before the shot, once per searched table, not once per stroke. @type {WeakMap<readonly BallState[], number>} */
 const stuckBefore = new WeakMap();
 
+/** Weight of a break ball in straight pool's leave while 2 to `KEEP_AT` balls are left before the rerack. */
+export const KEEP = 0.25, KEEP_AT = 4;
+/**
+ * Straight pool's leave around the rerack. Fresh rack with one ball loose: the break shot on it (`breakShot`), or a
+ * pot that leaves the rack closed, worth `1 - BREAK` of its chance. With 2 to `KEEP_AT` balls left: the leave scaled
+ * by (1 - KEEP + KEEP*q), q the best break ball still on the table (`breakBall`), so a run keeps one for the next rack;
+ * at `KEEP_AT` + 1 balls with half the weight.
+ * @param {AiState} s @param {MatchState} st @param {BallState[]} balls @param {number} lv the plain leave
+ */
+export function straightLeave(s, st, balls, lv) {
+  const P = s.params, rack = slots(P, TRI15), objs = balls.filter(b => b.on && b.id !== 0), cue = balls.find(b => b.id === 0), fresh = freshRack(P, balls, rack);
+  if (fresh) {
+    if (st.inHand !== 'none' || !cue || !cue.on || !fresh.loose) return lv;
+    return Math.max(breakShot(P, s.table, balls, cue.x, cue.y, fresh.loose, fresh.racked), lv*(1 - BREAK));
+  }
+  if (objs.length < 2 || objs.length > KEEP_AT + 1) return lv;
+  const k = objs.length > KEEP_AT ? KEEP/2 : KEEP;   // half weight one ball earlier, so a pot from 5 to 4 balls meets no cliff
+  const q = objs.reduce((m, b) => Math.max(m, breakBall(P, s.table, balls, b, rack)), 0);
+  return lv*(1 - k + k*q);
+}
+
 /** Object balls on the table before the shot and off it after. @param {AiState} s @param {BallState[]} balls */
 const potted = (s, balls) => balls.filter(b => b.id !== 0 && !b.on && s.balls.some(q => q.id === b.id && q.on)).length;
 
@@ -128,7 +150,8 @@ export function scoreOutcome(s, st, balls, w = 0) {
   if (st.choice) return pts - 20;
   const shooter = st.turn, g = GAMES[st.game];
   const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
-  const lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), { ...opt, next: bs => g.legalFirst(st, bs) }), pos = field(s, st, balls, w);
+  let lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), { ...opt, next: bs => g.legalFirst(st, bs) }), pos = field(s, st, balls, w);
+  if (st.game === 'straight') lv = straightLeave(s, st, balls, lv);
   const fr = freed(s, st, balls);
   if (shooter === me) return pts + pos + fr + turnValue(lv) + W8.ball*potted(s, balls);
   return pts + pos + fr - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
