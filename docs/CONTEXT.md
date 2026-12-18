@@ -18,5 +18,9 @@
 
 ## Traps
 
+- A token cannot land before its first use: `tests/tokens.test.js` fails an unused token. A design system picked
+  ahead of the restyle (the Thumb geometry, 2026-12-18) is recorded as a contract in `docs/geometry.md`, and each
+  surface's pull request adds its own tokens. Loosening the check to let tokens wait would weaken a test.
+
 - `docs/merging.md` describes the gate in `tools/pr-gate.js`; change both in one pull request. The gate script is a
   Kim path, so that pull request waits for Kim.
