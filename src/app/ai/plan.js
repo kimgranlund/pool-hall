@@ -7,13 +7,14 @@
 // precisely they strike the ball.
 
 import { GAMES, headSpot, placementZone } from '../../rules/index.js';
-import { canReach, clear, comboLines, freshRack, kickAims, leave, makeChance, potLines, problemBalls, target } from './geometry.js';
+import { canReach, clear, comboLines, freshRack, kickAims, opensRack, leave, makeChance, potLines, problemBalls, target } from './geometry.js';
 import { TRI15, slots } from '../../rules/layout.js';
 import { turnValue } from './evaluate.js';
 
 /** @typedef {import('./evaluate.js').AiState} AiState */
 /** @typedef {import('./evaluate.js').Task} Task */
 /** @typedef {import('./geometry.js').PotLine} PotLine */
+/** @typedef {import('../../contracts').Params} Params */
 /** @typedef {import('./evaluate.js').TaskResult} TaskResult */
 /** @typedef {import('../../contracts').BallState} BallState */
 /** @typedef {import('../../contracts').ChoiceId} ChoiceId */
@@ -145,14 +146,11 @@ function firmer(L, place, l) {
 }
 /**
  * Straight pool's break shot: the pot lines on the break ball whose cue ball, after contact, heads into the new rack,
- * played firmer (`firmer`); the search values the spread like any stroke. @param {LevelDef} L @param {[number, number] | null} place
+ * played firmer (`firmer`); the search values the spread like any stroke. @param {Params} P @param {LevelDef} L @param {[number, number] | null} place
  * @param {BallState} cue @param {BallState[]} racked @param {PotLine[]} lines
  */
-function breakStrokes(L, place, cue, racked, lines) {
-  return lines.filter(l => l.kind === 'direct').slice(0, 3).flatMap(l => {
-    const [gx, gy] = l.ghost, ux = gx - cue.x, uy = gy - cue.y, du = Math.hypot(ux, uy) || 1;
-    return racked.some(q => { const wx = q.x - gx, wy = q.y - gy, dw = Math.hypot(wx, wy); return dw < 1.6 && (ux*wx + uy*wy)/(du*dw) > -0.2; }) ? firmer(L, place, l) : [];
-  });
+function breakStrokes(P, L, place, cue, racked, lines) {
+  return lines.filter(l => l.kind === 'direct' && opensRack(P, cue.x, cue.y, l, racked)).slice(0, 3).flatMap(l => firmer(L, place, l));
 }
 /**
  * Break-outs: a pot played firmer, with follow, stun or draw, on a line whose cue ball, after the object ball, heads
@@ -164,7 +162,7 @@ export function breakoutTasks(s, L, place, balls, chosen) {
   const n = L.breakouts;
   const g = GAMES[s.match.game], me = s.match.turn, mine = g.legalFirst(s.match, balls), theirs = g.legalFirst({ ...s.match, turn: me === 0 ? 1 : 0 }, balls);
   const cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), fresh = s.match.game === 'straight' ? freshRack(s.params, balls, slots(s.params, TRI15)) : null;
-  if (n && fresh?.loose) return breakStrokes(L, place, cue, fresh.racked, chosen.filter(l => l.obj === fresh.loose?.id));   // 14.1: the break shot into the new rack
+  if (n && fresh?.loose) return breakStrokes(s.params, L, place, cue, fresh.racked, chosen.filter(l => l.obj === fresh.loose?.id));   // 14.1: the break shot into the new rack
   if (!n || mine.join() === theirs.join()) return [];
   const stuck = problemBalls(s.params, s.table, balls, mine.filter(id => id !== 8)); if (!stuck.length) return [];
   /** @type {Cand[]} */ const tasks = [];

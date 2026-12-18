@@ -262,7 +262,7 @@ export function problemBalls(P, table, balls, ids, opt = {}) {
 }
 
 /** Weight of the break in a break shot's value, how far (m) the cue ball can travel into the rack, and the turn (rad) follow or draw gives its path. */
-export const BREAK = 0.5, BREAK_REACH = 1.2, BREAK_TURN = [0, 0.5, -0.5];
+export const BREAK = 0.5, BREAK_REACH = 1.8, BREAK_TURN = [0, 0.5, -0.5];
 
 /** Whether a cue ball rolling from (x, y) along unit (dx, dy) meets a ball of the rack (any of `rack`) within `reach`. */
 function hitsRack(/** @type {number} */ R, /** @type {readonly {x: number, y: number}[]} */ rack, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ dx, /** @type {number} */ dy, reach = BREAK_REACH) {
@@ -287,11 +287,13 @@ function afterDirs(/** @type {number} */ cx, /** @type {number} */ cy, /** @type
  */
 export function breakShot(P, table, balls, cx, cy, ball, rack) {
   let best = 0;
-  for (const l of potLines(P, table, balls, cx, cy, ball, { banks: false })) {
-    const hit = afterDirs(cx, cy, l).some(([dx, dy]) => hitsRack(P.R, rack, l.ghost[0], l.ghost[1], dx, dy)) ? 1 : 0;
-    best = Math.max(best, l.p*(1 - BREAK + BREAK*hit));
-  }
+  for (const l of potLines(P, table, balls, cx, cy, ball, { banks: false })) best = Math.max(best, l.p*(1 - BREAK + BREAK*(opensRack(P, cx, cy, l, rack) ? 1 : 0)));
   return best;
+}
+
+/** Whether, on pot line `l` from (cx, cy), the cue ball can go on into the rack (`rack`, ball centres) after contact. @param {Params} P @param {number} cx @param {number} cy @param {PotLine} l @param {readonly {x: number, y: number}[]} rack */
+export function opensRack(P, cx, cy, l, rack) {
+  return afterDirs(cx, cy, l).some(([dx, dy]) => hitsRack(P.R, rack, l.ghost[0], l.ghost[1], dx, dy));
 }
 
 /**
@@ -302,6 +304,7 @@ export function breakShot(P, table, balls, cx, cy, ball, rack) {
  */
 export function breakBall(P, table, balls, ball, rack) {
   const R = P.R; if (rack.some(s => Math.hypot(s.x - ball.x, s.y - ball.y) < 2*R)) return 0;
+  rack = rack.slice(1);   // the apex stays empty after a rerack
   let best = 0;
   for (const pk of table.pockets) {
     const [tx, ty] = target(pk, R), e = Math.hypot(tx - ball.x, ty - ball.y), ux = (tx - ball.x)/e, uy = (ty - ball.y)/e;

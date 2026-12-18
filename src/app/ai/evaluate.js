@@ -119,7 +119,8 @@ export const KEEP = 0.25, KEEP_AT = 4;
 /**
  * Straight pool's leave around the rerack. Fresh rack with one ball loose: the break shot on it (`breakShot`), or a
  * pot that leaves the rack closed, worth `1 - BREAK` of its chance. With 2 to `KEEP_AT` balls left: the leave scaled
- * by (1 - KEEP + KEEP*q), q the best break ball still on the table (`breakBall`), so a run keeps one for the next rack.
+ * by (1 - KEEP + KEEP*q), q the best break ball still on the table (`breakBall`), so a run keeps one for the next rack;
+ * at `KEEP_AT` + 1 balls with half the weight.
  * @param {AiState} s @param {MatchState} st @param {BallState[]} balls @param {number} lv the plain leave
  */
 export function straightLeave(s, st, balls, lv) {
@@ -128,9 +129,10 @@ export function straightLeave(s, st, balls, lv) {
     if (st.inHand !== 'none' || !cue || !cue.on || !fresh.loose) return lv;
     return Math.max(breakShot(P, s.table, balls, cue.x, cue.y, fresh.loose, fresh.racked), lv*(1 - BREAK));
   }
-  if (objs.length < 2 || objs.length > KEEP_AT) return lv;
+  if (objs.length < 2 || objs.length > KEEP_AT + 1) return lv;
+  const k = objs.length > KEEP_AT ? KEEP/2 : KEEP;   // half weight one ball earlier, so a pot from 5 to 4 balls meets no cliff
   const q = objs.reduce((m, b) => Math.max(m, breakBall(P, s.table, balls, b, rack)), 0);
-  return lv*(1 - KEEP + KEEP*q);
+  return lv*(1 - k + k*q);
 }
 
 /** Object balls on the table before the shot and off it after. @param {AiState} s @param {BallState[]} balls */
