@@ -6,7 +6,10 @@
   plants each fault it claims to catch (`tests/check-context.test.js`, `tests/pr-gate.test.js`). A check that cannot fail is not a check.
 - A new script gets its row in `tools/INDEX.md` in the same change, or `npm run verify` fails.
 - `tools/figures.js` is the one home of every number `doc.html` quotes about the engine; the page marks each with
-  `data-fig` and `tools/doc-figures.js` fills or checks it. Timings are written but never checked, since they depend
+  `data-fig` and `tools/doc-figures.js` fills or checks it. A chart is the same: `charts()` in `tools/figures.js`
+  gives its spec from the engine, the page holds `<svg data-chart="key">`, and `tools/charts.js` draws it, so a chart
+  whose engine series moves fails `npm run verify` until `npm run docs` redraws it. Measured values a chart shows
+  beside the engine (such as `OB_RAIL`) sit in `tools/figures.js` too, with the table in `doc.html` that quotes them. Timings are written but never checked, since they depend
   on the machine.
 - Browser tools use the preinstalled Chromium through Playwright and serve the page with `tests/browser/serve.js`.
 

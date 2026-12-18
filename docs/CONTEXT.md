@@ -19,7 +19,7 @@
   claim, how sure, source, checked by), and an "Edge cases and history" note (`details.notes`). Confidence marks go in
   the table's column rather than mid-sentence, and history ("before issue #N…") goes in the note. Where sources
   disagree, the disagreement stays visible in a `.callout`. The components are styled in `index.html` with tokens only.
-  Cushions is converted first; the charts drawn from engine series wait for `tools/figures.js` to compute and check them.
+  Charts are drawn from engine series and checked like the figures (`tools/charts.js`, `tools/CONTEXT.md`).
 - Settled decisions go into the repo with their reason (here, `AGENTS.md` or a folder's `CONTEXT.md`), because the
   project keeps no memory between threads.
 

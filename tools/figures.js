@@ -188,6 +188,36 @@ export function figures() {
   };
 }
 
+/** OpenBilliards' measured head-on rail rebound (speed off ÷ speed on), the cross-check table in doc.html: arrival speed range, m/s, and rebound range. */
+export const OB_RAIL = Object.freeze({
+  roll: { v: [0.48, 0.85], e: [0.615, 0.675] }, rollFast: { v: [1.42, 1.48], e: [0.81, 0.89] },
+  slide: { v: [1.4, 2.9], e: [0.84, 0.94] }, slideFast: { v: [3.1, 3.2], e: [0.70, 0.79] },
+});
+
+/** The write-up's charts, each a spec for tools/charts.js, computed from the engine. @returns {Record<string, import('./charts.js').Chart>} */
+export function charts() {
+  const speeds = Array.from({ length: 31 }, (_, i) => +(0.3 + i*0.1).toFixed(1));
+  const o = OB_RAIL;
+  return {
+    'rail-rebound': {
+      key: 'rail-rebound',
+      label: 'Head-on rail rebound against arrival speed: the engine for a rolling and a sliding arrival, with the ranges OpenBilliards measured.',
+      x: { min: 0.3, max: 3.3, ticks: [0.5, 1, 1.5, 2, 2.5, 3], label: 'speed into the rail, m/s' },
+      y: { min: 0.5, max: 1, ticks: [0.5, 0.6, 0.7, 0.8, 0.9, 1], label: 'speed off ÷ speed on, head-on' },
+      series: [
+        { name: 'rolling', accent: true, pts: speeds.map(v => [v, rebound(v, true)]) },
+        { name: 'sliding', pts: speeds.map(v => [v, rebound(v, false)]), ly: rebound(3.3, false) - 0.04 },
+      ],
+      boxes: [
+        { x0: o.roll.v[0], x1: o.roll.v[1], y0: o.roll.e[0], y1: o.roll.e[1], lx: 0.4, ly: 0.69, label: 'measured, rolling' },
+        { x0: o.rollFast.v[0], x1: o.rollFast.v[1], y0: o.rollFast.e[0], y1: o.rollFast.e[1], lx: 1.45, ly: 0.9, label: '' },
+        { x0: o.slide.v[0], x1: o.slide.v[1], y0: o.slide.e[0], y1: o.slide.e[1], lx: 2.15, ly: 0.955, label: 'measured, sliding', anchor: 'middle' },
+        { x0: o.slideFast.v[0], x1: o.slideFast.v[1], y0: o.slideFast.e[0], y1: o.slideFast.e[1], lx: 3.15, ly: 0.665, label: 'measured, sliding', anchor: 'middle' },
+      ],
+    },
+  };
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(figures());
   console.log(breakTiming());

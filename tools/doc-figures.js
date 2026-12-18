@@ -4,7 +4,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { figures, breakTiming } from './figures.js';
+import { figures, breakTiming, charts } from './figures.js';
+import { fillCharts } from './charts.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docPath = root + 'doc.html';
@@ -36,10 +37,14 @@ doc = doc.replace(/<span data-fig="([^"]+)">([^<]*)<\/span>/g, (m, key, have) =>
   if (have !== want[key]) stale.push(`${key}: page says ${have}, code gives ${want[key]}`);
   return `<span data-fig="${key}">${want[key]}</span>`;
 });
+const ch = fillCharts(doc, charts()); doc = ch.doc;
+for (const k of ch.stale) stale.push(`chart ${k}: the page's copy differs from what the engine draws`);
+for (const k of ch.unknown) unknown.add('chart ' + k);
+if (ch.unused.length) console.warn('charts computed but not drawn:', ch.unused.join(', '));
 const used = new Set([...doc.matchAll(/data-fig="([^"]+)"/g)].map(m => m[1]));
 const unused = Object.keys(want).filter(k => !used.has(k));
 if (unknown.size) { console.error('doc.html names figures the code does not compute:', [...unknown].join(', ')); process.exit(1); }
 if (unused.length) console.warn('computed but not quoted:', unused.join(', '));
 if (write) { writeFileSync(docPath, doc); console.log(stale.length ? `updated ${stale.length} figures:\n  ${stale.join('\n  ')}` : 'doc.html already current'); }
 else if (stale.length) { console.error(`doc.html is stale (run npm run docs):\n  ${stale.join('\n  ')}`); process.exit(1); }
-else console.log(`doc.html: ${used.size} figures match the code`);
+else console.log(`doc.html: ${used.size} figures and ${Object.keys(charts()).length - ch.unused.length} charts match the code`);
