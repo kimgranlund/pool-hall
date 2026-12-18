@@ -23,6 +23,9 @@ test('a chart renders the same markup every time, with the figure classes', () =
   assert.match(a, /^<svg data-chart="demo" viewBox="0 0 640 300" role="img" aria-label="A demo chart">/);
   assert.match(a, /<polyline points="[^"]+" class="ln acc"\/>/);
   assert.match(a, /class="ref-fill"/);
+  assert.match(renderChart({ ...spec(), series: [{ name: 'ref', ref: true, pts: [[0, 0.6], [2, 0.6]] }], boxes: [{ x0: 0, x1: 1, y0: 0.5, y1: 1, lx: 0, ly: 0.9, label: 'zone', band: true }] }), /class="band-fill"[\s\S]*class="ln m dash"/);
+  const mixed = renderChart({ ...spec(), series: [{ name: 'a', accent: true, pts: [[0, 0.7], [2, 0.7]] }, { name: 'b', pts: [[0, 0.8], [2, 0.8]] }, { name: 'r', ref: true, pts: [[0, 0.6], [2, 0.6]] }] });
+  assert.deepEqual([...mixed.matchAll(/<polyline [^>]*class="([^"]+)"/g)].map(m => m[1]), ['ln acc', 'ln', 'ln m dash'], 'only the reference line is dashed');
 });
 
 test('a page whose chart is current passes, and an empty placeholder is filled', () => {

@@ -198,7 +198,7 @@ export const OB_RAIL = Object.freeze({
 /** The write-up's charts, each a spec for tools/charts.js, computed from the engine. @returns {Record<string, import('./charts.js').Chart>} */
 export function charts() {
   const speeds = Array.from({ length: 29 }, (_, i) => +(0.5 + i*0.1).toFixed(1));   // from 0.5 m/s: rebound() divides by the struck speed, and a slow sliding ball slows over its 5 mm to the rail
-  const o = OB_RAIL;
+  const o = OB_RAIL, elev = Array.from({ length: 61 }, (_, i) => i);
   return {
     'rail-rebound': {
       key: 'rail-rebound',
@@ -215,6 +215,17 @@ export function charts() {
         { x0: o.slide.v[0], x1: o.slide.v[1], y0: o.slide.e[0], y1: o.slide.e[1], lx: 2.15, ly: 0.955, label: 'measured, sliding', anchor: 'middle' },
         { x0: o.slideFast.v[0], x1: o.slideFast.v[1], y0: o.slideFast.e[0], y1: o.slideFast.e[1], lx: 3.15, ly: 0.665, label: 'measured, sliding', anchor: 'middle' },
       ],
+    },
+    'jump-height': {
+      key: 'jump-height',
+      label: 'Jump height against cue elevation for a centre hit with a playing cue at 3, 4, 5 and 6 m/s, with the jump zone and one ball high marked.',
+      x: { min: 0, max: 60, ticks: [0, 15, 30, 45, 60], label: 'cue elevation, degrees' },
+      y: { min: 0, max: 240, ticks: [0, 50, 100, 150, 200], label: "peak height of the ball's bottom, mm" },
+      series: [
+        ...[3, 4, 5, 6].map(V => ({ name: `${V} m/s`, accent: V === 4, pts: /** @type {[number, number][]} */ (elev.map(th => [th, jumpPeak(th, V)])) })),
+        { name: 'one ball high', ref: true, pts: [[0, 2*R*1000], [60, 2*R*1000]], lx: 0, ly: 2*R*1000 + 9 },
+      ],
+      boxes: [{ x0: JUMP_ELEVATION[0], x1: JUMP_ELEVATION[1], y0: 0, y1: 240, lx: (JUMP_ELEVATION[0] + JUMP_ELEVATION[1])/2, ly: 225, label: 'jump zone: the jump cue', anchor: 'middle', band: true }],
     },
   };
 }
