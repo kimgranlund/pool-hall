@@ -523,3 +523,44 @@ test('full bleed: each player\'s potted balls show as dots under the name, and a
     assert.doesNotMatch(await desk.locator('#p0').innerText(), /potted/, 'no dots beside the trays, and a screen reader hears the pot once, from the tray');
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('full bleed: the referee\'s message shows as a pill under the score line, alone after a new message until a tap or the next stroke', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
+    assert.ok((await state(page)).bleed);
+    const pill = () => page.evaluate(() => {
+      const s = document.querySelector('#status'), r = s.getBoundingClientRect(), sl = document.querySelector('#scoreline').getBoundingClientRect();
+      return { text: s.textContent, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, slb: sl.bottom, controls: document.querySelector('.game').dataset.controls ?? 'hidden' };
+    });
+    const seen = p => p.w > 40 && p.h > 16;
+    let p = await pill();
+    assert.ok(p.text && seen(p), `the opening message shows with the controls hidden: ${JSON.stringify(p)}`);
+    assert.ok(p.l >= 0 && p.r <= 440, 'inside the screen');
+    // a tap on the cloth shows the controls: the pill stays, under the score line
+    const cl = await page.evaluate(() => { const r = document.querySelector('.cloth').getBoundingClientRect(); return { x: r.left + r.width/2, y: r.top + r.height*0.3 }; });
+    await page.touchscreen.tap(cl.x, cl.y); await page.waitForTimeout(300);
+    p = await pill();
+    assert.equal(p.controls, 'shown'); assert.ok(seen(p) && p.t >= p.slb, `under the score line: ${JSON.stringify(p)}`);
+    // a tap again hides the controls, and the message has been seen: the table is bare
+    await page.touchscreen.tap(cl.x, cl.y); await page.waitForTimeout(300);
+    p = await pill();
+    assert.ok(!seen(p), `a tap dismisses it: ${JSON.stringify(p)}`);
+    // a stroke: nothing shows while the balls run; the new message after it shows alone
+    await page.evaluate(() => { const c = window.__pool.controller; c.setPull(0.9); c.fire(); });
+    await page.waitForFunction(() => window.__pool.model().mode === 'run');
+    assert.ok(!seen(await pill()), 'bare while the balls run');
+    await page.waitForFunction(() => window.__pool.model().mode !== 'run', null, { timeout: 60000 }); await page.waitForTimeout(200);
+    p = await pill();
+    assert.equal(p.controls, 'hidden');
+    assert.ok(seen(p) && p.text === await page.evaluate(() => window.__pool.model().match.msg), `the referee's word on the break shows: ${JSON.stringify(p)}`);
+    // the next stroke, with no tap: the pill leaves as the balls run
+    await page.evaluate(() => window.__pool.ai.setLevel(null));
+    await page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 20000 });
+    await page.evaluate(() => { const c = window.__pool.controller; c.setPull(0.3); c.fire(); });
+    await page.waitForFunction(() => window.__pool.model().mode === 'run'); await page.waitForTimeout(100);   // a frame to draw it
+    assert.ok(!seen(await pill()), 'a stroke takes the pill away');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});

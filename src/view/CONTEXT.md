@@ -22,6 +22,10 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   turn (`tests/browser/player-mode.test.js`).
 - The jump cue in hand shows on the dial and the pod by colour (the accent) and by the zone band, never by a word added to a readout: " jump" changed the angle readout's width and spilled off the pod's 7-radius side box on a phone (PR 57 review). The dial's fixed "jump" label and `aria-valuetext` carry the word.
 
+- In full bleed the referee's messages show as a pill: the view sets `data-say` on `.game` when a new message
+  arrives and clears it when the balls run; a tap clears it in `src/input/controls.js`. No timer hides it, so a slow
+  reader is not rushed (docs/mobile-full-bleed.md section 3).
+
 ## Traps
 
 - A changed gradient, custom property or text repaints its element; write at a step below what shows.

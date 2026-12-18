@@ -118,6 +118,7 @@ export function bindControls(tableEl, c, sh, view) {
   const toggle = () => {
     if (hint && !hint.hidden) { hint.hidden = true; try { localStorage.setItem(HINT_SEEN, '1'); } catch { /* storage refused: the hint returns next visit */ } }
     closeFace();
+    delete game.dataset.say;   // the referee's pill (src/view/index.js) has been seen
     set(!shown());
   };
   // leaving full bleed forgets the state: the controls start hidden next time, without a fade on entering

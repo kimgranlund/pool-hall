@@ -558,6 +558,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed] .center::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .16s;
  background:linear-gradient(var(--scrim-table),transparent calc(var(--nose-top) + 110px),transparent calc(var(--nose-bottom) - 130px),var(--scrim-table))}
 .game[data-bleed][data-controls=shown] .center::after{opacity:1}
+.game[data-bleed]:is([data-controls=shown],[data-say]) .info>#status:not(:empty){position:fixed;left:0;right:0;width:max-content;max-width:calc(100% - 32px);height:auto;min-height:0;margin:0 auto;
+ top:calc(max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px)) + 52px);clip-path:none;overflow:visible;white-space:normal;text-align:center;
+ padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-card);color:var(--ink);font-size:var(--text-m);line-height:1.35;pointer-events:none}   /* the referee's message: a pill under the score line while the controls show, or alone after a new message until a tap or the next stroke (section 3, Hiding) */
 .game[data-bleed] #endshow{margin-top:calc(var(--nose-top) + 10px)}
 /* player mode: the game alone, nothing below it */
 [data-player] body{overflow:hidden}
