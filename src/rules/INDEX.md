@@ -8,5 +8,5 @@ folder disagree.
 - `shot.js`: the shot boundary: `buildCall` fixes the call at the stroke, `shotRecord` folds the physics event log into a shot record.
 - `outcome.js`: helpers the games share (`foul`, `keep`, `pass`, `win`, rerack), and `FOUL_TEXT`, the wording of every foul.
 - `layout.js`: spots, the kitchen, rack shapes (`racks`) and placing a rack.
-- `drills.js`: the practice drills, played under the `drill` game key.
+- `drills.js`: the practice drills and the first-run lessons (`LESSONS`), played under the `drill` game key.
 - `games/`: one `GameDef` per game, registered in `GAMES` (its own `INDEX.md`).

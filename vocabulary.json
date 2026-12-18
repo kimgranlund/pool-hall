@@ -300,6 +300,15 @@
       "evidence": ["src/rules/drills.js#DRILLS", "src/contracts.d.ts#DrillKey", "src/rules/drills.js#drillNext"]
     },
     {
+      "id": "lesson",
+      "prefLabel": "lesson",
+      "definition": "One step of the first-run flow that teaches a control by doing it: a fixed layout and one thing to do (aim, shoot, power, draw, cue angle, ball in hand and calling), passed or not yet, never scored.",
+      "scopeNote": "Code plays a lesson as a drill of one attempt with a pass test; a miss offers Try again. Do not call a lesson a drill or a tutorial in UI text.",
+      "related": ["drill"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#LessonKey", "src/rules/drills.js#LESSONS", "src/rules/drills.js#judgeLesson"]
+    },
+    {
       "id": "experience-points",
       "prefLabel": "experience points",
       "altLabel": ["XP"],

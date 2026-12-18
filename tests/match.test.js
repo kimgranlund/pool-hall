@@ -1,4 +1,4 @@
-// Matches and drills: the race to N racks, match stats, and the three practice drills, scripted and with real physics.
+// Matches and drills: the race to N racks, match stats, the three practice drills and the first-run lessons, scripted and with real physics.
 import * as PP from '../src/physics/index.js';
 import * as RU from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
@@ -161,3 +161,54 @@ function play(g, stroke) {
   }
   // aimed at the ghost ball with no allowance for throw: the thinner cuts can rattle, most must drop
   check('cut shots, real physics: aiming at the ghost ball pockets most layouts in the marked corner', () => [potted >= 0.75*n, `${potted}/${n} ${out.join(' | ')}`]); }
+
+// --- the first-run lessons: fixed layouts, one attempt, a pass test, Try again on a miss
+{ const keys = RU.LESSONS, again = g => choose(g, 'again'), at = g => JSON.stringify(g.balls.map(b => [b.id, b.x, b.y]));
+  const lesson = (k, seed = 1) => toG(RU.newGame('drill', { params: P, rng: seeded(seed) }, table, { drill: k }));
+  const inside = b => b.x > 2*P.R && b.x < P.L - 2*P.R && b.y > 2*P.R && b.y < P.W - 2*P.R;
+  check('lessons: six, each a drill of one attempt whose layout is fixed and inside the table, with its goal as the prompt and no score line',
+    () => [keys.length === 6 && keys.every(k => { const a = lesson(k, 1), b = lesson(k, 9);
+      return RU.DRILLS[k].of === 1 && RU.isLesson(k) && at(a) === at(b) && a.balls.every(inside) && a.st.msg === RU.DRILLS[k].goal && RU.GAMES.drill.scoreLine(a.st.players[0], a.st, table) === ''; })
+      && !['stop', 'cut', 'lineup'].some(RU.isLesson), keys.join()]);
+  // shoot: a pot in the marked corner passes; a miss offers Try again, which lays out the same shot
+  let g = lesson('lesson-shoot');
+  const m = res(g, shot({ first: 1 }));
+  check('lessons: a miss offers only Try again, counts the try, and scores nothing', () => [m.st.winner == null && m.st.choice?.options.map(o => o.id).join() === 'again' && m.st.drill.tries === 1 && m.st.drill.score === 0 && /Missed the pocket/.test(m.st.msg), m.st.msg]);
+  check('lessons: Try again lays out the same balls', () => [at(again(m)) === at(g) && !again(m).st.choice, again(m).st.msg]);
+  const w = res(g, shot({ first: 1, pots: [pot(g, 1, 3)] }));
+  check('lessons: shoot passes on the 1 in the marked corner and ends the lesson', () => [w.st.winner === 0 && !w.st.choice && w.st.drill.score === 1 && w.st.msg === 'In.', w.st.msg]);
+  g = lesson('lesson-shoot');
+  const s = res(g, shot({ first: 1, scratch: true, pots: [pot(g, 1, 3)] }));
+  check('lessons: a pot with a scratch does not pass', () => [s.st.winner == null && s.st.msg.startsWith('Scratch'), s.st.msg]);
+  // power: the cue ball alone, judged on where it stops
+  g = lesson('lesson-power'); const t = g.st.drill.target;
+  const placed = (h, x, y) => { Object.assign(ball(h, 0), { x, y }); return h; };
+  const pw = res(placed(lesson('lesson-power'), t.x + 0.5*t.r, t.y), shot({}));
+  const short = res(placed(lesson('lesson-power'), t.x - 2*t.r, t.y), shot({})), long = res(placed(lesson('lesson-power'), t.x + 2*t.r, t.y), shot({}));
+  check('lessons: power passes in the ring and says short or past otherwise', () => [g.balls.length === 1 && pw.st.winner === 0 && /Short/.test(short.st.msg) && /Past/.test(long.st.msg), `${pw.st.msg} | ${short.st.msg} | ${long.st.msg}`]);
+  // draw: the 1 in, and the cue ball back in a ring between where it started and the 1
+  g = lesson('lesson-draw'); const dt = g.st.drill.target, c0 = ball(g, 0), o0 = ball(g, 1);
+  const between = Math.hypot(dt.x - o0.x, dt.y - o0.y) < Math.hypot(c0.x - o0.x, c0.y - o0.y) && Math.hypot(dt.x - c0.x, dt.y - c0.y) < Math.hypot(c0.x - o0.x, c0.y - o0.y);
+  const drawn = h => { const k = placed(h, dt.x, dt.y); return res(k, shot({ first: 1, pots: [pot(k, 1, 3)] })); };
+  const stun = (() => { const k = placed(lesson('lesson-draw'), o0.x - 3*P.R, o0.y - 3*P.R); return res(k, shot({ first: 1, pots: [pot(k, 1, 3)] })); })();
+  check('lessons: draw needs the pot and the ring; stopping short asks for more draw', () => [between && drawn(lesson('lesson-draw')).st.winner === 0 && /More draw/.test(stun.st.msg), `${stun.st.msg}`]);
+  // cue angle: a stroke never passes it (the controller judges the cue angle before any stroke)
+  const an = res(lesson('lesson-angle'), shot({ first: 1 }));
+  check('lessons: a stroke in the cue angle lesson does not pass it', () => [an.st.winner == null && an.st.choice?.options[0].id === 'again', an.st.msg]);
+  // call: ball in hand anywhere, a called ball and pocket
+  g = lesson('lesson-call');
+  const called = h => res(h, shot({ first: 1, calledBall: 1, calledPocket: 3, pots: [pot(h, 1, 3)] }));
+  const wrong = (() => { const h = lesson('lesson-call'); return res(h, shot({ first: 1, calledBall: 1, calledPocket: 2, pots: [pot(h, 1, 3)] })); })();
+  const none = (() => { const h = lesson('lesson-call'); return res(h, shot({ first: 1, pots: [pot(h, 1, 3)] })); })();
+  check('lessons: calling asks for ball and pocket with ball in hand, and passes only where it was called',
+    () => [g.st.inHand === 'anywhere' && RU.GAMES.drill.call(g.st, false) === 'ball' && called(g).st.winner === 0 && /Not where/.test(wrong.st.msg) && /Call a ball/.test(none.st.msg), `${wrong.st.msg} | ${none.st.msg}`]); }
+{ // real physics: the shoot and draw lessons can be played as set
+  // shoot: a middle hit at the ghost ball for the marked corner, at any of four speeds, pots the 1 without a scratch
+  const g = toG(RU.newGame('drill', ctx, table, { drill: 'lesson-shoot' })), c = ball(g, 0), o = ball(g, 1), u = Math.SQRT1_2;
+  const gx = o.x - u*2*P.R, gy = o.y - u*2*P.R, aim = Math.atan2(gy - c.y, gx - c.x);
+  const shots = [1, 1.6, 2.2, 3].map(V => play(g, { phi: aim, b: 0, V }).st.msg);
+  // draw: straight at the 1 with the tip low; more than one stroke in the grid stops the cue ball in the ring
+  const d = toG(RU.newGame('drill', ctx, table, { drill: 'lesson-draw' })), dc = ball(d, 0), dob = ball(d, 1), phi = Math.atan2(dob.y - dc.y, dob.x - dc.x);
+  const grid = [-0.2, -0.3, -0.4, -0.5].flatMap(b => [1.4, 1.8, 2.2, 2.6].map(V => ({ b, V, ok: play(d, { phi, b, V }).st.winner === 0 })));
+  check('lessons, real physics: a middle hit pots the shoot lesson at any speed, and several draw strokes pass the draw lesson',
+    () => [shots.every(m => m === 'In.') && grid.filter(x => x.ok).length >= 2, `${shots.join(' ')}; draw passes at ${grid.filter(x => x.ok).map(x => `b ${x.b} V ${x.V}`).join(', ') || 'none'}`]); }
