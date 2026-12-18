@@ -15,7 +15,7 @@
 @property --dim { syntax: '<number>'; inherits: false; initial-value: 0; }
 :root,::backdrop{color-scheme:dark;
  /* page (panel: page colour) */
- --bg:#0b0d10;--bg2:#12161b;--ink:#ece6d8;--mute:#a39d90;--line:#262c33;--ivory:#f1ead2;--ivory-hover:#f8f4e8;--face:#1b2128;--face-hover:#232b33;--edge:#333b44;--edge-strong:#3a434c;--kbd-face:#151a20;--code-face:#0f1317;--code-ink:#d8d2c4;--dial-tick:#5a636c;--glass-pod:rgba(11,13,16,.74);--glass-legend:rgba(11,13,16,.86);--glass-card:rgba(18,22,27,.94);--scrim:rgba(0,0,0,.62);
+ --bg:#0b0d10;--bg2:#12161b;--ink:#ece6d8;--mute:#a39d90;--line:#262c33;--ivory:#f1ead2;--ivory-hover:#f8f4e8;--face:#1b2128;--face-hover:#232b33;--edge:#333b44;--edge-strong:#3a434c;--kbd-face:#151a20;--code-face:#0f1317;--code-ink:#d8d2c4;--dial-tick:#5a636c;--glass-pod:rgba(11,13,16,.74);--glass-legend:rgba(11,13,16,.86);--glass-card:rgba(18,22,27,.94);--scrim:rgba(0,0,0,.62);--scrim-table:rgba(0,0,0,.55);
  /* accent */
  --accent:#f6b40e;--accent-glow:rgba(246,180,14,.6);--accent-glow-strong:rgba(246,180,14,.7);--armed-face:#362f19;--danger:#c4161c;--danger-soft:#ff6b5e;--focus:#6cf;
  /* chart (panel: chart colours) */
@@ -547,6 +547,17 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,.right){transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>:not(#choice,#push){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pot{display:none}
+/* full bleed: each player's potted balls as dots under the name (no trays here), and a static shade behind the score line and toolbar */
+.game[data-bleed] #scoreline{height:auto;align-items:start}
+.game[data-bleed] #scoreline .pl{flex-wrap:wrap}
+.game[data-bleed] .pot{order:3;flex-basis:100%;display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;justify-content:inherit}
+.game[data-bleed] #p0 .pot{padding-left:13px}.game[data-bleed] #p1 .pot{padding-right:13px}   /* under the name: past the 7 px turn dot, its 2 px margin and the 4 px gap a phone gives them */
+.pot .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--dot);outline:1px solid var(--line)}
+.pot .dot.stripe{background:linear-gradient(var(--iv) 0 30%,var(--dot) 0 70%,var(--iv) 0)}
+.game[data-bleed] .center::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .16s;
+ background:linear-gradient(var(--scrim-table),transparent calc(var(--nose-top) + 110px),transparent calc(var(--nose-bottom) - 130px),var(--scrim-table))}
+.game[data-bleed][data-controls=shown] .center::after{opacity:1}
 .game[data-bleed] #endshow{margin-top:calc(var(--nose-top) + 10px)}
 /* player mode: the game alone, nothing below it */
 [data-player] body{overflow:hidden}
@@ -663,9 +674,9 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <div id="trays" role="group" aria-label="Potted balls"></div>
   <!-- the score line runs along the trays' label row; the view places it under the table -->
   <div id="scoreline" role="group" aria-label="Score">
-   <div class="pl" id="p0"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span></div>
+   <div class="pl" id="p0"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span><span class="pot"></span></div>
    <p class="mid"><b class="pts" id="pts0" aria-hidden="true">0</b><span class="gm"><span id="gamename" class="vh">9-ball</span><span id="gamerace"><span class="rv" aria-hidden="true"></span><span class="vh"></span></span></span><b class="pts" id="pts1" aria-hidden="true">0</b></p>
-   <div class="pl" id="p1"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span></div>
+   <div class="pl" id="p1"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span><span class="pot"></span></div>
   </div>
  </div>
  <p id="legend"><!-- generated from src/input/bindings.js --></p>
