@@ -18,6 +18,18 @@
 ## Decisions
 
 - Drills are not games: they share the `drill` `GameKey`, so there are seven keys and six games.
+- The first-run lessons are drills of one attempt (`LessonKey`, a subset of `DrillKey`), not a new `GameKey`: they
+  reuse the drill's fixed layout, target ring, Same shot again and end card. A pass sets `winner` 0; a miss offers only
+  Try again. Aim and cue angle pass before any stroke, on state the rules never see (the aim, the cue angle), so the
+  controller judges those two; a stroke in them is judged as a pot (aim) or never passes (cue angle). Spec: the
+  onboarding Claude Doc linked from the onboarding pull request (Kim, 2026-12-18).
+- The aim and shoot lessons are a 12° cut, not straight in: a straight-in shot hit in the middle follows the 1 into
+  the corner at ordinary speeds (measured in `tests/match.test.js`, lessons with real physics), and a first shot should
+  not teach a scratch.
+- The calling lesson passes on `calledBall` and `calledPocket`, but `buildCall` fills both from the aim when the player
+  names none, so a stroke that drops the auto-called ball passes too. Requiring a call made by hand is the controller's
+  job, since only it knows which picks the player made; the app-layer onboarding pull request owes that check
+  (review of pull request 112).
 - Every foul has one wording, in `FOUL_TEXT`; a game names the `FoulKind`, never its own text.
 - New or rewritten status lines follow the voice in `docs/brand.md`. The foul wording above is not part of that
   rewrite; the rules tests own it.

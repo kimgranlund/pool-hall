@@ -172,8 +172,17 @@ export interface ContactPrediction {
 
 /** The six games, and `drill`: one player practising a set shot (which one is `MatchState.drill.key`). */
 export type GameKey = 'eight' | 'nine' | 'ten' | 'straight' | 'onepocket' | 'bank' | 'drill';
-/** Practice drills (rules/drills.js): a stop shot, a cut into a corner, and a line of balls to run. */
-export type DrillKey = 'stop' | 'cut' | 'lineup';
+/**
+ * Practice drills (rules/drills.js): a stop shot, a cut into a corner, and a line of balls to run; and the first-run
+ * lessons (`LessonKey`), each one fixed layout with a pass test, played as a drill of one attempt.
+ */
+export type DrillKey = 'stop' | 'cut' | 'lineup' | LessonKey;
+/**
+ * The first-run lessons, in the order the onboarding plays them (rules/drills.js `LESSONS`). Aim and cue angle pass on
+ * the aim or the cue angle (into the jump zone) before any stroke, which the controller judges; a stroke in aim is judged
+ * as a pot and never passes cue angle.
+ */
+export type LessonKey = 'lesson-aim' | 'lesson-shoot' | 'lesson-power' | 'lesson-draw' | 'lesson-angle' | 'lesson-call';
 export type InHand = 'none' | 'kitchen' | 'kitchen-rerack' | 'anywhere';
 export type CallType = 'none' | 'pocket' | 'ball';
 export type Group = 'solids' | 'stripes';
@@ -299,7 +308,7 @@ export interface DrillState {
   streak: number;
   /** longest streak or run in the set */
   best: number;
-  /** where the cue ball must stop (stop shot): a circle in table metres, or null */
+  /** where the cue ball must stop (stop shot, the power and draw lessons): a circle in table metres, or null */
   target: { x: number; y: number; r: number } | null;
   /** the pocket the object ball must go in (stop, cut), or null for any */
   pocket: number | null;

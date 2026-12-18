@@ -1,7 +1,7 @@
 // Rules public surface. Imports physics only for ball construction and orientation.
 export { GAMES } from './games/index.js';
 export { newGame, nextRack, applyChoice, resolve, placementZone, matchOver, raceFor, RACES, noStats } from './match.js';
-export { DRILLS, cutAngle } from './drills.js';
+export { DRILLS, LESSONS, cutAngle, isLesson } from './drills.js';
 export { buildCall, callType, shotRecord } from './shot.js';
 export { racks, spot, lowest, kitchenX, headSpot, footSpot, FOOT_POCKETS } from './layout.js';
 
