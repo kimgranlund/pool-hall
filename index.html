@@ -25,9 +25,10 @@
  /* text (panel: text size) */
  --text-xs:11px;--text-s:12px;--text-m:14px;--text-body:17px;--text-l:20px;--text-xl:28px;--text-2xl:40px;--text-h1:clamp(32px,4.5vw,50px);--text-h2:clamp(24px,3vw,34px);--text-lead:clamp(18px,2vw,21px);
  /* corner (panel: corners) */
- --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-l:36px;--radius-pill:99px;
+ --radius-xs:6px;--radius-s:12px;--radius-m:16px;--radius-l:36px;--radius-pill:99px;
  /* size (the Thumb geometry, docs/geometry.md) */
  --control-h:48px;--control-inset:9px;--control-pad:18px;--icon:28px;--bar-pad:4px;--bar-gap:2px;--seg-pad:4px;
+ --panel-pad:24px;--row-pad:12px;--row-gap:18px;--group-gap:18px;--caption-gap:9px;
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
  /* depiction */
@@ -388,29 +389,46 @@ button:hover:not(:disabled){background:var(--face-hover)}
 button:disabled{opacity:.45}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
 [hidden]{display:none!important}
-/* settings */
-#settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-m);width:min(760px,94vw);max-height:88vh;padding:0}
+/* settings: Thumb geometry (docs/geometry.md). A 36 px panel with 24 px padding; the rows sit in inset lists whose 12 px
+   corner is the panel's less its padding, so they nest concentric. Controls are 48 px pills; the tabs are a segmented
+   control like the replay speeds, each tab's hit area (::before) reaching into the track's padding so it is 44 px tall. */
+#settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-l);width:min(760px,94vw);max-height:88vh;padding:0}
 #settings::backdrop{background:var(--scrim)}
-.sethead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:20px 26px 6px;position:sticky;top:0;background:var(--bg2);z-index:1}
-.sethead h2{margin:0;font-size:var(--text-xl)}
-.setbody{padding:0 26px 26px}
+#settings :is(button,select){min-height:var(--control-h);border-radius:var(--radius-pill);padding:0 var(--control-pad)}
+.sethead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:var(--panel-pad) var(--panel-pad) 0;position:sticky;top:0;background:var(--bg2);z-index:1}
+.sethead h2{margin:0;font-size:var(--text-xl);line-height:1.15}
+.setbody{padding:var(--group-gap) var(--panel-pad) var(--panel-pad)}
 /* the four tabs: what you play, what you play with, what the screen shows, how you drive it */
-.settabs{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin:12px 0 4px}
-.settabs button{padding:0 6px;white-space:nowrap}
-.settabs button[aria-selected=true]{background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
-#touchhelp+.touchonly{margin-top:20px}
+.settabs{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--seg-pad);margin:var(--group-gap) 0 0;height:var(--control-h);padding:var(--seg-pad);box-sizing:border-box;
+ background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-pill)}
+#settings .settabs button{position:relative;min-height:0;height:100%;padding:0 var(--control-inset);white-space:nowrap;border-color:transparent;background:transparent;font-size:var(--text-body)}
+.settabs button::before{content:"";position:absolute;inset:calc(-1*var(--seg-pad)) calc(-1px - var(--seg-pad)/2)}
+.settabs button:hover:not([aria-selected=true]){background:var(--face-hover)}
+#settings .settabs button[aria-selected=true]{background:var(--ivory);color:var(--bg2);border-color:var(--ivory)}
+#touchhelp+.touchonly{margin-top:var(--group-gap)}
+.xpline+.keys{margin-top:var(--caption-gap)}
 @media (hover:hover) and (pointer:fine){#touchhelp,.touchonly{display:none}}
-.setbody h3{font-size:var(--text-m);color:var(--mute);font-family:var(--font-ui);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:22px 0 4px}
-.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.set label{font-size:var(--text-m)}
-.set small{display:block;color:var(--mute);font-size:var(--text-s)}
+.setbody h3{font-size:var(--text-m);color:var(--mute);font-family:var(--font-ui);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:var(--group-gap) 0 var(--caption-gap)}
+.setbody section>h3:first-child{margin-top:0}
+/* an inset list: the rows of one group on the page colour, ruled between */
+.rows{background:var(--bg);border-radius:var(--radius-s);padding:0 var(--control-pad)}
+.rows+.rows,.xpline+.rows{margin-top:var(--group-gap)}
+.rows>:not(:first-child){border-top:1px solid var(--line)}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:var(--row-gap);align-items:center;padding:var(--row-pad) 0}
+.set label{font-size:var(--text-body)}
+.set small{display:block;color:var(--mute);font-size:var(--text-m);margin-top:2px}
 .set select{min-width:min(220px,40vw)}
-.set input[type=checkbox]{width:22px;height:22px;accent-color:var(--felt);justify-self:end}
-.xpline{margin:4px 0 8px;font-size:var(--text-s);color:var(--mute)}
+/* a checkbox drawn as a switch: a 30 px pill track in a 48 px tall box (the box is the target), the knob a gradient */
+.set input[type=checkbox]{appearance:none;justify-self:end;margin:0;width:calc((var(--control-h) - 2*var(--control-inset))*5/3);height:var(--control-h);
+ padding:var(--control-inset) 0;box-sizing:border-box;border-radius:var(--radius-pill);background-clip:content-box;background-origin:content-box;cursor:pointer;
+ --knob:calc(var(--control-h)/2 - var(--control-inset) - 3px);
+ background-color:var(--edge);background-image:radial-gradient(circle at calc(var(--knob) + 3px) 50%,var(--ink) var(--knob),transparent calc(var(--knob) + .5px))}
+.set input[type=checkbox]:checked{background-color:var(--ivory);background-image:radial-gradient(circle at calc(100% - var(--knob) - 3px) 50%,var(--bg2) var(--knob),transparent calc(var(--knob) + .5px))}
+.xpline{margin:var(--caption-gap) 0 0;font-size:var(--text-m);color:var(--mute)}
 /* the game log, shown to copy by hand where the clipboard is refused */
-.logtext{display:block;width:100%;height:8em;margin:0 0 8px;font:var(--text-xs) var(--font-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-m)}
+.logtext{display:block;box-sizing:border-box;width:100%;height:8em;margin:var(--caption-gap) 0 0;font:var(--text-xs) var(--font-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-s)}
 .logtext[hidden]{display:none}
-.cuecard{padding:8px 0;border-bottom:1px solid var(--line)}
+.cuecard{padding:var(--row-pad) 0}
 .cuecard table{width:100%;border-collapse:collapse;font-size:var(--text-s);font-variant-numeric:tabular-nums}
 .cuecard caption{text-align:left;color:var(--mute);padding:0 0 6px}
 .cuecard th,.cuecard td{padding:6px 8px 2px 0;vertical-align:top;text-align:right;white-space:nowrap}
@@ -422,6 +440,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .cuecard td small{display:block;color:var(--mute)}
 .cuecard td.rt{font:800 var(--text-l)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--accent)}
 .cuecard tr.note td{text-align:left;white-space:normal;color:var(--mute);padding:0 0 8px;border-bottom:1px solid var(--line)}
+.cuecard tr.note:last-child td{border-bottom:0}
 .cuecard p{margin:6px 0 0;color:var(--mute);font-size:var(--text-s);max-width:70ch}
 /* narrow screens: each cue's name takes a full row, its numbers the row under it */
 @media(max-width:600px){
@@ -431,7 +450,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .cuecard th,.cuecard td{padding:4px 4px 0 0;text-align:left}
  .cuecard tr.note,.cuecard tr.note td{display:block}
 }
-.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:var(--text-m);margin:8px 0 0}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:var(--caption-gap) var(--row-gap);font-size:var(--text-m);margin:0;padding:var(--row-pad) var(--control-pad);background:var(--bg);border-radius:var(--radius-s)}
 .keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0;color:var(--mute)}
 /* short screens (a phone on its side): drop the lines a player can do without */
 /* a narrow column wraps a long status (a scratch, a foul) to two lines: room for both lines and the choice buttons */
@@ -467,8 +486,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  #replay{width:138px;margin:0;align-content:center}
  /* seven buttons across: 48 px where the width allows (a 390 px phone), never under 44 (a 360 px one) */
  .toolbar button.ic{width:clamp(44px,calc((100vw - 16px - 2*var(--bar-pad) - 2px - 6*var(--bar-gap) - 2*(1px + var(--bar-gap)))/7),var(--control-h))}
- .keys{grid-template-columns:1fr}.keys dt{text-align:left}
- .sethead{padding:16px 14px 4px}.setbody{padding:0 14px 20px}.settabs{gap:2px;grid-template-columns:repeat(4,auto)}.settabs button{padding:0 2px;font-size:var(--text-s)}   /* a phone: the four tabs need the width; columns sized by their labels, so a wider font cannot clip one */
+ .keys{grid-template-columns:1fr}.keys dt{text-align:left}.keys dd+dt{margin-top:var(--caption-gap)}
+ .set:has(select):has(small){grid-template-columns:minmax(0,1fr);gap:var(--caption-gap)}.set:has(small) select{width:100%;min-width:0}   /* a phone: a select with a hint goes under its label, so the hint keeps the width at 17 px text */
+ #settings{width:calc(100vw - 16px);max-width:none}   /* a phone: the dialog takes the width less the game's own 8 px margin each side (the browser's limit left 2em) */
+ #settings .settabs{grid-template-columns:repeat(4,minmax(max-content,1fr))}#settings .settabs button{padding:0 2px;font-size:var(--text-m)}   /* the four tabs need the width: no column under its label, so a wider font cannot clip one, and the slack goes to the short ones (Play) */
  /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
  #endcard{padding:14px 14px 12px}#endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px;font-size:var(--text-s);line-height:1.35}.endcap{margin:0 0 10px}.endxp{margin:0 0 4px;line-height:1.35}
  .endacts button{min-height:38px}
@@ -694,39 +715,51 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
  </div>
  <div class="setbody">
   <section role="tabpanel" id="set-play" aria-labelledby="tab-play" data-tab="play">
+   <div class="rows">
    <div class="set"><label for="game">Game<small>Changing it starts a new match or drill; Undo brings the old one back.</small></label><select id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></div>
    <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small>Racks to win the match; open play never ends</small></label><select id="race"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></div>
    <div class="set"><label for="p2">Player 2<small>Who plays the second seat</small></label><select id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></div>
    <div class="set" id="goalwrap" hidden><label for="goal">Points to win</label><select id="goal"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></div>
    <div class="set"><label for="logbtn">Game log<small>Every shot this visit, each with a link that replays it: copy it and paste it to report how a game went</small></label><button id="logbtn" type="button">Copy</button></div>
+   </div>
    <p id="lognote" class="xpline" role="status" hidden></p>
    <textarea id="logtext" class="logtext" readonly hidden aria-label="Game log, to copy by hand"></textarea>
   </section>
   <section role="tabpanel" id="set-gear" aria-labelledby="tab-gear" data-tab="gear" hidden>
    <h3>Table</h3>
+   <div class="rows">
    <div class="set"><label for="pockets">Pocket sizes<small>Corner / side mouth, jaw to jaw</small></label><select id="pockets"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></div>
    <div class="set"><label for="cloth">Cloth<small>Sliding and rolling friction</small></label><select id="cloth"><option value="t860">Simonis 860</option><option value="t760">Simonis 760 (fast)</option><option value="worn">Worn or humid</option></select></div>
    <div class="set"><label for="railfin">Rails</label><select id="railfin"><option value="walnut">Walnut</option><option value="black">Black</option></select></div>
    <div class="set"><label for="metal">Castings</label><select id="metal"><option value="bronze">Bronze</option><option value="nickel">Nickel</option></select></div>
+   </div>
    <h3>Cues</h3>
+   <div class="rows">
    <div class="set"><label for="cueseat">Cue rack<small>Each player carries four cues; the game picks one for each stroke</small></label><select id="cueseat"><option value="0">Player 1</option><option value="1">Player 2</option></select></div>
+   </div>
    <p id="xpline" class="xpline" hidden></p>
    <p class="xpline">Experience points come from time at the table, racks and matches won, and english, kicks, banks, combinations, jumps and massés on legal shots. They unlock more cues. The computer earns none.</p>
+   <div class="rows">
    <div class="set"><label for="cue-break">Break cue<small>For the break</small></label><select id="cue-break" data-slot="break"></select></div>
    <div class="set"><label for="cue-jump">Jump cue<small>Picked up in the jump zone, 25° to 60° on the angle dial; a massé stays with the playing cue</small></label><select id="cue-jump" data-slot="jump"></select></div>
    <div class="set"><label for="cue-game">8, 9 and 10-ball cue<small>Every other stroke in 8, 9 and 10-ball, one-pocket and bank pool</small></label><select id="cue-game" data-slot="game"></select></div>
    <div class="set"><label for="cue-straight">14.1 cue<small>Every other stroke in straight pool</small></label><select id="cue-straight" data-slot="straight"></select></div>
    <div id="cuecard" class="cuecard"><!-- generated: the four cues' metrics and scores (src/input/panel.js) --></div>
+   </div>
    <h3>Balls</h3>
+   <div class="rows">
    <div class="set"><label for="set">Ball set</label><select id="set"><option value="aramith">Aramith Pro</option><option value="traditional">Traditional</option></select></div>
+   </div>
   </section>
   <section role="tabpanel" id="set-view" aria-labelledby="tab-view" data-tab="view" hidden>
+   <div class="rows">
    <div class="set"><label for="previewlen">Aim preview<small>Where the balls go if you shoot now</small></label><select id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></div>
    <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><input type="checkbox" id="guide" checked></div>
    <div class="set"><label for="trace">Trace cue ball path</label><input type="checkbox" id="trace"></div>
    <div class="set"><label for="spots">Dotted cue ball<small>Shows the cue ball's spin</small></label><input type="checkbox" id="spots" checked></div>
    <div class="set"><label for="speed">Playback speed</label><select id="speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">1/10 speed</option></select></div>
    <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset" checked></div>
+   </div>
   </section>
   <section role="tabpanel" id="set-ctl" aria-labelledby="tab-ctl" data-tab="ctl" hidden>
    <p class="xpline touchonly">On a phone in full screen:</p>
