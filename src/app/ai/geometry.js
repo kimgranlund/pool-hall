@@ -240,3 +240,23 @@ export function shapeSpots(P, balls, cx, cy, l) {
   }
   return out;
 }
+
+/**
+ * Problem balls among `ids`: a ball with no clear lane to any pocket, or touching another ball with one lane at most.
+ * These are the balls a run-out stalls on, so a player breaks them out while the table is still theirs.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number[]} ids @param {{ pockets?: number[] }} [opt]
+ * @returns {BallState[]}
+ */
+export function problemBalls(P, table, balls, ids, opt = {}) {
+  const R = P.R;
+  return ids.flatMap(id => {
+    const o = balls.find(b => b.id === id && b.on); if (!o) return [];
+    let lanes = 0;
+    for (const pk of table.pockets) {
+      if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
+      const [tx, ty] = target(pk, R); if (clear(balls, R, o.x, o.y, tx, ty, [0, o.id])) lanes++;
+    }
+    const touching = balls.some(b => b.on && b.id !== 0 && b.id !== o.id && Math.hypot(b.x - o.x, b.y - o.y) < 2.1*R);
+    return lanes === 0 || (touching && lanes <= 1) ? [o] : [];
+  });
+}

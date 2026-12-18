@@ -6,7 +6,7 @@
 import { advance, aimQuery, anyMoving, cloneBall, createWorld, strike, toRest } from '../../physics/index.js';
 import { GAMES, buildCall, resolve, shotRecord } from '../../rules/index.js';
 import { seeded } from '../../rng.js';
-import { leave, target } from './geometry.js';
+import { leave, problemBalls, target } from './geometry.js';
 
 /** @typedef {import('../../contracts').Params} Params */
 /** @typedef {import('../../contracts').Table} Table */
@@ -40,9 +40,9 @@ const WIN = 1000;
  * leaves read a little lower and the break-even is approximate; `choose` in plan.js has the last word.)
  * PickPocket, the 2006 Computer Olympiad winner, played safe below a make chance of 0.5 (Smith, Artificial
  * Intelligence 171, 2007). `inHand`: extra cost of giving ball in hand; `point`: per point in the games that count
- * points; `ball`: per ball potted on a kept turn.
+ * points; `ball`: per ball potted on a kept turn; `free`: per problem ball of mine a shot frees, in 8-ball (`freed`).
  */
-export const W8 = { turn: 150, even: 0.2, inHand: 20, point: 15, ball: 10 };
+export const W8 = { turn: 150, even: 0.2, inHand: 20, point: 15, ball: 10, free: 12 };
 /** What a table with leave `lv` is worth to the player shooting next. @param {number} lv */
 export const turnValue = lv => W8.turn*(lv - W8.even);
 
@@ -96,6 +96,23 @@ export function field(s, st, balls, w) {
   return w*v;
 }
 
+/**
+ * Credit for my problem balls freed by the shot (`problemBalls`), in games where each player has balls of their own:
+ * one freed is worth `W8.free`, one made a problem costs it. Only my own balls and only the change, so a table's
+ * standing clusters do not tilt the choice between shots.
+ * @param {AiState} s @param {MatchState} st @param {BallState[]} balls
+ */
+function freed(s, st, balls) {
+  const me = s.match.turn, op = me === 0 ? 1 : 0, g = GAMES[st.game], free = W8.free;
+  const mine = g.legalFirst({ ...s.match, turn: me }, s.balls), theirs = g.legalFirst({ ...s.match, turn: op }, s.balls);
+  if (mine.join() === theirs.join()) return 0;
+  const ids = mine.filter(id => id !== 8);   // the 8 alone is not broken out (`breakoutTasks`), so not credited either
+  let before = stuckBefore.get(s.balls); if (before == null) stuckBefore.set(s.balls, before = problemBalls(s.params, s.table, s.balls, ids).length);
+  return free*(before - problemBalls(s.params, s.table, balls, ids).length);
+}
+/** Problem balls of the shooter before the shot, once per searched table, not once per stroke. @type {WeakMap<readonly BallState[], number>} */
+const stuckBefore = new WeakMap();
+
 /** Object balls on the table before the shot and off it after. @param {AiState} s @param {BallState[]} balls */
 const potted = (s, balls) => balls.filter(b => b.id !== 0 && !b.on && s.balls.some(q => q.id === b.id && q.on)).length;
 
@@ -112,8 +129,9 @@ export function scoreOutcome(s, st, balls, w = 0) {
   const shooter = st.turn, g = GAMES[st.game];
   const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
   const lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), { ...opt, next: bs => g.legalFirst(st, bs) }), pos = field(s, st, balls, w);
-  if (shooter === me) return pts + pos + turnValue(lv) + W8.ball*potted(s, balls);
-  return pts + pos - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
+  const fr = freed(s, st, balls);
+  if (shooter === me) return pts + pos + fr + turnValue(lv) + W8.ball*potted(s, balls);
+  return pts + pos + fr - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
 }
 
 /** Simulate one stroke to rest and referee it. @param {AiState} s @param {BallState[]} balls @param {ShotInput} input @param {Task['picks']} picks */
