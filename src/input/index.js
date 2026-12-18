@@ -10,6 +10,7 @@ import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
 import { bindSettingsTabs } from './settings.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
+import { bindOnboarding } from './onboarding.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('../view/index.js').View} InputView */
@@ -27,8 +28,11 @@ import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
  *   and in the full-bleed layout the controls get out of the way
  */
 
-/** @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {{ platform?: string, userAgent?: string }} nav */
-export function bindInput(tableEl, c, view, nav) {
+/**
+ * @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {{ platform?: string, userAgent?: string }} nav
+ * @param {import('./onboarding.js').FlowPorts} [flow] the first-run onboarding, when the page keeps one
+ */
+export function bindInput(tableEl, c, view, nav, flow) {
   const mac = isMac(nav);
   /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
   /** @type {null | 'power' | 'spin' | 'angle'} */ let locked = null;
@@ -66,4 +70,5 @@ export function bindInput(tableEl, c, view, nav) {
   bindPlayer();
   bindReplay(() => /** @type {any} */ (window).__pool?.replay);
   bindLog(() => /** @type {any} */ (window).__pool?.log);
+  if (flow) bindOnboarding(c, view, sh, flow);
 }

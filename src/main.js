@@ -8,8 +8,8 @@ import { createReplay } from './app/replay.js';
 import { createGameLog } from './app/gamelog.js';
 import { encodeShot } from './app/shotcode.js';
 import { createPreview } from './app/preview.js';
-import { createProgress } from './app/progress.js';
-import { createOnboarding } from './app/onboarding.js';
+import { PROFILE_KEY, createProgress } from './app/progress.js';
+import { createOnboarding, entry } from './app/onboarding.js';
 import { GAMES } from './rules/index.js';
 import { createView } from './view/index.js';
 import { bindInput } from './input/index.js';
@@ -31,9 +31,11 @@ const sim = workerSim({ onShot: t => {
 }, spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null });
 // the profile (experience points, cue unlocks, the cue racks) is saved on this device; a frame that refuses storage keeps it for this visit
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
+// read before the profile is made: a profile saved on an earlier visit means a player from before the onboarding existed
+const hadProfile = (() => { try { return storage?.getItem(PROFILE_KEY) != null; } catch { return false; } })();
 // the computer seat earns nothing: only a human player's shots and wins count
 const progress = createProgress({ storage, earns: seat => seat === 0 || ai.level() == null });
-// the first-run lessons' record; nothing opens the flow yet (its screens wait for the input wiring), so it only hears lesson drills
+// the first-run lessons' record: the controller reports passes and misses, input opens the screens
 const onboarding = createOnboarding({ storage });
 const c = createController({ game: 'nine', sim, progress, onboarding, loadouts: progress.loadouts() ?? undefined,
   onSettled: s => {
@@ -41,7 +43,12 @@ const c = createController({ game: 'nine', sim, progress, onboarding, loadouts: 
     log.add(s, { by: computer ? `computer (${ai.level()})` : s.before.players[s.seat].name, plan: p ? { shot: p.tag.shot, p: p.tag.p, value: Math.round(p.value*1000)/1000 } : null });
   } });
 const view = createView({ table: tableEl, wrap, trays: document.getElementById('trays'), score: document.getElementById('scoreline') });
-bindInput(tableEl, c, view, navigator);
+// the first-run flow opens by itself on a first visit, never on a shot link or a #play link (spec, Entry), and never
+// under automation (navigator.webdriver): the browser tests and tools open a fresh page each time, and the onboarding
+// test turns the flag off to see the first visit
+const link = location.hash.startsWith('#shot-') || location.hash === '#play';
+bindInput(tableEl, c, view, navigator, { record: onboarding, setOpponent: l => ai.setLevel(l),
+  first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) });
 
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen
 /** Player 2 on a fresh load. @type {import('./app/ai/plan.js').Level | null} */

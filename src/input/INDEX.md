@@ -11,4 +11,6 @@ folder disagree.
 - `panel.js`: the shot controls (spin control and cue-angle dial, power bar), the toolbar's rack and history buttons, the rules text's choices, settings.
 - `controls.js`: the full-bleed phone layout's controls: a tap on the table, H or the Score and toolbar button shows and hides the score line and toolbar; a tap on the cue ball opens the spin control beside it; a tap on a ball, then a pocket, aims; finds the pocket mark under a press.
 - `settings.js`: the settings dialog's four tabs (Play, Equipment, Aim & view, Controls): arrow keys between them, the last one kept for the next visit.
+- `lessons.js`: the first-run lessons' hints, built from `bindings.js`: each lesson's callout rows and the lit key strip's caps, for a desk, a keyboard alone or a touch screen.
+- `onboarding.js`: the first-run flow's input: opens the screen picked at entry, wires the welcome, lesson and setup buttons, presses the strip's caps, follows the device in hand, and moves from lesson to lesson to the setup.
 - `player.js`: the game screen's own chrome: full-screen player mode, the Keys legend, the toolbar's spin, playback speed and shot-link buttons, the replay controls.
