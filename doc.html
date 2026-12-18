@@ -374,6 +374,7 @@
 
 <h2 id="render">Rendering: real 3D balls and additive light</h2>
 <h3 id="ball">A ball is a clipped disc with a 3D interior</h3>
+<p class="take">Each ball is a round, clipped element holding a real 3D-transformed interior, so its numbers and dots roll with true foreshortening, and its shading is drawn from the lamps, not from the ball.</p>
 <pre>.ball  translate3d(x, y)                       ← one write per frame
  └ .glb   border-radius:50%; overflow:hidden   ← base colour, clips to the silhouette
     ├ .caps   stripe caps, exact 2D projection
@@ -392,7 +393,8 @@
 </div></div>
 
 <h3 id="light">Light adds up; shadows only take away their own lamp</h3>
-<p>Layered <code>box-shadow</code> stacks assume one distant light and a rectangle. A pool table has three lamps about a metre up, round balls on the surface, and shadows that overlap. Light on the cloth is <code>cloth × (ambient + Σ lamp<sub>i</sub> × visibility<sub>i</sub>)</code>, and CSS blend modes can express that formula directly.</p>
+<p class="take">Light on the cloth is <code>cloth × (ambient + Σ lamp<sub>i</sub> × visibility<sub>i</sub>)</code>, and CSS blend modes express that formula directly, so overlapping shadows from three lamps combine the way real ones do.</p>
+<p>Layered <code>box-shadow</code> stacks assume one distant light and a rectangle. A pool table has three lamps about a metre up, round balls on the surface, and shadows that overlap.</p>
 <figure class="fig">
 <svg viewBox="0 0 920 250" role="img" aria-label="The light map: an ambient group and three lamp groups are added with plus-lighter, each lamp's shadows multiply only that lamp's light, and the sum multiplies onto the table.">
 <rect x="10" y="10" width="900" height="230" rx="10" class="bx"/><text x="26" y="36" class="b">.lightmap</text><text x="110" y="36" class="s">black base, multiply onto cloth, rails and pockets  →  cloth × (sum below)</text>
@@ -424,10 +426,29 @@
 <figcaption>The shadow is an ellipse pushed away from the lamp. Its penumbra is about <code>S·z/(H − z)</code>: zero where the ball touches the cloth, widest at the tail.</figcaption>
 </figure>
 </div><div>
-<p>A ball lit from height H casts an ellipse centred <code>(C − L)·R/(H − R)</code> away from the lamp, with a minor semi-axis of <code>R·H/(H − R)</code>. Each shadow is one div with a radial gradient and one transform. <span class="tag i">inferred</span> The drawn penumbra is 2.5 times the geometric one and the cores are kept light (at most 34% per lamp, 50% at the contact point), because the geometric values read too hard on screen and a full rack's overlapping shadows went muddy.</p>
+<p>A ball lit from height H casts an ellipse centred <code>(C − L)·R/(H − R)</code> away from the lamp, with a minor semi-axis of <code>R·H/(H − R)</code>. Each shadow is one div with a radial gradient and one transform.</p>
 <p>The ambient group also holds soft occlusion along the cushions and a tight blob under each ball, which makes balls look heavy; in a rack the blobs merge into the dark crevices between balls. The light pools come from the irradiance formula <code>I·(H²/(d² + H²))<sup>3/2</sup></code>, sampled into gradient stops. The cue casts a shadow from each lamp too, from the tip to the butt, fanning away from the lamp as the butt rises.</p>
-<p><b>Profiled at phone size.</b> <span class="tag k">known</span> In Chromium emulating an iPhone 14, with the CPU slowed four times, a trace of a 9-ball break shows that the blended shadow layers are not the cost: hiding the shadows or the whole light map changed main-thread time by under a tenth. The real cost was the pod asking the table for its size every frame, which forced a layout in the middle of the frame. It now asks only while it shows, and the HUD and replay panel write a value only when it changes. Script time during the break fell from 1.38 s to 0.78 s per 4 s. <span class="tag k">known</span> A second pass, same setup with three to four breaks per variant, found the paint step, not script, filling the frame: every frame repainted the whole page, write-up included, and the table's drop-shadow filter sat over the moving balls, so the compositor redrew its blur over the whole table each frame. The write-up now skips rendering while it is off screen (<code>content-visibility: auto</code>), the drop shadow is a box-shadow on a still box behind the rails, a stripe's caps turn by transform alone instead of resizing, and a ball's shading is rewritten only when it moves by a whole percent of the ball. Main-thread time per frame fell from 39 ms to 23 ms and compositor time from 19 ms to 7 ms, and the break ran at 38 frames a second instead of 24. <span class="tag u">open</span> These runs rasterise on the CPU, so the GPU cost of the blends on a real phone, and Safari as a whole, are still unmeasured.</p>
 </div></div>
+<div class="scroll"><table class="evidence">
+<caption>Evidence</caption>
+<thead><tr><th>Claim</th><th>How sure</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td>Shadow centre and size follow from the lamp height H: centred <code>(C − L)·R/(H − R)</code> away, minor semi-axis <code>R·H/(H − R)</code>, penumbra about <code>S·z/(H − z)</code></td><td><span class="tag i">derived</span></td><td>The geometry of a ball lit by a lamp of size S at height H</td></tr>
+<tr><td>The drawn penumbra is 2.5 times the geometric one, and the cores are kept light (at most 34% per lamp, 50% at the contact point)</td><td><span class="tag i">inferred</span></td><td>Tuned: the geometric values read too hard on screen, and a full rack's overlapping shadows went muddy</td></tr>
+</tbody></table></div>
+
+<h3 id="profile">Profiled at phone size: the paint, not the blends, filled the frame <span class="tag k">known</span></h3>
+<p class="take">Hiding the shadows or the whole light map changed main-thread time by under a tenth. The cost was a layout forced mid-frame and a page that repainted every frame, and fixing those took the break from 24 to 38 frames a second.</p>
+<p>Both passes ran in Chromium emulating an iPhone 14, with the CPU slowed four times, tracing a 9-ball break (three to four breaks per variant in the second pass).</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Pass</th><th>Measure</th><th class="n">Before</th><th class="n">After</th><th>What changed</th></tr></thead>
+<tbody>
+<tr><td>First</td><td>Script time during the break, per 4 s</td><td class="n">1.38 s</td><td class="n">0.78 s</td><td>The pod asked the table for its size every frame, which forced a layout mid-frame; it now asks only while it shows. The HUD and replay panel write a value only when it changes.</td></tr>
+<tr><td rowspan="3">Second</td><td>Main-thread time per frame</td><td class="n">39 ms</td><td class="n">23 ms</td><td rowspan="3">Every frame repainted the whole page, write-up included, and the table's drop-shadow filter sat over the moving balls. Now the write-up skips rendering while off screen (<code>content-visibility: auto</code>), the drop shadow is a box-shadow on a still box behind the rails, a stripe's caps turn by transform alone, and a ball's shading is rewritten only when it moves by a whole percent of the ball.</td></tr>
+<tr><td>Compositor time per frame</td><td class="n">19 ms</td><td class="n">7 ms</td></tr>
+<tr><td>Frames a second</td><td class="n">24</td><td class="n">38</td></tr>
+</tbody></table></div>
+<aside class="callout"><b>Not yet measured</b> <span class="tag u">open</span><br>These runs rasterise on the CPU, so the GPU cost of the blends on a real phone, and Safari as a whole, are still unmeasured.</aside>
 
 <h2 id="protable">Table and rules</h2>
 <p>The table follows the WPA tournament specification and a Brunswick Gold Crown VI. <span class="tag k">known</span> Rails are 7.3 in including a 2 in cushion; 18 pearl sights sit 12.5 in apart and 3 11/16 in behind the cushion nose; the nose is at 63.5% of the ball's diameter; jaws have 1/8 in hard rubber facings. Each cushion is one solid piece cut straight through at its jaws, with a darker rubber bevel under a lit top, and the rail's outer corners follow the curve of the copper castings. The walnut grain is three low-contrast stripe patterns whose periods never line up, so it never visibly repeats. <span class="tag i">inferred</span> The lamps hang 1.02 m above the bed, inside the WPA minimum. The WPA asks for even light across the table; this one breaks that on purpose, with the centre shade three times as bright as the two fills, because it reads better on screen.</p>
