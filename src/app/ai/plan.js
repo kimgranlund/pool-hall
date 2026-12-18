@@ -7,11 +7,12 @@
 // precisely they strike the ball.
 
 import { GAMES, headSpot, placementZone } from '../../rules/index.js';
-import { canReach, clear, comboLines, kickAims, leave, makeChance, potLines, target } from './geometry.js';
+import { canReach, clear, comboLines, kickAims, leave, makeChance, potLines, problemBalls, target } from './geometry.js';
 import { turnValue } from './evaluate.js';
 
 /** @typedef {import('./evaluate.js').AiState} AiState */
 /** @typedef {import('./evaluate.js').Task} Task */
+/** @typedef {import('./geometry.js').PotLine} PotLine */
 /** @typedef {import('./evaluate.js').TaskResult} TaskResult */
 /** @typedef {import('../../contracts').BallState} BallState */
 /** @typedef {import('../../contracts').ChoiceId} ChoiceId */
@@ -20,7 +21,7 @@ import { turnValue } from './evaluate.js';
 /** @typedef {'club' | 'strong' | 'pro'} Level */
 /**
  * @typedef {{ lines: number, speeds: number[], spins: [number, number][], safeties: number, places: number,
- *   finalists: number, samples: number, deep: boolean, combos: number, kicks2: boolean, moves: number, field: number,
+ *   finalists: number, samples: number, deep: boolean, combos: number, kicks2: boolean, moves: number, field: number, breakouts: number,
  *   sigma: [number, number, number, number] }} LevelDef
  */
 /**
@@ -41,9 +42,9 @@ import { turnValue } from './evaluate.js';
  */
 /** @type {Record<Level, LevelDef>} */
 export const LEVELS = {
-  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
-  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, combos: 2, kicks2: true, moves: 3, field: 12, sigma: [0.0016, 0.03, 0.02, 0.02] },
-  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, combos: 4, kicks2: true, moves: 5, field: 12, sigma: [0.0007, 0.02, 0.01, 0.01] },
+  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, breakouts: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
+  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, combos: 2, kicks2: true, moves: 3, field: 12, breakouts: 2, sigma: [0.0016, 0.03, 0.02, 0.02] },
+  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, combos: 4, kicks2: true, moves: 5, field: 12, breakouts: 3, sigma: [0.0007, 0.02, 0.01, 0.01] },
 };
 const MAX_V = 6, HARD_BREAK = ['eight', 'nine', 'ten', 'bank'];
 /** Safety strokes tried on each reachable legal ball: hit fractions (of a full ball, + to the left) and cue speeds (m/s). */
@@ -130,7 +131,38 @@ function potTasks(s, L, place, balls) {
       refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field, tag: { shot: l.kind, p: l.p, cut: l.cut },
     });
   }
-  return [...tasks, ...moveTasks(s, L, place, balls)];
+  return [...tasks, ...breakoutTasks(s, L, place, balls, chosen), ...moveTasks(s, L, place, balls)];
+}
+
+/**
+ * Break-outs: a pot played firmer, with follow, stun or draw, on a line whose cue ball, after the object ball, heads
+ * for one of my problem balls (`problemBalls`), in games where each player has balls of their own. The search values
+ * the result like any stroke, crediting the balls it frees (`freed` in evaluate.js).
+ * @param {AiState} s @param {LevelDef} L @param {[number, number] | null} place @param {BallState[]} balls @param {PotLine[]} chosen
+ */
+export function breakoutTasks(s, L, place, balls, chosen) {
+  const n = L.breakouts;
+  const g = GAMES[s.match.game], me = s.match.turn, mine = g.legalFirst(s.match, balls), theirs = g.legalFirst({ ...s.match, turn: me === 0 ? 1 : 0 }, balls);
+  if (!n || mine.join() === theirs.join()) return [];
+  const cue = /** @type {BallState} */ (balls.find(b => b.id === 0));
+  const stuck = problemBalls(s.params, s.table, balls, mine.filter(id => id !== 8)); if (!stuck.length) return [];
+  /** @type {Cand[]} */ const tasks = [];
+  for (const l of chosen.filter(l => l.kind === 'direct').slice(0, n)) {
+    const [gx, gy] = l.ghost, ux = gx - cue.x, uy = gy - cue.y, du = Math.hypot(ux, uy); if (du < 1e-6) continue;
+    for (const q of stuck) {
+      if (q.id === l.obj) continue;
+      const wx = q.x - gx, wy = q.y - gy, dw = Math.hypot(wx, wy);
+      // the cue ball goes on into the forward half after contact: follow bends it toward the object ball's line, draw away
+      if (dw > 1.6 || (ux*wx + uy*wy)/(du*dw) < -0.2) continue;
+      const vb = baseSpeed(l.d, l.e, l.cut, false);
+      for (const k of [1.7, 2.4]) for (const b of [0.45, 0, -0.45]) tasks.push({
+        place, phi: l.phi, theta: 0, a: 0, b, V: Math.min(MAX_V, vb*k), picks: { ball: l.pot, pocket: l.pocket },
+        refine: { id: l.obj, dir: l.dir }, noise: [], field: L.field, tag: { shot: l.kind, p: l.p, cut: l.cut },
+      });
+      break;   // one problem ball per line: the strokes are the same, the physics finds which one it frees
+    }
+  }
+  return tasks;
 }
 
 /**
@@ -316,7 +348,7 @@ export function finalists(tasks, first, n) {
 }
 
 /** The next shot's search, narrow and exact, used to look one shot ahead. @type {LevelDef} */
-const NEXT = { lines: 3, speeds: [1], spins: [[0, 0], [0, 0.4], [0, -0.4]], safeties: 0, places: 0, finalists: 0, samples: 0, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, sigma: [0, 0, 0, 0] };
+const NEXT = { lines: 3, speeds: [1], spins: [[0, 0], [0, 0.4], [0, -0.4]], safeties: 0, places: 0, finalists: 0, samples: 0, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, breakouts: 0, sigma: [0, 0, 0, 0] };
 
 /**
  * Look one shot ahead: where a finalist keeps the table, replace the geometric guess at the

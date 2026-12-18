@@ -172,6 +172,14 @@
       "evidence": ["src/app/ai/geometry.js#shapeSpots", "src/app/ai/geometry.js#PATTERN"]
     },
     {
+      "id": "problem-ball",
+      "prefLabel": "problem ball",
+      "altLabel": ["trouble ball", "break-out"],
+      "definition": "A ball a run-out stalls on: no clear lane to any pocket, or touching another ball with one lane at most. In 8-ball the computer player tries pots played firmer so the cue ball goes on into its own (a break-out), and credits a shot for each it frees.",
+      "scheme": "pool",
+      "evidence": ["src/app/ai/geometry.js#problemBalls", "src/app/ai/plan.js#breakoutTasks"]
+    },
+    {
       "id": "stroke-error",
       "prefLabel": "stroke error",
       "altLabel": ["execution error", "execution noise"],
