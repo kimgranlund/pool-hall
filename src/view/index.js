@@ -7,6 +7,7 @@ import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
 import { renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus } from './hud.js';
 import { createTrays } from './tray.js';
+import { createOnboardingView } from './onboarding.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -90,6 +91,8 @@ export function createView(els) {
   let bleedFlag = typeof location === 'object' && new URLSearchParams(location.search).has('bleed');
   const game = /** @type {HTMLElement | null} */ (els.wrap.closest('.game'));
   const shell = game;   // the .game element, under a name the render step's game rules do not hide
+  const ob = createOnboardingView({ game, wrap: els.wrap });
+  const strip = /** @type {HTMLElement | null} */ (document.querySelector('#obstrip'));
   let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };
   const bleeding = () => bleedFlag && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
     && vp.w > 0 && vp.w <= PHONE_COLUMN && vp.h/vp.w >= BLEED_ASPECT;
@@ -155,6 +158,8 @@ export function createView(els) {
       if (bleed) { sc.left = sc.top = sc.width = ''; sc.display = ''; }
       else { sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays ? '' : 'none'; }
     }
+    // a lesson's key strip stands in for the score line and trays, on their row (full bleed: index.html pins it low)
+    if (strip) { const st = strip.style; st.left = bleed ? '' : rowLeft + 'px'; st.top = bleed ? '' : y + 'px'; st.width = bleed ? '' : row + 'px'; }
     // the cushion noses on screen, for the chrome that lines up with them (the end card's show button, the score line, the toolbar)
     if (vpMeta && builtBleed !== bleed) vpMeta.setAttribute('content', bleed ? vpPlain + ', viewport-fit=cover' : vpPlain);
     builtBleed = bleed;
@@ -183,6 +188,7 @@ export function createView(els) {
     ov = buildOverlay(root, M, m, lampGroups, bleed ? { xmin: P.L/2 - hh, xmax: P.L/2 + hh, ymin: P.W/2 - hw, ymax: P.W/2 + hw, show: MARK_SHOW } : null);
     for (const v of views.values()) root.appendChild(v.ball);
     buildCue(ov, root);
+    ob.attach(root, M, rot);   // the lesson's veil goes over everything on the table, the cue included
     builtSize = sizeKey(m); builtContent = contentKey(m);
     for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, M, m.table, LAMPS, 0, true); }
   }
@@ -229,6 +235,18 @@ export function createView(els) {
       renderPower(power);
       renderTip(m.stroke.a, m.stroke.b, m.params.miscue);
       renderElevation(m.stroke.theta*180/Math.PI, m.jumpZone, m.cueSlot === 'jump');
+      ob.render(m);
+    },
+    /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap, the setup pick. */
+    onboarding: {
+      /** @param {import('./onboarding.js').Screen} s */ show: s => ob.show(s),
+      screen: () => ob.screen(),
+      /** @param {import('./onboarding.js').LessonDevice} d */ setDevice: d => ob.setDevice(d),
+      device: () => ob.device(),
+      /** @param {(d: import('./onboarding.js').LessonDevice) => import('./onboarding.js').LessonHints} f */ setHints: f => ob.setHints(f),
+      /** @param {string} cap @param {boolean} down */ key: (cap, down) => ob.key(cap, down),
+      /** @param {import('./onboarding.js').SetupPick} p */ setPick: p => ob.setPick(p),
+      pick: () => ob.pick(),
     },
     /** Client coordinates to world metres. @param {number} cx @param {number} cy @returns {[number, number]} */
     toWorld(cx, cy) {
