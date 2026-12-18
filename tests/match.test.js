@@ -180,18 +180,24 @@ function play(g, stroke) {
   g = lesson('lesson-shoot');
   const s = res(g, shot({ first: 1, scratch: true, pots: [pot(g, 1, 3)] }));
   check('lessons: a pot with a scratch does not pass', () => [s.st.winner == null && s.st.msg.startsWith('Scratch'), s.st.msg]);
+  g = lesson('lesson-aim');
+  const aimed = res(g, shot({ first: 1, pots: [pot(g, 1, 3)] })), aimWrong = (() => { const h = lesson('lesson-aim'); return res(h, shot({ first: 1, pots: [pot(h, 1, 2)] })); })();
+  check('lessons: a stroke that pots the 1 in the marked corner passes aim too; the wrong pocket does not', () => [aimed.st.winner === 0 && aimWrong.st.winner == null && /Wrong pocket/.test(aimWrong.st.msg), aimWrong.st.msg]);
   // power: the cue ball alone, judged on where it stops
   g = lesson('lesson-power'); const t = g.st.drill.target;
   const placed = (h, x, y) => { Object.assign(ball(h, 0), { x, y }); return h; };
   const pw = res(placed(lesson('lesson-power'), t.x + 0.5*t.r, t.y), shot({}));
   const short = res(placed(lesson('lesson-power'), t.x - 2*t.r, t.y), shot({})), long = res(placed(lesson('lesson-power'), t.x + 2*t.r, t.y), shot({}));
-  check('lessons: power passes in the ring and says short or past otherwise', () => [g.balls.length === 1 && pw.st.winner === 0 && /Short/.test(short.st.msg) && /Past/.test(long.st.msg), `${pw.st.msg} | ${short.st.msg} | ${long.st.msg}`]);
+  const pscr = res(lesson('lesson-power'), shot({ scratch: true }));
+  check('lessons: power passes in the ring and says short, past or scratch otherwise', () => [g.balls.length === 1 && pw.st.winner === 0 && /Short/.test(short.st.msg) && /Past/.test(long.st.msg) && pscr.st.msg.startsWith('Scratch'), `${pw.st.msg} | ${short.st.msg} | ${long.st.msg} | ${pscr.st.msg}`]);
   // draw: the 1 in, and the cue ball back in a ring between where it started and the 1
   g = lesson('lesson-draw'); const dt = g.st.drill.target, c0 = ball(g, 0), o0 = ball(g, 1);
   const between = Math.hypot(dt.x - o0.x, dt.y - o0.y) < Math.hypot(c0.x - o0.x, c0.y - o0.y) && Math.hypot(dt.x - c0.x, dt.y - c0.y) < Math.hypot(c0.x - o0.x, c0.y - o0.y);
   const drawn = h => { const k = placed(h, dt.x, dt.y); return res(k, shot({ first: 1, pots: [pot(k, 1, 3)] })); };
   const stun = (() => { const k = placed(lesson('lesson-draw'), o0.x - 3*P.R, o0.y - 3*P.R); return res(k, shot({ first: 1, pots: [pot(k, 1, 3)] })); })();
-  check('lessons: draw needs the pot and the ring; stopping short asks for more draw', () => [between && drawn(lesson('lesson-draw')).st.winner === 0 && /More draw/.test(stun.st.msg), `${stun.st.msg}`]);
+  const over = (() => { const k = placed(lesson('lesson-draw'), dt.x - 3*dt.r, dt.y - 3*dt.r); return res(k, shot({ first: 1, pots: [pot(k, 1, 3)] })); })();
+  const dmiss = res(lesson('lesson-draw'), shot({ first: 1 }));
+  check('lessons: draw needs the pot and the ring; short asks for more draw, past for less, no pot says so', () => [between && drawn(lesson('lesson-draw')).st.winner === 0 && /More draw/.test(stun.st.msg) && /Less draw/.test(over.st.msg) && /Missed the pocket/.test(dmiss.st.msg), `${stun.st.msg} | ${over.st.msg} | ${dmiss.st.msg}`]);
   // cue angle: a stroke never passes it (the controller judges the cue angle before any stroke)
   const an = res(lesson('lesson-angle'), shot({ first: 1 }));
   check('lessons: a stroke in the cue angle lesson does not pass it', () => [an.st.winner == null && an.st.choice?.options[0].id === 'again', an.st.msg]);
@@ -211,4 +217,8 @@ function play(g, stroke) {
   const d = toG(RU.newGame('drill', ctx, table, { drill: 'lesson-draw' })), dc = ball(d, 0), dob = ball(d, 1), phi = Math.atan2(dob.y - dc.y, dob.x - dc.x);
   const grid = [-0.2, -0.3, -0.4, -0.5].flatMap(b => [1.4, 1.8, 2.2, 2.6].map(V => ({ b, V, ok: play(d, { phi, b, V }).st.winner === 0 })));
   check('lessons, real physics: a middle hit pots the shoot lesson at any speed, and several draw strokes pass the draw lesson',
-    () => [shots.every(m => m === 'In.') && grid.filter(x => x.ok).length >= 2, `${shots.join(' ')}; draw passes at ${grid.filter(x => x.ok).map(x => `b ${x.b} V ${x.V}`).join(', ') || 'none'}`]); }
+    () => [shots.every(m => m === 'In.') && grid.filter(x => x.ok).length >= 2, `${shots.join(' ')}; draw passes at ${grid.filter(x => x.ok).map(x => `b ${x.b} V ${x.V}`).join(', ') || 'none'}`]);
+  // power: a middle hit straight up the table stops in the ring over a band of speeds, not at one exact speed
+  const pg = toG(RU.newGame('drill', ctx, table, { drill: 'lesson-power' }));
+  const speeds = Array.from({ length: 19 }, (_, i) => 0.3 + i*0.01).filter(V => play(pg, { phi: 0, b: 0, V }).st.winner === 0);
+  check('lessons, real physics: the power ring takes a band of speeds at least 0.05 m/s wide', () => [speeds.length >= 6, `in the ring at ${speeds.map(v => v.toFixed(2)).join(', ') || 'none'} m/s`]); }

@@ -179,7 +179,8 @@ export type GameKey = 'eight' | 'nine' | 'ten' | 'straight' | 'onepocket' | 'ban
 export type DrillKey = 'stop' | 'cut' | 'lineup' | LessonKey;
 /**
  * The first-run lessons, in the order the onboarding plays them (rules/drills.js `LESSONS`). Aim and cue angle pass on
- * the aim or the cue angle before any stroke, which the controller judges; a stroke in them is judged as a pot.
+ * the aim or the cue angle (into the jump zone) before any stroke, which the controller judges; a stroke in aim is judged
+ * as a pot and never passes cue angle.
  */
 export type LessonKey = 'lesson-aim' | 'lesson-shoot' | 'lesson-power' | 'lesson-draw' | 'lesson-angle' | 'lesson-call';
 export type InHand = 'none' | 'kitchen' | 'kitchen-rerack' | 'anywhere';

@@ -72,7 +72,7 @@ const made = (d, s) => !s.scratch && s.jumped.length === 0 && s.pots.some(p => p
 const missed = (d, s) => s.scratch ? 'Scratch.' : s.jumped.length ? 'A ball left the table.' : s.first == null ? 'No ball hit.' : s.pots.length ? 'Wrong pocket.' : 'Missed the pocket.';
 /** The cue ball stopped inside the lesson's ring. @param {DrillState} d @param {Board} board */
 const onRing = (d, board) => { const c = cueOf(board.balls); return !!d.target && Math.hypot(c.x - d.target.x, c.y - d.target.y) <= d.target.r; };
-/** @type {DrillDef['judge']} a stroke in a pot lesson (aim, shoot, and cue angle, whose own test is before the stroke) */
+/** @type {DrillDef['judge']} a stroke in a pot lesson (aim, whose own test is before the stroke, and shoot) */
 const judgePot = (d, _b, s) => made(d, s) ? { ok: true, msg: 'In.' } : { ok: false, msg: missed(d, s) };
 
 /**
@@ -136,9 +136,10 @@ export const DRILLS = {
   },
   'lesson-power': {
     name: 'Power', of: 1, inHand: 'none',
-    goal: 'Roll the cue ball up the table and stop it in the ring.',
-    // the cue ball on the head string's middle, the ring four diamonds up table (a diamond is an eighth of the length)
-    setup(ctx) { const P = ctx.params; return { layout: [[0, P.L/4, P.W/2]], pocket: null, target: { x: P.L*3/4, y: P.W/2, r: 4*P.R } }; },
+    goal: 'Roll the cue ball softly up the table and stop it in the ring.',
+    // the cue ball on the head string's middle, the ring two diamonds up table on the centre spot (a diamond is an eighth
+    // of the length). Four diamonds needed the speed within about 6% (0.48 to 0.54 m/s, measured); two give about 20%.
+    setup(ctx) { const P = ctx.params; return { layout: [[0, P.L/4, P.W/2]], pocket: null, target: { x: P.L/2, y: P.W/2, r: 4*P.R } }; },
     judge(d, board, s) {
       if (s.scratch) return { ok: false, msg: 'Scratch.' };
       if (onRing(d, board)) return { ok: true, msg: 'On the ring.' };
@@ -162,8 +163,8 @@ export const DRILLS = {
     },
   },
   'lesson-angle': {
-    name: 'Cue angle', of: 1, inHand: 'none', judge: () => ({ ok: false, msg: 'No stroke needed. Raise the cue to 25° or more.' }),
-    goal: 'Raise the cue to 25° or more, into the jump zone. No stroke needed.',
+    name: 'Cue angle', of: 1, inHand: 'none', judge: () => ({ ok: false, msg: 'No stroke needed. Raise the cue into the jump zone.' }),
+    goal: 'Raise the cue into the jump zone. No stroke needed.',
     // the cue ball a hand's width off the head cushion, the 1 on the long string at the middle of the table
     setup(ctx) { const P = ctx.params; return { layout: [[0, 0.1 + P.R, P.W/2], [1, P.L/2, P.W/2]], pocket: null, target: null }; },
   },
@@ -171,6 +172,9 @@ export const DRILLS = {
     name: 'Ball in hand and calling', of: 1, inHand: 'anywhere', call: 'ball',
     goal: 'Place the cue ball, call a ball and a pocket, then make it.',
     setup(ctx) { const P = ctx.params; return { layout: [[0, P.L/4, P.W/2], [1, P.L*0.7, P.W*0.3], [9, P.L*0.6, P.W*0.7]], pocket: null, target: null }; },
+    // buildCall fills in a call from the aim when the player names none, so calledBall and calledPocket are set on
+    // almost every stroke; the null case is a stroke with nothing on the aim line. That the player called by hand is
+    // the controller's to require (it knows which picks were made); see CONTEXT.md.
     judge(_d, _b, s) {
       if (s.scratch) return { ok: false, msg: 'Scratch.' };
       if (s.calledBall == null || s.calledPocket == null) return { ok: false, msg: 'Call a ball and a pocket first.' };
