@@ -12,7 +12,8 @@ Values live in `tokens.json`; nothing here repeats them.
 | Ball colours | For balls, players and data only. No chrome token takes a ball's colour, the accent apart. | `src/view/scene.js` (`SETS`) | `tests/tokens.test.js` ("borrows no other ball colour") |
 | Typefaces | Archivo for display and every number, Inter for reading. JetBrains Mono only inside code (`pre`, `code`). | `--font-display`, `--font-ui`, `--font-body`, `--font-mono` | Review only |
 | Figures | Numbers in Archivo, narrowed and tabular: 72% width at weight 800 for scores, the end-card score and the cue rack's rating, 88% at 600 or 700 for readouts, dial labels, badges and number columns. The cue rack's other cells stay in Inter for now. | `index.html` (score line, end card, pod, spin, angle and power readouts, speed badge, write-up tables) | Review only |
-| Corners | Small and few: 6 px marks, 10 px controls, 16 px panels and sheets, and the pill. No 20 px step. | `--radius-*` | `tests/tokens.test.js` (scale gaps) |
+| Corners | Small and few: 6 px marks, 10 px controls, 16 px panels and sheets, and the pill. No 20 px step. | `--radius-*` | `tests/tokens.test.js` (scale gaps) 
+| Geometry | Thumb: 48 px controls, 17 px text, pill buttons (Kim, 2026-12-17). Its 36 px panels and 12 px rows would change the corner rule above; that waits for Kim. The build contract and each value's token are in `docs/geometry.md`. | `tokens.json`, as each surface adopts it | `tests/tokens.test.js` (scale gaps, unused tokens) |
 | Grid | The diamonds cut the bed into 8 by 4 squares; one square is the sizing module for a new screen. A guide, not a CSS rule: the table sets the page, and `docs/mobile-full-bleed.md` sets the phone. | Review | None |
 
 ## Contrast of the accent
@@ -57,4 +58,5 @@ not been reviewed yet. The foul wording stays in `FOUL_TEXT` (`src/rules/outcome
 ## Open
 
 - Voice: the rest of the status lines (issue #68).
+- Corners under Thumb: 36 px panels and 12 px rows, or the 16 px and 10 px of today (`docs/geometry.md`).
 - No check on a real phone screen.
