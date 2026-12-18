@@ -450,25 +450,80 @@
 </tbody></table></div>
 <aside class="callout"><b>Not yet measured</b> <span class="tag u">open</span><br>These runs rasterise on the CPU, so the GPU cost of the blends on a real phone, and Safari as a whole, are still unmeasured.</aside>
 
-<h2 id="protable">Table and rules</h2>
-<p>The table follows the WPA tournament specification and a Brunswick Gold Crown VI. <span class="tag k">known</span> Rails are 7.3 in including a 2 in cushion; 18 pearl sights sit 12.5 in apart and 3 11/16 in behind the cushion nose; the nose is at 63.5% of the ball's diameter; jaws have 1/8 in hard rubber facings. Each cushion is one solid piece cut straight through at its jaws, with a darker rubber bevel under a lit top, and the rail's outer corners follow the curve of the copper castings. The walnut grain is three low-contrast stripe patterns whose periods never line up, so it never visibly repeats. <span class="tag i">inferred</span> The lamps hang 1.02 m above the bed, inside the WPA minimum. The WPA asks for even light across the table; this one breaks that on purpose, with the centre shade three times as bright as the two fills, because it reads better on screen.</p>
-<div class="cols"><div>
-<div class="scroll"><table class="stack">
-<thead><tr><th>Pocket preset</th><th>Corner mouth</th><th>Side mouth</th><th>Where you see it</th></tr></thead>
+<h2 id="protable">Table and rules: a WPA table, six games refereed from the physics</h2>
+<p class="take">The table is built to the WPA tournament specification, with four pocket sizes to pick from. The rules never move a ball: they read what the physics logged during the shot and decide what happens next.</p>
+
+<h3 id="tablespec">The table: WPA dimensions on a Gold Crown VI</h3>
+<p><span class="tag k">known</span> The table follows the WPA tournament specification and a Brunswick Gold Crown VI.</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Part</th><th>As built</th></tr></thead>
+<tbody>
+<tr><td>Rails</td><td>7.3 in, including a 2 in cushion</td></tr>
+<tr><td>Sights</td><td>18 pearl sights, 12.5 in apart and 3 11/16 in behind the cushion nose</td></tr>
+<tr><td>Cushion nose</td><td>At 63.5% of the ball's diameter</td></tr>
+<tr><td>Jaws</td><td>1/8 in hard rubber facings</td></tr>
+<tr><td>Cushions</td><td>Each one solid piece, cut straight through at its jaws, with a darker rubber bevel under a lit top</td></tr>
+<tr><td>Rail corners</td><td>Follow the curve of the copper castings</td></tr>
+<tr><td>Walnut grain</td><td>Three low-contrast stripe patterns whose periods never line up, so it never visibly repeats</td></tr>
+</tbody></table></div>
+<p><span class="tag i">inferred</span> The lamps hang 1.02 m above the bed, inside the WPA minimum. The WPA asks for even light across the table. This one breaks that on purpose, with the centre shade three times as bright as the two fills, because it reads better on screen.</p>
+
+<h3 id="pocket-mouths">Pockets: four mouth sizes, and the hole drawn where the lip is</h3>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Pocket preset</th><th class="n">Corner mouth</th><th class="n">Side mouth</th><th>Where you see it</th></tr></thead>
 <tbody>
 <tr><td>Regulation</td><td class="n">4.5 in</td><td class="n">5.0 in</td><td>WPA spec</td></tr>
 <tr><td>Matchroom / WNT</td><td class="n">4.0 in</td><td class="n">4.5 in</td><td>Mosconi Cup, World Nineball Tour</td></tr>
 <tr><td>TV arena</td><td class="n">3.875 in</td><td class="n">4.375 in</td><td>televised events</td></tr>
 <tr><td>Pro tight</td><td class="n">3.75 in</td><td class="n">4.25 in</td><td>tight practice tables</td></tr>
 </tbody></table></div>
-</div><div>
-<p><span class="tag k">known</span> <span data-fig="n-pockets">20</span> pocket tests cover every pocket of every preset. Balls fired straight at a pocket inside the mouth's window drop, balls outside hit a jaw. At pro tight the window is ±<span data-fig="pocket-protight-corner">26</span> mm for a corner and ±<span data-fig="pocket-protight-side">32</span> mm for a side. Jaw tips are rounded (20.95 mm corners, 7.95 mm sides, from the OpenBilliards WPA table), so a 0.5 mm graze deflects a ball <span data-fig="jaw-graze">14</span>° rather than the 21° of a knife edge. A ball drops once its centre passes the slate lip, inside the WPA shelf ranges, so a slow ball can die on the shelf and hang there: rolled straight at a side pocket, the fastest speed that stays up stops within a millimetre of the lip, and a touch faster drops it. <span class="tag k">known</span> The hole is drawn where the lip is: each pocket's circle sits on the pocket axis, its centre the shelf plus its radius behind the mouth, so its nearest edge is the lip, as pooltool places its pocket circles (its side pocket: radius 64.5 mm, centre 68.5 mm behind the cushion line, so 4 mm of shelf; ours at regulation: radius 64 mm, shelf 4.8 mm, centre 68.8 mm behind the mouth). A test checks, for every preset and pocket, that a resting ball whose centre is over the drawn hole inside the mouth drops and one just short of the edge stays up. When no pocket is picked, the call goes to the pocket the object ball is sent toward, measured to the mouth rather than the drawn hole; a ball already hanging in a mouth, at or past the chord, and sent at all into that pocket is called for it, since a thin cut at a side hanger points nearer a corner than the side hole. A test cuts hangers up to 80° off the axis at every preset. Before, the side holes were drawn with their centre 40 mm behind the nose line, so the black reached 24 mm in front of it onto the bed, and a ball could rest with its centre over the drawn black while the physics, rightly, had it on the slate.</p>
-</div></div>
+<div class="glance">
+<div><b><span data-fig="n-pockets">20</span></b><span>pocket tests, covering every pocket of every preset</span></div>
+<div><b>±<span data-fig="pocket-protight-corner">26</span> mm</b><span>window that drops a straight ball into a pro tight corner</span></div>
+<div><b>±<span data-fig="pocket-protight-side">32</span> mm</b><span>the same window for a pro tight side</span></div>
+<div><b><span data-fig="jaw-graze">14</span>°</b><span>turned by a 0.5 mm graze of a rounded jaw, where a knife edge gives 21°</span></div>
+</div>
+<p>A ball fired straight at a pocket inside the mouth's window drops; outside it, the ball hits a jaw. Jaw tips are rounded (20.95 mm corners, 7.95 mm sides, from the OpenBilliards WPA table). A ball drops once its centre passes the slate lip, inside the WPA shelf ranges, so a slow ball can die on the shelf and hang there.</p>
+<p>The hole is drawn where the lip is. Each pocket's circle sits on the pocket axis, its centre the shelf plus its radius behind the mouth, so its nearest edge is the lip. That is how pooltool places its pocket circles:</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Side pocket</th><th class="n">Radius</th><th class="n">Shelf</th><th>Centre</th></tr></thead>
+<tbody>
+<tr><td>pooltool</td><td class="n">64.5 mm</td><td class="n">4 mm</td><td>68.5 mm behind the cushion line</td></tr>
+<tr><td>Pool Hall, regulation</td><td class="n">64 mm</td><td class="n">4.8 mm</td><td>68.8 mm behind the mouth</td></tr>
+</tbody></table></div>
+<p>When no pocket is picked, the call goes to the pocket the object ball is sent toward, measured to the mouth rather than the drawn hole. A ball already hanging in a mouth, at or past the chord, and sent at all into that pocket is called for it, since a thin cut at a side hanger points nearer a corner than the side hole.</p>
+<div class="scroll"><table class="evidence">
+<caption>Evidence</caption>
+<thead><tr><th>Claim</th><th>How sure</th><th>Source</th><th>Checked by</th></tr></thead>
+<tbody>
+<tr><td>A straight ball inside the mouth's window drops, one outside hits a jaw</td><td><span class="tag k">known</span></td><td>WPA mouth sizes, per preset</td><td><code>pockets.test.js</code>, every pocket of every preset</td></tr>
+<tr><td>A 0.5 mm graze of a rounded jaw turns a ball <span data-fig="jaw-graze">14</span>°</td><td><span class="tag k">known</span></td><td>OpenBilliards WPA table (jaw radii)</td><td><code>pockets.test.js</code> (under 17°)</td></tr>
+<tr><td>Rolled straight at a side pocket, the fastest speed that stays up stops within a millimetre of the lip, and a touch faster drops it</td><td><span class="tag k">known</span></td><td>WPA shelf ranges</td><td><code>pockets.test.js</code></td></tr>
+<tr><td>A resting ball whose centre is over the drawn hole inside the mouth drops; one just short of the edge stays up</td><td><span class="tag k">known</span></td><td>pooltool's pocket circles</td><td><code>pockets.test.js</code>, every preset and pocket</td></tr>
+<tr><td>A hanger cut up to 80° off the pocket axis is called for its pocket</td><td><span class="tag k">known</span></td><td>A choice for the automatic call</td><td><code>rules.test.js</code>, every preset</td></tr>
+</tbody></table></div>
+<details class="notes"><summary>Edge cases and history</summary><ul>
+<li>The side holes used to be drawn with their centre 40 mm behind the nose line, so the black reached 24 mm in front of it onto the bed, and a ball could rest with its centre over the drawn black while the physics, rightly, had it on the slate.</li>
+</ul></details>
 
 <h3 id="potted-trays">Each player's pots roll into a tray <span class="tag i">derived</span></h3>
-<p>Each player has a sloped tray on their side, drawn as a plain row with no rails, the way a ball-return table collects balls: under the table, whether it lies flat or is turned on an upright phone. The controller keeps the list: an object ball that leaves the table during a shot goes to the tray of the player who was shooting, in the order the balls dropped, and leaves it once it is back on the table (spotted, re-racked, or the shot undone). A new game or rack empties both trays. After the table's sink animation the ball enters at the inner end and rolls to the far end, or to the ball before it. It speeds up at 5/7·g·sin 5°, the acceleration of a ball rolling without slipping down a 5° slope, keeps the orientation it dropped with (on a turned table it shows a quarter turn on, since the trays are not turned), turns by the distance over its radius, and bounces off the ball ahead at a restitution of 0.2. With reduced motion turned on, a ball just appears in its slot. The tray's balls are the same CSS balls as the table's, drawn smaller where the tray is too narrow to hold fifteen at full size.</p>
+<p class="take">An object ball that leaves the table goes to the tray of the player who was shooting, the way a ball-return table collects balls, and leaves it again once it is back on the table.</p>
+<ol class="steps">
+<li><b>Drop</b>The controller keeps the list: balls enter a tray in the order they dropped.</li>
+<li><b>Enter</b>After the table's sink animation, the ball enters at the inner end and rolls to the far end, or to the ball before it.</li>
+<li><b>Roll</b>It speeds up at 5/7·g·sin 5°, the acceleration of a ball rolling without slipping down a 5° slope, and turns by the distance over its radius.</li>
+<li><b>Settle</b>It bounces off the ball ahead at a restitution of 0.2.</li>
+</ol>
+<p>Each tray is a sloped row with no rails on its player's side, under the table, whether it lies flat or is turned on an upright phone. A ball keeps the orientation it dropped with; on a turned table it shows a quarter turn on, since the trays are not turned. A ball leaves its tray when it is spotted, re-racked or the shot is undone, and a new game or rack empties both trays. With reduced motion turned on, a ball just appears in its slot. The tray's balls are the same CSS balls as the table's, drawn smaller where the tray is too narrow to hold fifteen at full size.</p>
+
 <h3 id="games">Six games, one rules engine that referees physics events</h3>
-<p>The rules never run the physics. During a shot the engine logs ball contacts, cushion and jaw hits and pocketings. When the balls stop, the rules fold that log into one <b>shot record</b> (first ball hit, balls pocketed and where, scratch, rails reached, cushions and kisses per ball) and return the next table. Each game is a typed <code>GameDef</code> (<code>target</code>, <code>rack</code>, <code>call</code>, <code>legalFirst</code>, <code>resolve</code>), so adding a game touches neither the renderer nor the controller. A pending choice, such as accepting the table or picking a pocket, is a list of option ids, so undo restores it exactly. <span class="tag k">known</span> <span data-fig="n-rules">81</span> rules tests pass, including real physics breaks in all six games.</p>
+<p class="take">Each game is a typed definition that reads one shot record, so adding a game touches neither the renderer nor the controller.</p>
+<ol class="steps">
+<li><b>Log</b>During a shot the engine logs ball contacts, cushion and jaw hits and pocketings. The rules never run the physics.</li>
+<li><b>Shot record</b>When the balls stop, the rules fold that log into one shot record: first ball hit, balls pocketed and where, scratch, rails reached, cushions and kisses per ball.</li>
+<li><b>Next table</b>The game's <code>GameDef</code> (<code>target</code>, <code>rack</code>, <code>call</code>, <code>legalFirst</code>, <code>resolve</code>) returns the next table.</li>
+</ol>
+<p>A pending choice, such as accepting the table or picking a pocket, is a list of option ids, so undo restores it exactly. <span class="tag k">known</span> <span data-fig="n-rules">81</span> rules tests pass, including real physics breaks in all six games.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Game</th><th>What the engine enforces</th><th>Rules source</th></tr></thead>
 <tbody>
@@ -479,7 +534,16 @@
 <tr><td>One-pocket</td><td>Each player owns one foot corner pocket; balls in the opponent's pocket score for them; fouls owe a ball; first to 8</td><td>WPA one-pocket rules</td></tr>
 <tr><td>Bank pool</td><td>Call ball and pocket; a ball counts only if it banks off a cushion with no kiss; fouls owe a ball; first to 5</td><td>Pro Billiard Series rules</td></tr>
 </tbody></table></div>
-<p><span class="tag i">inferred</span> Five rules are simpler than the books: the called ball defaults to the first ball on the aim line (hold C and click to call another); on a kick, where the aim line meets a rail first, a picked pocket calls whichever ball the cue ball hits first, so a kick that misses its intended ball but drops another legal one in that pocket counts (WPA wants ball and pocket named; bank pool does, and does not score a kick called by pocket alone); bank pool checks for a clean bank but not which rails were called; the 8 on the break is spotted rather than offering a choice; and the 14.1 three-foul penalty is applied as 1 + 15 points with the fouler re-breaking.</p>
+<h4 id="simpler">Five rules simpler than the books <span class="tag i">inferred</span></h4>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Where</th><th>What Pool Hall does</th></tr></thead>
+<tbody>
+<tr><td>The called ball</td><td>Defaults to the first ball on the aim line; hold C and click to call another.</td></tr>
+<tr><td>A kick, where the aim line meets a rail first</td><td>A picked pocket calls whichever ball the cue ball hits first, so a kick that misses its intended ball but drops another legal one in that pocket counts. WPA wants ball and pocket named; bank pool does, and does not score a kick called by pocket alone.</td></tr>
+<tr><td>Bank pool</td><td>Checks for a clean bank but not which rails were called.</td></tr>
+<tr><td>The 8 on the break</td><td>Spotted, rather than offering a choice.</td></tr>
+<tr><td>The 14.1 three-foul penalty</td><td>Applied as 1 + 15 points, with the fouler re-breaking.</td></tr>
+</tbody></table></div>
 
 <h2 id="ai">Computer opponent: it plays the real physics</h2>
 <figure class="fig">
