@@ -1,5 +1,6 @@
 // The write-up's engine charts (tools/charts.js): the check in tools/doc-figures.js must catch a stale chart, an
-// unknown one and a broken series, and the measured ranges a chart draws must be the ones the cross-check table quotes.
+// unknown one and a broken series, and the measured ranges a chart draws must be the ones the cross-check table quotes
+// (or, for the rail matrix, the fixture holds).
 // Each case plants the fault it claims to catch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { renderChart, fillCharts } from '../tools/charts.js';
 import { charts, OB_RAIL } from '../tools/figures.js';
 import { checkDoc } from '../tools/doc-figures.js';
+import { MATRIX } from '../tools/rail-matrix.js';
 
 const page = readFileSync(new URL('../doc.html', import.meta.url), 'utf8');
 
@@ -92,4 +94,28 @@ test('the measured rail ranges a chart draws are the ones the cross-check table 
   same(OB_RAIL.rollFast, row('near-rolling arrival'));
   same(OB_RAIL.slide, row('sliding arrival(?= at 1)'));
   same(OB_RAIL.slideFast, row('sliding arrival(?= at 3)'));
+});
+
+test('tick names print in place of the numbers, and a names list that does not match the ticks fails loudly', () => {
+  const named = renderChart({ ...spec(), x: { min: 0, max: 2, ticks: [0, 1, 2], names: ['rev', 'none', 'run'], label: 'x' } });
+  assert.deepEqual([...named.matchAll(/y="274" class="s" text-anchor="middle">([^<]+)</g)].map(m => m[1]), ['rev', 'none', 'run']);
+  assert.throws(() => renderChart({ ...spec(), x: { min: 0, max: 2, ticks: [0, 1, 2], names: ['rev', 'none'], label: 'x' } }), /2 names for 3 ticks/);
+});
+
+test('a dot series draws one dot per point and no line', () => {
+  const c = spec(); c.series = [{ ...c.series[0], dots: true }];
+  const svg = renderChart(c);
+  assert.equal([...svg.matchAll(/<circle [^>]*class="dot"\/>/g)].length, 3);
+  assert.doesNotMatch(svg, /<polyline/);
+});
+
+test('the rail-matrix charts draw every measured cell as its mean and one standard deviation from the fixture, beside one engine dot', () => {
+  const specs = charts(), cells = Object.values(MATRIX).flatMap(row => Object.values(row));
+  for (const [key, mean] of /** @type {[string, number][]} */ ([['rail-matrix-angle', 2], ['rail-matrix-speed', 4]])) {
+    const c = specs[key], bars = (c.boxes ?? []).filter(b => !b.band);
+    assert.equal(bars.length, 12, key);
+    assert.deepEqual(bars.map(b => [b.y0, b.y1]).sort((a, b) => a[0] - b[0]), cells.map(m => [m[mean] - m[mean + 1], m[mean] + m[mean + 1]]).sort((a, b) => a[0] - b[0]), key);
+    assert.deepEqual(c.series.map(s => [s.dots, s.pts.length]), [[true, 12]], key);
+    assert.deepEqual(bars.map(b => (b.x0 + b.x1)/2).sort((a, b) => a - b), c.series[0].pts.map(p => p[0]).sort((a, b) => a - b), `${key}: each bar has its dot`);
+  }
 });

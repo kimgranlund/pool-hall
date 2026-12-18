@@ -94,8 +94,11 @@ export function obliqueEn(th, v, rolling) { const t = th*Math.PI/180, w = solo(L
 function rollBack() { const w = solo(1.2, 0.3), b = w.balls[0]; b.vy = -0.66; b.wx = 0.66/R; PP.resolveCushion(P, b, 0, 1);
   let n = 0; while (PP.motionState(P, b) === 'sliding' && n++ < 4000) PP.step(w); return b.vy/0.66; }
 /** OpenBilliards' angled-rail matrix read as its footage was (tools/rail-matrix.js): per-cell figures and the rms z over all 12. */
+/** @type {ReturnType<typeof matrix> | null} */ let rmRows = null;
+/** The rail matrix at the default parameters, run once (about 5 s) and shared by the figures and the charts. */
+const railRows = () => (rmRows ??= matrix(P));
 function railMatrix() {
-  const rows = matrix(P), at2 = matrix({ ...P, muCushSlip0: 2 }), out = /** @type {Record<string, string>} */ ({});
+  const rows = railRows(), at2 = matrix({ ...P, muCushSlip0: 2 }), out = /** @type {Record<string, string>} */ ({});
   let za = 0, zs = 0;
   for (const { block, eng, m, r } of rows) { if (!r) throw new Error(`rail matrix ${block} ${eng}: no rail hit`);
     out[`rm-${block}-${eng}-th`] = f1(r.fit.th); out[`rm-${block}-${eng}-sp`] = f2(r.fit.ratio);
@@ -196,10 +199,37 @@ export const OB_RAIL = Object.freeze({
 });
 
 /** The write-up's charts, each a spec for tools/charts.js, computed from the engine. @returns {Record<string, import('./charts.js').Chart>} */
+/** The angled-rail matrix as two dot charts, out angle and speed kept: each cell's measured mean ± one standard
+ * deviation as a bar, the engine read the footage's way as a dot. Cells sit in four blocks of reverse, none, running. */
+function railMatrixCharts() {
+  const blocks = ['30-slow', '30-fast', '50-slow', '50-fast'], engs = ['rev', 'none', 'run'];
+  const pos = (/** @type {string} */ b, /** @type {string} */ e) => blocks.indexOf(b)*4 + engs.indexOf(e);
+  const rows = railRows().map(({ block, eng, m, r }) => { if (!r) throw new Error(`rail matrix ${block} ${eng}: no rail hit`); return { x: pos(block, eng), m, r }; });
+  const ticks = blocks.flatMap((_, i) => engs.map((__, k) => i*4 + k)), names = blocks.flatMap(() => ['rev', 'none', 'run']);
+  const x = { min: -0.6, max: 14.6, ticks, names, label: 'english: reverse, none, running, in each block' };
+  /** @param {import('./charts.js').Axis} y @returns {import('./charts.js').Box[]} */
+  const bands = y => blocks.map((b, i) => { const [deg, sp] = b.split('-');
+    return { x0: i*4 - 0.5, x1: i*4 + 2.5, y0: y.min, y1: y.max, lx: i*4 + 1, ly: y.max - (y.max - y.min)*0.05, label: `${deg}°, ${sp}`, anchor: 'middle', band: true }; });
+  /** @param {string} key @param {string} label @param {import('./charts.js').Axis} y @param {number} mean @param {(r: any) => number} eng */
+  const chart = (key, label, y, mean, eng) => ({
+    key, label, w: 900, x, y,
+    series: [{ name: 'this engine', accent: true, dots: true, pts: /** @type {[number, number][]} */ (rows.map(c => [c.x, eng(c.r)])), lx: 14.6, ly: y.min + (y.max - y.min)*0.5 }],
+    boxes: [...bands(y),
+      ...rows.map(c => ({ x0: c.x - 0.25, x1: c.x + 0.25, y0: c.m[mean] - c.m[mean + 1], y1: c.m[mean] + c.m[mean + 1], lx: c.x, ly: 0, label: '' }))],
+  });
+  return {
+    'rail-matrix-angle': chart('rail-matrix-angle', 'The twelve angled-rail cells: the out angle OpenBilliards measured, mean and one standard deviation, against the engine read the same way.',
+      { min: 10, max: 80, ticks: [10, 20, 30, 40, 50, 60, 70], label: 'angle off the rail, degrees' }, 2, r => r.fit.th),
+    'rail-matrix-speed': chart('rail-matrix-speed', 'The twelve angled-rail cells: the speed kept that OpenBilliards measured, mean and one standard deviation, against the engine read the same way.',
+      { min: 0.3, max: 1.1, ticks: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], label: 'speed off ÷ speed on' }, 4, r => r.fit.ratio),
+  };
+}
+
 export function charts() {
   const speeds = Array.from({ length: 29 }, (_, i) => +(0.5 + i*0.1).toFixed(1));   // from 0.5 m/s: rebound() divides by the struck speed, and a slow sliding ball slows over its 5 mm to the rail
   const o = OB_RAIL, elev = Array.from({ length: 61 }, (_, i) => i);
   return {
+    ...railMatrixCharts(),
     'rail-rebound': {
       key: 'rail-rebound',
       label: 'Head-on rail rebound against arrival speed: the engine for a rolling and a sliding arrival, with the ranges OpenBilliards measured.',

@@ -9,7 +9,8 @@
   `data-fig` and `tools/doc-figures.js` fills or checks it. A chart is the same: `charts()` in `tools/figures.js`
   gives its spec from the engine, the page holds `<svg data-chart="key">`, and `tools/charts.js` draws it, so a chart
   whose engine series moves fails `npm run verify` until `npm run docs` redraws it. Measured values a chart shows
-  beside the engine (such as `OB_RAIL`) sit in `tools/figures.js` too, with the table in `doc.html` that quotes them. Timings are written but never checked, since they depend
+  beside the engine (such as `OB_RAIL`) sit in `tools/figures.js` too, with the table in `doc.html` that quotes them; the rail-matrix charts read theirs
+  from `MATRIX` in `tools/rail-matrix.js`, and that run (about 5 s) is shared with the rail-matrix figures. Timings are written but never checked, since they depend
   on the machine.
 - Browser tools use the preinstalled Chromium through Playwright and serve the page with `tests/browser/serve.js`.
 
