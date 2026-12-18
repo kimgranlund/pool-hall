@@ -23,9 +23,11 @@
  /* font (panel: font) */
  --font-display:Archivo,Inter,sans-serif;--font-ui:Inter,sans-serif;--font-body:Inter,system-ui,sans-serif;--font-mono:'JetBrains Mono',monospace;
  /* text (panel: text size) */
- --text-xs:11px;--text-s:12px;--text-m:14px;--text-body:16px;--text-l:20px;--text-xl:28px;--text-2xl:40px;--text-h1:clamp(32px,4.5vw,50px);--text-h2:clamp(24px,3vw,34px);--text-lead:clamp(18px,2vw,21px);
+ --text-xs:11px;--text-s:12px;--text-m:14px;--text-body:17px;--text-l:20px;--text-xl:28px;--text-2xl:40px;--text-h1:clamp(32px,4.5vw,50px);--text-h2:clamp(24px,3vw,34px);--text-lead:clamp(18px,2vw,21px);
  /* corner (panel: corners) */
  --radius-xs:6px;--radius-s:10px;--radius-m:16px;--radius-pill:99px;
+ /* size (the Thumb geometry, docs/geometry.md) */
+ --control-h:48px;--control-inset:9px;--control-pad:18px;--icon:28px;--bar-pad:4px;--bar-gap:2px;
  /* shadow */
  --shadow-pod:0 4px 14px rgba(0,0,0,.5);--shadow-sheet:0 24px 60px rgba(0,0,0,.6);--shadow-knob:0 1px 3px rgba(0,0,0,.6);--glow-accent:0 0 8px var(--accent-glow);--keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
  /* depiction */
@@ -186,8 +188,9 @@ a{color:var(--ivory)}
 .center{position:relative;z-index:0;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow-x:visible;overflow-y:clip;padding-block:calc(12px + var(--lift)) 12px;margin-block:-12px}   /* the cue butt may run out over the side columns (under their controls) to the window edge, but not down over the text; overflow-clip-margin needs both axes clipped, so the 12 px of room for the focus ring and the pod is padding */
 .left,.right,.toolbar{position:relative;z-index:1}
 /* the table sits in the middle of the window (Kim, 2026-12-15: "center table on canvas"): the column leaves as much room
-   above it (--lift) as the text and toolbar take below it (two 6 px row gaps, --info-h for the status line and a row of choice buttons, and the toolbar: 40 px buttons + 8 px) */
-.game{--info-h:60px;--bar-h:48px;--lift:calc(var(--info-h) + var(--bar-h) + 12px)}
+   above it (--lift) as the text and toolbar take below it (two 6 px row gaps, --info-h for the status line and a row of choice buttons, and the toolbar: its buttons, padding and border) */
+@property --bar-h{syntax:'<length>';inherits:true;initial-value:0px}   /* registered, so it computes to px: the centring test reads it */
+.game{--info-h:60px;--bar-h:calc(var(--control-h) + 2*var(--bar-pad) + 2px);--lift:calc(var(--info-h) + var(--bar-h) + 12px)}
 #tablewrap{position:relative;display:grid;place-items:center;min-height:0;min-width:0}
 /* turned on its side (the view sets data-rot when that gives a bigger table): the drop shadow still falls down the screen */
 .table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}
@@ -256,21 +259,26 @@ a{color:var(--ivory)}
 #hint{margin:0}   /* the target ball and what to do next: for screen readers only (Kim, 2026-12-15: "we don't need the text") */
 #thinking{margin:0;color:var(--ivory);font-size:var(--text-m);animation:think 1.2s ease-in-out infinite alternate}
 @keyframes think{from{opacity:.45}to{opacity:1}}
-/* the toolbar: icon buttons in three groups (view | look and replay | rack and history) */
-.toolbar{justify-self:center;display:flex;align-items:center;gap:2px;padding:3px;border-radius:var(--radius-pill);background:var(--bg2);border:1px solid var(--line)}
-.toolbar .grp{display:flex;gap:2px}
-.toolbar .grp+.grp{border-left:1px solid var(--edge);padding-left:3px;margin-left:1px}
+/* the toolbar (the Thumb geometry, docs/geometry.md): 48 px icon buttons in a pill, in groups (view | shot and replay |
+   keys, speed, share and rack | history). Where the bar has no room for all of them (the narrow query below) that third
+   group folds behind the More button, a popover menu of 48 px rows; on a wide screen it is a group in the bar and More hides. */
+.toolbar{justify-self:center;display:flex;align-items:center;gap:var(--bar-gap);padding:var(--bar-pad);border-radius:var(--radius-pill);background:var(--bg2);border:1px solid var(--line)}
+.toolbar .grp{display:flex;gap:var(--bar-gap)}
+.toolbar .grp+.grp{border-left:1px solid var(--edge);padding-left:var(--bar-gap)}
 /* the aim nudge buttons (step 4c, a fallback for the finest turn): only in the full-bleed phone layout, which has no arrow keys */
 .toolbar .grp.nudge{display:none}.game[data-bleed] .toolbar .grp.nudge{display:flex}
-.toolbar button.ic{position:relative;width:40px;min-height:40px;border-radius:var(--radius-pill);background:transparent;border-color:transparent;color:var(--mute)}
+.toolbar button.ic{position:relative;width:var(--control-h);min-height:var(--control-h);border-radius:var(--radius-pill);background:transparent;border-color:transparent;color:var(--mute)}
 .toolbar button.ic:hover:not(:disabled){background:var(--face-hover);color:var(--ink)}
 .toolbar button.ic[aria-pressed=true],.toolbar button.ic[aria-expanded=true]{background:var(--face);border-color:var(--edge-strong);color:var(--ivory)}
 button.ic{padding:0;display:grid;place-items:center}
-button.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button.ic svg{width:var(--icon);height:var(--icon);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 button.ic svg .solid{fill:currentColor;stroke:none}
 #fullbtn .out,[data-player] #fullbtn .in{display:none}[data-player] #fullbtn .out{display:inline}
 #replaybtn .stop,#replaybtn[aria-pressed=true] .play{display:none}#replaybtn[aria-pressed=true] .stop{display:inline}
-#speedbtn .badge{position:absolute;right:3px;bottom:2px;font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
+#speedbtn .badge{position:absolute;right:4px;bottom:3px;font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
+/* the More group: a plain group in the bar (the popover's own box and hiding undone) until the narrow query folds it */
+#morebtn{display:none;anchor-name:--more}
+#moremenu{display:flex;position:static;inset:auto;width:auto;height:auto;margin:0;padding:0 0 0 var(--bar-gap);overflow:visible;border:0;border-left:1px solid var(--edge);background:none;color:inherit}
 /* tooltip: the button's own name, on hover (mouse) and on keyboard focus */
 .toolbar button.ic::after{content:attr(aria-label);position:absolute;left:50%;bottom:calc(100% + 8px);translate:-50% 0;z-index:40;padding:5px 9px;border-radius:var(--radius-xs);
  background:var(--glass-legend);border:1px solid var(--edge);color:var(--ink);font:600 var(--text-s)/1.2 var(--font-ui);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}
@@ -278,6 +286,22 @@ button.ic svg .solid{fill:currentColor;stroke:none}
 @media(hover:hover){.toolbar button.ic:hover::after{opacity:1}}
 /* while a choice or Push out shows, the buttons take the hint's room (the status line already says what to do) */
 .toolbar .grp:first-child button.ic:first-child::after{left:0;translate:0 0}.toolbar .grp:last-child button.ic:last-child::after{left:auto;right:0;translate:0 0}
+/* no room for every button (a phone, a narrow window, a phone on its side): keys, speed, share and the rack fold behind
+   More, a menu of 48 px rows (icon and name) over the bar's end, anchored to the button; light dismiss closes it, and
+   every row but Speed (which steps, so it stays open) closes it too (popovertargetaction=hide in the markup).
+   The bar holds all ten (517 px) in a window's table column from about 870 px wide, and across an upright screen from 540 px. */
+@media(orientation:landscape) and (max-width:870px),(orientation:portrait) and (max-width:540px),(max-height:520px) and (orientation:landscape){
+ #morebtn{display:grid}
+ .toolbar:has(#moremenu:popover-open) #morebtn{background:var(--face);border-color:var(--edge-strong);color:var(--ivory)}
+ #moremenu{display:none}
+ #moremenu:popover-open{display:flex;flex-direction:column;gap:var(--bar-gap);position:fixed;inset:auto;right:8px;bottom:calc(var(--bar-h) + 16px);margin:0;padding:var(--bar-pad);border:1px solid var(--line);
+  border-radius:calc(var(--control-h)/2 + var(--bar-pad));background:var(--bg2);box-shadow:var(--shadow-pod)}
+ @supports(anchor-name:--a){#moremenu:popover-open{position-anchor:--more;position-area:top span-left;right:auto;bottom:auto;margin-bottom:8px}}
+ #moremenu button.ic{width:auto;height:var(--control-h);display:flex;align-items:center;justify-content:start;column-gap:var(--control-inset);padding:0 var(--control-pad) 0 var(--control-inset);color:var(--ink)}
+ #moremenu button.ic:disabled{color:var(--mute)}
+ #moremenu button.ic::after{position:static;translate:none;opacity:1;padding:0;border:0;background:none;color:inherit;font:500 var(--text-body)/1.2 var(--font-ui);transition:none}
+ #moremenu .badge{display:none}
+}
 .writeup-link{font-size:var(--text-m);color:var(--mute);text-align:center}
 /* spin, cue angle and power stay out of sight until asked for: the spin button pins them, holding the stroke key shows the
    power bar, and so does power loaded by key. On a touch screen (no modifier keys) they always show. */
@@ -286,8 +310,6 @@ button.ic svg .solid{fill:currentColor;stroke:none}
 #replay:not([data-active]){visibility:hidden}
 @media(hover:none) and (pointer:coarse){
  .game:not([data-shot=closed]) :is(#shot,.powrow){visibility:visible}
- .toolbar button.ic{width:44px;min-height:44px}
- .game{--bar-h:52px}
 }
 /* the key legend sits at the top of the window (Kim, 2026-12-16), across the table's column so it never runs under the
    side columns: shown by Keys, and by itself while a modifier changes what a drag does. The column's top is the game's
@@ -412,8 +434,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .left,.writeup-link,#tipv,.endstats,.endxp{display:none}   /* the points line goes with the stats: the card is already taller than a phone on its side and scrolls; the points are in Settings, Cues */
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window gives no room above the table to centre it (the gap under it is the view's: 6 px on a touch phone, 24 px otherwise) */
  .toolbar,.toolbar .grp{flex-direction:column}.toolbar{align-self:center;justify-self:start}
- .toolbar .grp+.grp{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--edge);padding-top:2px;margin-top:1px}
- .toolbar button.ic{width:40px;min-height:34px}
+ .toolbar .grp+.grp{border-left:0;padding-left:0;border-top:1px solid var(--edge);padding-top:var(--bar-gap)}
+ /* seven buttons down the side: 48 px tall where the height allows, never under 44 (two dividers, padding and border besides) */
+ .toolbar button.ic{min-height:0;height:clamp(44px,calc((100dvh - 16px - 2*var(--bar-pad) - 2px - 6*var(--bar-gap) - 2*(1px + var(--bar-gap)))/7),var(--control-h))}
+ @supports(anchor-name:--a){#moremenu:popover-open{position-area:right span-top;margin:0 0 0 8px}}
+ @supports not (anchor-name:--a){#moremenu:popover-open{right:auto;left:calc(var(--bar-h) + 16px);bottom:8px}}
  .toolbar button.ic::after,.toolbar .grp:first-child button.ic:first-child::after,.toolbar .grp:last-child button.ic:last-child::after{left:calc(100% + 8px);right:auto;bottom:auto;top:50%;translate:0 -50%}
  #legend{top:12px}
  .right{gap:6px}#sbwrap{max-width:96px}.powrow{min-height:70px}#replay .rates button{min-height:28px}
@@ -429,8 +454,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  .right{flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible}
  #shot{width:132px}.powrow{flex:0 0 auto;width:auto;min-height:0;padding:0}#power{max-height:none;flex:1;min-height:110px}
  #replay{width:110px;margin:0;align-content:center}
- .toolbar{max-width:100%;padding:2px}.toolbar .grp,.toolbar{gap:0}
- .toolbar button.ic{width:clamp(32px,calc((100vw - 30px)/10),44px)}
+ /* seven buttons across: 48 px where the width allows (a 390 px phone), never under 44 (a 360 px one) */
+ .toolbar button.ic{width:clamp(44px,calc((100vw - 16px - 2*var(--bar-pad) - 2px - 6*var(--bar-gap) - 2*(1px + var(--bar-gap)))/7),var(--control-h))}
  .keys{grid-template-columns:1fr}.keys dt{text-align:left}
  .sethead{padding:16px 14px 4px}.setbody{padding:0 14px 20px}.settabs{gap:2px;grid-template-columns:repeat(4,auto)}.settabs button{padding:0 2px;font-size:var(--text-s)}   /* a phone: the four tabs need the width; columns sized by their labels, so a wider font cannot clip one */
  /* the end card shares the table's box: tighter, so the stats and the actions fit a phone */
@@ -474,6 +499,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed][data-face=open] #quick{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:6px}
 #quick button{flex:1 0 30%;min-height:44px;padding:0 4px;font-size:var(--text-s)}
 .game[data-bleed] .right #tipv{display:none}.game[data-bleed] .powrow{flex:0 0 auto;width:auto;min-height:0;padding:0;justify-content:flex-end}
+.game[data-bleed] #keysbtn{display:none}   /* the key legend never shows in full bleed */
+/* nine buttons across (the nudge pair joins): as wide as the screen allows, up to 48 (about 40 on a 390 px phone) */
+.game[data-bleed] .toolbar button.ic{width:min(var(--control-h),calc((100vw - 2*var(--bar-pad) - 2px - 8*var(--bar-gap) - 3*(1px + var(--bar-gap)))/9))}
 .game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
 .game[data-bleed][data-controls=shown] .toolbar{transform:none}
 .game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
@@ -626,20 +654,24 @@ footer{color:var(--mute);font-size:var(--text-m);border-top:1px solid var(--line
   <button id="fullbtn" class="ic" aria-label="Full screen (\)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
  </div>
  <div class="grp">
-  <button id="keysbtn" class="ic" aria-label="Keys" aria-expanded="false" aria-controls="legend"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></svg></button>
   <button id="spinbtn" class="ic" aria-label="Spin and power controls" aria-pressed="false" aria-controls="shot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="14.5" cy="9.5" r="2" class="solid"/></svg></button>
-  <button id="speedbtn" class="ic" aria-label="Playback speed: real time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16a8.5 8.5 0 0117 0"/><path d="M12 16l4-5"/><path d="M6 16h0M18 16h0"/></svg><span class="badge" aria-hidden="true"></span></button>
   <button id="replaybtn" class="ic" aria-label="Replay the last shot (P)" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="play" d="M10 8.5v7l5.5-3.5z"/><path class="stop" d="M9.5 9.5h5v5h-5z"/></svg></button>
-  <button id="sharebtn" class="ic" aria-label="Copy a link that replays this shot" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
  </div>
  <div class="grp nudge">
   <button id="nudgel" class="ic" aria-label="Turn the aim left 0.05°"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg></button>
   <button id="nudger" class="ic" aria-label="Turn the aim right 0.05°"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg></button>
  </div>
+ <!-- in the bar on a wide screen; behind More where the bar has no room (the four are a proposal, not Kim's pick: docs/geometry.md) -->
+ <div class="grp" id="moremenu" popover aria-label="More">
+  <button id="keysbtn" class="ic" popovertarget="moremenu" popovertargetaction="hide" aria-label="Keys" aria-expanded="false" aria-controls="legend"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M10 10h1M14 10h1M18 10h0M7 14h10"/></svg></button>
+  <button id="speedbtn" class="ic" aria-label="Playback speed: real time"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16a8.5 8.5 0 0117 0"/><path d="M12 16l4-5"/><path d="M6 16h0M18 16h0"/></svg><span class="badge" aria-hidden="true"></span></button>
+  <button id="sharebtn" class="ic" popovertarget="moremenu" popovertargetaction="hide" aria-label="Copy a link that replays this shot" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg></button>
+  <button id="restart" class="ic" popovertarget="moremenu" popovertargetaction="hide" aria-label="Restart the rack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l7.5 13h-15z"/><circle cx="12" cy="13.5" r="1.6" class="solid"/></svg></button>
+ </div>
  <div class="grp">
-  <button id="restart" class="ic" aria-label="Restart the rack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l7.5 13h-15z"/><circle cx="12" cy="13.5" r="1.6" class="solid"/></svg></button>
   <button id="undo" class="ic" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
   <button id="redo" class="ic" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+  <button id="morebtn" class="ic" popovertarget="moremenu" aria-label="More"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" class="solid"/><circle cx="12" cy="12" r="1.7" class="solid"/><circle cx="18.5" cy="12" r="1.7" class="solid"/></svg></button>
  </div>
 </nav>
 </main>

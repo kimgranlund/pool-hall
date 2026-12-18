@@ -120,8 +120,9 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.ok(await phone.locator('#pad').isVisible() && await phone.locator('#power').isVisible(), 'touch: spin and power show');
     assert.equal(await phone.locator('#spinbtn').getAttribute('aria-pressed'), 'true');
     const sizes = await phone.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()));
-    // 44 px tall; ten buttons share 390 px, so about 36 px wide (WCAG 2.5.8 asks 24)
-    for (const r of sizes) { assert.ok(r.height >= 44 && r.width >= 35, `touch target ${r.width}×${r.height}`); assert.ok(r.left >= 0 && r.right <= 390, 'inside the screen'); }
+    // Thumb (docs/geometry.md): seven 48 px buttons across 390 px, four more behind More (WCAG 2.5.5 asks 44)
+    assert.equal(sizes.length, 7, 'seven buttons in the bar on a phone');
+    for (const r of sizes) { assert.ok(r.height >= 44 && r.width >= 44, `touch target ${r.width}×${r.height}`); assert.ok(r.left >= 0 && r.right <= 390, 'inside the screen'); }
     // 9-ball: the racks won are the big numbers, so no "0 racks" label repeats them between the names (Kim, 16 Dec 2026)
     { const t = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.textContent).join('|'));
       assert.equal(t, '|', `no racks label in 9-ball: ${t}`); }
@@ -226,5 +227,40 @@ test('score line: potted balls line up with each player\'s text, the same distan
     assert.ok(Math.abs((g.p0.l - g.t.l) - (g.t.r - g.p1.r)) <= 1, `${w}x${h}: both players' text the same distance in ${JSON.stringify(g)}`);
     await ctx.close();
     }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+// Thumb on a phone (docs/geometry.md; Kim, 2026-12-18: an overflow menu): the bar keeps seven buttons of 44 to 48 px and
+// Keys, Speed, Share and the rack go behind More, a menu of 48 px rows inside the screen. A row closes the menu, but
+// Speed steps, so it stays open. On a wide window the four are a group in the bar and More hides.
+test('toolbar: the More menu holds four 48 px rows on a phone; a wide window shows all ten', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  const MORE = ['keysbtn', 'speedbtn', 'sharebtn', 'restart'];
+  try {
+    for (const [w, h] of [[360, 780], [390, 844], [844, 390], [667, 375]]) {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+      const page = await ctx.newPage();
+      await openTable(page, srv.url);
+      const bar = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return { id: b.id, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+      assert.deepEqual(bar.map(b => b.id), ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', 'undo', 'redo', 'morebtn'], `${w}x${h}: the bar`);
+      for (const b of bar) assert.ok(b.w >= 44 && b.h >= 44 && b.w <= 48.5 && b.h <= 48.5 && b.l >= 0 && b.r <= w && b.t >= 0 && b.b <= h, `${w}x${h}: ${JSON.stringify(b)}`);
+      await page.click('#morebtn');
+      const rows = await page.evaluate(ids => ids.map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom, label: getComputedStyle(document.getElementById(id), '::after').content }; }), MORE);
+      for (const r of rows) {
+        assert.ok(Math.abs(r.h - 48) < 0.5 && r.l >= 0 && r.r <= w && r.t >= 0 && r.b <= h, `${w}x${h}: a 48 px row inside the screen ${JSON.stringify(r)}`);
+        assert.ok(r.label.length > 4, `${w}x${h}: ${r.id} shows its name`);
+      }
+      await page.click('#speedbtn');
+      assert.equal(await page.locator('#speedbtn').isVisible(), true, `${w}x${h}: Speed leaves the menu open`);
+      assert.equal(await page.locator('#speed').inputValue(), '0.5');
+      await page.click('#keysbtn');
+      assert.equal(await page.locator('#sharebtn').isVisible(), false, `${w}x${h}: Keys closes the menu`);
+      assert.equal(await page.locator('#keysbtn').getAttribute('aria-expanded'), 'true', 'and does its own job');
+      await ctx.close();
+    }
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await openTable(page, srv.url);
+    const wide = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return `${b.id}:${r.width}x${r.height}`; }));
+    assert.deepEqual(wide, ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', ...MORE, 'undo', 'redo'].map(id => `${id}:48x48`), 'desktop: ten 48 px buttons, no More');
   } finally { await browser.close(); await srv.close(); }
 });
