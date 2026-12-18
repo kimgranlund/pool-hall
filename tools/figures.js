@@ -93,10 +93,10 @@ export function obliqueEn(th, v, rolling) { const t = th*Math.PI/180, w = solo(L
 /** A slow rolling ball straight into the rail: the share of its speed it keeps once it rolls away again. */
 function rollBack() { const w = solo(1.2, 0.3), b = w.balls[0]; b.vy = -0.66; b.wx = 0.66/R; PP.resolveCushion(P, b, 0, 1);
   let n = 0; while (PP.motionState(P, b) === 'sliding' && n++ < 4000) PP.step(w); return b.vy/0.66; }
-/** OpenBilliards' angled-rail matrix read as its footage was (tools/rail-matrix.js): per-cell figures and the rms z over all 12. */
 /** @type {ReturnType<typeof matrix> | null} */ let rmRows = null;
 /** The rail matrix at the default parameters, run once (about 5 s) and shared by the figures and the charts. */
 const railRows = () => (rmRows ??= matrix(P));
+/** OpenBilliards' angled-rail matrix read as its footage was (tools/rail-matrix.js): per-cell figures and the rms z over all 12. */
 function railMatrix() {
   const rows = railRows(), at2 = matrix({ ...P, muCushSlip0: 2 }), out = /** @type {Record<string, string>} */ ({});
   let za = 0, zs = 0;
@@ -198,7 +198,6 @@ export const OB_RAIL = Object.freeze({
   slide: { v: [1.4, 2.9], e: [0.84, 0.94] }, slideFast: { v: [3.1, 3.2], e: [0.70, 0.79] },
 });
 
-/** The write-up's charts, each a spec for tools/charts.js, computed from the engine. @returns {Record<string, import('./charts.js').Chart>} */
 /** The angled-rail matrix as two dot charts, out angle and speed kept: each cell's measured mean ± one standard
  * deviation as a bar, the engine read the footage's way as a dot. Cells sit in four blocks of reverse, none, running. */
 function railMatrixCharts() {
@@ -219,12 +218,13 @@ function railMatrixCharts() {
   });
   return {
     'rail-matrix-angle': chart('rail-matrix-angle', 'The twelve angled-rail cells: the out angle OpenBilliards measured, mean and one standard deviation, against the engine read the same way.',
-      { min: 10, max: 80, ticks: [10, 20, 30, 40, 50, 60, 70], label: 'angle off the rail, degrees' }, 2, r => r.fit.th),
+      { min: 10, max: 80, ticks: [10, 20, 30, 40, 50, 60, 70], label: "out angle from the rail's normal, degrees" }, 2, r => r.fit.th),
     'rail-matrix-speed': chart('rail-matrix-speed', 'The twelve angled-rail cells: the speed kept that OpenBilliards measured, mean and one standard deviation, against the engine read the same way.',
       { min: 0.3, max: 1.1, ticks: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1], label: 'speed off ÷ speed on' }, 4, r => r.fit.ratio),
   };
 }
 
+/** The write-up's charts, each a spec for tools/charts.js, computed from the engine. @returns {Record<string, import('./charts.js').Chart>} */
 export function charts() {
   const speeds = Array.from({ length: 29 }, (_, i) => +(0.5 + i*0.1).toFixed(1));   // from 0.5 m/s: rebound() divides by the struck speed, and a slow sliding ball slows over its 5 mm to the rail
   const o = OB_RAIL, elev = Array.from({ length: 61 }, (_, i) => i);

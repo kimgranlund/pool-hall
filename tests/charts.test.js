@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { renderChart, fillCharts } from '../tools/charts.js';
 import { charts, OB_RAIL } from '../tools/figures.js';
 import { checkDoc } from '../tools/doc-figures.js';
-import { MATRIX } from '../tools/rail-matrix.js';
+import { MATRIX, matrix } from '../tools/rail-matrix.js';
 
 const page = readFileSync(new URL('../doc.html', import.meta.url), 'utf8');
 
@@ -109,13 +109,19 @@ test('a dot series draws one dot per point and no line', () => {
   assert.doesNotMatch(svg, /<polyline/);
 });
 
-test('the rail-matrix charts draw every measured cell as its mean and one standard deviation from the fixture, beside one engine dot', () => {
-  const specs = charts(), cells = Object.values(MATRIX).flatMap(row => Object.values(row));
-  for (const [key, mean] of /** @type {[string, number][]} */ ([['rail-matrix-angle', 2], ['rail-matrix-speed', 4]])) {
-    const c = specs[key], bars = (c.boxes ?? []).filter(b => !b.band);
-    assert.equal(bars.length, 12, key);
-    assert.deepEqual(bars.map(b => [b.y0, b.y1]).sort((a, b) => a[0] - b[0]), cells.map(m => [m[mean] - m[mean + 1], m[mean] + m[mean + 1]]).sort((a, b) => a[0] - b[0]), key);
-    assert.deepEqual(c.series.map(s => [s.dots, s.pts.length]), [[true, 12]], key);
-    assert.deepEqual(bars.map(b => (b.x0 + b.x1)/2).sort((a, b) => a - b), c.series[0].pts.map(p => p[0]).sort((a, b) => a - b), `${key}: each bar has its dot`);
+test('the rail-matrix charts draw each cell at its own place, under its own name: the fixture\'s mean and one standard deviation as a bar, the engine\'s fitted reading as a dot', () => {
+  const specs = charts(), blocks = Object.keys(MATRIX), place = { rev: 0, none: 1, run: 2 }, rows = matrix();
+  for (const [key, mean, read] of /** @type {[string, number, (r: any) => number][]} */ ([['rail-matrix-angle', 2, r => r.fit.th], ['rail-matrix-speed', 4, r => r.fit.ratio]])) {
+    const c = specs[key], bars = (c.boxes ?? []).filter(b => !b.band), dots = c.series[0].pts;
+    assert.equal(bars.length, 12, key); assert.equal(c.series.length, 1, key); assert.equal(c.series[0].dots, true, key); assert.equal(dots.length, 12, key);
+    for (const { block, eng, m, r } of rows) {
+      const x = blocks.indexOf(block)*4 + place[/** @type {keyof typeof place} */ (eng)], cell = `${key} ${block} ${eng}`;
+      assert.equal(c.x.names?.[c.x.ticks.indexOf(x)], eng, `${cell}: the tick under it names its english`);
+      const bar = bars.find(b => (b.x0 + b.x1)/2 === x);
+      assert.ok(bar, `${cell}: a bar at x = ${x}`);
+      assert.deepEqual([bar.y0, bar.y1], [m[mean] - m[mean + 1], m[mean] + m[mean + 1]], `${cell}: the bar is the fixture's mean and sd`);
+      const dot = dots.filter(p => p[0] === x);
+      assert.deepEqual(dot, [[x, read(r)]], `${cell}: one dot, the engine's fitted reading`);
+    }
   }
 });
