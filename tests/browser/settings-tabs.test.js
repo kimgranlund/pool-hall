@@ -64,10 +64,22 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     assert.match(await phone.locator('#touchhelp').textContent(), /Pull back on the cue/);
     const box = await phone.locator('#settings [role=tablist]').boundingBox();
     assert.ok(box && box.width <= 390, `the four tabs fit a phone: ${box?.width}`);
+    // the tabs are a Thumb segmented control: 38 px segments whose hit area (::before) reaches into the track, 44 px or more both ways
     for (const t of await phone.locator('#settings [role=tab]').all()) {
-      const b = await t.boundingBox(), w = await t.evaluate(e => e.scrollWidth <= e.clientWidth);
-      assert.ok(b && b.height >= 44 && w, `${await t.textContent()} is a 44 px target and its label fits`);
+      const { hit, fits } = await t.evaluate(e => {
+        const h = getComputedStyle(e, '::before'), r = document.createRange(); r.selectNodeContents(e);
+        const b = e.getBoundingClientRect(), text = r.getBoundingClientRect();
+        return { hit: { w: parseFloat(h.width), h: parseFloat(h.height) }, fits: text.left >= b.left && text.right <= b.right };
+      });
+      assert.ok(hit.w >= 44 && hit.h >= 44 && fits, `${await t.textContent()} is a 44 px target and its label fits: ${JSON.stringify(hit)}`);
     }
+    // a switch's box is the 48 px target, and a hint keeps the width: a select with one goes under its label
+    await phone.tap('#tab-view');
+    const sw = await phone.locator('#guide').boundingBox();
+    assert.ok(sw && sw.height >= 44 && sw.width >= 44, `the aim guide switch is a 44 px target: ${JSON.stringify(sw)}`);
+    await phone.tap('#tab-play');
+    const [lab, sel] = [await phone.locator('label[for=game]').boundingBox(), await phone.locator('#game').boundingBox()];
+    assert.ok(lab && sel && sel.y >= lab.y + lab.height - 1, 'on a phone the game picker sits under its label and hint');
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });

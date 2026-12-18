@@ -30,14 +30,15 @@ Computed by the ui-geometry calculator (ladder preset): base text n = 17 px, uni
 | Toolbar padding, button gap | in `tokens.json` | `--bar-pad`, `--bar-gap` | toolbar (landed) |
 | Control corner | pill | `--radius-pill` (exists) | toolbar |
 | Segmented inner padding | in `tokens.json` (inner buttons 48 − 8 − 2 = 38 px tall, 44 px hit area) | `--seg-pad` | shot panel (landed: the replay speeds) |
-| Row padding, row gap, group gap | 12 px, 18 px, 18 px | `--row-pad`, `--row-gap`, `--group-gap` | Settings |
-| Caption gap, tab gap | 9 px, 6 px | `--caption-gap`, `--tab-gap` | Settings |
-| Panel padding | 24 px | `--panel-pad` | Settings |
+| Row padding, row gap, group gap | in `tokens.json` | `--row-pad`, `--row-gap`, `--group-gap` | Settings (landed) |
+| Caption gap | in `tokens.json` | `--caption-gap` | Settings (landed) |
+| Tab gap | 6 px, not used: the Settings tabs became a segmented control, which takes `--seg-pad` | none | |
+| Panel padding | in `tokens.json` | `--panel-pad` | Settings (landed) |
 | Panel corner | in `tokens.json` | `--radius-l` (new step) | shot panel (landed: the full-bleed panels) |
-| Content corner | 12 px (panel corner − panel padding) | `--radius-s`, retuned from 10 px | Settings |
+| Content corner | in `tokens.json` (panel corner − panel padding) | `--radius-s`, retuned from 10 px | Settings (landed) |
 | Body text | in `tokens.json` (retuned from 16 px) | `--text-body` | toolbar (landed) |
 | Hint, small | 14 px, 12 px | `--text-m`, `--text-s` (exist) | as used |
-| Dialog title | 28 px, not the calculator's 26 | `--text-xl` (exists) | Settings |
+| Dialog title | 28 px, not the calculator's 26 | `--text-xl` (exists) | Settings (landed) |
 
 ## Where Thumb meets the scale rules
 
@@ -81,10 +82,25 @@ Thumb fits them this way:
   where rows, not pills, sit inside.
 - The spin ball, the dial and the readouts keep their sizes; the side column has no panel box, as before.
 
+## Settings as built
+
+- The dialog takes the 36 px panel corner and 24 px padding. Its rows sit in inset lists (a block per group on the page
+  colour, ruled between rows) with the 12 px content corner, so they nest concentric; Controls' key lists are inset
+  lists too. Row labels are 17 px body text, hints 14 px.
+- Buttons and selects in the dialog are 48 px pills. The four checkboxes are switches: a 30 px track in a 48 px tall
+  box, so the box is the target (the boxes were 22 px).
+- The tabs are a segmented control like the replay speeds: 38 px segments in a 48 px track with `--seg-pad`, each
+  hit area 44 px tall. On a phone each column is at least its label's width and the slack goes to the short labels, so
+  Play's hit area is 53 px wide on a 360 px phone.
+- On a phone (600 px and under) the dialog is the screen's width less 8 px each side (the browser's own limit left
+  about 2em), and a select with a hint goes under its label: beside it, a 17 px label and its hint got about 110 px and
+  wrapped a word a line. A select with no hint (Rails, Castings, Ball set, Playback speed) stays beside its label.
+- Settings grew, as the spec expected: Play on a 375 × 667 phone scrolls 768 px in a 587 px dialog (513 px before, no
+  scroll); Equipment 2717 px (2775). Nothing was moved or cut to make it fit.
+
 ## Open, for the view threads
 
 - Which four buttons go behind More: the toolbar thread built the explore thread's proposal, not Kim's pick. Its
   "Foul" was the restart button (the triangle) misnamed in the fixture, so the four are Keys, Speed, Share shot and
   Restart. Their menu items are 48 px rows (icon and name); a wide window shows them as a group in the bar instead.
-- Settings grows at 17 px text: check the short upright phone.
 - Each surface reports frame cost with the profile-break skill and before and after screenshots.
