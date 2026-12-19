@@ -72,16 +72,15 @@ Pages); a private repository can publish only on a paid GitHub plan.
 - Don't stack dependent pull requests. Rebase on `main` before marking ready.
 - The pull requests come from Kim's GitHub account, so a review request to Kim fails; assigning Kim is enough.
 
-## Setup only Kim can do (needs Kim)
+## Setup only Kim can do (done)
+
+Done on 2026-12-16: auto-merge and branch deletion are on, and the `main` ruleset is active; the first quick pull
+request after that proved the path end to end. Pages has been on, with Source set to GitHub Actions, since 2026-12-19.
+The steps stay here for a fresh repository or a reset ruleset:
 
 1. Settings, General, Pull Requests: keep **Allow squash merging** ticked, and tick **Allow auto-merge** and
    **Automatically delete head branches**.
 2. Settings, Rules, Rulesets, New ruleset, **Import a ruleset**: choose `.github/rulesets/main.json`. Check that
    Enforcement status reads **Active**, then press **Create**. Importing only fills in the form. The ruleset then
-   appears in the Rulesets list.
+   appears in the Rulesets list. Without it the gate answers `wait` for every pull request, so nothing merges itself.
 3. Merge a throwaway quick pull request that merges itself, to prove the path end to end.
-
-Until step 2 is done, the gate answers `wait` for every pull request, so nothing merges itself.
-
-Done on 2026-12-16: auto-merge and branch deletion are on, and the `main` ruleset is active. The first quick pull
-request after that proved the path end to end.

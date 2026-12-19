@@ -1,6 +1,6 @@
 # Plan: full-bleed upright phone UI
 
-Status: Kim approved the plan on 16 Dec 2026. Steps 1 (crop geometry) and 2 (tap toggle) are built, and the layout is on by default on phones, with the shot controls in the controls until step 4. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
+Status: Kim approved the plan on 16 Dec 2026. Steps 1 to 4 are built (step 3 in part, as its entry under Order of work says) and the layout is on by default on phones; what is left is Kim's check on an iPhone (#52) and the open questions in #51. The sections below are the plan as written, so "today" in them means before the build; the code's own record is in `src/view/CONTEXT.md` and `src/input/CONTEXT.md`. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
 one with a bare table and one with the score line and toolbar shown. Tracking is issue #50, Kim's decisions are #51 and the device
 check is #52. "Controls layer" below means the layer that a tap shows and hides. The word overlay already names the on-table guides
 in `src/view/overlay.js`.
@@ -307,7 +307,7 @@ assist"), on by default on phones, if Kim wants practice without it.
     pots it (geometry only, no throw). A finger drag is the lever: 0.2° a point within 30 points of the cue ball, 0.02° from 300 points.
     The ‹ › nudge buttons (0.05° a tap, repeating when held) show in the toolbar in this layout only. All values unconfirmed.
 4d. **Built.** The shot-controls panel leaves the controls: they bring the score line and toolbar only, the toolbar's spin button
-    opens the spin face, and the right column shows only while a replay is open. Step 3 (the 8-button toolbar and potted dots) follows.
+    opens the spin face, and the right column shows only while a replay is open. Step 3 was built after it, in part (below).
 
 **Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
 cushion (the pull still loads when the drawn cue runs off the table); a long thin cut (the lever reaches within 0.05° of the potting
