@@ -6,13 +6,14 @@
 import { decodeShot, encodeShot, replayShot } from './shotcode.js';
 import { cloneBall, H } from '../physics/index.js';
 import { unpack, SAMPLE_EVERY, STRIDE } from '../physics/shot.js';
+import { createSoundTrack, eventsUpTo, soundFrame, silence } from './sound.js';
 
 /** @typedef {import('../contracts').BallState} BallState */
 /** @typedef {import('../contracts').Params} Params */
 /** @typedef {import('../contracts').Table} Table */
 /** @typedef {import('../contracts').ShotChunk} ShotChunk */
 /** @typedef {import('../contracts').ShotEnd} ShotEnd */
-/** One recorded shot; `pockets` names the pocket size, for its share code. @typedef {{ params: Params, table: Table, balls: BallState[], chunks: ShotChunk[], end: ShotEnd, pockets?: import('../contracts').PocketKey }} ShotTape */
+/** One recorded shot; `pockets` names the pocket size, for its share code; `strike` the stroke's cue speed and miscue, for its sound (a tape from a shot link has none, and sounds the cue ball's launch speed). @typedef {{ params: Params, table: Table, balls: BallState[], chunks: ShotChunk[], end: ShotEnd, pockets?: import('../contracts').PocketKey, strike?: { V: number, miscue: boolean } }} ShotTape */
 /** @typedef {import('./controller.js').Model} Model */
 /** @typedef {{ active: boolean, index: number, count: number, t: number, duration: number, rate: number, paused: boolean }} ReplayState */
 
@@ -27,13 +28,20 @@ export function createReplay() {
   /** @type {ShotTape | null} */ let tape = null;
   let index = -1, t = 0, rate = 1, paused = false, held = 0, traceT = 0;
   /** @type {BallState[]} */ let shown = [];
-  let lastK = 0;
+  let lastK = 0, ec = 0;
+  /** @type {import('./sound.js').SoundTrack | null} */ let track = null;
 
   const duration = (/** @type {ShotTape} */ s) => s.end.steps*H;
   const samples = (/** @type {ShotTape} */ s) => s.chunks.reduce((n, c) => n + c.count, 0);
   /** @param {ShotTape} s @param {number} k @returns {[Float32Array, number]} */
   const at = (s, k) => { for (const c of s.chunks) if (k < c.start + c.count) return [c.data, k - c.start]; const c = /** @type {ShotChunk} */ (s.chunks.at(-1)); return [c.data, c.count - 1]; };
   const sampleOf = (/** @type {ShotTape} */ s, /** @type {number} */ time) => Math.min(samples(s) - 1, Math.floor(time/(SAMPLE_EVERY*H) + 1e-9));
+  /** a fresh sound track at time t: from the start it sounds the stroke, from a seek only what follows */
+  const listen = (/** @type {ShotTape} */ s) => {
+    track = createSoundTrack({ params: s.params, table: s.table, ids: s.balls.map(b => b.id) });
+    ec = 0; while (ec < s.end.events.length && s.end.events[ec].t <= lastK*SAMPLE_EVERY*H + 1e-9) ec++;
+    if (t === 0) { const c = s.balls.find(b => b.id === 0); if (c) track.strike(s.strike?.miscue ?? false, s.strike?.V ?? Math.hypot(c.vx, c.vy), c.x); }
+  };
   const draw = () => {
     if (!tape) return;
     if (t >= duration(tape)) { shown = tape.end.balls.map(cloneBall); return; }
@@ -48,7 +56,7 @@ export function createReplay() {
     play(i = tapes.length - 1, r = rate) {
       if (i < 0 || i >= tapes.length) return false;
       tape = tapes[i]; index = i; t = 0; rate = r; paused = false; held = 0; traceT = 0; lastK = 0;
-      shown = tape.balls.map(cloneBall); draw();
+      shown = tape.balls.map(cloneBall); draw(); listen(tape);
       return true;
     },
     /** The share code for shot i (default: the last one), or null. @param {number} [i] */
@@ -68,7 +76,7 @@ export function createReplay() {
     /** @param {number} r */
     setRate(r) { rate = Math.max(0.01, Math.min(4, r)); },
     /** Jump to a fraction of the shot. @param {number} f */
-    seek(f) { if (!tape) return; t = Math.max(0, Math.min(1, f))*duration(tape); held = 0; lastK = sampleOf(tape, t); draw(); },
+    seek(f) { if (!tape) return; t = Math.max(0, Math.min(1, f))*duration(tape); held = 0; lastK = sampleOf(tape, t); draw(); listen(tape); },
     stop() { tape = null; index = -1; },
     /** @returns {ReplayState} */
     state: () => ({ active: !!tape, index, count: tapes.length, t, duration: tape ? duration(tape) : 0, rate, paused }),
@@ -84,13 +92,18 @@ export function createReplay() {
       draw();
       // cue trace, as in live play: one point per 12 ms of play while the cue ball moves
       /** @type {{x: number, y: number}[]} */ const cuePath = [];
-      const k = sampleOf(s, t), ci = s.balls.findIndex(b => b.id === 0);
-      for (let j = lastK + 1; j <= k && ci >= 0; j++) {
-        const [dd, i] = at(s, j), o = (i*s.balls.length + ci)*STRIDE;
-        if (dd[o+16] === 1 && (dd[o+2] || dd[o+3]) && (traceT += SAMPLE_EVERY*H) > TRACE_EVERY) { traceT = 0; cuePath.push({ x: dd[o], y: dd[o+1] }); }
+      const k = sampleOf(s, t), ci = s.balls.findIndex(b => b.id === 0), n = s.balls.length, dt2 = SAMPLE_EVERY*H;
+      for (let j = lastK + 1; j <= k; j++) {
+        const [dd, i] = at(s, j), o = (i*n + ci)*STRIDE;
+        if (ci >= 0 && dd[o+16] === 1 && (dd[o+2] || dd[o+3]) && (traceT += dt2) > TRACE_EVERY) { traceT = 0; cuePath.push({ x: dd[o], y: dd[o+1] }); }
+        const [pd, pi] = at(s, j - 1), [es, next] = eventsUpTo(s.end.events, ec, j*dt2); ec = next;
+        track?.interval([pd, pi*n*STRIDE], [dd, i*n*STRIDE], es, j*dt2);
       }
+      // at the end of the shot, any event logged after the last sample
+      if (t >= d && track && ec < s.end.events.length) { const [pd, pi] = at(s, k); track.interval([pd, pi*n*STRIDE], [pd, pi*n*STRIDE], s.end.events.slice(ec), d); ec = s.end.events.length; }
       lastK = k;
-      return { ...live, params: s.params, table: s.table, balls: shown, mode: 'run', simDt: t - t0, cuePath };
+      const sounds = paused ? silence(rate) : soundFrame(track ? track.take() : [], shown, s.params, rate);
+      return { ...live, params: s.params, table: s.table, balls: shown, mode: 'run', simDt: t - t0, cuePath, sounds };
     },
   };
   return api;

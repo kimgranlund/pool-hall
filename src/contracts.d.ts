@@ -406,6 +406,8 @@ export interface SimFrame {
   simDt: number;
   /** cue-ball positions sampled every 12 ms of play while it moves */
   cuePath: { x: number; y: number }[];
+  /** the sound events whose time this call's play passed (app/sound.js), the stroke's on the first call */
+  sounds: SoundEvent[];
 }
 
 /**

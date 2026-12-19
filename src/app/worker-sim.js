@@ -10,6 +10,7 @@
 import { cloneBall, createWorld, strike, H } from '../physics/index.js';
 import { runShot, unpack, SAMPLE_EVERY, STRIDE } from '../physics/shot.js';
 import { inThreadSim } from './sim-port.js';
+import { createSoundTrack, eventsUpTo, DT } from './sound.js';
 
 /** @typedef {import('../contracts').SimPort} SimPort */
 /** @typedef {import('../contracts').World} World */
@@ -41,14 +42,18 @@ export function workerSim(opts = {}) {
   /** @type {ShotEnd | null} */ let end = null;
   /** @type {BallState[]} */ let shown = [];        // what advance returns; overwritten from samples
   let pos = 0, acc = 0, traceT = 0, ci = 0;          // substeps played, unplayed wall time, cue index
+  /** @type {import('../contracts').PhysicsEvent[]} */ let evs = [];   // the chunks' events so far, joined
+  let ec = 0, heard = 0;                             // next event to sound; last sample interval sounded
+  /** @type {import('./sound.js').SoundTrack | null} */ let track = null;
+  /** @type {{ V: number, miscue: boolean } | undefined} */ let stroke;
 
   /** @param {ShotChunk} c */
   const take = c => {
-    chunks.push(c); total += c.count;
-    if (c.end) { end = c.end; if (world) opts.onShot?.({ params: world.params, table: world.table, balls: struck, chunks: chunks.slice(), end }); }
+    chunks.push(c); total += c.count; for (const e of c.events) evs.push(e);
+    if (c.end) { end = c.end; if (world) opts.onShot?.({ params: world.params, table: world.table, balls: struck, chunks: chunks.slice(), end, strike: stroke }); }
   };
   const local = () => { const w = createWorld({ params: need().params, table: need().table, balls: struck.map(cloneBall) }); runShot(w, take); };
-  const fail = () => { if (worker) { worker.terminate(); worker = null; } if (struck.length && !end) { chunks = []; total = 0; local(); } };
+  const fail = () => { if (worker) { worker.terminate(); worker = null; } if (struck.length && !end) { chunks = []; total = 0; evs = []; local(); } };
 
   if (worker) {
     worker.onmessage = e => {
@@ -82,14 +87,27 @@ export function workerSim(opts = {}) {
       if (!cue || !cue.on) throw new Error('strike without a cue ball on the table');
       w.events = [];
       const r = strike(w.params, cue, input);
-      job++; chunks = []; total = 0; end = null; pos = 0; acc = 0; traceT = 0;
+      job++; chunks = []; total = 0; end = null; pos = 0; acc = 0; traceT = 0; evs = []; ec = 0; heard = 0;
       struck = w.balls.map(cloneBall); shown = w.balls.map(cloneBall); ci = w.balls.indexOf(cue);
+      track = createSoundTrack({ params: w.params, table: w.table, ids: struck.map(b => b.id) });
+      track.strike(r.miscue, input.V, cue.x);
+      stroke = { V: input.V, miscue: r.miscue };
       if (worker) worker.postMessage({ job, params: w.params, table: w.table, balls: struck });
       else local();
       return { ...r, launch: Math.hypot(cue.vx, cue.vy) };
     },
     advance(dt, scale) {
       /** @type {{x: number, y: number}[]} */ const cuePath = [];
+      /** sound every sample interval up to sample k; returns the frame's sound events @param {number} k */
+      const hear = k => {
+        const t = /** @type {import('./sound.js').SoundTrack} */ (track);
+        for (; heard < k; heard++) {
+          const a = sample(heard), b = sample(heard + 1); if (!a || !b) break;
+          const [es, next] = eventsUpTo(evs, ec, (heard + 1)*DT); ec = next;
+          t.interval([a[0], a[1]*shown.length*STRIDE], [b[0], b[1]*shown.length*STRIDE], es, (heard + 1)*DT);
+        }
+        return t.take();
+      };
       acc += dt*scale;
       const want = Math.min(Math.floor(acc/H + 1e-9), MAX_STEPS_PER_FRAME);
       const ready = end ? end.steps : Math.max(0, (total - 1)*SAMPLE_EVERY);
@@ -98,7 +116,10 @@ export function workerSim(opts = {}) {
       const from = Math.floor(pos/SAMPLE_EVERY); pos += n;
       if (end && pos >= end.steps) {
         shown = end.balls.map(cloneBall); acc = 0;
-        return { balls: shown, moving: false, simDt: n*H, cuePath };
+        // every interval up to the last sample, then any event logged after it (with the last sample before it)
+        const last = total - 1, sounds = hear(last), s = sample(last);
+        if (s && ec < evs.length) { const o = s[1]*shown.length*STRIDE; track?.interval([s[0], o], [s[0], o], evs.slice(ec), end.steps*H); ec = evs.length; sounds.push(...(track?.take() ?? [])); }
+        return { balls: shown, moving: false, simDt: n*H, cuePath, sounds };
       }
       const k = Math.min(Math.floor(pos/SAMPLE_EVERY), total - 1);
       for (let j = from + 1; j <= k; j++) if (cueMoving(j) && (traceT += SAMPLE_EVERY*H) > TRACE_EVERY) {
@@ -107,7 +128,7 @@ export function workerSim(opts = {}) {
       }
       const s = k >= 0 ? sample(k) : null;
       if (s) unpack(s[0], s[1], shown);
-      return { balls: shown, moving: true, simDt: n*H, cuePath };
+      return { balls: shown, moving: true, simDt: n*H, cuePath, sounds: hear(k) };
     },
     events() { return end ? end.events : []; },
   };

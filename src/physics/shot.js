@@ -20,8 +20,8 @@ export const SAMPLE_EVERY = 4;
 /** Longest shot simulated, seconds of play; anything still moving then is stopped where it is. */
 export const MAX_SHOT_SECONDS = 120;
 
-/** @param {Float32Array} out @param {number} o @param {readonly BallState[]} balls */
-function pack(out, o, balls) {
+/** Write every ball into `out` from offset `o` (the in-thread port keeps the sample before each call this way). @param {Float32Array} out @param {number} o @param {readonly BallState[]} balls */
+export function pack(out, o, balls) {
   for (const b of balls) {
     out[o] = b.x; out[o+1] = b.y; out[o+2] = b.vx; out[o+3] = b.vy; out[o+4] = b.wx; out[o+5] = b.wy; out[o+6] = b.wz;
     for (let k = 0; k < 9; k++) out[o+7+k] = b.Q[k];

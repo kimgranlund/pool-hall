@@ -21,6 +21,7 @@ App
 - `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
 - `preview.test.js`: the aim preview ends where the shot ends.
 - `replay.test.js`: a replay shows what live play showed, at any rate.
+- `sound.test.js`: sound events: a contact's speed against the speed the shot was set up with, through both ports; the break the same through each, under the cap; a replay sounds what live play did, at any rate.
 - `shotcode.test.js`: shot links round-trip exactly and replay the shot; `VERSION` agrees with the fixture (a Kim path).
 - `ai.test.js`: the computer player's geometry, search and driver.
 - `ai-shots.test.js`: combinations, two-rail kicks and one-pocket position play, each with a control that turns it off.
