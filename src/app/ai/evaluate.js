@@ -6,7 +6,7 @@
 import { advance, aimQuery, anyMoving, cloneBall, createWorld, strike, toRest } from '../../physics/index.js';
 import { GAMES, buildCall, resolve, shotRecord } from '../../rules/index.js';
 import { seeded } from '../../rng.js';
-import { BREAK, breakBall, breakShot, freshRack, leave, problemBalls, target } from './geometry.js';
+import { BREAK, breakBall, breakShot, freshRack, leave, moveLeave, problemBalls, target } from './geometry.js';
 import { TRI15, slots } from '../../rules/layout.js';
 
 /** @typedef {import('../../contracts').Params} Params */
@@ -41,9 +41,10 @@ const WIN = 1000;
  * leaves read a little lower and the break-even is approximate; `choose` in plan.js has the last word.)
  * PickPocket, the 2006 Computer Olympiad winner, played safe below a make chance of 0.5 (Smith, Artificial
  * Intelligence 171, 2007). `inHand`: extra cost of giving ball in hand; `point`: per point in the games that count
- * points; `ball`: per ball potted on a kept turn; `free`: per problem ball of mine a shot frees, in 8-ball (`freed`).
+ * points; `ball`: per ball potted on a kept turn; `free`: per problem ball of mine a shot frees, in 8-ball (`freed`);
+ * `move`: in one-pocket, a full `moveLeave` (a ball at the next shooter's pocket with a straight push on it) to whoever shoots next.
  */
-export const W8 = { turn: 150, even: 0.2, inHand: 20, point: 15, ball: 10, free: 12 };
+export const W8 = { turn: 150, even: 0.2, inHand: 20, point: 15, ball: 10, free: 12, move: 25 };
 /** What a table with leave `lv` is worth to the player shooting next. @param {number} lv */
 export const turnValue = lv => W8.turn*(lv - W8.even);
 
@@ -135,8 +136,14 @@ export function straightLeave(s, st, balls, lv) {
   return lv*(1 - k + k*q);
 }
 
-/** Object balls on the table before the shot and off it after. @param {AiState} s @param {BallState[]} balls */
-const potted = (s, balls) => balls.filter(b => b.id !== 0 && !b.on && s.balls.some(q => q.id === b.id && q.on)).length;
+/**
+ * Object balls on the table before the shot and off it after; in one-pocket, not those in the other player's pocket,
+ * which score for them. @param {AiState} s @param {BallState[]} balls
+ */
+function potted(s, balls) {
+  const theirs = s.match.game === 'onepocket' ? s.match.players[s.match.turn === 0 ? 1 : 0].pocket : null;
+  return balls.filter(b => b.id !== 0 && !b.on && (theirs == null || b.pocket !== theirs) && s.balls.some(q => q.id === b.id && q.on)).length;
+}
 
 /**
  * Score a table at rest for `me`, after the rules have refereed the shot.
@@ -149,10 +156,11 @@ export function scoreOutcome(s, st, balls, w = 0) {
   const pts = ((st.players[me].score - s.match.players[me].score) - (st.players[op].score - s.match.players[op].score))*W8.point;
   if (st.choice) return pts - 20;
   const shooter = st.turn, g = GAMES[st.game];
-  const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank', directs: st.game !== 'bank' };
+  const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank' || st.game === 'onepocket', directs: st.game !== 'bank' };
   let lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), { ...opt, next: bs => g.legalFirst(st, bs) }), pos = field(s, st, balls, w);
   if (st.game === 'straight') lv = straightLeave(s, st, balls, lv);
-  const fr = freed(s, st, balls);
+  const fr = freed(s, st, balls), nextPocket = st.players[shooter].pocket;
+  if (st.game === 'onepocket' && nextPocket != null && w) pos += (shooter === me ? 1 : -1)*W8.move*moveLeave(s.params, s.table, balls, nextPocket, opt.inHand);
   if (shooter === me) return pts + pos + fr + turnValue(lv) + W8.ball*potted(s, balls);
   return pts + pos + fr - turnValue(lv) - (st.inHand !== 'none' ? W8.inHand : 0);
 }

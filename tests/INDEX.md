@@ -28,6 +28,7 @@ App
 - `ai-patterns.test.js`: pattern play: where the cue ball can go after a pot, and the shape it leaves on the ball after.
 - `ai-breakouts.test.js`: problem balls in 8-ball: which balls count, the credit for freeing one, and the break-out strokes tried.
 - `ai-straight.test.js`: straight pool's break ball: which balls count, the break shot after a rerack, and the leave that keeps one.
+- `ai-onepocket.test.js`: the computer player in one-pocket: the other player's banks and moves in the table value, moves weighed against safeties, the one-pocket break.
 - `ai-realism.test.js`: the computer player chooses as a real player would: luck earns nothing, and shots are chosen under a real stroke error.
 
 Input

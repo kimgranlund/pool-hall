@@ -210,6 +210,33 @@ export function leave(P, table, balls, legal, opt = {}) {
   return best;
 }
 
+/**
+ * One-pocket's other offence: how well the shooter at the cue ball can play a move on a ball that already lies near
+ * their pocket, sending it on toward it, 0 to 1. Each ball counts its nearness to the pocket (falling off over `MOVE_NEAR` m) times
+ * how easily the cue ball reaches the side of it that sends it there: the cosine of the cut and a fall-off over
+ * `MOVE_REACH` m of cue-ball travel, with a clear path. Ball in hand counts as the best move on the table, uncut and
+ * from close by. A pot counts in `leave`; this is what a shooter has when there is no pot, which in one-pocket is
+ * most turns, and it is why a player sends the cue ball back up the table after a safety.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number} pocket @param {boolean} inHand
+ */
+export function moveLeave(P, table, balls, pocket, inHand) {
+  const { R, L, W } = P, cue = balls.find(b => b.id === 0), [tx, ty] = target(table.pockets[pocket], R), free = inHand || !cue || !cue.on;
+  let best = 0;
+  for (const o of balls) {
+    if (!o.on || o.id === 0) continue;
+    const e = Math.hypot(tx - o.x, ty - o.y), near = Math.exp(-e/MOVE_NEAR); if (near <= best) continue;
+    if (free || e < 1e-6) { best = near; continue; }
+    const cx = /** @type {BallState} */ (cue).x, cy = /** @type {BallState} */ (cue).y, ux = (tx - o.x)/e, uy = (ty - o.y)/e, gx = o.x - 2*R*ux, gy = o.y - 2*R*uy;
+    if (gx < R || gx > L - R || gy < R || gy > W - R) continue;   // frozen to the cushion on the far side: no move that way
+    const vx = gx - cx, vy = gy - cy, d = Math.hypot(vx, vy), c = d < 1e-6 ? 1 : (vx*ux + vy*uy)/d;
+    if (c < 0.35 || !clear(balls, R, cx, cy, gx, gy, [0, o.id])) continue;
+    best = Math.max(best, near*c*Math.exp(-d/MOVE_REACH));
+  }
+  return best;
+}
+/** Distances (m) over which a ball's nearness to a pocket and the cue ball's reach to it fall off by e, in `moveLeave`. */
+export const MOVE_NEAR = 0.6, MOVE_REACH = 1.2;
+
 /** Weight of the shape on the ball after in a leave, and how many pots are looked at for it. */
 export const PATTERN = 0.3, PATTERN_LINES = 4;
 /** How far (m) the cue ball is sent after the pot, and the turn (rad) follow or draw gives its path off the tangent line. */
