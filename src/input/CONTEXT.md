@@ -16,6 +16,10 @@
   drag loads power by its distance from the press, in any direction (Kim, 16 Dec 2026: the player drags whichever way
   suits the hand). On a touch screen a press on the drawn cue behind the cue ball pulls it back along the line
   (`onCueStick`, `pullDelta`; docs/mobile-full-bleed.md section 10). A modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
+- Letting go of the stroke key (Cmd or Ctrl) during a stroke drag, before the button, calls the stroke off and drops
+  the power to nothing, as Esc does: the player has changed their mind (Kim, 19 Dec 2026). The touch pull on the cue
+  holds no key, so it is left alone. `table.js` hears the keyup, and a move that arrives without the key held covers a
+  keyup the page missed.
 - On a phone in the full-bleed layout a tap on the cue ball opens the spin control beside the ball, with the named spins
   (`quickTip`, `facePlace`; docs/mobile-full-bleed.md section 10, step 4b). So with ball in hand a press on the cue ball
   holds it and only a move past the tap distance places it: a tap must not jump the ball toward the finger.

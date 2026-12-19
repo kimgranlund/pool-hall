@@ -5,7 +5,8 @@
 //         Shift: one tenth. A finger in the full-bleed phone layout drives the lever instead: the same turn, at a rate set
 //         by its distance from the cue ball (leverTurn), finer the farther out
 //   Cmd+Shift (Ctrl+Shift) drag: tip offset (english, follow, draw)     V held + drag: cue elevation (Shift: a tenth)
-//   Cmd (Mac) / Ctrl drag: the distance from the press, any direction, loads power; release to shoot (Shift during the drag: a tenth)
+//   Cmd (Mac) / Ctrl drag: the distance from the press, any direction, loads power; release to shoot (Shift during the drag: a tenth);
+//         letting go of Cmd/Ctrl before the button calls the stroke off and drops the power (the player changed their mind)
 //   touch: press on the drawn cue behind the cue ball and pull back along it; release to shoot, back to the start calls it off
 //   Option/Alt is never used: in Claude's artifact viewer it opens commenting
 //   C + click a ball: call it     click a pocket mark: call it
@@ -94,6 +95,7 @@ export function bindTable(tableEl, c, view, sh) {
       }
       case 'power': {
         if (m.mode !== 'pull') { drag = null; sh.lock(null); sh.setMods(modsOf(e, sh.mac, sh.held())); break; }   // Escape cancelled the stroke
+        if (!drag.line && !(sh.mac ? e.metaKey : e.ctrlKey)) { finish(true); sh.setMods(modsOf(e, sh.mac, sh.held())); break; }   // the stroke key let go (its keyup was missed): called off
         // Shift that lands before the pointer has really moved means Cmd+Shift, a spin drag, not a fine stroke: switch
         // without shooting (later, Shift makes the stroke fine and the power bar stays up)
         if (fine && !drag.far) {   // far is from the moves before this one, so Shift that came with the first real move still counts
@@ -130,6 +132,13 @@ export function bindTable(tableEl, c, view, sh) {
     else if (d.kind === 'spin' || d.kind === 'angle') c.endAdjust();
     else if (d.kind === 'place' && d.moving) { c.endPlace(); tableEl.style.cursor = ''; }
   };
+  // letting go of the stroke key mid-stroke calls it off and drops the power: the player has changed their mind (Kim, 19 Dec 2026)
+  window.addEventListener('keyup', e => {
+    if (drag?.kind !== 'power' || drag.line || e.key !== (sh.mac ? 'Meta' : 'Control')) return;
+    const id = drag.id; finish(true);
+    if (tableEl.hasPointerCapture(id)) tableEl.releasePointerCapture(id);
+    sh.setMods(modsOf(e, sh.mac, sh.held()));
+  });
   tableEl.addEventListener('pointerup', e => { if (drag?.id === e.pointerId) finish(false); });
   tableEl.addEventListener('pointercancel', e => { if (drag?.id === e.pointerId) finish(true); });
   // a pointer whose up never arrives (a system gesture) releases its capture: end the drag, or the table would ignore every press after it
