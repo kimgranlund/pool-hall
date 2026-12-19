@@ -6,7 +6,7 @@ Read this first, then only the file the task needs. README.md has the layout and
 
 | To find | Read | Checked by |
 |---|---|---|
-| What each file in a folder holds; the invariants, decisions and traps for working there | that folder's `INDEX.md` (file map) and `CONTEXT.md` (why and how), in `src/`, `src/physics/`, `src/rules/`, `src/app/`, `src/view/`, `src/input/`, `tests/`, `tools/` and `docs/` (`src/app/ai/`, `src/rules/games/` and `tests/browser/` have an `INDEX.md` too) | `node tools/check-context.js` (each `INDEX.md` lists exactly its folder; those folders must have both files) |
+| What each file in a folder holds; the invariants, decisions and traps for working there | that folder's `INDEX.md` (file map) and `CONTEXT.md` (why and how), in `src/`, `src/physics/`, `src/rules/`, `src/app/`, `src/view/`, `src/input/`, `src/audio/`, `tests/`, `tools/` and `docs/` (`src/app/ai/`, `src/rules/games/` and `tests/browser/` have an `INDEX.md` too) | `node tools/check-context.js` (each `INDEX.md` lists exactly its folder; those folders must have both files) |
 | A type that crosses a module boundary (stroke, shot record, match state, sim port) | `src/contracts.d.ts` | `npm run check` (tsc, strict) |
 | What a pool term means and which word to use (cue angle or elevation, cushion or rail, stroke or shot) | `vocabulary.json` | `node tools/check-context.js` |
 | Which fouls exist and how each is worded | `FoulKind` in `src/contracts.d.ts`, `FOUL_TEXT` in `src/rules/outcome.js` | `npm run check`, `tests/rules.test.js` |
