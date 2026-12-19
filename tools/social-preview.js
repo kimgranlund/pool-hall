@@ -18,6 +18,9 @@ const TABLE = { h: 820, left: -140, top: -90 };
 const tokens = /** @type {{ tokens: { name: string, value: string }[] }} */ (JSON.parse(readFileSync(new URL('../tokens.json', import.meta.url), 'utf8')));
 const tok = (/** @type {string} */ n) => { const t = tokens.tokens.find(t => t.name === n); if (!t) throw new Error(`no token ${n}`); return t.value; };
 
+/** Two animation frames: the view has drawn what the last command set. */
+const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))));
+
 const site = await serve();
 const browser = await chromium.launch();
 try {
@@ -30,9 +33,9 @@ try {
   // the break is recorded whole only once the balls stop and the shot settles
   await game.waitForFunction(() => { const p = /** @type {any} */ (window).__pool; return p.controller.model().mode !== 'run' && p.replay.count() > 0; }, null, { timeout: 30000 });
   await game.evaluate(() => { const r = /** @type {any} */ (window).__pool.replay; r.play(); r.pause(); });
-  await game.waitForTimeout(300);
+  await game.evaluate(frames);
   await game.evaluate(t => { const r = /** @type {any} */ (window).__pool.replay; r.seek(t/r.state().duration); }, BURST);
-  await game.waitForTimeout(300);
+  await game.evaluate(frames);
   const table = (await game.locator('#table').screenshot()).toString('base64');
 
   // 2. The card.
@@ -43,8 +46,8 @@ try {
 body{margin:0}
 .card{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${tok('--bg')}}
 .table{position:absolute;height:${TABLE.h}px;left:${TABLE.left}px;top:${TABLE.top}px}
-.fade{position:absolute;inset:0;background:linear-gradient(90deg,${tok('--bg')} 380px,${tok('--bg')}cc 440px,${tok('--bg')}00 600px)}
-.copy{position:absolute;left:72px;top:72px;bottom:64px;width:520px;display:flex;flex-direction:column}
+.fade{position:absolute;inset:0;background:linear-gradient(90deg,${tok('--bg')} 560px,${tok('--bg')}cc 620px,${tok('--bg')}00 760px)}
+.copy{position:absolute;left:72px;top:72px;bottom:72px;width:520px;display:flex;flex-direction:column}
 .lockup{display:flex;align-items:baseline;gap:10px;margin:0}.lockup svg{width:37px;height:37px}
 .wordmark{font:800 40px/1 Archivo;font-stretch:80%;letter-spacing:-.02em;color:${tok('--ink')}}
 h1{margin:auto 0 0;font:800 64px/1 Archivo;font-stretch:80%;letter-spacing:-.02em;color:${tok('--ivory')}}
@@ -61,7 +64,9 @@ p{margin:22px 0 0;font:400 22px/1.35 Inter;color:${tok('--mute')};max-width:420p
  </div>
 </div>`);
   await card.evaluate(() => document.fonts.ready);
-  if (!(await card.evaluate(() => document.fonts.check('800 64px Archivo')))) throw new Error('Archivo did not load (the fonts need the network)');
+  // fonts.check() is true when no face is declared at all, so ask for loaded faces instead
+  const loaded = await card.evaluate(async () => (await document.fonts.load('800 64px Archivo')).length > 0 && (await document.fonts.load('22px Inter')).length > 0);
+  if (!loaded) throw new Error('Archivo or Inter did not load (the fonts need the network)');
   await card.locator('.card').screenshot({ path: out });
   console.log(`wrote ${out}`);
 } finally { await browser.close(); await site.close(); }

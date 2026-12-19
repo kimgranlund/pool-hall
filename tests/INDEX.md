@@ -40,6 +40,7 @@ The repo's own checks
 - `boundaries.test.js`: which layer may import which.
 - `css-motion.test.js`: the checkable rules of `.claude/rules/css-motion.md`, each with a planted fault.
 - `tokens.test.js`: `tokens.json` against the `:root` rule and the chrome CSS.
+- `social-preview.test.js`: the link preview image the page names exists, is the declared size, and is published by the Pages workflow.
 - `charts.test.js`: plants a stale chart, an unknown chart and a broken series and checks `tools/charts.js` reports each; checks the measured ranges the charts draw against their sources, and the browser-test count against a planted folder.
 - `check-context.test.js`: plants route, index, README and retired-label drift and checks `tools/check-context.js` reports each.
 - `repo-context.test.js`: `CLAUDE.md` loads `AGENTS.md`; every skill has a name and a description.
