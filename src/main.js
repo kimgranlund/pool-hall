@@ -12,7 +12,8 @@ import { PROFILE_KEY, createProgress } from './app/progress.js';
 import { createOnboarding, entry } from './app/onboarding.js';
 import { GAMES } from './rules/index.js';
 import { createView } from './view/index.js';
-import { bindInput } from './input/index.js';
+import { bindInput, bindSound } from './input/index.js';
+import { createAudio } from './audio/index.js';
 
 /** @typedef {import('./app/controller.js').Snapshot} Snapshot */
 /** @typedef {{ snapshot?(fn: () => unknown): void, ready?(fn: (data: unknown) => void): void, data?: unknown }} Hot */
@@ -50,6 +51,11 @@ const link = location.hash.startsWith('#shot-') || location.hash === '#play';
 bindInput(tableEl, c, view, navigator, { record: onboarding, setOpponent: l => ai.setLevel(l),
   first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) });
 
+// the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
+const audio = createAudio();
+bindSound(audio);
+document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
+
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen
 /** Player 2 on a fresh load. @type {import('./app/ai/plan.js').Level | null} */
 const DEFAULT_P2 = 'strong';
@@ -66,6 +72,7 @@ const frame = (/** @type {number} */ dt) => {
   const shown = replay.frame(c.model(), dt);
   if (!shown) { ai.tick(); preview.update(c, performance.now()); }   // both wait while a replay plays
   view.render(shown ?? { ...c.model(), preview: preview.paths() }, GAMES[c.model().match.game], c.power());
+  audio.play((shown ?? c.model()).sounds);
 };
 
 /** @type {Hot | undefined} */
@@ -99,7 +106,7 @@ const openHash = () => {
 openHash(); addEventListener('hashchange', openHash);
 
 // test hook: read-only access for the browser tests
-/** @type {any} */ (window).__pool = { controller: c, sim: () => sim.kind(),
+/** @type {any} */ (window).__pool = { controller: c, sim: () => sim.kind(), audio: { state: audio.state },
   preview: { setLength: preview.setLength, length: preview.length, kind: preview.kind, current: preview.current, paths: () => replay.state().active ? null : preview.paths() },
   replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),

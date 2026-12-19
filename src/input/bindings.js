@@ -23,7 +23,7 @@ import { CUE_STEP, FINE, REPLAY_RATES, REPLAY_SCRUB, STEP } from './gestures.js'
  *   | { ctx: 'mod', keys: Readonly<Record<string, ModAction>>, help: string, dt?: string, notMac?: readonly string[] }
  *   | { ctx: 'replay', keys: Readonly<Record<string, ReplayAction>>, help: string, dt?: string }
  *   | { ctx: 'replaying', keys: Readonly<Record<string, ReplayingAction>>, help: string, dt?: string }
- *   | { ctx: 'cancel' | 'player' | 'controls', keys: readonly string[], help: string, dt?: string }
+ *   | { ctx: 'cancel' | 'player' | 'controls' | 'sound', keys: readonly string[], help: string, dt?: string }
  *   | { ctx: 'hold', keys: readonly string[], help: string, dt: string, legend: { k: LegendKey, text: string } }
  *   | { ctx: 'pointer' | 'note', dt: string, help: string, legend?: { k: LegendKey, text: string } }} Binding
  */
@@ -92,6 +92,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'replaying', keys: { ' ': 'pause', arrowleft: 'back', arrowright: 'forward', escape: 'stop' }, dt: 'During a replay', help: `[Space] pauses, [←] [→] scrub ${FRACTION[REPLAY_SCRUB] ?? num(REPLAY_SCRUB)} s, [Esc] returns to the table` },
   { ctx: 'player', keys: ['\\'], dt: '[\\] or the full-screen button', help: 'Player mode: the game alone, full screen where the browser allows it (on an iPhone it fills the window). [Esc] leaves browser full screen; [\\] or the button leaves player mode. A link ending in #play opens in it' },
   { ctx: 'controls', keys: ['h'], dt: '[h@], or a tap on the table', help: 'Phone held upright in player mode, with the table filling the screen: show or hide the score line and the toolbar. They hide again when you aim, place the cue ball or start a stroke' },
+  { ctx: 'sound', keys: ['m'], help: 'Sound on or off: the balls, cushions, pockets and cue. Volume is in Settings, Aim & view' },
   { ctx: 'note', dt: 'Keys button', help: 'Shows the key legend at the top of the window; it also shows by itself while a modifier is held' },
   { ctx: 'note', dt: 'Toolbar', help: 'Under the table (down the left side on a phone on its side): Settings, Full screen; Keys, Spin and power, Playback speed (steps through the speeds in Settings), Replay, Copy link; Restart, Undo, Redo. Hover or tab to a button to see its name. Holding {stroke} shows the power bar while the spin and power controls are hidden' },
   { ctx: 'note', dt: 'Upright phone or tall window', help: 'The table turns on its side when that makes it at least 15% longer (5% on a tablet held upright, and on a phone held upright unless that makes it more than 15% shorter), with the head end at the bottom; the trays stay under it' },

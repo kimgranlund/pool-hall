@@ -11,6 +11,7 @@ import { bindControls } from './controls.js';
 import { bindSettingsTabs } from './settings.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 import { bindOnboarding } from './onboarding.js';
+export { bindSound } from './sound.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('../view/index.js').View} InputView */

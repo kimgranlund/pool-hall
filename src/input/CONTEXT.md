@@ -12,6 +12,12 @@
 
 ## Decisions
 
+- Sound is on by default at full volume (the audio layer's master level is 0.6), and M turns it on or off (the sound
+  plan, Kim 2026-12-19). Volume is a three-step select, not a slider: a range input would need new chrome CSS for a
+  control the Settings rows have no other use for. Input reaches the audio only through the port `main.js` passes
+  (`bindSound`), and wakes it on the first pointerdown or keydown anywhere, since browsers keep audio suspended until
+  a gesture.
+
 - A plain drag turns the aim by the pointer's turn around the cue ball and never points the cue at the pointer; a stroke
   drag loads power by its distance from the press, in any direction (Kim, 16 Dec 2026: the player drags whichever way
   suits the hand). On a touch screen a press on the drawn cue behind the cue ball pulls it back along the line
