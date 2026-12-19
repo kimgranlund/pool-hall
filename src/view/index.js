@@ -237,7 +237,7 @@ export function createView(els) {
       renderElevation(m.stroke.theta*180/Math.PI, m.jumpZone, m.cueSlot === 'jump');
       ob.render(m);
     },
-    /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap, the setup pick. */
+    /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap (and letting go of every cap), the setup pick. */
     onboarding: {
       /** @param {import('./onboarding.js').Screen} s */ show: s => ob.show(s),
       screen: () => ob.screen(),
@@ -245,6 +245,7 @@ export function createView(els) {
       device: () => ob.device(),
       /** @param {(d: import('./onboarding.js').LessonDevice) => import('./onboarding.js').LessonHints} f */ setHints: f => ob.setHints(f),
       /** @param {string} cap @param {boolean} down */ key: (cap, down) => ob.key(cap, down),
+      release: () => ob.release(),
       /** @param {import('./onboarding.js').SetupPick} p */ setPick: p => ob.setPick(p),
       pick: () => ob.pick(),
     },
