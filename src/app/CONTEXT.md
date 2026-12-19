@@ -128,7 +128,7 @@
 
 - One-pocket is played as one-pocket (Kim, 2026-12-19: "I don't think the computer understands one-pocket at all").
   Five gaps, found by watching pro against pro: a move (a ball sent toward your pocket, not potted) was held to a
-  pot's make rate in `choose` and had to beat the best safety by `MARGIN`, so it was played about once in 120 shots;
+  pot's make rate in `choose` and had to beat the best safety by `MARGIN`, so it was played 5 times in 398 shots in the head to head below (11 in 442 after);
   it is now weighed as a safety (`kindOf` in plan.js). The table value counted only straight shots into the next
   shooter's pocket, so banks were left open; it counts banks now. Where nobody has a pot, which in one-pocket is most
   turns, every safety scored the same, and the cue ball was left at the foot rail by the balls; the next shooter's
@@ -138,8 +138,10 @@
   level gets moves (2) and the position term (`field`, 12), which it had none of. (Also: a ball sent into the other
   player's pocket no longer earns `W8.ball` on a kept turn.) `W8.move`, `MOVE_NEAR` and
   `MOVE_REACH` are tuned by eye on test tables, not sourced. Measured head to head (both seats pro at the tournament
-  error, new in seat 2, `tools/ai-bench.js onepocket` with `OLD`): RESULTS. The search takes about THINK s a shot
-  at pro instead of about 1.3 s. Not handled: the score (a ball near a player who needs one more is valued as at
+  error, new in seat 2, `tools/ai-bench.js onepocket 20` with `OLD`, seed 99): 12 games to 8 (about 0.9 standard errors, not
+  settled), with 57 banks played against 17. Thinking time was 3.4 s a shot against 4.1 s for the old version, both
+  slowed by sharing one 4-core machine, so no added cost was measured. The one-pocket break was chosen in none of the
+  20 games: under the planning error the soft breaks scored higher, and it stays in the search for the table to decide. Not handled: the score (a ball near a player who needs one more is valued as at
   0 to 7), and which pocket to choose (always the first).
 
 ## Traps
