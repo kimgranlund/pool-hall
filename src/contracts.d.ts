@@ -439,8 +439,44 @@ export interface ShotChunk {
   start: number;
   count: number;
   data: Float32Array;
+  /**
+   * The events logged after the previous chunk's last sample, up to and including this chunk's
+   * last sample (the last chunk: up to the end). Joined in order they are `end.events`, so the
+   * page can play a sound for a contact while the rest of the shot is still being simulated.
+   */
+  events: PhysicsEvent[];
   end: ShotEnd | null;
 }
+/** What a sound event is the sound of: one per physics event type, plus the stroke and a landing from the air. */
+export type SoundKind = 'ball' | 'cushion' | 'jaw' | 'pocket' | 'off' | 'strike' | 'miscue' | 'land';
+/**
+ * One sound to play (app/ to audio/): a contact, the stroke or a landing, worked out from the
+ * physics event log and the 2 ms samples. The word is sound event: cue means the stick (vocabulary.json).
+ */
+export interface SoundEvent {
+  kind: SoundKind;
+  /** seconds of play after the strike */
+  t: number;
+  /** how hard, m/s: the normal closing speed of a contact, the cue speed of a stroke, the downward speed of a landing */
+  speed: number;
+  /** where across the table's length it happened, 0 (head rail) to 1 (foot rail), for stereo pan */
+  x: number;
+  /** the balls involved */
+  ids: number[];
+  /** pocket drops only: how many balls already lie in that pocket */
+  depth?: number;
+}
+/** The sound for one frame: the sound events whose time the playhead passed, and the rolling level. */
+export interface SoundFrame {
+  events: SoundEvent[];
+  /** the sum of the moving balls' speeds on the cloth, m/s; 0 when nothing rolls */
+  rolling: number;
+  /** some ball is sliding (not yet rolling), which brightens the rolling noise */
+  sliding: boolean;
+  /** play seconds per wall second: 1 live, the replay rate in a replay; audio stretches the gaps by it */
+  timeScale: number;
+}
+
 /** Main thread to the simulation worker: run this struck table to rest. */
 export interface ShotRequest { job: number; params: Params; table: Table; balls: BallState[]; }
 /** Simulation worker to main thread. */
