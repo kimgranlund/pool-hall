@@ -20,7 +20,7 @@ so the threads run one after another in this order: toolbar (with the More menu)
 
 ## The values and their tokens
 
-Computed by the ui-geometry calculator (ladder preset): base text n = 17 px, unit q = 6 px. Not yet seen in the game.
+Computed by the ui-geometry calculator (ladder preset): base text n = 17 px, unit q = 6 px. All three surfaces have adopted it: the toolbar (PR 94), the shot panel (PR 96) and Settings (PR 97).
 
 | Thumb | Value | Token | First surface |
 |---|---|---|---|

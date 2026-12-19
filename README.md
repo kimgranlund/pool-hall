@@ -1,7 +1,13 @@
 # Pool Hall
 
 A pool table drawn with DOM and CSS only, on a physics engine and a rules engine for six games.
-The write-up is `doc.html` (the page loads it under the table); this file only says how to work on the code.
+
+**Play it:** https://kimgranlund.github.io/pool-hall/ (a mouse and keyboard or a phone; the first visit starts with
+short lessons). **How it works:** https://kimgranlund.github.io/pool-hall/doc.html, the write-up on the physics, the
+rules, the computer opponent and how sure we are of each claim. The page is published from `main` after CI passes
+(`docs/merging.md`, The public page).
+
+The write-up is `doc.html` (the page loads it under the table); the rest of this file says how to work on the code.
 AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses. `icon.svg` is the favicon, the Pocket mark cut for small sizes (`docs/brand.md`).
 
 ## Layout
@@ -23,7 +29,7 @@ src/main.js          wiring and the frame loop
 src/rng.js           the seeded random source
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/               the checks npm run verify runs, the merge gate, and the benches and profilers
-docs/                guides AGENTS.md routes to (adding a game, merging)
+docs/                guides AGENTS.md routes to (adding a game, merging, the brand, the Thumb geometry, the phone layout)
 .github/             CI, the PR gate, CI-on-main, Pages and stale workflows, the PR template, the ruleset for main
 .claude/             rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```
@@ -48,3 +54,7 @@ Serve the folder over HTTP to play (ES modules do not load from `file://`), for 
 `tests/fixtures/physics-golden.json` holds the output of the pre-module engine; the golden tests
 require the physics to reproduce it bit for bit. Change it only for a deliberate physics change;
 `.claude/rules/physics.md` says what such a change owes (its source, the write-up, the shot-link version).
+
+## Licence
+
+MIT; see `LICENSE`.
