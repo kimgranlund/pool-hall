@@ -2,7 +2,7 @@
 
 ## Invariants
 
-- Imports run one way: rules may import physics, app may import both, view and input import no other layer at runtime,
+- Imports run one way: rules may import physics, app may import both, view, input and audio import no other layer at runtime,
   and `src/main.js` wires them (`tests/boundaries.test.js` holds the table; README's Layout says it in prose).
 - No bare imports in `src/`: every import is a relative path, so the page loads as plain ES modules with no build step.
 - A type that crosses a layer lives in `src/contracts.d.ts`; `npm run check` type-checks the JavaScript against it

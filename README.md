@@ -25,6 +25,7 @@ src/app/             the controller (modes, shot lifecycle, undo/redo), the SimP
                      the cue rack, experience points and the saved profile, and the computer player (src/app/ai/)
 src/view/            the DOM writer: table, balls, overlays, the score line, trays, the shot controls' display
 src/input/           pointer, keys, shot controls and settings turned into controller commands; the bindings table
+src/audio/           the table's sounds: synthesized voices scheduled on the Web Audio clock from the frame's sound events
 src/main.js          wiring and the frame loop
 src/rng.js           the seeded random source
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
@@ -34,7 +35,7 @@ docs/                guides AGENTS.md routes to (adding a game, merging, the bra
 .claude/             rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```
 
-Imports run one way: rules may import physics, app may import both, and view and input import no
+Imports run one way: rules may import physics, app may import both, and view, input and audio import no
 other layer at runtime (they take what they need from the controller); main.js wires them.
 `tests/boundaries.test.js` enforces it.
 

@@ -11,3 +11,4 @@ folder disagree. Each layer folder has its own `INDEX.md` and `CONTEXT.md`.
 - `app/`: the controller, the shot ports and workers, preview, replay, shot links, the cue rack, the computer player.
 - `view/`: the DOM writer.
 - `input/`: pointer, keys and controls turned into controller commands.
+- `audio/`: the table's sounds, synthesized and scheduled on the Web Audio clock from the frame's sound events.
