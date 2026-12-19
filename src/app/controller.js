@@ -160,6 +160,7 @@ export function createController(opts = {}) {
   let simDt = 0;
   /** @type {{x: number, y: number}[]} */ let cuePath = [];
   /** @type {import('../contracts').SoundFrame} */ let sounds = silence();
+  let playhead = 0;                          // seconds of play since the strike
   let scale = 1;
   /** Pull of the last normal (non-break) stroke: the guide's power when none is loaded. */
   let lastPull = GUIDE_PULL;
@@ -270,10 +271,10 @@ export function createController(opts = {}) {
 
   /** @param {number} tick wall seconds since the last frame */
   function tick(tick) {
-    cuePath = []; simDt = 0; sounds = silence(scale);
+    cuePath = []; simDt = 0; sounds = silence(scale, playhead);
     if (mode !== 'run') { lessonTick(tick); return; }
     const f = sim.advance(tick, scale);
-    live = f.balls; simDt = f.simDt; cuePath = f.cuePath; sounds = soundFrame(f.sounds, f.balls, params, scale);
+    live = f.balls; simDt = f.simDt; cuePath = f.cuePath; playhead += f.simDt; sounds = soundFrame(f.sounds, f.balls, params, scale, playhead);
     watchOver(live);
     notePots(live);
     if (!f.moving) settle();
@@ -486,7 +487,7 @@ export function createController(opts = {}) {
       played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, over: false, done: false, cue: { x: c.x, y: c.y, z: c.z }, phi: stroke.phi, V, start: [c.x, c.y] };
       pending = lastCall = buildCall(game(), match, balls, aim, picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
-      const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
+      playhead = 0; const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
       lastStrike = { V, launch: r.launch, miscue: r.miscue, squirtDeg: r.squirtDeg, cue: build.name, slot };
       if (!match.brk && stroke.pull > MIN_PULL) lastPull = stroke.pull;
       mode = 'run'; stroke.pull = 0; offAtStrike = new Set(balls.filter(b => !b.on).map(b => b.id));

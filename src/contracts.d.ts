@@ -477,6 +477,8 @@ export interface SoundFrame {
   sliding: boolean;
   /** play seconds per wall second: 1 live, the replay rate in a replay; audio stretches the gaps by it */
   timeScale: number;
+  /** seconds of play since the strike at the end of this frame: an event at t sounds (playhead - t)/timeScale before now */
+  playhead: number;
 }
 
 /** Main thread to the simulation worker: run this struck table to rest. */

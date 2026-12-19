@@ -102,7 +102,7 @@ export function createReplay() {
       // at the end of the shot, any event logged after the last sample
       if (t >= d && track && ec < s.end.events.length) { const [pd, pi] = at(s, k); track.interval([pd, pi*n*STRIDE], [pd, pi*n*STRIDE], s.end.events.slice(ec), d); ec = s.end.events.length; }
       lastK = k;
-      const sounds = paused ? silence(rate) : soundFrame(track ? track.take() : [], shown, s.params, rate);
+      const sounds = paused ? silence(rate, t) : soundFrame(track ? track.take() : [], shown, s.params, rate, t);
       return { ...live, params: s.params, table: s.table, balls: shown, mode: 'run', simDt: t - t0, cuePath, sounds };
     },
   };

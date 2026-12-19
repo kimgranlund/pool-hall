@@ -111,6 +111,14 @@ test('sound: the 9-ball break sounds through the worker port as through this thr
   eb.forEach((e, i) => assert.ok(Math.abs(e.speed - ea[i].speed) <= 1e-4*Math.max(1, ea[i].speed), `${e.kind} ${e.speed} vs ${ea[i].speed}`));
   // each sound plays in the frame whose play passed its time: none sounds before its frame, none later
   assert.ok(a.some(f => f.rolling > 0), 'the balls roll');
+  for (const fr of [a, b]) {
+    let prev = 0;
+    for (const f of fr) {
+      assert.ok(f.playhead >= prev, 'the playhead never runs back'); prev = f.playhead;
+      // a sound is reported in the frame whose play passed its time: after the last frame's playhead, by this one's
+      for (const e of f.events) if (e.kind !== 'off') assert.ok(e.t <= f.playhead + 1e-9, `${e.kind} at ${e.t} s, playhead ${f.playhead}`);
+    }
+  }
   const settled = createController({ game: 'nine', seed: 5 }); settled.tick(1/60);
   assert.deepEqual(settled.model().sounds.events, [], 'silent at rest');
 });
@@ -127,6 +135,8 @@ test('sound: a replay sounds what live play sounded, at the same play times, at 
     return { events: out.flatMap(s => s.events), frames: out };
   };
   const one = at(1), half = at(0.5);
+  // the playhead runs on play time, so every sound lies at or before the playhead of the frame that carries it
+  for (const run of [one, half]) for (const f of run.frames) for (const e of f.events) assert.ok(e.t <= f.playhead + 1e-9 || e.kind === 'off', `${e.kind} at ${e.t} after the playhead ${f.playhead}`);
   assert.deepEqual(one.events.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]), 'replay at 1x');
   assert.deepEqual(half.events.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]), 'replay at 0.5x: the same play times');
   assert.ok(half.frames.length > 1.8*one.frames.length && half.frames.every(f => f.timeScale === 0.5), 'over twice the frames, each at half speed');
@@ -136,9 +146,9 @@ test('sound: a replay sounds what live play sounded, at the same play times, at 
 test('sound: a fast replay keeps only the louder contacts, and a very slow one mutes the rolling', () => {
   const ball = PP.makeBall(1, 1, 0.5); ball.vx = 1; ball.wy = 1/R;
   const ev = [{ kind: 'ball', t: 0.1, speed: 0.1, x: 0.5, ids: [1, 2] }, { kind: 'ball', t: 0.2, speed: 2, x: 0.5, ids: [1, 3] }];
-  assert.equal(soundFrame(ev, [ball], P, 1).events.length, 2);
-  assert.deepEqual(soundFrame(ev, [ball], P, 3).events.map(e => e.speed), [2]);
+  assert.equal(soundFrame(ev, [ball], P, 1, 0).events.length, 2);
+  assert.deepEqual(soundFrame(ev, [ball], P, 3, 0).events.map(e => e.speed), [2]);
   assert.ok(ev.filter(e => e.speed >= FAST_MIN).length === 1);
-  assert.ok(soundFrame([], [ball], P, 1).rolling > 0.99);
-  assert.equal(soundFrame([], [ball], P, 0.2).rolling, 0);
+  assert.ok(soundFrame([], [ball], P, 1, 0).rolling > 0.99);
+  assert.equal(soundFrame([], [ball], P, 0.2, 0).rolling, 0);
 });

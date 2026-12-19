@@ -130,9 +130,10 @@ export function eventsUpTo(events, from, t) {
 /**
  * The frame's sound: its sound events (thinned when a replay runs fast) and the rolling level of the balls now.
  * @param {SoundEvent[]} events @param {readonly BallState[]} balls @param {Params} P @param {number} timeScale
+ * @param {number} playhead seconds of play since the strike at the end of the frame
  * @returns {SoundFrame}
  */
-export function soundFrame(events, balls, P, timeScale) {
+export function soundFrame(events, balls, P, timeScale, playhead) {
   let rolling = 0, sliding = false;
   if (timeScale >= ROLL_MIN) for (const b of balls) {
     if (!b.on || b.z > 0) continue;
@@ -140,8 +141,8 @@ export function soundFrame(events, balls, P, timeScale) {
     rolling += v; if (!sliding && motionState(P, b) === 'sliding') sliding = true;
   }
   const kept = timeScale > FAST_RATE ? events.filter(e => e.speed >= FAST_MIN || e.kind === 'strike' || e.kind === 'miscue') : events;
-  return { events: kept, rolling, sliding, timeScale };
+  return { events: kept, rolling, sliding, timeScale, playhead };
 }
 
 /** No sound this frame. @returns {SoundFrame} */
-export const silence = (/** @type {number} */ timeScale = 1) => ({ events: [], rolling: 0, sliding: false, timeScale });
+export const silence = (/** @type {number} */ timeScale = 1, /** @type {number} */ playhead = 0) => ({ events: [], rolling: 0, sliding: false, timeScale, playhead });
