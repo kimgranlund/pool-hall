@@ -364,6 +364,15 @@
       "related": ["safety"],
       "scheme": "pool",
       "evidence": ["src/app/ai/geometry.js#moveLeave", "src/app/ai/plan.js#moveTasks"]
+    },
+    {
+      "id": "sound-event",
+      "prefLabel": "sound event",
+      "definition": "One sound the table makes: a contact, a pocket drop, a ball leaving the table, the stroke or a landing, with its time after the strike and how hard it was, worked out from the physics event log and the 2 ms samples.",
+      "scopeNote": "A physics event is what the solver logs; a sound event is what is played for it, and some physics events merge into one. Never 'sound cue': cue means the stick.",
+      "hiddenLabel": ["sound cue"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#SoundEvent", "src/contracts.d.ts#SoundFrame"]
     }
   ]
 }
