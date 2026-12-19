@@ -4,8 +4,8 @@
 
 - The audio layer imports nothing outside `src/audio/` (`tests/boundaries.test.js`). It reads only the `SoundFrame`
   the app reports in `Model.sounds` (`src/contracts.d.ts`), as the view reads the `Model`; `src/main.js` feeds it.
-- Nothing plays before the player's own first gesture: the `AudioContext` is made in `unlock()`, which the page is to
-  call on the first pointerdown or keydown (the wiring pull request after this one). Browsers start a context made
+- Nothing plays before the player's own first gesture: the `AudioContext` is made in `unlock()`, which `bindSound` in
+  `src/input/sound.js` calls on the first pointerdown or keydown. Browsers start a context made
   earlier suspended (Chrome's autoplay policy, and Safari's).
 - Sound never carries information alone: fouls, calls and results keep their text. The chrome is silent; only the
   table makes sound.
