@@ -14,7 +14,8 @@ const ALLOWED = {
   app: ['app', 'physics', 'rules', 'rng.js'],
   view: ['view'],
   input: ['input'],
-  'main.js': ['app', 'rules', 'view', 'input'],
+  audio: ['audio'],
+  'main.js': ['app', 'rules', 'view', 'input', 'audio'],
   'rng.js': [],
 };
 const files = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : p.endsWith('.js') ? [p] : []; });
