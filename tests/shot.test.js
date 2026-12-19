@@ -2,7 +2,7 @@
 // protocol (app/sim-worker.js) and played back by the worker SimPort (app/worker-sim.js).
 // The checks: the end state through the worker path is the same event-solver run in this thread bit for bit
 // (2 ms advance calls, as runShot makes them), every sample is the in-thread state at that time, and a match played through the worker port ends exactly where
-// the in-thread port ends.
+// the in-thread port ends; each chunk carries the events logged in its samples, and joined they are the end's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -61,16 +61,16 @@ for (const [k, f] of Object.entries({ ...scen, jump })) {
     // as the worker sends them, and in chunks of 3 samples so that many chunk edges fall beside a contact
     const tiny = []; runShot(f(), c => tiny.push(structuredClone(c)), { first: 2, size: 3 });
     for (const chunks of [viaWorker(f()), tiny]) {
-    const end = chunks.at(-1).end, dt = SAMPLE_EVERY*PP.H;
-    assert.ok(chunks.every(c => Array.isArray(c.events)), 'every chunk has an events list');
-    assert.deepEqual(json(chunks.flatMap(c => c.events)), json(end.events));
-    let before = -Infinity;
-    for (const c of chunks) {
-      const last = c.end ? Infinity : (c.start + c.count - 1)*dt;
-      for (const e of c.events) assert.ok(e.t > before - 1e-9 && e.t <= last + 1e-9, `${e.type} at ${e.t} s in samples ${c.start} to ${c.start + c.count - 1}`);
-      before = last;
-    }
-    assert.ok(end.events.length > 0, 'the shot logged events');
+      const end = chunks.at(-1).end, dt = SAMPLE_EVERY*PP.H;
+      assert.ok(chunks.every(c => Array.isArray(c.events)), 'every chunk has an events list');
+      assert.deepEqual(json(chunks.flatMap(c => c.events)), json(end.events));
+      let before = -Infinity;
+      for (const c of chunks) {
+        const last = c.end ? Infinity : (c.start + c.count - 1)*dt;
+        for (const e of c.events) assert.ok(e.t > before - 1e-9 && e.t <= last + 1e-9, `${e.type} at ${e.t} s in samples ${c.start} to ${c.start + c.count - 1}`);
+        before = last;
+      }
+      assert.ok(end.events.length > 0, 'the shot logged events');
     }
   });
 }
