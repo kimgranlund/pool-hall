@@ -2,8 +2,8 @@
 // short force pulse into a few damped resonances. The pulse's length sets which resonances it can reach: a half-sine
 // pulse of length T has almost no energy above about 1.5/T, so a ball click (about 0.25 ms) rings the ball's high modes
 // and a cue tip (about 1 ms) mostly does not. Hertz contact makes T fall as speed to the -1/5, so a harder hit is
-// brighter as well as louder. Every number here that is not cited is a starting value tuned by ear; PR 5 of the sound
-// plan measures a recording to set them (`docs/` and the write-up say which are which).
+// brighter as well as louder. Every number here that is not cited is a starting value tuned by ear, to be set from a
+// measured recording (`src/audio/CONTEXT.md`).
 //
 // Imports nothing: the numbers are computed here, the nodes are made by the caller's context.
 

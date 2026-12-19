@@ -6,7 +6,7 @@
 // pitch stays. Browsers start an AudioContext suspended until a user gesture, so the context is made in `unlock()`,
 // which input calls on the first pointerdown or keydown; nothing plays before it.
 
-import { voiceOf } from './voices.js';
+import { RECIPES, levelOf, voiceOf } from './voices.js';
 
 /** @typedef {import('../contracts').SoundFrame} SoundFrame */
 /** @typedef {import('../contracts').SoundEvent} SoundEvent */
@@ -27,6 +27,8 @@ export const ROLL_LEVEL = 0.2;
 export const ROLL_FULL = 4;
 /** How far a sound pans left or right at the table's ends (-1 to 1 is the full field). */
 export const PAN = 0.6;
+/** How long after a pocket drop its knock against the balls already there sounds, s. */
+export const KNOCK = 0.05;
 
 /**
  * @param {{ create?: () => AudioContextLike | null, volume?: number, enabled?: boolean }} [opts] `create` makes the context
@@ -43,7 +45,7 @@ export function createAudio(opts = {}) {
   /** @type {BiquadFilterNode | null} */ let rollFilter = null;
   /** @type {AudioBuffer | null} */ let noise = null;
   let volume = opts.volume ?? 1, enabled = opts.enabled ?? true, hidden = false, scheduled = 0;
-  /** @type {{ end: number, speed: number, stop: (at: number) => void }[]} */ let voices = [];
+  /** @type {{ end: number, level: number, stop: (at: number) => void }[]} */ let voices = [];
 
   const level = () => enabled ? MASTER*volume : 0;
 
@@ -69,43 +71,44 @@ export function createAudio(opts = {}) {
   /** @param {SoundEvent} e @param {number} when */
   function voice(e, when) {
     const c = /** @type {AudioContextLike} */ (ctx), v = voiceOf(e.kind, e.speed);
-    const out = c.createStereoPanner(); out.pan.value = (e.x*2 - 1)*PAN; out.connect(/** @type {GainNode} */ (master));
+    const out = c.createStereoPanner(); out.pan.value = (e.x*2 - 1)*PAN;
+    // one gain for the whole voice, so a voice cut for the cap fades in 2 ms instead of clicking
+    const env = c.createGain(); env.connect(out); out.connect(/** @type {GainNode} */ (master));
     /** @type {AudioScheduledSourceNode[]} */ const sources = [];
-    for (const p of v.partials) {
-      if (p.amp < 1e-4) continue;
+    let last = when, lastSource = /** @type {AudioScheduledSourceNode | null} */ (null);
+    /** @param {AudioScheduledSourceNode} s @param {number} start @param {number} stop */
+    const run = (s, start, stop) => { s.start(start); s.stop(stop); sources.push(s); if (stop >= last) { last = stop; lastSource = s; } };
+    /** @param {{ f: number, decay: number, amp: number }} p @param {number} t @param {number} gain */
+    const partial = (p, t, gain) => {
       const o = c.createOscillator(), g = c.createGain();
-      o.frequency.value = p.f;
-      g.gain.setValueAtTime(p.amp, when);
-      g.gain.setTargetAtTime(0, when, p.decay);
-      o.connect(g); g.connect(out); o.start(when); o.stop(when + 7*p.decay); sources.push(o);
-    }
+      o.frequency.value = p.f; g.gain.setValueAtTime(p.amp*gain, t); g.gain.setTargetAtTime(0, t, p.decay);
+      o.connect(g); g.connect(env); run(o, t, t + 7*p.decay);
+    };
+    for (const p of v.partials) if (p.amp >= 1e-4) partial(p, when, 1);
     if (v.noise && v.noise.amp >= 1e-4) {
       const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
       n.buffer = noise; f.type = 'bandpass'; f.frequency.value = v.noise.f; f.Q.value = 1.2;
       g.gain.setValueAtTime(v.noise.amp, when);
       g.gain.setTargetAtTime(0, when, v.noise.len/4);
-      n.connect(f); f.connect(g); g.connect(out); n.start(when); n.stop(when + v.noise.len); sources.push(n);
+      n.connect(f); f.connect(g); g.connect(env); run(n, when, when + v.noise.len);
     }
     // a drop into a pocket that already holds balls knocks against them a moment later
-    if (e.kind === 'pocket' && (e.depth ?? 0) > 0) {
-      const k = voiceOf('ball', Math.min(1.5, e.speed*0.5)), t = when + 0.05;
-      for (const p of k.partials) {
-        const o = c.createOscillator(), g = c.createGain(); o.frequency.value = p.f;
-        g.gain.setValueAtTime(p.amp*0.5, t); g.gain.setTargetAtTime(0, t, p.decay);
-        o.connect(g); g.connect(out); o.start(t); o.stop(t + 7*p.decay); sources.push(o);
-      }
-    }
-    if (!sources.length) { out.disconnect(); return null; }
-    const end = when + v.length + (e.kind === 'pocket' ? 0.1 : 0);
-    sources[sources.length - 1].onended = () => out.disconnect();
-    return { end, speed: e.speed, stop: (/** @type {number} */ at) => { for (const s of sources) { try { s.stop(at); } catch { /* already stopped */ } } } };
+    if (e.kind === 'pocket' && (e.depth ?? 0) > 0) for (const p of voiceOf('ball', Math.min(1.5, e.speed*0.5)).partials) partial(p, when + KNOCK, 0.5);
+    if (!lastSource) { out.disconnect(); return null; }
+    // the voice's nodes go when its longest-lived source ends, not its last-made one (review of PR 132)
+    /** @type {AudioScheduledSourceNode} */ (lastSource).onended = () => { env.disconnect(); out.disconnect(); };
+    return { end: last, level: levelOf(RECIPES[e.kind], e.speed), stop: (/** @type {number} */ at) => {
+      env.gain.setTargetAtTime(0, at, 0.002);
+      for (const s of sources) { try { s.stop(at + 0.015); } catch { /* already stopped */ } }
+    } };
   }
 
   const api = {
     /** Make or wake the context; call from a user gesture. Safe to call again. */
     unlock() {
       if (!ctx) { try { ctx = create(); } catch { ctx = null; } if (!ctx) return; build(); }
-      if (ctx.state === 'suspended' && !hidden) ctx.resume().catch(() => {});
+      // suspended before a gesture; 'interrupted' on iOS after a call or another app took the audio
+      if (ctx.state !== 'running' && ctx.state !== 'closed' && !hidden) ctx.resume().catch(() => {});
     },
     /** Sound on or off (the Settings switch and the mute key). @param {boolean} on */
     setEnabled(on) { enabled = on; if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02); if (!on) api.hush(); },
@@ -130,15 +133,17 @@ export function createAudio(opts = {}) {
       for (const e of f.events) {
         const when = Math.max(now, now + LOOKAHEAD - (f.playhead - e.t)/scale);
         if (voices.length >= MAX_VOICES) {
-          let q = 0; for (let i = 1; i < voices.length; i++) if (voices[i].speed < voices[q].speed) q = i;
-          if (voices[q].speed >= e.speed) continue;
+          // by level, not speed: the kinds reach full level at different speeds
+          const lv = levelOf(RECIPES[e.kind], e.speed);
+          let q = 0; for (let i = 1; i < voices.length; i++) if (voices[i].level < voices[q].level) q = i;
+          if (voices[q].level >= lv) continue;
           voices[q].stop(when); voices.splice(q, 1);
         }
         const v = voice(e, when); if (v) { voices.push(v); scheduled++; }
       }
     },
     /** For tests and the settings row. */
-    state: () => ({ unlocked: !!ctx, running: !!ctx && ctx.state === 'running', voices: voices.length, scheduled, enabled, volume, hidden }),
+    state: () => ({ unlocked: !!ctx, running: !!ctx && ctx.state === 'running', voices: voices.length, levels: voices.map(v => v.level), scheduled, enabled, volume, hidden }),
   };
   return api;
 }
