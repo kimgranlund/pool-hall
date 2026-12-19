@@ -255,7 +255,7 @@ function breakTasks(s) {
 }
 
 /**
- * One-pocket's opening break: from the kitchen line near the side rail on the breaker's pocket side, into the second
+ * One-pocket's opening break: from the head string near the side cushion on the breaker's pocket side, into the second
  * ball on that side, with high english either way, at a few speeds. Players break this way to send the second ball
  * and its neighbours toward their own pocket and bring the cue ball off the foot rail back up the table (Rack'em
  * Magazine; the one-pocket notes on billiards.colostate.edu: inside english, head ball thin, second ball fuller, follow
@@ -265,7 +265,7 @@ function breakTasks(s) {
  */
 export function onePocketBreak(s, L) {
   const { R, W } = s.params, mine = s.match.players[s.match.turn].pocket, h = headSpot(s.params), objs = s.balls.filter(b => b.on && b.id !== 0);
-  if (mine == null || objs.length < 3) return breakTasks(s);
+  if (mine == null || objs.length < 3) return [];   // the pocket is chosen before the break, so this is a guard only
   const side = s.table.pockets[mine].y < W/2 ? -1 : 1, rows = [...objs].sort((a, b) => a.x - b.x);
   // the second row: the balls about one row (sqrt(3) R) behind the head ball; the one on my pocket's side
   const row2 = rows.filter(b => b.x - rows[0].x > R && b.x - rows[0].x < 2.5*R), o = row2.sort((a, b) => side*(b.y - a.y))[0] ?? rows[0];
@@ -353,7 +353,7 @@ export async function plan(s, level, evalBatch, rng) {
  * safety. A pot that keeps it under `LONG` of the time is played only when it beats the best safety by `MARGIN`
  * (a 9 for the rack does). In between, the better value wins. Kim, 2026-12-17: "played Safety for no reason".
  * `SURE`, `LONG` and `MARGIN` are tuned on saved tables and head-to-head racks, not taken from a source. "Pot" is a
- * plan of kind 'pot': direct, bank, combo, and one-pocket moves; a move rarely keeps the table, so it rarely counts as sure.
+ * plan of kind 'pot': direct, bank and combo; a one-pocket move is of kind 'safety' (`kindOf`).
  * @param {Plan[]} best finalists, best value first @returns {Plan}
  */
 export function choose(best) {

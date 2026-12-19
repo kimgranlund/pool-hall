@@ -354,6 +354,16 @@
       "scopeNote": "The shot record cannot tell the cue ball's second contact from an object ball's, so a carom counts as a combination for experience points.",
       "scheme": "pool",
       "evidence": ["src/app/progress.js#featsOf", "src/contracts.d.ts#Feat"]
+    },
+    {
+      "id": "move",
+      "prefLabel": "move",
+      "altLabel": ["one-pocket move"],
+      "definition": "In one-pocket, a shot that sends a ball toward the shooter's own pocket, or leaves it near there, without trying to pocket it.",
+      "scopeNote": "Not a push out (9-ball's rule). The computer player weighs a move with the safeties, not the pots.",
+      "related": ["safety"],
+      "scheme": "pool",
+      "evidence": ["src/app/ai/geometry.js#moveLeave", "src/app/ai/plan.js#moveTasks"]
     }
   ]
 }

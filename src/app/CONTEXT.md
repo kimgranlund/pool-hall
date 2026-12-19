@@ -132,8 +132,8 @@
   it is now weighed as a safety (`kindOf` in plan.js). The table value counted only straight shots into the next
   shooter's pocket, so banks were left open; it counts banks now. Where nobody has a pot, which in one-pocket is most
   turns, every safety scored the same, and the cue ball was left at the foot rail by the balls; the next shooter's
-  best push on a ball by their pocket is now worth up to `W8.move` (25) to them (`moveLeave` in geometry.js). The
-  break was a soft safety; the search now also tries one-pocket's break from near the rail on the breaker's side into
+  best move on a ball by their pocket is now worth up to `W8.move` (25) to them (`moveLeave` in geometry.js). The
+  break was a soft safety; the search now also tries one-pocket's break from near the side cushion on the breaker's side into
   the second ball (`onePocketBreak`, sources in its comment) and keeps whichever leaves the better table. The club
   level gets moves (2) and the position term (`field`, 12), which it had none of. (Also: a ball sent into the other
   player's pocket no longer earns `W8.ball` on a kept turn.) `W8.move`, `MOVE_NEAR` and
