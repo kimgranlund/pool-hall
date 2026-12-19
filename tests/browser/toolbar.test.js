@@ -167,7 +167,7 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
 
 // A choice in the rules text (one-pocket opens by asking each player to choose a pocket): its buttons and the status
 // line show whole, inside the rules text and the screen, at every size, and so do a long status and Push out.
-test('rules text: a choice shows whole on desktop, an upright phone and a phone on its side', async () => {
+test('rules text and the choice card: a choice shows whole on desktop, an upright phone and a phone on its side', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     for (const [w, h, touch] of [[1280, 800, false], [390, 844, true], [844, 390, true], [1000, 480, false], [700, 600, false]]) {
@@ -178,12 +178,22 @@ test('rules text: a choice shows whole on desktop, an upright phone and a phone 
       await page.waitForSelector('#choice button');
       const r = await page.evaluate(() => {
         const R = e => { const b = e.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
-        return { info: R(document.querySelector('.info')), parts: [...document.querySelectorAll('#status, #choice button')].map(R), hint: getComputedStyle(document.querySelector('#hint')).display, hintW: document.querySelector('#hint').getBoundingClientRect().width };
+        return { info: R(document.querySelector('.info')), status: R(document.querySelector('#status')), card: R(document.querySelector('#choicecard')),
+          parts: [...document.querySelectorAll('#choiceprompt, #choice button')].map(R), prompt: document.querySelector('#choiceprompt').textContent,
+          hint: getComputedStyle(document.querySelector('#hint')).display, hintW: document.querySelector('#hint').getBoundingClientRect().width };
       });
-      for (const p of r.parts) {
-        assert.ok(p.t >= r.info.t - 0.5 && p.b <= r.info.b + 0.5, `${w}×${h}: ${JSON.stringify(p)} inside the rules text ${JSON.stringify(r.info)}`);
-        assert.ok(p.b <= h && p.r <= w && p.l >= 0, `${w}×${h}: inside the screen`);
-      }
+      assert.ok(r.status.t >= r.info.t - 0.5 && r.status.b <= r.info.b + 0.5, `${w}×${h}: the status inside the rules text ${JSON.stringify(r)}`);
+      assert.match(r.prompt, /choose your pocket/, `${w}×${h}: the card says what to choose`);
+      for (const p of [r.card, ...r.parts]) assert.ok(p.t >= 0 && p.b <= h && p.r <= w && p.l >= 0, `${w}×${h}: ${JSON.stringify(p)} inside the screen`);
+      for (const p of r.parts) assert.ok(p.t >= r.card.t - 0.5 && p.b <= r.card.b + 0.5, `${w}×${h}: ${JSON.stringify(p)} inside the card ${JSON.stringify(r.card)}`);
+      // a refused shot overwrites the status line, but the card keeps the prompt (Kim, 2026-12-19)
+      await page.evaluate(() => { document.getElementById('status').textContent = 'Choose an option first.'; });
+      assert.ok(await page.locator('#choiceprompt').isVisible(), `${w}×${h}: the prompt stays in view`);
+      // hidden to see the table, and shown again
+      await page.locator('#choicehide').click();
+      assert.ok(!(await page.locator('#choicecard').isVisible()) && await page.locator('#choiceshow').isVisible(), `${w}×${h}: hide`);
+      await page.locator('#choiceshow').click();
+      assert.ok(await page.locator('#choicecard').isVisible(), `${w}×${h}: shown again`);
       assert.ok(r.hint !== 'none' && r.hintW <= 1, `${w}×${h}: the hint is for screen readers only (${r.hint}, ${r.hintW} px)`);
       // a long status (it wraps to two lines in a narrow column) with Push out showing: neither covers the other
       if (!touch) {

@@ -26,6 +26,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   arrives and clears it when the balls run; a tap clears it in `src/input/controls.js`. No timer hides it, so a slow
   reader is not rushed (docs/mobile-full-bleed.md section 3).
 
+- A pending choice is a card over the table (`#choicecard`), not a row under it: the status line held the prompt, and a
+  refused shot ("Choose an option first.") overwrote it, so the question got lost (Kim, 19 Dec 2026). The card does not
+  take focus, so the game keys keep working (Space sets up a drill's next shot); a hide button and Escape fold it to a
+  pill, as the end card does, so the player can look at the table.
+
 - The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
   Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
