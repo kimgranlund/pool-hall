@@ -523,7 +523,7 @@
 <div class="scroll"><table class="facts">
 <thead><tr><th>Level</th><th class="n">Aim error, one standard deviation</th><th>Also tries</th></tr></thead>
 <tbody>
-<tr><td>Club</td><td class="n">0.23°</td><td></td></tr>
+<tr><td>Club</td><td class="n">0.23°</td><td>In one-pocket only: moves toward its pocket and where the balls sit, on a narrower search</td></tr>
 <tr><td>Strong (default)</td><td class="n">0.09°</td><td>Two-ball combinations and two-rail kicks; in one-pocket, where the balls sit and moves toward its pocket</td></tr>
 <tr><td>Pro</td><td class="n">0.04°</td><td>As strong</td></tr>
 </tbody></table></div>
@@ -552,6 +552,7 @@
 <tr><td>Pot or safety</td><td>A pot that keeps the table 70% of the time or more is always played; one under 35% needs a clear edge over the best safety. The thresholds are tuned, not sourced.</td><td>Racks 30–20 in 9-ball, 18–12 in 8-ball</td></tr>
 <tr><td>Problem balls, 8-ball</td><td>A ball of the shooter's group with no lane to a pocket, or touching another with one lane at most, is a problem ball. The search tries strokes that free it, and a shot is credited for each one it frees and charged for each one it makes.</td><td>Rare after the break, and play changed on 2 of 80 ordinary tables. One shooter on the 16 of 205 tables that had one: 156 balls potted against 148, 8 run-outs against 5. Weakly positive</td></tr>
 <tr><td>The break ball, straight pool</td><td>With 2 to 4 balls left before the rerack, the leave counts the best break ball still on the table: off the rack, with a lane to a pocket and a cue-ball path into the rack. After the rerack, a pot of the loose ball counts in full only when the cue ball can go on into the rack, and the search tries those pots firmer.</td><td>One shooter on random end-of-rack tables: the run went on past the rerack (two more balls) 20 times in 64, against 7 in 64 before. Thresholds tuned; no head-to-head</td></tr>
+<tr><td>One-pocket as one-pocket</td><td>A move (a ball sent toward your own pocket, not potted) is judged as a safety, not held to a pot's make rate. The leave counts banks into the next shooter's pocket, and a ball by their pocket is worth up to 25 to them, so the cue ball is not left where they have a move. The search also tries one-pocket's break, from near the side cushion into the second ball, and keeps it only if it leaves the better table. The weights are tuned by eye. Not handled: the score, and which pocket to take (always the first).</td><td>Pro against pro, new against old: 12 games to 8 of 20 (not settled), 57 banks played against 17, moves 11 in 442 shots against 5 in 398. The break was chosen in none of the 20 games</td></tr>
 </tbody></table></div>
 
 <h3 id="matches">Matches, stats and drills <span class="tag k">known</span></h3>
@@ -590,6 +591,29 @@
 <tr><td>The race, the stats and every drill work as described</td><td><span class="tag k">known</span></td><td>A design choice</td><td><span data-fig="n-match">46</span> tests in <code>match.test.js</code></td></tr>
 <tr><td>With real physics, a stroke straight at the 1 pockets every stop-shot layout, and every one has a stroke that stops on the ring</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>match.test.js</code></td></tr>
 <tr><td>Aiming at the ghost ball pockets most cut layouts; throw costs the rest</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>match.test.js</code></td></tr>
+</tbody></table></div>
+
+<h4 id="lessons">First-run lessons: six drills of one shot</h4>
+<p>A first visit opens a welcome, then six lessons, then a shelf to pick the game, the opponent and the race. Each lesson is a drill of one attempt on a fixed layout, with a pass test in place of a score. A miss lays it out again; a pass shows Done for a second and opens the next. Skip goes straight to the shelf, and a player who already has a saved profile is never sent through it.</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Lesson</th><th>What it asks</th><th>When it passes</th></tr></thead>
+<tbody>
+<tr><td><b>Aim</b></td><td>Turn the cue until the aim line runs into the marked corner</td><td>Before any stroke, once the guide carries the whole 1 through the pocket's mouth for a moment</td></tr>
+<tr><td><b>Shoot</b></td><td>Load some power and pocket the 1, a 12° cut so a middle hit does not follow it in</td><td>The 1 in the marked corner and the cue ball on the table</td></tr>
+<tr><td><b>Power</b></td><td>Roll the cue ball softly two diamonds up the table</td><td>The cue ball stops in the ring</td></tr>
+<tr><td><b>Draw</b></td><td>Hit low, pocket the 1 straight in, and draw back</td><td>The 1 made and the cue ball in the ring</td></tr>
+<tr><td><b>Cue angle</b></td><td>Raise the cue into the jump zone</td><td>The jump cue in hand; no stroke needed</td></tr>
+<tr><td><b>Ball in hand and calling</b></td><td>Place the cue ball, call a ball and a pocket by hand, then make it</td><td>The called ball in the called pocket</td></tr>
+</tbody></table></div>
+<p>The hints name keys only through the bindings table, so a rebinding changes the lessons, and a touch screen is shown gestures and no keys.</p>
+<div class="scroll"><table class="evidence">
+<caption>Evidence</caption>
+<thead><tr><th>Claim</th><th>How sure</th><th>Source</th><th>Checked by</th></tr></thead>
+<tbody>
+<tr><td>Six lessons, each one attempt on a fixed layout with its own pass test</td><td><span class="tag k">known</span></td><td>A design choice (the onboarding spec, 2026-12-18)</td><td><code>match.test.js</code>, <code>onboarding.test.js</code></td></tr>
+<tr><td>The aim window is about 0.8° wide, and a medium stroke from its middle pots the 1</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>onboarding.test.js</code></td></tr>
+<tr><td>Every key a lesson names is bound to what it teaches</td><td><span class="tag k">known</span></td><td>The bindings table</td><td><code>lessons.test.js</code></td></tr>
+<tr><td>Welcome, lessons and shelf, end to end in the page</td><td><span class="tag k">known</span></td><td>The page</td><td><code>tests/browser/onboarding.test.js</code></td></tr>
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
@@ -746,12 +770,22 @@
 <tr><td>Nothing</td><td>Aims, once the pointer has moved 4 px, so a click never re-aims</td></tr>
 <tr><td>Cmd+Shift (Ctrl+Shift off a Mac)</td><td>Spin</td></tr>
 <tr><td>V</td><td>The cue angle</td></tr>
-<tr><td>Cmd (Ctrl)</td><td>A stroke that shoots on release and pulls twice the pointer's travel</td></tr>
+<tr><td>Cmd (Ctrl)</td><td>A stroke: twice the distance from the press, in any direction, is the pull, and letting go of the button shoots. Letting go of Cmd first calls the stroke off, as Esc does</td></tr>
 <tr><td>Shift, with any of the above</td><td>An aim, cue angle or stroke drag ten times finer</td></tr>
 <tr><td>Option (Alt)</td><td>Not used, because Claude's artifact viewer opens commenting with it</td></tr>
 </tbody></table></div>
 <p>Letter keys are read by where they sit, so W A S D, I J K L, Q E and R F keep their shape on AZERTY, Dvorak or any layout. The help, the legend and the hints print the letter the player's layout has there: from the browser's layout map where it has one (Chromium), otherwise learnt from each letter pressed, so until then they show the US letters. Undo and redo read the character, like the system's own shortcuts.</p>
 <p>The power bar shoots only after a real drag down, so a click on it does nothing, and a pointer press on a shot control doesn't take the arrow keys away from aiming. In the shot controls (the toolbar's spin button shows them, and they show from the start on a touch screen), spin and cue angle share one control: the cue ball seen down the cue, with the angle dial on its rim.</p>
+<p>On an upright phone the table fills the screen and takes taps and drags instead of held keys:</p>
+<div class="scroll"><table class="facts">
+<thead><tr><th>Touch</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Tap the table</td><td>Shows or hides the score line and the toolbar</td></tr>
+<tr><td>Tap an object ball, then a pocket</td><td>Aims full at the ball, then at the ghost ball that pots it into that pocket (geometry only, so throw can still miss the cut)</td></tr>
+<tr><td>Drag on the cloth</td><td>The lever: fine aim, 0.2° a point near the cue ball down to 0.02° far from it</td></tr>
+<tr><td>Press the drawn cue and pull back</td><td>Loads power along the line; letting go shoots</td></tr>
+<tr><td>Tap the cue ball</td><td>Opens the spin face beside it, with Stop, Follow, Draw, Left and Right</td></tr>
+</tbody></table></div>
 
 <h3 id="loop">Running a shot off the main thread <span class="tag k">known</span></h3>
 <p class="take">The worker runs the whole shot to rest and the main thread only plays it back, so the worst main-thread tick during a 9-ball break fell from 10.6–20.2 ms to 1.3–1.9 ms, with a bit-identical end state.</p>
