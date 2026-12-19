@@ -15,6 +15,12 @@ import { pack, STRIDE } from '../src/physics/shot.js';
 const P = PP.DEFAULT_PARAMS, { R, L, W } = P;
 /** a worker that answers at once, so a test can play a shot frame by frame */
 const syncWorker = () => { const w = { onmessage: null, onerror: null, postMessage(m) { handle(structuredClone(m), r => w.onmessage({ data: structuredClone(r) })); }, terminate() {} }; return w; };
+/** a worker that sends one chunk each time the page asks for a frame: the page plays while the worker is still behind */
+function lagWorker() {
+  const queue = [], w = { onmessage: null, onerror: null, postMessage(m) { handle(structuredClone(m), r => queue.push(structuredClone(r))); }, terminate() {} };
+  w.pump = () => { const r = queue.shift(); if (r) w.onmessage({ data: r }); };
+  lagWorker.last = w; return w;
+}
 const ports = { thread: () => inThreadSim(), worker: () => workerSim({ spawn: syncWorker }) };
 
 /** Strike `balls` (cue ball first) with `input` through `port`, play to rest at 60 fps, and return every frame's sounds. */
@@ -70,41 +76,84 @@ for (const [name, mk] of Object.entries(ports)) {
     assert.ok(lands.length >= 2 && lands.every(e => e.speed > 0), `${lands.length} landings`);
     assert.ok(lands[0].speed > lands[1].speed, 'each bounce is softer than the one before');
   });
-}
+  test(`sound (${name} port): a pocket drop sounds, and counts the balls already in that pocket`, () => {
+    // the 1 sent straight down a corner pocket's axis by a cue ball behind it, with the 2 already in that pocket
+    const p = PP.buildTable(P, PP.POCKETS.regulation).pockets[0];
+    const at = d => [p.mx - p.ax*d, p.my - p.ay*d];
+    const one = PP.makeBall(1, ...at(0.25)), cue = PP.makeBall(0, ...at(0.45)), two = PP.makeBall(2, p.x, p.y);
+    two.on = false; two.pocket = p.i;
+    const port = mk(), s = all(play(port, [cue, one, two], { phi: Math.atan2(p.ay, p.ax), theta: 0, a: 0, b: 0, V: 2 }));
+    assert.ok(port.events().some(e => e.type === 'pocket' && e.ids[0] === 1), 'the 1 drops');
+    const drop = s.find(e => e.kind === 'pocket' && e.ids[0] === 1);
+    assert.ok(drop && drop.speed > 0.2, `drop at ${drop?.speed} m/s`);
+    assert.equal(drop.depth, 1, 'the 2 is already there');
+  });
 
-test('sound: a pocket drop sounds, and counts the balls already in that pocket', () => {
-  // the 1 sent straight down a corner pocket's axis by a cue ball behind it, with the 2 already in that pocket
-  const p = PP.buildTable(P, PP.POCKETS.regulation).pockets[0];
-  const at = d => [p.mx - p.ax*d, p.my - p.ay*d];
-  const one = PP.makeBall(1, ...at(0.25)), cue = PP.makeBall(0, ...at(0.45)), two = PP.makeBall(2, p.x, p.y);
-  two.on = false; two.pocket = p.i;
-  const port = inThreadSim(), s = all(play(port, [cue, one, two], { phi: Math.atan2(p.ay, p.ax), theta: 0, a: 0, b: 0, V: 2 }));
-  assert.ok(port.events().some(e => e.type === 'pocket' && e.ids[0] === 1), 'the 1 drops');
-  const drop = s.find(e => e.kind === 'pocket' && e.ids[0] === 1);
-  assert.ok(drop && drop.speed > 0.2, `drop at ${drop?.speed} m/s`);
-  assert.equal(drop.depth, 1, 'the 2 is already there');
-});
+  test(`sound (${name} port): a cut and an angled cushion hit sound at the normal speed, not the whole speed`, () => {
+    // a 30 degree cut: the object ball half a ball off the line, so the contact normal is 30 degrees off the path
+    const off = R, gap = Math.sqrt(4*R*R - off*off) + 0.001;
+    const port = mk(); port.load(P, PP.buildTable(P, PP.POCKETS.regulation), [PP.makeBall(0, 1, W/2), PP.makeBall(1, 1 + gap, W/2 + off)]);
+    const launch = port.strike({ phi: 0, theta: 0, a: 0, b: 0, V: 3 }).launch;
+    const s = []; let f; do { f = port.advance(1/60, 1); s.push(...f.sounds); } while (f.moving);
+    const hit = s.find(e => e.kind === 'ball'), want = launch*Math.cos(Math.asin(off/(2*R)));
+    assert.ok(hit && Math.abs(hit.speed - want)/want < 0.02, `cut: ${hit?.speed} m/s, the normal part of ${launch} is ${want}`);
+    // 45 degrees into the foot cushion from 30 mm away
+    const p2 = mk(); p2.load(P, PP.buildTable(P, PP.POCKETS.regulation), [PP.makeBall(0, L - R - 0.03, W/2)]);
+    const l2 = p2.strike({ phi: Math.PI/4, theta: 0, a: 0, b: 0, V: 2 }).launch;
+    const s2 = []; do { f = p2.advance(1/60, 1); s2.push(...f.sounds); } while (f.moving);
+    const c = s2.find(e => e.kind === 'cushion'), w2 = l2*Math.SQRT1_2;
+    assert.ok(c && Math.abs(c.speed - w2)/w2 < 0.05, `angled cushion: ${c?.speed} m/s, the normal part of ${l2} is ${w2}`);
+  });
+
+  test(`sound (${name} port): a jaw hit sounds as a jaw, and a miscue as a miscue`, () => {
+    // a ball rolled along a rail into the corner, which the jaw tip turns (the jaw tips sit behind the rail line, so
+    // the normal geometry is checked by the cut and cushion cases; here, that a jaw sounds as one and no louder than the ball came)
+    const table = PP.buildTable(P, PP.POCKETS.regulation), j = table.points[0];
+    // the first of a fan of strokes at the corner from the middle of the table that the physics plays off a jaw
+    let port, launch = 0, s = [], f;
+    for (let k = 0; k < 60 && !port?.events().some(e => e.type === 'jaw'); k++) {
+      port = mk(); port.load(P, table, [PP.makeBall(0, 0.6, 0.35)]); s = [];
+      launch = port.strike({ phi: Math.PI + Math.atan2(0.35, 0.6) - 0.15 + k*0.005, theta: 0, a: 0, b: 0, V: 1.5 }).launch;
+      do { f = port.advance(1/60, 1); s.push(...f.sounds); } while (f.moving);
+    }
+    const jawAt = port.events().find(e => e.type === 'jaw');
+    assert.ok(jawAt, `the physics logs a jaw hit: ${port.events().map(e => e.type)}`);
+    const jaw = s.find(e => e.kind === 'jaw');
+    assert.ok(jaw && jaw.t === jawAt.t && jaw.speed > 0.02 && jaw.speed <= launch*1.01, `jaw at ${jaw?.speed} m/s, launched at ${launch}`);
+    const m = mk(); m.load(P, table, [PP.makeBall(0, 1, W/2)]);
+    const r = m.strike({ phi: 0, theta: 0, a: 0.95, b: 0, V: 3 });
+    assert.ok(r.miscue, 'a tip offset this far out miscues');
+    assert.equal(m.advance(1/60, 1).sounds[0].kind, 'miscue');
+  });
+
+}
 
 test('sound: contacts of one pair inside 3 ms are one sound at the harder speed; a ball off the table lands a fall later', () => {
   const a = PP.makeBall(1, 1, 0.5), b = PP.makeBall(2, 1 + 2*R, 0.5); a.vx = 1;
   const d = new Float32Array(2*STRIDE); pack(d, 0, [a, b]);
   const tr = createSoundTrack({ params: P, table: PP.buildTable(P, PP.POCKETS.regulation), ids: [1, 2] });
-  tr.interval([d, 0], [d, 0], [{ type: 'ball', t: 0.010, ids: [1, 2] }, { type: 'ball', t: 0.010 + MERGE*0.9, ids: [2, 1] }, { type: 'ball', t: 0.010 + MERGE*2, ids: [1, 2] }, { type: 'off', t: 0.02, ids: [1] }], 0.02);
+  tr.interval([d, 0], [d, 0], [{ type: 'ball', t: 0.010, ids: [1, 2] }], 0.010);
+  a.vx = 2; const d2 = new Float32Array(2*STRIDE); pack(d2, 0, [a, b]);
+  tr.interval([d2, 0], [d2, 0], [{ type: 'ball', t: 0.010 + MERGE*0.9, ids: [2, 1] }, { type: 'ball', t: 0.010 + MERGE*2, ids: [1, 2] }, { type: 'off', t: 0.02, ids: [1] }], 0.02);
   const s = tr.take();
   assert.deepEqual(s.map(e => e.kind), ['ball', 'ball', 'off'], 'the second contact merges, the third, 6 ms on, does not');
-  assert.ok(Math.abs(s[0].speed - 1) < 1e-6);
+  assert.ok(Math.abs(s[0].speed - 2) < 1e-6, `the merged sound keeps the harder speed: ${s[0].speed}`);
   assert.ok(Math.abs(s[2].t - (0.02 + FALL)) < 1e-12 && FALL > 0.38 && FALL < 0.40, `fall ${FALL} s`);
 });
 
 test('sound: the 9-ball break sounds through the worker port as through this thread, under the per-frame cap', () => {
   const run = sim => {
     const c = createController({ game: 'nine', seed: 5, sim }); c.setAim(0.002); c.beginPull(); c.setPull(0.4); c.endPull();
-    const frames = []; let n = 0; while (c.model().mode === 'run' && n++ < 40000) { c.tick(1/60); frames.push(c.model().sounds); }
-    return frames;
+    const frames = []; let n = 0; while (c.model().mode === 'run' && n++ < 40000) { lagWorker.last?.pump(); c.tick(1/60); frames.push(c.model().sounds); }
+    lagWorker.last = null; return frames;
   };
-  const a = run(inThreadSim()), b = run(workerSim({ spawn: syncWorker }));
+  const a = run(inThreadSim()), b = run(workerSim({ spawn: syncWorker })), slow = run(workerSim({ spawn: lagWorker }));
   for (const fr of [a, b]) assert.ok(fr.every(f => f.events.length <= MAX_PER_FRAME), `most in a frame: ${Math.max(...fr.map(f => f.events.length))}`);
-  const ea = a.flatMap(f => f.events), eb = b.flatMap(f => f.events);
+  const ea = a.flatMap(f => f.events), eb = b.flatMap(f => f.events), es = slow.flatMap(f => f.events);
+  assert.deepEqual(es.map(e => [e.kind, e.ids, e.t]), ea.map(e => [e.kind, e.ids, e.t]), 'a worker one chunk behind gives the same sounds');
+  // the rack's contacts carry the break through it: many of them hard, not only the cue ball's first
+  const first = ea.filter(e => e.kind === 'ball'), t0 = first[0].t, loud = first.filter(e => e.t < t0 + 0.01 && e.speed > 1);
+  assert.ok(loud.length >= 5, `${loud.length} ball contacts over 1 m/s in the break's first 10 ms: ${first.slice(0, 12).map(e => e.speed.toFixed(2))}`);
   assert.ok(ea.filter(e => e.kind === 'ball').length > 10, `${ea.filter(e => e.kind === 'ball').length} ball contacts`);
   assert.deepEqual(eb.map(e => [e.kind, e.ids, e.t]), ea.map(e => [e.kind, e.ids, e.t]), 'same sounds at the same times');
   // the worker's samples are float32, so its speeds agree to float32 rounding
@@ -141,6 +190,16 @@ test('sound: a replay sounds what live play sounded, at the same play times, at 
   assert.deepEqual(half.events.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]), 'replay at 0.5x: the same play times');
   assert.ok(half.frames.length > 1.8*one.frames.length && half.frames.every(f => f.timeScale === 0.5), 'over twice the frames, each at half speed');
   assert.equal(one.events[0].kind, 'strike');
+});
+
+test('sound: a replay sounds a contact at the strike\'s instant, as live play does (a frozen ball)', () => {
+  /** @type {any[]} */ const tapes = [];
+  const port = workerSim({ spawn: syncWorker, onShot: t => tapes.push(t) });
+  const live = all(play(port, [PP.makeBall(0, 1, W/2), PP.makeBall(1, 1 + 2*R, W/2)], { phi: 0, theta: 0, a: 0, b: 0, V: 2 }));
+  const r = createReplay(); r.record(tapes[0]); r.play(0, 1);
+  const m = { balls: [] }, out = []; let f; while ((f = r.frame(m, 1/60))) out.push(...f.sounds.events);
+  assert.deepEqual(out.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]));
+  assert.ok(live.some(e => e.kind === 'ball'), 'the frozen pair sounds');
 });
 
 test('sound: a fast replay keeps only the louder contacts, and a very slow one mutes the rolling', () => {

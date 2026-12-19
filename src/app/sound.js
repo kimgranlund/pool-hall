@@ -1,12 +1,14 @@
 // Sound events from a shot: the physics event log plus the 2 ms samples, turned into what the audio layer plays.
-// Physics logs when and which balls, not how hard; how hard is read here from the sample before each event (the
-// normal closing speed of a pair, a ball's speed into a cushion or jaw, its speed at a drop). Landings from the air
+// Physics logs when and which balls, not how hard; how hard is read here from the samples either side of each event:
+// the larger of the normal closing speed before it and the normal parting speed after it (for a pair, or a ball and
+// a cushion or jaw), and a ball's speed at a drop. The sample before alone reads 0 for a contact that an earlier one in
+// the same 2 ms set going (the rack's second row in a break); the parting speed is the closing speed times the
+// restitution, so the larger of the two is the closing speed or a little under it. Landings from the air
 // are found in the samples, since the solver logs none. Every port that plays a shot (the in-thread and worker
 // SimPorts, the replay) feeds its sample intervals to one `createSoundTrack` and reads `take()` once a frame.
 
-import { motionState } from '../physics/index.js';
+import { motionState, H } from '../physics/index.js';
 import { STRIDE, SAMPLE_EVERY } from '../physics/shot.js';
-import { H } from '../physics/index.js';
 
 /** @typedef {import('../contracts').PhysicsEvent} PhysicsEvent */
 /** @typedef {import('../contracts').SoundEvent} SoundEvent */
@@ -54,31 +56,43 @@ export function createSoundTrack(opts) {
     last.set(key, e); out.push(e);
   }
 
-  /** @param {PhysicsEvent} e @param {Sample} s the sample before it */
-  function contact(e, s) {
+  /** Closing speed of a pair along the line of centres in sample s (negative when parting). @param {Sample} s @param {number} id0 @param {number} id1 */
+  function closing(s, id0, id1) {
+    const d = s[0], a = off(s, id0), b = off(s, id1); if (a < 0 || b < 0) return 0;
+    const dx = d[b] - d[a], dy = d[b+1] - d[a+1], r = Math.hypot(dx, dy) || 1;
+    return ((d[a+2] - d[b+2])*dx + (d[a+3] - d[b+3])*dy)/r;
+  }
+  /** The normal of the cushion segment or jaw point nearest (x, y). @param {'cushion' | 'jaw'} type @param {number} x @param {number} y @returns {[number, number]} */
+  function normal(type, x, y) {
+    let best = Infinity, nx = 0, ny = 0;
+    if (type === 'cushion') for (const g of table.segs) {
+      const tx = g.bx - g.ax, ty = g.by - g.ay, L2 = tx*tx + ty*ty;
+      const u = L2 > 0 ? Math.max(0, Math.min(1, ((x - g.ax)*tx + (y - g.ay)*ty)/L2)) : 0;
+      const dd = Math.hypot(x - g.ax - u*tx, y - g.ay - u*ty);
+      if (dd < best) { best = dd; nx = g.nx; ny = g.ny; }
+    } else for (const p of table.points) {
+      // nearest surface, not nearest centre: the jaw tips' radii differ
+      const dd = Math.hypot(x - p.x, y - p.y);
+      if (dd - p.r < best) { best = dd - p.r; nx = (x - p.x)/(dd || 1); ny = (y - p.y)/(dd || 1); }
+    }
+    return [nx, ny];
+  }
+
+  /** @param {PhysicsEvent} e @param {Sample} s the sample before it @param {Sample} s1 the sample after it */
+  function contact(e, s, s1) {
     const d = s[0];
     if (e.type === 'ball') {
       const a = off(s, e.ids[0]), b = off(s, e.ids[1]); if (a < 0 || b < 0) return;
-      const dx = d[b] - d[a], dy = d[b+1] - d[a+1], r = Math.hypot(dx, dy) || 1;
-      const closing = ((d[a+2] - d[b+2])*dx + (d[a+3] - d[b+3])*dy)/r;
-      push({ kind: 'ball', t: e.t, speed: Math.max(0, closing), x: pan((d[a] + d[b])/2), ids: [e.ids[0], e.ids[1]] });
+      const speed = Math.max(0, closing(s, e.ids[0], e.ids[1]), -closing(s1, e.ids[0], e.ids[1]));
+      push({ kind: 'ball', t: e.t, speed, x: pan((d[a] + d[b])/2), ids: [e.ids[0], e.ids[1]] });
       return;
     }
     const o = off(s, e.ids[0]); if (o < 0) return;
     const x = d[o], y = d[o+1], vx = d[o+2], vy = d[o+3];
-    if (e.type === 'cushion') {
-      let best = Infinity, nx = 0, ny = 0;
-      for (const g of table.segs) {
-        const tx = g.bx - g.ax, ty = g.by - g.ay, L2 = tx*tx + ty*ty;
-        const u = L2 > 0 ? Math.max(0, Math.min(1, ((x - g.ax)*tx + (y - g.ay)*ty)/L2)) : 0;
-        const dd = Math.hypot(x - g.ax - u*tx, y - g.ay - u*ty);
-        if (dd < best) { best = dd; nx = g.nx; ny = g.ny; }
-      }
-      push({ kind: 'cushion', t: e.t, speed: Math.abs(vx*nx + vy*ny), x: pan(x), ids: [e.ids[0]] });
-    } else if (e.type === 'jaw') {
-      let best = Infinity, nx = 0, ny = 0;
-      for (const p of table.points) { const dd = Math.hypot(x - p.x, y - p.y); if (dd < best) { best = dd; nx = (x - p.x)/(dd || 1); ny = (y - p.y)/(dd || 1); } }
-      push({ kind: 'jaw', t: e.t, speed: Math.abs(vx*nx + vy*ny), x: pan(x), ids: [e.ids[0]] });
+    if (e.type === 'cushion' || e.type === 'jaw') {
+      // the normal where the ball was before; the speed into it before, or out of it after if that is larger
+      const [nx, ny] = normal(e.type, x, y), d1 = s1[0], o1 = off(s1, e.ids[0]);
+      push({ kind: e.type, t: e.t, speed: Math.max(Math.abs(vx*nx + vy*ny), Math.abs(d1[o1+2]*nx + d1[o1+3]*ny)), x: pan(x), ids: [e.ids[0]] });
     } else if (e.type === 'pocket') {
       let depth = 0;
       for (let j = 0; j < n; j++) { const q = s[1] + j*STRIDE; if (d[q+17] === e.pocket && opts.ids[j] !== e.ids[0]) depth++; }
@@ -97,7 +111,7 @@ export function createSoundTrack(opts) {
      * @param {Sample} before @param {Sample} after @param {readonly PhysicsEvent[]} events @param {number} t
      */
     interval(before, after, events, t) {
-      for (const e of events) contact(e, before);
+      for (const e of events) contact(e, before, after);
       const a = before[0], b = after[0];
       for (let j = 0; j < n; j++) {
         const p = before[1] + j*STRIDE, q = after[1] + j*STRIDE;
@@ -107,11 +121,15 @@ export function createSoundTrack(opts) {
           push({ kind: 'land', t: t - DT/2, speed: -a[p+19], x: pan(b[q]), ids: [opts.ids[j]] });
       }
     },
-    /** The sound events found since the last call, loudest first if there are too many. @returns {SoundEvent[]} */
+    /**
+     * The sound events found since the last call, at most `MAX_PER_FRAME` (the quietest go). Copies: a contact merged
+     * into one already taken raises only the kept record, since the one taken has been scheduled.
+     * @returns {SoundEvent[]}
+     */
     take() {
       let e = out; out = [];
       if (e.length > MAX_PER_FRAME) e = e.slice().sort((p, q) => q.speed - p.speed).slice(0, MAX_PER_FRAME).sort((p, q) => p.t - q.t);
-      return e;
+      return e.map(x => ({ ...x, ids: x.ids.slice() }));
     },
   };
 }

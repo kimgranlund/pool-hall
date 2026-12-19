@@ -98,7 +98,7 @@ export function workerSim(opts = {}) {
     },
     advance(dt, scale) {
       /** @type {{x: number, y: number}[]} */ const cuePath = [];
-      /** sound every sample interval up to sample k; returns the frame's sound events @param {number} k */
+      /** sound every sample interval up to sample k @param {number} k */
       const hear = k => {
         const t = /** @type {import('./sound.js').SoundTrack} */ (track);
         for (; heard < k; heard++) {
@@ -106,8 +106,8 @@ export function workerSim(opts = {}) {
           const [es, next] = eventsUpTo(evs, ec, (heard + 1)*DT); ec = next;
           t.interval([a[0], a[1]*shown.length*STRIDE], [b[0], b[1]*shown.length*STRIDE], es, (heard + 1)*DT);
         }
-        return t.take();
       };
+      const take = () => track ? track.take() : [];
       acc += dt*scale;
       const want = Math.min(Math.floor(acc/H + 1e-9), MAX_STEPS_PER_FRAME);
       const ready = end ? end.steps : Math.max(0, (total - 1)*SAMPLE_EVERY);
@@ -117,9 +117,9 @@ export function workerSim(opts = {}) {
       if (end && pos >= end.steps) {
         shown = end.balls.map(cloneBall); acc = 0;
         // every interval up to the last sample, then any event logged after it (with the last sample before it)
-        const last = total - 1, sounds = hear(last), s = sample(last);
-        if (s && ec < evs.length) { const o = s[1]*shown.length*STRIDE; track?.interval([s[0], o], [s[0], o], evs.slice(ec), end.steps*H); ec = evs.length; sounds.push(...(track?.take() ?? [])); }
-        return { balls: shown, moving: false, simDt: n*H, cuePath, sounds };
+        const last = total - 1; hear(last); const s = sample(last);
+        if (s && ec < evs.length) { const o = s[1]*shown.length*STRIDE; track?.interval([s[0], o], [s[0], o], evs.slice(ec), end.steps*H); ec = evs.length; }
+        return { balls: shown, moving: false, simDt: n*H, cuePath, sounds: take() };
       }
       const k = Math.min(Math.floor(pos/SAMPLE_EVERY), total - 1);
       for (let j = from + 1; j <= k; j++) if (cueMoving(j) && (traceT += SAMPLE_EVERY*H) > TRACE_EVERY) {
@@ -128,7 +128,8 @@ export function workerSim(opts = {}) {
       }
       const s = k >= 0 ? sample(k) : null;
       if (s) unpack(s[0], s[1], shown);
-      return { balls: shown, moving: true, simDt: n*H, cuePath, sounds: hear(k) };
+      hear(k);
+      return { balls: shown, moving: true, simDt: n*H, cuePath, sounds: take() };
     },
     events() { return end ? end.events : []; },
   };

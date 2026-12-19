@@ -477,7 +477,10 @@ export interface SoundFrame {
   sliding: boolean;
   /** play seconds per wall second: 1 live, the replay rate in a replay; audio stretches the gaps by it */
   timeScale: number;
-  /** seconds of play since the strike at the end of this frame: an event at t sounds (playhead - t)/timeScale before now */
+  /**
+   * seconds of play since the strike at the end of this frame: an event at t sounds (playhead - t)/timeScale before
+   * now. A ball off the table is reported with the fall already added to its t, so it sounds after now.
+   */
   playhead: number;
 }
 
