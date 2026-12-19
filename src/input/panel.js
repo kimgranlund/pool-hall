@@ -226,6 +226,9 @@ export function bindPanel(c, view, sh) {
   $('#endhide').addEventListener('click', () => { wrap2.classList.add('endmin'); $('#endshow').focus(); });
   $('#endshow').addEventListener('click', () => { wrap2.classList.remove('endmin'); $('#endnext').focus(); });
   $('#endcard').addEventListener('keydown', e => { if (e.key === 'Escape') { wrap2.classList.add('endmin'); $('#endshow').focus(); e.stopPropagation(); } });
+  $('#choicehide').addEventListener('click', () => { wrap2.classList.add('choicemin'); $('#choiceshow').focus(); });
+  $('#choiceshow').addEventListener('click', () => { wrap2.classList.remove('choicemin'); /** @type {HTMLElement | null} */ ($('#choice button'))?.focus(); });
+  $('#choicecard').addEventListener('keydown', e => { if (e.key === 'Escape') { wrap2.classList.add('choicemin'); $('#choiceshow').focus(); e.stopPropagation(); } });
   $('#choice').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b && b.dataset.choice) c.choose(/** @type {ChoiceId} */ (b.dataset.choice)); });
 
   // ---- settings

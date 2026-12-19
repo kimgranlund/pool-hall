@@ -1,5 +1,5 @@
-// The chrome round the table. Under it: the score line (players, scores, game), status, pending choice, push out,
-// hint, the toolbar's restart / undo / redo, and the end-of-rack card over the table. The shot controls: the spin control (tip and the tilt and dial of the cue angle), power. Also keeps the settings
+// The chrome round the table. Under it: the score line (players, scores, game), status, push out,
+// hint, the toolbar's restart / undo / redo. Over the table: a pending choice's card and the end-of-rack card. The shot controls: the spin control (tip and the tilt and dial of the cue angle), power. Also keeps the settings
 // dialog's pickers in step with the model (undo can change game, pockets and cloth). Writes text
 // and attributes only; input owns the handlers.
 
@@ -33,11 +33,16 @@ export function renderBoard(m, game) {
       p.fouls ? `${p.fouls} foul${p.fouls > 1 ? 's' : ''}` : '',
       game.showRacks && p.racks ? `${p.racks} rack${p.racks > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
   });
-  const ch = $('#choice'), ids = st.choice ? st.choice.options.map(o => o.id).join() : '';
-  if (ch.dataset.ids !== ids) {   // rebuild only when the options change, so a focused button survives
-    ch.dataset.ids = ids; ch.innerHTML = '';
+  // a pending choice is a card over the table that keeps its prompt in view (Kim, 2026-12-19: the prompt got lost in the
+  // status line, which a refused shot overwrites); focus stays put, so the game keys (Space for a drill's next shot) still work
+  const ch = $('#choice'), ids = st.choice ? st.choice.options.map(o => o.id).join() + '|' + st.choice.prompt : '';
+  if (ch.dataset.ids !== ids) {   // rebuild only when the choice changes, so a focused button survives
+    ch.dataset.ids = ids; ch.innerHTML = ''; $('#tablewrap').classList.remove('choicemin');
+    $('#choiceprompt').textContent = st.choice ? st.choice.prompt : '';
     if (st.choice) for (const o of st.choice.options) { const b = el('', ch, 'button'); b.textContent = o.label; b.dataset.choice = o.id; }
   }
+  // a lesson's Try again is taken for the player (src/input/onboarding.js): no card flashes up for it
+  $('#choicecard').hidden = $('#choiceshow').hidden = !st.choice || !!drill?.key.startsWith('lesson-');
   const push = $('#push');
   push.hidden = !(st.pushAvail && st.winner == null && !st.choice && m.mode !== 'run');
   push.setAttribute('aria-pressed', String(m.pushArmed)); push.classList.toggle('armed', m.pushArmed);
@@ -131,7 +136,7 @@ export function setKeyCaps(f) { capOf = f; }
 /** @param {Model} m @param {GameDef} game */
 function hintText(m, game) {
   const st = m.match, ct = m.callType;
-  if (st.choice) return 'Choose an option above.';
+  if (st.choice) return `${st.choice.prompt} Choose an option.`;
   if (st.winner != null) return st.drill ? 'Drill complete. Go again, or pick another in Settings.' : m.over ? 'Match over. Play a rematch, or change the game in Settings.' : `${unit(game) === 'rack' ? 'Rack' : 'Game'} over. Press Next ${unit(game)}.`;
   const pocketName = (/** @type {number} */ i) => m.table.pockets[i].name;
   const parts = [], [I, J, K, L, O, B, C] = ['i', 'j', 'k', 'l', 'o', 'b', 'c'].map(capOf), ijkl = `${I} ${J} ${K} ${L}`;

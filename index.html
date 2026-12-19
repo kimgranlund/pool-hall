@@ -224,6 +224,14 @@ a{color:var(--ivory)}
 .endacts button{border-radius:var(--radius-pill)}
 .endx{position:absolute;top:10px;right:10px;min-height:32px;width:32px;padding:0;border-radius:50%;background:transparent;border-color:transparent;color:var(--mute);font-size:var(--text-l)}
 #tablewrap.endmin #endcard{display:none}#tablewrap:not(.endmin) #endshow{display:none}
+/* a pending choice: the end card's glass, smaller, the prompt as its title and one pill per option (src/view/hud.js) */
+#choicecard{position:relative;z-index:30;width:min(420px,92%);max-height:100%;overflow-y:auto;padding:20px 22px 18px;border-radius:var(--radius-m);background:var(--glass-card);border:1px solid var(--edge-strong);
+ box-shadow:var(--shadow-sheet);text-align:center;backdrop-filter:blur(6px);animation:endin .25s both}
+#choiceprompt{margin:4px 28px 16px;font:700 var(--text-l)/1.25 var(--font-display);font-stretch:88%;color:var(--ink);text-wrap:balance}
+#choice{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#choice button{flex:1 1 auto;min-height:var(--control-h);padding:0 18px;white-space:nowrap;border-radius:var(--radius-pill);border-color:var(--ivory)}
+#tablewrap.choicemin #choicecard{display:none}#tablewrap:not(.choicemin) #choiceshow{display:none}
+#choiceshow{align-self:start;justify-self:center;z-index:30;margin-top:10px;border-radius:var(--radius-pill);background:var(--glass-card);border-color:var(--accent);color:var(--accent)}
 #endshow{align-self:start;justify-self:center;z-index:30;margin-top:10px;border-radius:var(--radius-pill);background:var(--glass-card);border-color:var(--accent);color:var(--accent)}
 /* the score line: each player's name and detail at the ends of the trays' label row, the score and the game between them */
 /* --score-h is the row's height; the view leaves the same room (SCORE_H in src/view/index.js) and the trays' hidden name row plus its 3 px gap fill it */
@@ -249,12 +257,9 @@ a{color:var(--ivory)}
 @media(max-width:600px){#gamename:not(.vh){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#scoreline{column-gap:4px}#scoreline .pl{gap:4px}#p0::before{margin-right:2px}#p1::before{margin-left:2px}#scoreline .mid{gap:6px}#gamerace .rv{display:none}#gamename.vh+#gamerace::before{content:"–";font-weight:600}}   /* a phone: the names and details need the row, so a dash stands between the scores; the race and a drill's name are for screen readers only */
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* rules text under the table: the status line, a pending choice, push out (the hint is for screen readers). A fixed height, so the table never resizes as it changes */
+/* rules text under the table: the status line and push out (a pending choice is a card over the table; the hint is for screen readers). A fixed height, so the table never resizes as it changes */
 .info{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px;height:var(--info-h);overflow-y:auto;scrollbar-width:none;text-align:center}
 #status{flex-shrink:0;min-height:1.45em;color:var(--ivory);font-size:var(--text-m);line-height:1.45;margin:0;max-width:80ch}
-#choice{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#choice:empty{display:none}
-#choice button{border-color:var(--ivory);min-height:36px}
 #push{min-height:36px}
 #push.armed{background:var(--armed-face);border-color:var(--accent)}
 #hint{margin:0}   /* the target ball and what to do next: for screen readers only (Kim, 2026-12-15: "we don't need the text") */
@@ -498,7 +503,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, on unless Settings turns it off. The view sets data-bleed,
    places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The score line and
    toolbar show only when a tap, H or the Score and toolbar button asks; the rest of the chrome waits for step 3. A referee
-   choice always shows, and the rules text is still read out. */
+   choice's card always shows, and the rules text is still read out. */
 .game[data-bleed]{padding:0;--lift:0px;overflow:clip}
 .game[data-bleed] .center{position:fixed;inset:0;padding:0;margin:0;overflow:clip}
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
@@ -508,7 +513,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .game[data-bleed] :is(.toolbar,#scoreline,.right){position:fixed;z-index:3;opacity:0;visibility:hidden}
 .game[data-bleed][data-controls] :is(.toolbar,#scoreline,.right){transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
 .game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,.right){opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
-/* a pending choice stays above the toolbar (and the replay row, when one shows) */
+/* Push out stays above the toolbar (and the replay row, when one shows) */
 .game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
 .game[data-bleed][data-controls=shown]:has(#replay[data-active]) .info{bottom:calc(100% - var(--nose-bottom) + 200px)}
 /* the shot controls left the controls in step 4d: the phone shoots by pulling back on the cue and sets spin on the cue ball, so
@@ -546,7 +551,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
  padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-legend);color:var(--ink);font-size:var(--text-s);pointer-events:none}
 @media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,.right){transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
-.game[data-bleed] .info>:not(#choice,#push){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.game[data-bleed] .info>:not(#push){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pot{display:none}
 /* full bleed: each player's potted balls as dots under the name (no trays here), and a static shade behind the score line and toolbar */
 .game[data-bleed] #scoreline{height:auto;align-items:start}
@@ -709,7 +714,7 @@ button.link:hover:not(:disabled){background:none;color:var(--ink)}
  .obfoot .primary{flex:1}
 }
 @media(prefers-reduced-motion:reduce){#obwelcome,.obpanel{animation:none}#obcall{transition:opacity .2s}#obcall[data-run]{transform:none}}
-@media(prefers-reduced-motion:reduce){.ball.sink{transition:none}#thinking{animation:none}#endcard{animation-name:endfade}}
+@media(prefers-reduced-motion:reduce){.ball.sink{transition:none}#thinking{animation:none}#endcard,#choicecard{animation-name:endfade}}
 @keyframes endfade{from{opacity:0}}
 /* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
 #writeup{content-visibility:auto;contain-intrinsic-size:auto 20000px}
@@ -751,6 +756,13 @@ button.link:hover:not(:disabled){background:none;color:var(--ink)}
    <button id="endhide" class="endx" aria-label="Hide, to see the table">×</button>
   </section>
   <button id="endshow" hidden></button>
+  <!-- a pending choice (take or give, accept or rerack, the one-pocket pocket, a drill's next shot): a card over the table that waits for an answer; hide it to look at the table -->
+  <section id="choicecard" role="dialog" aria-labelledby="choiceprompt" hidden>
+   <h2 id="choiceprompt"></h2>
+   <div id="choice"></div>
+   <button id="choicehide" class="endx" aria-label="Hide, to see the table">×</button>
+  </section>
+  <button id="choiceshow" hidden>Choose an option</button>
   <!-- first-run onboarding (src/view/onboarding.js writes these; input wires each data-ob button): the welcome or resume card, the lesson's callout and key strip -->
   <section id="obwelcome" role="dialog" aria-labelledby="obwtitle" hidden>
    <p class="lockup"><svg viewBox="10 10 100 100" aria-hidden="true"><path class="bed" d="M10 10h56a44 44 0 0 0 44 44v56H10z"/><circle class="one" cx="96" cy="24" r="13"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
@@ -802,7 +814,6 @@ button.link:hover:not(:disabled){background:none;color:var(--ink)}
 </aside>
 <div class="info">
  <p id="status" role="status"></p>
- <div id="choice"></div>
  <button id="push" hidden aria-pressed="false">Push out</button>
  <p id="hint" class="vh"><span id="gametarget"></span> <span id="hinttext"></span></p>
  <p id="thinking" hidden>Thinking…</p>
