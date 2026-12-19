@@ -2,8 +2,8 @@
 
 ## Invariants
 
-- A guide here is routed from `AGENTS.md`, and every repo path and `npm run` script it names in backticks is checked
-  by `tools/check-context.js`. A guide nothing routes to is dead weight: route it or fold it into the guide that owns
+- A guide here is routed from `AGENTS.md` (`tools/check-context.js` fails a guide it does not name), and every repo
+  path and `npm run` script it names in backticks is checked by `tools/check-context.js`. A guide nothing routes to is dead weight: route it or fold it into the guide that owns
   the topic.
 - One home per fact: a guide says where a fact is defined and how it is checked, and links there rather than copying
   it. The physics and rules write-up is `doc.html`, not a guide here.

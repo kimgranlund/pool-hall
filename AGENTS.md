@@ -17,6 +17,8 @@ Read this first, then only the file the task needs. README.md has the layout and
 | How the physics and rules work, and how sure we are of each claim | `doc.html` | `npm run verify` |
 | A colour, font, corner radius, font size or shadow of the page chrome (design tokens) | `tokens.json`, declared in the `:root` rule of `index.html` | `tests/tokens.test.js`; `node tools/style-diff.js <before> <after>` for a change meant to look the same |
 | Which colour is the accent, which ball colours chrome may use, which typeface sets a number (the brand rules) | `docs/brand.md` | `tests/tokens.test.js` |
+| The chrome's sizes (the Thumb geometry: 48 px controls, 17 px text) and how each surface took them | `docs/geometry.md`; the values in `tokens.json` | `tests/tokens.test.js` |
+| The full-bleed phone layout: its crop rule, the touch controls and why each was chosen | `docs/mobile-full-bleed.md`; the built record in `src/view/CONTEXT.md` and `src/input/CONTEXT.md` | `tests/browser/bleed.test.js` |
 | Which lane a pull request is in, what merges itself and what waits for Kim | `docs/merging.md`; the gate is `tools/pr-gate.js` | `tests/pr-gate.test.js` |
 | What a physics change owes: the source it is compared with, the golden fixture, the shot-link version | `.claude/rules/physics.md` | `tests/golden.test.js` and `tests/shotcode.test.js` (a changed fixture needs a new shot-link version; presets the golden scenarios skip are not covered); the source is checked in review |
 | How to animate and render the table without wasted layout, paint or compositing (CSS, `src/view/`) | `.claude/rules/css-motion.md` | `tests/css-motion.test.js` |

@@ -10,6 +10,7 @@
 //                    in FOLDERS has both an INDEX.md and a CONTEXT.md, each in SUBFOLDERS an INDEX.md; both kinds are
 //                    route files and vocabulary corpus
 //   README.md        its Layout block names every folder in FOLDERS, and every path a row starts with exists
+//   guides           every guide in docs/ (each docs/*.md but INDEX.md and CONTEXT.md) is routed from AGENTS.md
 //   node tools/check-context.js     exit 1 listing every finding (tests/check-context.test.js plants faults)
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -169,7 +170,17 @@ function checkReadme() {
   for (const r of rows) if (!existsExact(r)) fail(`README.md Layout lists ${r}, which does not exist`);
 }
 
+/** Every guide in docs/ is routed from AGENTS.md (docs/CONTEXT.md: a guide nothing routes to is dead weight). */
+function checkGuides() {
+  const agents = read('AGENTS.md');
+  for (const f of readdirSync(root + 'docs')) {
+    if (!f.endsWith('.md') || FOLDER_DOCS.includes(f)) continue;
+    if (!agents.includes(`\`docs/${f}\``)) fail(`AGENTS.md does not route to docs/${f}; add a row for it, or fold it into the guide that owns the topic`);
+  }
+}
+
 const n = checkVocabulary(), routes = checkRoutes(), rows = checkIndexes();
 checkReadme();
+checkGuides();
 if (errors.length) { console.error(`context check failed:\n  ${errors.join('\n  ')}`); process.exit(1); }
-console.log(`context: ${n} vocabulary concepts, ${routes} routes in AGENTS.md, rules, skills, guides and folder docs, ${rows} INDEX.md rows and README's Layout match the repo`);
+console.log(`context: ${n} vocabulary concepts, ${routes} routes in AGENTS.md, rules, skills, guides and folder docs, ${rows} INDEX.md rows, README's Layout and the guides' routes match the repo`);
