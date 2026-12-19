@@ -56,6 +56,7 @@ const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
   ['README Layout drops a required folder', dir => { const f = join(dir, 'README.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/^src\/input\/.*\n/m, '')); }, /README\.md Layout does not list src\/input\//],
   ['README Layout names a path that is gone', dir => { const f = join(dir, 'README.md'); writeFileSync(f, readFileSync(f, 'utf8').replace(/^src\/rng\.js/m, 'src/gone.js')); }, /README\.md Layout lists src\/gone\.js, which does not exist/],
   ['a guide in docs/ routes to a missing file', append('docs/add-a-game.md', '\nSee `src/rules/games/gone.js`.\n'), /add-a-game\.md routes to src\/rules\/games\/gone\.js/],
+  ['a guide in docs/ that AGENTS.md does not route to', dir => { writeFileSync(join(dir, 'docs/orphan.md'), '# Orphan\n'); appendFileSync(join(dir, 'docs/INDEX.md'), '\n- `orphan.md`: indexed, not routed.\n'); }, /AGENTS\.md does not route to docs\/orphan\.md/],
   ['tools/INDEX.md lists a tool that is gone', dir => rmSync(join(dir, 'tools/rail-matrix.js')), /tools\/INDEX\.md lists rail-matrix\.js, which is not in tools\//],
   ['a retired label in a CONTEXT.md', dir => {
     const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));

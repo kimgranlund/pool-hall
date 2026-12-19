@@ -4,7 +4,7 @@ The why and the traps are in `CONTEXT.md` beside this file. `node tools/check-co
 folder disagree.
 
 Checks `npm run verify` runs
-- `check-context.js`: the vocabulary, the routes in AGENTS.md, rules, skills, guides and folder docs, every `INDEX.md` against its folder, and README's Layout, against the repo.
+- `check-context.js`: the vocabulary, the routes in AGENTS.md, rules, skills, guides and folder docs, every `INDEX.md` against its folder, README's Layout, and that every guide in `docs/` is routed from AGENTS.md, against the repo.
 - `doc-figures.js`: checks (or with `--write`, rewrites) the figures, charts and test counts in `doc.html` against `figures.js`.
 - `figures.js`: every engine figure and chart the write-up quotes, computed from the engine.
 - `charts.js`: draws a write-up chart as static SVG from its spec, and fills or checks the `<svg data-chart>` charts in `doc.html` (used by `doc-figures.js`).
