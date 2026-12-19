@@ -102,7 +102,14 @@ export function createOnboardingView(els) {
   /** @type {HTMLElement | null} */ let spot = null;
   /** @type {Mapping | null} */ let M = null;
   let rot = false, table = /** @type {HTMLElement | null} */ (null);
+  /** the caps held down now: a rebuild of the strip or the callout's rows presses them again */
+  const held = /** @type {Set<string>} */ (new Set());
   let spotKey = '', callKey = '', bodyKey = '', stripKey = '', screenShown = /** @type {Screen | 'init'} */ ('init'), racksDrawn = false;
+
+  /** Press the held caps in a host, after its markup was rebuilt. @param {Element | null} host */
+  function pressHeld(host) {
+    if (host && held.size) host.querySelectorAll('[data-cap]').forEach(e => { if (held.has(e.getAttribute('data-cap') ?? '')) e.classList.add('hit'); });
+  }
 
   /** @param {Screen} s */
   function show(s) {
@@ -148,6 +155,7 @@ export function createOnboardingView(els) {
     putAttr(call, 'data-passed', passed ? '' : null);
     putText(call.querySelector('.obline'), passed ? 'Done.' : c.line);
     putHtml(call.querySelector('.obrows'), passed ? '' : rows.map(r => `<li><span>${rowInput(r)}</span><span>${esc(r.what)}</span></li>`).join(''));
+    pressHeld(call.querySelector('.obrows'));
     putAttr(call.querySelector('[data-ob=showme]'), 'hidden', ob?.showMe && !passed ? null : '');
     putAttr(els.game, 'data-lesson', key);
     putAttr(els.game, 'data-light', c.control ?? null);
@@ -162,6 +170,7 @@ export function createOnboardingView(els) {
     strip.hidden = !hints;
     putAttr(strip, 'data-device', device);
     putHtml(strip, (hints?.strip ?? []).map(s => `<span class="cap${s.lessons.includes(key) ? ' lit' : ''}" data-cap="${esc(s.cap)}">${s.gesture ? `<span class="ges">${esc(s.cap)}</span>` : `<kbd>${esc(s.cap)}</kbd>`}<small>${esc(s.label)}</small></span>`).join(''));
+    pressHeld(strip);
   }
 
   /**
@@ -275,7 +284,13 @@ export function createOnboardingView(els) {
     setHints(f) { hintSource = f; hints = f(device); bodyKey = stripKey = ''; },
     /** A key went down or up: its cap in the strip and the callout presses down. @param {string} cap @param {boolean} down */
     key(cap, down) {
+      if (down) held.add(cap); else held.delete(cap);
       for (const host of [strip, call]) host?.querySelectorAll(`[data-cap="${CSS.escape(cap)}"]`).forEach(e => e.classList.toggle('hit', down));
+    },
+    /** Every key came up (the window lost focus, so no keyup will come): no cap stays pressed. */
+    release() {
+      held.clear();
+      for (const host of [strip, call]) host?.querySelectorAll('.hit').forEach(e => e.classList.remove('hit'));
     },
     /** What the setup shelf shows picked. @param {SetupPick} p */
     setPick(p) { pick = { ...p }; },

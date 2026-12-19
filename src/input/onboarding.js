@@ -116,7 +116,7 @@ export function bindOnboarding(c, view, sh, flow) {
     } else escaped = false;
   });
   addEventListener('keyup', e => { const cap = capOfEvent(e.key, keyAt(e), sh.names, sh.mac); if (cap) ob.key(cap, false); });
-  addEventListener('blur', () => { for (const k of document.querySelectorAll('#obstrip .hit, #obcall .hit')) k.classList.remove('hit'); });
+  addEventListener('blur', () => ob.release());
   // the pointer in hand picks the hints: a mouse the desk's, a finger the touch screen's
   addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse') { usedMouse = true; if (game?.contains(/** @type {Node} */ (e.target))) device('desk'); }
