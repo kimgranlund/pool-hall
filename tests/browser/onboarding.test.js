@@ -161,8 +161,16 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
     assert.equal(await shown(page), 'lesson');
     assert.equal((await state(page)).step, 'lesson-aim');
     await page.keyboard.down('ArrowLeft');
-    assert.equal(await page.locator('#obstrip .cap.hit').getAttribute('data-cap'), '←', 'a key presses its cap');
+    await frame(page);   // the first shot key turns the hints to the keyboard's, and that frame rebuilds the strip
+    assert.equal(await page.evaluate(() => window.__pool.onboarding.view.device()), 'keys');
+    assert.deepEqual(await page.locator('#obstrip .cap.hit').evaluateAll(es => es.map(e => e.dataset.cap)), ['←'], 'the held key\'s cap stays pressed through the rebuild');
     await page.keyboard.up('ArrowLeft'); await frame(page);
+    assert.equal(await page.locator('#obstrip .cap.hit').count(), 0, 'and comes up with the key');
+    await page.keyboard.down('ArrowRight');
+    await page.evaluate(() => { window.dispatchEvent(new Event('blur')); window.__pool.onboarding.view.setDevice('desk'); }); await frame(page);
+    assert.equal(await page.locator('#obstrip .cap.hit, #obcall .hit').count(), 0, 'a lost focus lets go of every cap, past the next rebuild');
+    await page.keyboard.up('ArrowRight');
+    await page.evaluate(() => window.__pool.onboarding.view.setDevice('keys')); await frame(page);
     assert.equal(await page.evaluate(() => window.__pool.onboarding.view.device()), 'keys', 'a shot key with no mouse in use: the keyboard\'s hints');
     assert.ok(!(await page.locator('#obcall .obrows').innerText()).includes('Drag'), 'no drag named to a keyboard player');
     await aimByKeys(page);

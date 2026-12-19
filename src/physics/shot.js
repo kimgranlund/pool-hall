@@ -20,8 +20,8 @@ export const SAMPLE_EVERY = 4;
 /** Longest shot simulated, seconds of play; anything still moving then is stopped where it is. */
 export const MAX_SHOT_SECONDS = 120;
 
-/** @param {Float32Array} out @param {number} o @param {readonly BallState[]} balls */
-function pack(out, o, balls) {
+/** Write every ball into `out` from offset `o` (the in-thread port keeps the sample before each call this way). @param {Float32Array} out @param {number} o @param {readonly BallState[]} balls */
+export function pack(out, o, balls) {
   for (const b of balls) {
     out[o] = b.x; out[o+1] = b.y; out[o+2] = b.vx; out[o+3] = b.vy; out[o+4] = b.wx; out[o+5] = b.wy; out[o+6] = b.wz;
     for (let k = 0; k < 9; k++) out[o+7+k] = b.Q[k];
@@ -48,6 +48,9 @@ export function unpack(data, i, into) {
  * Run a struck world to rest. Sample 0 is the state at the strike; sample k is the state after
  * k*SAMPLE_EVERY substeps. Chunks go to `emit` as they fill (the first one small, so playback can
  * start within a few milliseconds); the last carries `end` with the exact final balls and events.
+ * Each chunk also carries the events logged up to its last sample and after the previous chunk's
+ * last sample, so a player can hear the break while it is still being simulated; the chunks'
+ * events joined in order are `end.events`.
  * @param {World} world already struck
  * @param {(chunk: ShotChunk) => void} emit
  * @param {{ first?: number, size?: number }} [opts] samples in the first chunk and in each later one
@@ -56,15 +59,19 @@ export function runShot(world, emit, opts = {}) {
   const first = opts.first ?? 16, size = opts.size ?? 500, n = world.balls.length, per = n*STRIDE;
   const maxSteps = Math.round(MAX_SHOT_SECONDS/H);
   let cap = first, buf = new Float32Array(cap*per), used = 0, start = 0, steps = 0;
+  // `cut`: events already sent; `seen`: events logged when the last sample was packed. A chunk is
+  // flushed after the next advance has run, so its events stop at `seen`, not at the log's end.
+  let cut = 0, seen = 0;
   const flush = (/** @type {ShotEnd | null} */ end) => {
-    emit({ start, count: used, data: used === cap ? buf : buf.slice(0, used*per), end });
-    start += used; used = 0; cap = size; buf = new Float32Array(cap*per);
+    const upTo = end ? world.events.length : seen;
+    emit({ start, count: used, data: used === cap ? buf : buf.slice(0, used*per), events: world.events.slice(cut, upTo), end });
+    start += used; used = 0; cap = size; buf = new Float32Array(cap*per); cut = upTo;
   };
-  pack(buf, 0, world.balls); used = 1;
+  pack(buf, 0, world.balls); used = 1; seen = world.events.length;
   while (anyMoving(world) && steps < maxSteps) {
     advance(world, SAMPLE_EVERY*H); steps += SAMPLE_EVERY;
     if (used === cap) flush(null);
-    pack(buf, used*per, world.balls); used++;
+    pack(buf, used*per, world.balls); used++; seen = world.events.length;
   }
   const stopped = anyMoving(world);
   if (stopped) for (const b of world.balls) { b.vx = b.vy = b.wx = b.wy = b.wz = 0; }

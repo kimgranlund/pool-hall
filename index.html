@@ -412,6 +412,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 #settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-l);width:min(760px,94vw);max-height:88vh;padding:0}
 #settings::backdrop{background:var(--scrim)}
 #settings :is(button,select){min-height:var(--control-h);border-radius:var(--radius-pill);padding:0 var(--control-pad)}
+/* a select's caret, drawn: the native arrow ignores padding and hugs the border, under the pill's curve. Two 6 px
+   diagonal strokes make a 12 px chevron inset by the pill's own padding, so it lines up with the text's inset. */
+#settings select{appearance:none;padding-right:calc(var(--control-pad) + 24px);background-repeat:no-repeat;background-size:6px 6px;
+ background-position:right calc(var(--control-pad) + 6px) center,right var(--control-pad) center;
+ background-image:linear-gradient(45deg,transparent calc(50% - .8px),var(--ink) calc(50% - .8px),var(--ink) calc(50% + .8px),transparent calc(50% + .8px)),
+  linear-gradient(135deg,transparent calc(50% - .8px),var(--ink) calc(50% - .8px),var(--ink) calc(50% + .8px),transparent calc(50% + .8px))}
 .sethead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:var(--panel-pad) var(--panel-pad) 0;position:sticky;top:0;background:var(--bg2);z-index:1}
 .sethead h2{margin:0;font-size:var(--text-xl);line-height:1.15}
 .setbody{padding:var(--group-gap) var(--panel-pad) var(--panel-pad)}
@@ -932,6 +938,8 @@ button.link:hover:not(:disabled){background:none;color:var(--ink)}
    <div class="set"><label for="trace">Trace cue ball path</label><input type="checkbox" id="trace"></div>
    <div class="set"><label for="spots">Dotted cue ball<small>Shows the cue ball's spin</small></label><input type="checkbox" id="spots" checked></div>
    <div class="set"><label for="speed">Playback speed</label><select id="speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">1/10 speed</option></select></div>
+   <div class="set"><label for="sound">Sound<small>The table's own sounds: balls, cushions, pockets and the cue</small></label><input type="checkbox" id="sound" checked></div>
+   <div class="set"><label for="volume">Volume</label><select id="volume"><option value="1" selected>Full</option><option value="0.5">Medium</option><option value="0.25">Soft</option></select></div>
    <div class="set"><label for="bleedset">Table fills a phone screen<small>Phone held upright, in full screen: the table runs to the screen's edges and a tap shows the score and toolbar. Still being built.</small></label><input type="checkbox" id="bleedset" checked></div>
    </div>
   </section>

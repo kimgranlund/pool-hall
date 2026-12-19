@@ -24,7 +24,7 @@ const CONCEPT = new Set(['id', 'prefLabel', 'altLabel', 'hiddenLabel', 'definiti
 /** Folders that must carry an INDEX.md (what is here) and a CONTEXT.md (why, and what to watch for): src/ and each layer,
  * the tests, the tools and the guides. SUBFOLDERS must carry an INDEX.md; their parent's CONTEXT.md covers them. Any other
  * folder may add either; an INDEX.md outside dot folders and node_modules is checked. */
-const FOLDERS = ['src', 'src/physics', 'src/rules', 'src/app', 'src/view', 'src/input', 'tests', 'tools', 'docs'];
+const FOLDERS = ['src', 'src/physics', 'src/rules', 'src/app', 'src/view', 'src/input', 'src/audio', 'tests', 'tools', 'docs'];
 const SUBFOLDERS = ['src/app/ai', 'src/rules/games', 'tests/browser'];
 const FOLDER_DOCS = ['INDEX.md', 'CONTEXT.md'];
 const SKIP = new Set(['node_modules', '.git']);

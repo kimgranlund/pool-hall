@@ -2,7 +2,7 @@
 // protocol (app/sim-worker.js) and played back by the worker SimPort (app/worker-sim.js).
 // The checks: the end state through the worker path is the same event-solver run in this thread bit for bit
 // (2 ms advance calls, as runShot makes them), every sample is the in-thread state at that time, and a match played through the worker port ends exactly where
-// the in-thread port ends.
+// the in-thread port ends; each chunk carries the events logged in its samples, and joined they are the end's.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -53,6 +53,34 @@ for (const [k, f] of Object.entries(scen)) {
     let s = 0; for (const c of chunks) { assert.equal(c.start, s); s += c.count; }
   });
 }
+
+// Each chunk carries the events up to its last sample, so the page can sound the break while it is still being simulated.
+const jump = () => { const w = PP.createWorld({ balls: [PP.makeBall(0, 0.5, 0.635), PP.makeBall(1, 0.75, 0.635)] }); PP.strike(w.params, w.balls[0], { phi: 0, theta: 45*Math.PI/180, a: 0, b: 0, V: 5 }); return w; };
+for (const [k, f] of Object.entries({ ...scen, jump })) {
+  test(`shot worker: ${k}: the chunks' events, joined in order, are the end's events, each in the chunk its time falls in`, () => {
+    // as the worker sends them, and in chunks of 3 samples so that many chunk edges fall beside a contact
+    const tiny = []; runShot(f(), c => tiny.push(structuredClone(c)), { first: 2, size: 3 });
+    for (const chunks of [viaWorker(f()), tiny]) {
+      const end = chunks.at(-1).end, dt = SAMPLE_EVERY*PP.H;
+      assert.ok(chunks.every(c => Array.isArray(c.events)), 'every chunk has an events list');
+      assert.deepEqual(json(chunks.flatMap(c => c.events)), json(end.events));
+      let before = -Infinity;
+      for (const c of chunks) {
+        const last = c.end ? Infinity : (c.start + c.count - 1)*dt;
+        for (const e of c.events) assert.ok(e.t > before - 1e-9 && e.t <= last + 1e-9, `${e.type} at ${e.t} s in samples ${c.start} to ${c.start + c.count - 1}`);
+        before = last;
+      }
+      assert.ok(end.events.length > 0, 'the shot logged events');
+    }
+  });
+}
+
+test('shot worker: the break\'s first contacts arrive before the shot has finished simulating', () => {
+  const chunks = viaWorker(scen.break8()), at = chunks.findIndex(c => c.events.some(e => e.type === 'ball'));
+  assert.ok(at >= 0 && at < chunks.length - 1, `first ball contact in chunk ${at} of ${chunks.length}`);
+  // control: the end alone, as before this change, carries them only with the last chunk
+  assert.ok(chunks.at(-1).end.events.some(e => e.type === 'ball'));
+});
 
 test('shot worker: sample k is the in-thread state after k*4 substeps (float32)', () => {
   const chunks = viaWorker(scen.break8()), ref = scen.break8(), into = ref.balls.map(PP.cloneBall);

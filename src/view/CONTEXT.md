@@ -36,6 +36,10 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
   `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title and one device-free sentence
   (`LESSON_COPY`). Without a source the callout shows its sentence alone and the strip stays hidden.
+- A pressed cap (`.hit`) is state the view keeps (`held`), not only a class: the strip and the callout rows are rebuilt
+  with `innerHTML` when the device changes, and the first shot key does change it (desk to keys), so a class set by
+  `key()` alone was wiped by the next frame and the first press never showed (the flaky keyboard test, 19 Dec 2026).
+  Every rebuild presses the held caps again; `release()` clears them when the window loses focus.
 - The spotlight is a veil inside `.table` (rebuilt with it) that clips one big element with a radial-gradient hole,
   moved and sized by `transform` only: a mask or clip on `.table` would repaint every moving ball (css-motion.md). It
   follows every ball still on the table, the ring and the marked pocket, so a long or missed shot stays lit.

@@ -9,6 +9,7 @@ import { DEFAULT_PARAMS, POCKETS, CLOTHS, CUES, aimQuery, buildTable, centreBall
 import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, SLOTS, SLOT_NAMES, SLOT_RATING, buildIn, cueMetrics, cueParts, cueScores, cuesFor, elevationDegOf, isUnlocked, loadoutUnlocked, slotFor, withSlot } from './cues.js';
 import { GAMES, applyChoice, buildCall, callType, headSpot, isLesson, matchOver, newGame, nextRack, placementZone, resolve, shotRecord } from '../rules/index.js';
 import { inThreadSim } from './sim-port.js';
+import { silence, soundFrame } from './sound.js';
 import { seeded, newSeed } from '../rng.js';
 
 /** @typedef {import('../contracts').Params} Params */
@@ -63,6 +64,7 @@ import { seeded, newSeed } from '../rng.js';
  * @property {[number, number, number]} tip   cue-tip contact point relative to the ball centre (physics tipContact)
  * @property {number} simDt                   simulated seconds in the last frame
  * @property {{x: number, y: number}[]} cuePath  cue-ball samples added in the last frame
+ * @property {import('../contracts').SoundFrame} sounds  the sound events the last frame's play passed and the rolling level; silent at rest
  * @property {LastStrike | null} lastStrike
  * @property {Guide | null} contact          the first contact as the physics plays it (throw included), for the guide
  * @property {[number[], number[]]} trays     object balls each player has potted and that are still off the table, first dropped first
@@ -157,6 +159,8 @@ export function createController(opts = {}) {
   let live = /** @type {readonly BallState[] | null} */ (null);
   let simDt = 0;
   /** @type {{x: number, y: number}[]} */ let cuePath = [];
+  /** @type {import('../contracts').SoundFrame} */ let sounds = silence();
+  let playhead = 0;                          // seconds of play since the strike
   let scale = 1;
   /** Pull of the last normal (non-break) stroke: the guide's power when none is loaded. */
   let lastPull = GUIDE_PULL;
@@ -267,10 +271,10 @@ export function createController(opts = {}) {
 
   /** @param {number} tick wall seconds since the last frame */
   function tick(tick) {
-    cuePath = []; simDt = 0;
+    cuePath = []; simDt = 0; sounds = silence(scale, playhead);
     if (mode !== 'run') { lessonTick(tick); return; }
     const f = sim.advance(tick, scale);
-    live = f.balls; simDt = f.simDt; cuePath = f.cuePath;
+    live = f.balls; simDt = f.simDt; cuePath = f.cuePath; playhead += f.simDt; sounds = soundFrame(f.sounds, f.balls, params, scale, playhead);
     watchOver(live);
     notePots(live);
     if (!f.moving) settle();
@@ -351,7 +355,7 @@ export function createController(opts = {}) {
         legal: match.winner == null ? game().legalFirst(match, now) : [],
         aim, contact: guide(now, aim),
         tip: tipContact(params, stroke).r,
-        simDt, cuePath, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, onboarding: onboarding ? onboarding.state() : null, jumpZone: JUMP_ELEVATION,
+        simDt, cuePath, sounds, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, onboarding: onboarding ? onboarding.state() : null, jumpZone: JUMP_ELEVATION,
         trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
         canUndo: history.length > 0 && mode !== 'run', canRedo: future.length > 0 && mode !== 'run',
       };
@@ -483,7 +487,7 @@ export function createController(opts = {}) {
       played = { tag: shotTag, seat: match.turn, earning: progress ? progress.earning() : [false, false], a: stroke.a, b: stroke.b, elevationDeg: elevationDegOf(stroke.theta), slot, aimHit: aim.hit, aimFull, over: false, done: false, cue: { x: c.x, y: c.y, z: c.z }, phi: stroke.phi, V, start: [c.x, c.y] };
       pending = lastCall = buildCall(game(), match, balls, aim, picks, pushArmed, table.pockets);
       sim.load(params, table, balls);
-      const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
+      playhead = 0; const r = sim.strike({ phi: stroke.phi, theta: stroke.theta, a: stroke.a, b: stroke.b, V });
       lastStrike = { V, launch: r.launch, miscue: r.miscue, squirtDeg: r.squirtDeg, cue: build.name, slot };
       if (!match.brk && stroke.pull > MIN_PULL) lastPull = stroke.pull;
       mode = 'run'; stroke.pull = 0; offAtStrike = new Set(balls.filter(b => !b.on).map(b => b.id));

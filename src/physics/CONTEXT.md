@@ -28,6 +28,9 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
 
 ## Traps
 
+- `runShot` flushes a full chunk only after the next 2 ms advance has run, so the log already holds events past the
+  chunk's last sample. A chunk's `events` stop at the count logged when its last sample was packed (`seen`), or a
+  contact would arrive one chunk early (`tests/shot.test.js` runs 3-sample chunks to catch it).
 - The golden tests pin only some presets (`.claude/rules/physics.md` lists them); a change to another cloth, cue or
   pocket passes them and still owes a source and a `VERSION` bump.
 - The 0.5 ms stepper is not the reference in a chatter (one ball catching another again and again inside a substep): its

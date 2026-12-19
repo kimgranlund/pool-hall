@@ -10,5 +10,5 @@ folder disagree.
 - `collide.js`: the collision models (ball and ball, frozen clusters, ball and cushion) and the cue strike.
 - `world.js`: the world (params, table, balls, event log) and the fixed-substep stepper `step`: the reference the event solver is tested against, and still run by `predict.js` and by `events.js` for a chattering burst.
 - `events.js`: the event solver `advance`, which runs live play, shot links, the aim preview and the computer player's search.
-- `shot.js`: a whole shot run to rest and sampled into flat arrays, for the shot worker.
+- `shot.js`: a whole shot run to rest and sampled into flat arrays, for the shot worker; each chunk carries the events logged in its samples.
 - `predict.js`: what the first ball contact of a stroke does (throw included), for the aim guide.

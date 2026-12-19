@@ -62,6 +62,11 @@ check('bindings: the replay answers to exactly the replay keys in the table, bot
   return [bad.length === 0, bad.join(', ')];
 });
 check('bindings: player mode reads its key from the table', () => [/PLAYER_KEYS/.test(playerJs) && !/e\.key !== '\\\\'/.test(playerJs), '']);
+check('bindings: the sound key is M, read from the table by position', () => {
+  const soundJs = readFileSync(new URL('../src/input/sound.js', import.meta.url), 'utf8');
+  const keys = BINDINGS.flatMap(b => b.ctx === 'sound' ? b.keys : []);
+  return [keys.length === 1 && keys[0] === 'm' && /SOUND_KEYS\.includes\(keyAt\(e\)\)/.test(soundJs) && !SHOT_KEYS.has('m'), keys.join(' ')];
+});
 check('bindings: the turn note quotes the view\'s turn thresholds, and the view\'s upright query is the single-column layout\'s', () => {
   const viewJs = readFileSync(new URL('../src/view/index.js', import.meta.url), 'utf8');
   const g = viewJs.match(/const ROTATE_GAIN = ([\d.]+), ROTATE_GAIN_UPRIGHT = ([\d.]+), ROTATE_GAIN_PHONE = ([\d.]+), PHONE_COLUMN = \d+;/), q = viewJs.match(/const UPRIGHT = '([^']+)';/);

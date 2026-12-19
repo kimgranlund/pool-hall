@@ -49,7 +49,7 @@ const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
   ['a required folder has no CONTEXT.md', dir => rmSync(join(dir, 'src/view/CONTEXT.md')), /src\/view\/ has no CONTEXT\.md/],
   ['a required folder has no INDEX.md', dir => rmSync(join(dir, 'tests/INDEX.md')), /tests\/ has no INDEX\.md/],
   ['a subfolder loses its INDEX.md', dir => rmSync(join(dir, 'src/app/ai/INDEX.md')), /src\/app\/ai\/ has no INDEX\.md/],
-  ['a new layer folder appears under src/', dir => { mkdirSync(join(dir, 'src/audio')); writeFileSync(join(dir, 'src/audio/a.js'), ''); }, /src\/INDEX\.md does not list audio\//],
+  ['a new layer folder appears under src/', dir => { mkdirSync(join(dir, 'src/haptics')); writeFileSync(join(dir, 'src/haptics/a.js'), ''); }, /src\/INDEX\.md does not list haptics\//],
   ['an INDEX.md lists two files twice', append('docs/INDEX.md', '\n- `merging.md`: again.\n- `add-a-game.md`: again.\n'), /docs\/INDEX\.md lists add-a-game\.md twice/],
   ['a CONTEXT.md routes to a missing file', append('src/physics/CONTEXT.md', '\nSee `src/physics/gone.js`.\n'), /src\/physics\/CONTEXT\.md routes to src\/physics\/gone\.js/],
   ['an INDEX.md routes to a missing file', append('tests/INDEX.md', '\nSee `tools/gone.js`.\n'), /tests\/INDEX\.md routes to tools\/gone\.js/],
