@@ -56,6 +56,14 @@ out or failed to start) it opens one `needs Kim` issue for that commit, labelled
 merged pull request and the run, once per commit (a closed issue is not filed again). A head whose CI runs were all
 cancelled, twice or more, counts as red (a hung job). When the head is green it closes the open red-main issues.
 
+## The public page
+
+`.github/workflows/pages.yml` publishes the game and the write-up (`index.html`, `doc.html`, `icon.svg`, `src/`) to
+GitHub Pages from `main`. Auto-merges fire no push, so it runs after each CI on main run and after CI's runs on `main`,
+and deploys `main`'s head only when CI has a green run on that commit and the page does not already show it. A merge
+reaches the page within about two hours at worst. Pages must be on, with Source set to GitHub Actions (Settings,
+Pages); a private repository can publish only on a paid GitHub plan.
+
 ## Pull requests
 
 - One concern each, under about 300 changed lines of code (tests, fixtures, docs and the lockfile do not count).
