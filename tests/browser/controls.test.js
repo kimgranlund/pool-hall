@@ -98,6 +98,18 @@ test('table controls and keys', async () => {
     assert.ok(await page.locator('.pod .pw').isVisible(), 'the power bar stays up with Shift');
     await page.keyboard.press('Escape'); await page.mouse.up(); await page.keyboard.up('Shift'); await page.keyboard.up('Control');
     assert.equal((await model(page)).mode, 'aim', 'Esc cancelled the stroke');
+    // letting go of Ctrl (Cmd on a Mac) mid-stroke calls it off and drops the power; the release after it shoots nothing
+    { const shots = (await model(page)).canUndo;
+      await page.keyboard.down('Control'); await page.mouse.move(cue.x + 200, cue.y); await page.mouse.down();
+      await page.mouse.move(cue.x + 120, cue.y, { steps: 5 });
+      assert.ok((await model(page)).stroke.pull > 0.1, 'power loaded');
+      await page.keyboard.up('Control');
+      let m = await model(page);
+      assert.ok(m.mode === 'aim' && m.stroke.pull === 0, `Ctrl let go: ${m.mode}, pull ${m.stroke.pull}`);
+      await page.mouse.move(cue.x + 100, cue.y, { steps: 3 }); await page.mouse.up();
+      m = await model(page);
+      assert.ok(m.mode === 'aim' && m.stroke.pull === 0 && m.canUndo === shots, `no shot after: ${m.mode}, pull ${m.stroke.pull}`);
+      assert.equal(await page.locator('#table').getAttribute('data-tool'), 'aim', 'back to the aim tool'); }
     // a stroke drag loads by distance from the press in any direction: sideways and forward load the same as back
     { const pulls = [];
       for (const [dx, dy] of [[-80, 0], [0, -80], [80, 0]]) {
