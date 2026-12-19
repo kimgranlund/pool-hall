@@ -38,6 +38,18 @@
 
 - Shots run ahead in a worker and are played back on the frame clock (option C), so the break's cluster solves never
   land inside a frame. The in-thread port stays for tests and for a page where no worker starts.
+- Sound events are made where the samples are: each `SimPort` and the replay feed their 2 ms intervals to a
+  `createSoundTrack` (`sound.js`), and `SimFrame.sounds` carries the frame's (the sound plan, Kim 2026-12-19:
+  synthesize first). The physics logs no strength, so how hard a contact was is read from the sample before it
+  rather than added to `PhysicsEvent`, which would have moved the golden fixture. `Model.sounds` holds the last
+  `tick`'s, so the page reads it once a frame; the aim preview runs no port and is silent.
+- A contact's strength is the larger of the normal closing speed in the sample before it and the parting speed in the
+  sample after (`sound.js`). The sample before alone reads 0 for a contact an earlier one in the same 2 ms set going,
+  which silenced the rack's second row on the break (review of PR 131). The cushion or jaw normal is the nearest
+  segment or jaw point to where the ball was in the sample before, up to 16 mm back at break speed, so near a jaw tip it
+  can be the next segment's; the error is in loudness only.
+- A replay from a shot link sounds its stroke at the cue ball's launch speed, not the cue speed: a link does not carry
+  `ShotTape.strike`. The same shot from a link is a little quieter or louder than it was live.
 - The aim preview is a real simulation of the stroke as set, cut short or run to rest, not a geometric guess
   (`tests/browser/preview-accuracy.test.js` holds its end to where the balls really stop).
 

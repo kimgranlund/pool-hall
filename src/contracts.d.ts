@@ -406,6 +406,8 @@ export interface SimFrame {
   simDt: number;
   /** cue-ball positions sampled every 12 ms of play while it moves */
   cuePath: { x: number; y: number }[];
+  /** the sound events whose time this call's play passed (app/sound.js), the stroke's on the first call */
+  sounds: SoundEvent[];
 }
 
 /**
@@ -475,6 +477,11 @@ export interface SoundFrame {
   sliding: boolean;
   /** play seconds per wall second: 1 live, the replay rate in a replay; audio stretches the gaps by it */
   timeScale: number;
+  /**
+   * seconds of play since the strike at the end of this frame: an event at t sounds (playhead - t)/timeScale before
+   * now. A ball off the table is reported with the fall already added to its t, so it sounds after now.
+   */
+  playhead: number;
 }
 
 /** Main thread to the simulation worker: run this struck table to rest. */
