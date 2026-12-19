@@ -58,7 +58,7 @@ cancelled, twice or more, counts as red (a hung job). When the head is green it 
 
 ## The public page
 
-`.github/workflows/pages.yml` publishes the game and the write-up (`index.html`, `doc.html`, `icon.svg`, `src/`) to
+`.github/workflows/pages.yml` publishes the game and the write-up (`index.html`, `doc.html`, `icon.svg`, `social-preview.png`, `src/`) to
 GitHub Pages from `main`. Auto-merges fire no push, so it runs after each CI on main run and after CI's runs on `main`,
 and deploys `main`'s head only when CI has a green run on that commit and the page does not already show it. A merge
 reaches the page within about two hours at worst. Pages must be on, with Source set to GitHub Actions (Settings,

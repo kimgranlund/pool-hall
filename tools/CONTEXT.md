@@ -27,6 +27,11 @@
   must carry an `INDEX.md` only are `SUBFOLDERS`. The checker walks the working tree, skipping dot entries and
   `node_modules`, so a stray untracked file in an indexed folder fails it locally.
 
+- `tools/social-preview.js` is not a check and is the one tool that uses the network (Google Fonts, as the page does):
+  the card's headline must be set in Archivo, and the script fails rather than write a card in a fallback face. It
+  replaces `Math.random` in the page with a fixed seed so the 9-ball rack, and so the image, is the same each run; a
+  physics or table-look change can still move it, so redraw and look at it after one.
+
 ## Traps
 
 - `tools/pr-gate.js` is a Kim path, and the workflow runs it from `main`, not from the pull request
