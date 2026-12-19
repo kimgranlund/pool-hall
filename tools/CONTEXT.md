@@ -27,6 +27,11 @@
   must carry an `INDEX.md` only are `SUBFOLDERS`. The checker walks the working tree, skipping dot entries and
   `node_modules`, so a stray untracked file in an indexed folder fails it locally.
 
+- The sound tools take the recording as a file and fetch nothing (this repo's threads have no route to the sound
+  libraries). `tools/sound-spectrum.js` reads the strongest onset in a file, so give it one impact per file.
+  `tools/sound-render.js` mixes as the audio layer asks Web Audio to, without its limiter: it scales the break down
+  instead, and prints the peak (about 2.7 times full scale), which is why the page's master runs into one.
+
 ## Traps
 
 - `tools/pr-gate.js` is a Kim path, and the workflow runs it from `main`, not from the pull request

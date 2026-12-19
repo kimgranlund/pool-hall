@@ -29,5 +29,9 @@ Rendering
 - `perf-paints.js`: which elements repaint during a break.
 - `style-diff.js`: computed styles and screenshots of two checkouts, view by view: `node tools/style-diff.js <before> <after>`.
 
+Sound
+- `sound-render.js`: the synthesized voices to WAV, to listen to and A/B against a recording: every voice soft, medium and hard, and a 9-ball break: `node tools/sound-render.js <out-folder>`.
+- `sound-spectrum.js`: a recorded impact's resonances (frequency, decay, weight), ready for a recipe in `src/audio/voices.js`: `node tools/sound-spectrum.js <recording.wav>`.
+
 History
 - `golden-from-v1.cjs`: recorded the golden fixture from the pre-module engine; kept for the record, not run.
