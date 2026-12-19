@@ -126,6 +126,22 @@
   choosing the key ball on purpose (pattern play reaches the break ball from it, two balls deep), and a cue ball left
   in the rack area (ball in hand behind the head string) is valued as plain ball in hand.
 
+- One-pocket is played as one-pocket (Kim, 2026-12-19: "I don't think the computer understands one-pocket at all").
+  Five gaps, found by watching pro against pro: a move (a ball sent toward your pocket, not potted) was held to a
+  pot's make rate in `choose` and had to beat the best safety by `MARGIN`, so it was played about once in 120 shots;
+  it is now weighed as a safety (`kindOf` in plan.js). The table value counted only straight shots into the next
+  shooter's pocket, so banks were left open; it counts banks now. Where nobody has a pot, which in one-pocket is most
+  turns, every safety scored the same, and the cue ball was left at the foot rail by the balls; the next shooter's
+  best push on a ball by their pocket is now worth up to `W8.move` (25) to them (`moveLeave` in geometry.js). The
+  break was a soft safety; the search now also tries one-pocket's break from near the rail on the breaker's side into
+  the second ball (`onePocketBreak`, sources in its comment) and keeps whichever leaves the better table. The club
+  level gets moves (2) and the position term (`field`, 12), which it had none of. (Also: a ball sent into the other
+  player's pocket no longer earns `W8.ball` on a kept turn.) `W8.move`, `MOVE_NEAR` and
+  `MOVE_REACH` are tuned by eye on test tables, not sourced. Measured head to head (both seats pro at the tournament
+  error, new in seat 2, `tools/ai-bench.js onepocket` with `OLD`): RESULTS. The search takes about THINK s a shot
+  at pro instead of about 1.3 s. Not handled: the score (a ball near a player who needs one more is valued as at
+  0 to 7), and which pocket to choose (always the first).
+
 ## Traps
 
 - `src/app/shotcode.js` is a Kim path (`docs/merging.md`). Anything that moves where a link's balls stop needs a

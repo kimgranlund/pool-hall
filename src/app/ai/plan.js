@@ -44,7 +44,7 @@ import { turnValue } from './evaluate.js';
  */
 /** @type {Record<Level, LevelDef>} */
 export const LEVELS = {
-  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, breakouts: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
+  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 2, field: 12, breakouts: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
   strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, combos: 2, kicks2: true, moves: 3, field: 12, breakouts: 2, sigma: [0.0016, 0.03, 0.02, 0.02] },
   pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, combos: 4, kicks2: true, moves: 5, field: 12, breakouts: 3, sigma: [0.0007, 0.02, 0.01, 0.01] },
 };
@@ -254,6 +254,40 @@ function breakTasks(s) {
   return tasks;
 }
 
+/**
+ * One-pocket's opening break: from the kitchen line near the side rail on the breaker's pocket side, into the second
+ * ball on that side, with high english either way, at a few speeds. Players break this way to send the second ball
+ * and its neighbours toward their own pocket and bring the cue ball off the foot rail back up the table (Rack'em
+ * Magazine; the one-pocket notes on billiards.colostate.edu: inside english, head ball thin, second ball fuller, follow
+ * to the end rail). The search keeps whichever stroke leaves the best table, and the soft breaks every other game gets
+ * stay in the running beside these.
+ * @param {AiState} s @param {LevelDef} L
+ */
+export function onePocketBreak(s, L) {
+  const { R, W } = s.params, mine = s.match.players[s.match.turn].pocket, h = headSpot(s.params), objs = s.balls.filter(b => b.on && b.id !== 0);
+  if (mine == null || objs.length < 3) return breakTasks(s);
+  const side = s.table.pockets[mine].y < W/2 ? -1 : 1, rows = [...objs].sort((a, b) => a.x - b.x);
+  // the second row: the balls about one row (sqrt(3) R) behind the head ball; the one on my pocket's side
+  const row2 = rows.filter(b => b.x - rows[0].x > R && b.x - rows[0].x < 2.5*R), o = row2.sort((a, b) => side*(b.y - a.y))[0] ?? rows[0];
+  /** @type {Cand[]} */ const tasks = [];
+  for (const off of [0.09, 0.2, 0.32]) {
+    const x = h.x - 0.02, y = side < 0 ? off : W - off, dx = o.x - x, dy = o.y - y, l = Math.hypot(dx, dy);
+    for (const f of [0, 0.3*side, -0.3*side]) for (const a of [0.3, -0.3]) for (const V of [4.5, 6, 7.5]) tasks.push({
+      place: [x, y], phi: Math.atan2(dy, dx) + Math.asin(f*2*R/l), theta: 0, a, b: 0.25, V,
+      picks: { ball: null, pocket: null }, refine: null, noise: [], field: L.field, tag: { shot: 'break' },
+    });
+  }
+  return tasks;
+}
+
+/**
+ * A finalist's kind for `choose`: a pot line, a break, or a safety. A one-pocket move counts as a safety: it is played
+ * for where the ball stops, not to keep the table, so it is weighed on value against the other safeties, not held to
+ * a pot's make rate (before, a move had to beat the best safety by `MARGIN` and almost never did).
+ * @param {Cand} t
+ */
+export const kindOf = t => t.tag.shot === 'move' ? 'safety' : t.refine ? 'pot' : t.V >= 8 || t.tag.shot === 'break' ? 'break' : 'safety';
+
 /** Cue ball where a task puts it. @param {AiState} s @param {[number, number] | null} place */
 function withCue(s, place) {
   if (!place) return s.balls;
@@ -273,6 +307,7 @@ export async function plan(s, level, evalBatch, rng) {
     const places = inHand ? placements(s, L) : [null];
     tasks = places.flatMap(p => { const b = withCue(s, p); return [...potTasks(s, L, p, b), ...safetyTasks(s, L, p, b)]; });
     if (m.brk) tasks = tasks.filter(t => t.V < 3);
+    if (m.brk && m.game === 'onepocket') tasks.push(...onePocketBreak(s, L));   // the soft breaks stay in the running
   }
   if (!tasks.length) {   // nothing found at all: a firm hit at the first legal ball
     const c = /** @type {BallState} */ (s.balls.find(b => b.id === 0)), id = GAMES[m.game].legalFirst(m, s.balls)[0], o = s.balls.find(b => b.id === id) ?? c;
@@ -283,7 +318,7 @@ export async function plan(s, level, evalBatch, rng) {
   /** @type {Plan[]} */ let best = [];
   const fin = order.map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(planSigma(L, tasks[i].V), L.samples, rng) }));
   const second = L.samples > 1 ? await evalBatch(s, fin) : order.map(i => first[i]);
-  best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: tasks[order[i]].refine ? 'pot' : t.V >= 8 ? 'break' : 'safety', tag: t.tag }));
+  best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: kindOf(tasks[order[i]]), tag: t.tag }));
   if (L.deep) await deepen(s, best, second, evalBatch);
   if (L.samples > 1 && best.length > 1) {
     // the leaders reached the lead because their few strokes scored high, so those strokes flatter them (a pot that
