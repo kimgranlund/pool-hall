@@ -1,72 +1,64 @@
-// Draws social-preview.png, the 1280x640 link preview (og:image, twitter:image and the repo's Social preview):
-// a real 9-ball break on the CSS table, frozen in replay a few hundredths of a second after the cue ball meets the
-// rack, beside the lock-up and one line on what the game is. Colours come from tokens.json; the fonts load from
+// Draws social-preview.png, the 1280x640 link preview (og:image, twitter:image and the repo's Social preview): the
+// speed-gram, white and the eight ball colours in an even diagonal run that leaves the card at the top right, beside
+// the lock-up and the line. Chosen by Kim in the preview-and-icon exploration (round 6 card, round 7 lock-up,
+// 2026-12-20; docs/brand.md, Marks). Colours come from tokens.json and the Aramith ball set; the fonts load from
 // Google Fonts, as the page's do, so this needs the network. Run: node tools/social-preview.js [out.png]
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
-import { serve } from '../tests/browser/serve.js';
+import { SETS } from '../src/view/scene.js';
 
 const out = process.argv[2] || 'social-preview.png';
 const W = 1280, H = 640;
-/** Seconds after the stroke that show the burst: the rack opened into a ring, the 1 ball still beside the cue ball. */
-const BURST = Number(process.env.BURST || 0.11);
-/** Math.random's seed in the page, so the rack order (9-ball shuffles all but the 1 and the 9) is the same each run. */
-const SEED = Number(process.env.SEED || 1);
-/** Where the table sits: its height on the card and its top-left corner (the burst lands right of the words). */
-const TABLE = { h: 820, left: -140, top: -90 };
+/** The run: first disc centre, the step between discs, the disc radius (the "in between" size: discs 47% of the card's height). */
+const RUN = { x: 560, y: 480, dx: 88, dy: -50, r: 150 };
+const LINE = 'Church of the<br>Good Hustle.';
 
 const tokens = /** @type {{ tokens: { name: string, value: string }[] }} */ (JSON.parse(readFileSync(new URL('../tokens.json', import.meta.url), 'utf8')));
 const tok = (/** @type {string} */ n) => { const t = tokens.tokens.find(t => t.name === n); if (!t) throw new Error(`no token ${n}`); return t.value; };
+const ink = tok('--bg'), ivory = tok('--ivory'), accent = tok('--accent');
+const set = SETS.aramith;
+if (set.colors[1].toLowerCase() !== accent.toLowerCase()) throw new Error('the 1 ball is not the accent');
+/** White, then the 1 to 8, in rack order. */
+const discs = [set.ivory, ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => set.colors[n])];
 
-/** Two animation frames: the view has drawn what the last command set. */
-const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(undefined))));
+/** WCAG relative luminance, to find the disc that vanishes on ink (the 8): it gets a faint ivory outline. */
+const lum = (/** @type {string} */ h) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)/255).map(v => v <= .03928 ? v/12.92 : ((v + .055)/1.055)**2.4); return .2126*c[0] + .7152*c[1] + .0722*c[2]; };
+const contrast = (/** @type {string} */ a, /** @type {string} */ b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05)/(y + .05); };
 
-const site = await serve();
+// back to front: the 8 first, the white last and on top; each disc carries a 5 px ink keyline
+const run = discs.map((c, i) => ({ c, x: RUN.x + i*RUN.dx, y: RUN.y + i*RUN.dy })).reverse().map(d =>
+  `<circle cx="${d.x}" cy="${d.y}" r="${RUN.r}" fill="${d.c}" stroke="${ink}" stroke-width="5"/>` +
+  (contrast(d.c, ink) < 1.6 ? `<circle cx="${d.x}" cy="${d.y}" r="${RUN.r - 2.5}" fill="none" stroke="${ivory}" stroke-opacity=".45" stroke-width="3"/>` : '')).join('');
+
+/** The mark, in units of one disc radius (docs/brand.md, Lock-up): the yellow up and right of the white by the run's own step. */
+/** The run step of the exploration (82 by 40 at a 118 radius), so the mark is two discs of the same run. */
+const DX = 82/118, DY = 40/118;
+const mark = `<svg viewBox="0 0 ${2 + DX} ${2 + DY}" aria-hidden="true"><circle cx="${1 + DX}" cy="1" r=".97" fill="${accent}" stroke="${ink}" stroke-width=".06"/><circle cx="1" cy="${1 + DY}" r=".97" fill="${ivory}" stroke="${ink}" stroke-width=".06"/></svg>`;
+
 const browser = await chromium.launch();
 try {
-  // 1. The table: break at full power, then freeze the replay at the burst. Three device pixels per CSS pixel, so the
-  //    table stays sharp when the card scales it up.
-  const game = await browser.newPage({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 3 });
-  await game.addInitScript(seed => { let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; }, SEED);
-  await game.goto(site.url); await game.waitForSelector('.ball[data-id="0"]');
-  await game.evaluate(() => { const p = /** @type {any} */ (window).__pool; p.ai.setLevel(null); p.controller.setPower(1); if (!p.controller.fire()) throw new Error('break did not fire'); });
-  // the break is recorded whole only once the balls stop and the shot settles
-  await game.waitForFunction(() => { const p = /** @type {any} */ (window).__pool; return p.controller.model().mode !== 'run' && p.replay.count() > 0; }, null, { timeout: 30000 });
-  await game.evaluate(() => { const r = /** @type {any} */ (window).__pool.replay; r.play(); r.pause(); });
-  await game.evaluate(frames);
-  await game.evaluate(t => { const r = /** @type {any} */ (window).__pool.replay; r.seek(t/r.state().duration); }, BURST);
-  await game.evaluate(frames);
-  const table = (await game.locator('#table').screenshot()).toString('base64');
-
-  // 2. The card.
   const card = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   await card.setContent(`<!doctype html><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-.card{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${tok('--bg')}}
-.table{position:absolute;height:${TABLE.h}px;left:${TABLE.left}px;top:${TABLE.top}px}
-.fade{position:absolute;inset:0;background:linear-gradient(90deg,${tok('--bg')} 560px,${tok('--bg')}cc 620px,${tok('--bg')}00 760px)}
-.copy{position:absolute;left:72px;top:72px;bottom:72px;width:520px;display:flex;flex-direction:column}
-.lockup{display:flex;align-items:baseline;gap:10px;margin:0}.lockup svg{width:37px;height:37px}
-.wordmark{font:800 40px/1 Archivo;font-stretch:80%;letter-spacing:-.02em;color:${tok('--ink')}}
-h1{margin:auto 0 0;font:800 64px/1 Archivo;font-stretch:80%;letter-spacing:-.02em;color:${tok('--ivory')}}
-h1 span{color:${tok('--mute')}}
-p{margin:22px 0 0;font:400 22px/1.35 Inter;color:${tok('--mute')};max-width:420px}
+.card{position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${ink}}
+.card>svg{position:absolute;inset:0}
+.lockup{position:absolute;left:72px;top:72px;margin:0;display:flex;align-items:baseline;--t:40px}
+/* lock-up C: the mark 1.5 cap heights tall, centred on the capitals, half a disc from the name */
+.lockup svg{width:calc(var(--t)*1.184);height:calc(var(--t)*1.028);position:relative;top:calc(var(--t)*.171);margin-right:calc(var(--t)*.439);flex:none}
+.wordmark{font:800 var(--t)/1 Archivo;font-stretch:80%;letter-spacing:-.02em;color:${tok('--ink')}}
+h1{position:absolute;left:72px;top:150px;max-width:430px;margin:0;font:800 60px/1 Archivo;font-stretch:80%;letter-spacing:-.02em;color:${ivory}}
 </style>
 <div class="card">
- <img class="table" src="data:image/png;base64,${table}">
- <div class="fade"></div>
- <div class="copy">
-  <p class="lockup"><svg viewBox="10 10 100 100"><path fill="${tok('--ivory')}" d="M10 10h56a44 44 0 0 0 44 44v56H10z"/><circle fill="${tok('--accent')}" cx="96" cy="24" r="13"/></svg><span class="wordmark">Pool Hall</span></p>
-  <h1>A pool table<br>drawn in CSS.<br><span>The physics is real.</span></h1>
-  <p>Six games and a computer opponent, on a desktop or a phone.</p>
- </div>
+ <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${run}</svg>
+ <p class="lockup">${mark}<span class="wordmark">Pool Hall</span></p>
+ <h1>${LINE}</h1>
 </div>`);
   await card.evaluate(() => document.fonts.ready);
   // fonts.check() is true when no face is declared at all, so ask for loaded faces instead
-  const loaded = await card.evaluate(async () => (await document.fonts.load('800 64px Archivo')).length > 0 && (await document.fonts.load('22px Inter')).length > 0);
-  if (!loaded) throw new Error('Archivo or Inter did not load (the fonts need the network)');
+  const loaded = await card.evaluate(async () => (await document.fonts.load('800 60px Archivo')).length > 0);
+  if (!loaded) throw new Error('Archivo did not load (the fonts need the network)');
   await card.locator('.card').screenshot({ path: out });
   console.log(`wrote ${out}`);
-} finally { await browser.close(); await site.close(); }
+} finally { await browser.close(); }
