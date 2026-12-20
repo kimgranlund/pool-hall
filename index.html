@@ -15,7 +15,7 @@
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Pool Hall: a 9-ball break on a blue cloth table, beside the words A pool table drawn in CSS. The physics is real.">
+<meta property="og:image:alt" content="Pool Hall: white and the eight ball colours as discs in a diagonal run, beside the words Church of the Good Hustle.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://kimgranlund.github.io/pool-hall/social-preview.png">
 <meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to turn the aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag any direction to stroke; settings in a dialog, full-screen player mode, slow-motion replay. A computer opponent at three levels that plays the same physics, practice drills, first-run lessons, and a full-bleed phone layout (tap a ball then a pocket to aim, pull back on the cue to shoot).">
@@ -614,9 +614,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .fig .grid{stroke:var(--line);stroke-width:1}.fig .ref-fill{fill:color-mix(in srgb,var(--chart-known) 16%,transparent)}.fig .band-fill{fill:color-mix(in srgb,var(--chart-accent) 9%,transparent)}   /* engine charts (tools/charts.js): gridlines, measured ranges, zones */
 .srcs{font-size:var(--text-m)}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px 40px}
-/* the lock-up (docs/brand.md): the bare Pocket mark, one ball width, then the wordmark; one yellow ball per lock-up, so the mark keeps it and the words carry none */
-.lockup{display:flex;align-items:baseline;gap:7px;margin:0 0 24px}.lockup svg{width:26px;height:26px;flex:none}   /* the bed is the cap height plus the ball (0.685 em + 0.26 of the bed: 26 px at 28 px), the gap one ball, the bed on the baseline */
-.lockup .bed{fill:var(--ivory)}.lockup .one{fill:var(--accent)}
+/* the lock-up (docs/brand.md): the two-disc mark, then the wordmark; one yellow ball per lock-up, so the mark keeps it and the words carry none */
+.lockup{display:flex;align-items:baseline;gap:calc(var(--text-xl)*.439);margin:0 0 24px}   /* lock-up C: the mark is 1.5 cap heights tall (cap 0.685 em), centred on the capitals, half a disc from the name */
+.lockup svg{width:calc(var(--text-xl)*1.184);height:calc(var(--text-xl)*1.028);position:relative;top:calc(var(--text-xl)*.171);flex:none}
+.lockup .white{fill:var(--ivory)}.lockup .yellow{fill:var(--accent)}.lockup circle{stroke:var(--bg);stroke-width:.06}
 .wordmark{font:800 var(--text-xl)/1 var(--font-display);font-stretch:80%;letter-spacing:-.02em;color:var(--ink)}
 .verdict{font-size:var(--text-lead);line-height:1.5;max-width:75ch;color:var(--ink)}
 .tag{display:inline-block;font-size:var(--text-m);padding:1px 8px;border-radius:var(--radius-pill);border:1px solid var(--edge-strong);color:var(--mute);margin-left:4px}
@@ -783,7 +784,7 @@ button.link:hover:not(:disabled){background:none;color:var(--ink)}
   <button id="choiceshow" hidden>Choose an option</button>
   <!-- first-run onboarding (src/view/onboarding.js writes these; input wires each data-ob button): the welcome or resume card, the lesson's callout and key strip -->
   <section id="obwelcome" role="dialog" aria-labelledby="obwtitle" hidden>
-   <p class="lockup"><svg viewBox="10 10 100 100" aria-hidden="true"><path class="bed" d="M10 10h56a44 44 0 0 0 44 44v56H10z"/><circle class="one" cx="96" cy="24" r="13"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
+   <p class="lockup"><svg viewBox="0 0 2.695 2.339" aria-hidden="true"><circle class="yellow" cx="1.695" cy="1" r=".97"/><circle class="white" cx="1" cy="1.339" r=".97"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
    <h2 id="obwtitle" class="vh">Pool Hall</h2>
    <p id="obwline">Six short shots, then a game.</p>
    <div class="obacts"><button type="button" class="primary" data-ob="begin">Show me</button><button type="button" data-ob="skip">Skip to a game</button></div>
