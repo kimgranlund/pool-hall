@@ -844,6 +844,8 @@ async function liveComponents(page) {
     await page.selectOption('#component-phone','390');
   }
   for (const device of ['desktop','phone']) {
+    const power = await sample('Power steps',device);
+    await power.frameLocator('iframe').locator('#power-level').filter({hasText:'45%'}).waitFor();
     const toggle = await sample('Aim guide',device);
     assert.match(await toggle.innerText(), /Target\s*50 × 48/);
     assert.match(await toggle.innerText(), /Track\s*50 × 30/);

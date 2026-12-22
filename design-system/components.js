@@ -160,6 +160,9 @@ const stepLimits = new Map([
   ['replay-seek-1000',['[data-skip=ArrowRight]','Last frame · Forward disabled']]
 ]);
 const tray = previewFor('toolbar',ctx => ctx.p.controller.setPower(.45));
+// Compare the same 45% reading even when the phone uses the floating tray.
+const powerTray = tray('bleed','Full bleed','#morepower',null,
+  'The phone floats the power controls over the table. Desktop keeps them beside the table.');
 // At full desktop width the same controls live in the toolbar. Use a narrow
 // window with a fine pointer to exercise the game's actual More popover.
 function menuPreview(id, {closed, landscape, step} = {}) {
@@ -266,8 +269,7 @@ const extraStates = new Map([
     ...buttonLooks('power-medium','#morepower'),
     previewFor('power-medium',fineOn)('fine','Fine pull on','#morepower',null,
       'The power reading includes the Fine pull multiplier. The buttons still change power in 10% steps.'),
-    tray('bleed','Full bleed','#morepower',null,
-      'The phone floats the power controls over the table. Desktop keeps them beside the table.'),
+    powerTray,
     {...tray('narrow','Narrow phone · 320 px','#morepower',null,
       'The power reading moves above the two columns of buttons on the narrow phone.'),narrow:true}
   ]],
@@ -389,20 +391,21 @@ export function componentGallery(game) {
       block.append(card);
       const selector = specimen || target;
       const example = target === '#moremenu' ? menuOpen : byId.get(ids[0]);
-      const row = {label,selector,target,example,phoneSource,cells};
+      const phoneExample = label === 'Power steps' ? powerTray : label === 'Score' ? byId.get('score-trays') : example;
+      const row = {label,selector,target,example,phoneExample,phoneSource,cells};
       rows.push(row);
       const names = Object.keys(componentIndex).filter(name => componentIndex[name].includes(label));
       types.set(card,names);
       card.dataset.search = [family,label,...names,target,keys,note,controlNames(game,target),
         ...items.map(item=>item.label)].join(' ').toLowerCase();
-      mountSample(cells[0],row,'desktop',byId);
+      mountSample(cells[0],row,'desktop');
     }
   }
   phone.onchange = () => {
     for (const item of shortcuts.values()) {
       if (item.variant !== 'tablet') item.phoneSize = phoneSize(item.narrow || phone.value === '320',item.landscape);
     }
-    for (const row of rows) mountSample(row.cells[1],row,phone.value === '320' ? 'compact' : 'phone',byId);
+    for (const row of rows) mountSample(row.cells[1],row,phone.value === '320' ? 'compact' : 'phone');
   };
   phone.onchange();
   for (const button of devices.children) button.onclick = () => {
