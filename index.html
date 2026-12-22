@@ -38,7 +38,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .in{max-width:1240px;margin:0 auto}
 .lede{color:var(--mute);max-width:70ch;margin:0}
 /* ---------- table ---------- */
-.table{position:relative;touch-action:none;user-select:none;cursor:crosshair}
+.table{position:relative}
 /* the table's drop shadow: a box-shadow on a still box behind the rails, not a filter on .table. A filter on .table would
    be redrawn over the whole table every frame a ball moves, since the balls are composited layers inside it. */
 .table::before{content:"";position:absolute;inset:0;border-radius:var(--castr);box-shadow:0 30px 40px rgba(0,0,0,.7);pointer-events:none}
@@ -83,9 +83,11 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .rackarc{position:absolute;box-sizing:border-box;border:1px solid rgba(240,236,224,.42);border-radius:50%;pointer-events:none}
 .headline{width:1px;background:repeating-linear-gradient(180deg,rgba(255,255,255,.35) 0 5px,transparent 5px 10px)}
 .callring{--ring:max(calc(var(--r)*2.9),calc(var(--r)*2 + 12px));width:var(--ring);height:var(--ring);margin:calc(var(--ring)/-2) 0 0 calc(var(--ring)/-2);border-radius:50%;border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}   /* the accent on cloth is 1.7:1; the ink keyline on both sides gives it 10.6:1 at its edges. At least 2r + 12 px across (the outer keyline draws 1 px beyond it), so a 3 px gap, the 1 px inner keyline and the 2 px ring clear a phone's 4.5 to 4.7 px ball; centred on the ball by its margin */
-.pmark{border-radius:50%;cursor:pointer;z-index:3;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28);transition:box-shadow .15s}
-@media(hover:hover){.pmark:not(.on):hover{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}}
-.pmark.on{box-shadow:inset 0 0 0 3px var(--accent),0 0 12px var(--accent-glow-strong)}
+@layer materials {
+ .pmark{box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}
+ @media(hover:hover){.pmark:where(:not(.on)):hover{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}}
+}
+.pmark{z-index:3}
 .ghost.bad{border-color:var(--danger-soft);border-style:dashed}
 .t.und{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:1px}
 /* One dye for bed, nose and facings. The existing light map shades all three.
@@ -318,29 +320,20 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .table[data-rot] .pod{rotate:90deg}
 #tablewrap>*{grid-area:1/1}
 /* end of a rack or match: a card over the table, shown once the balls stop; hide it to look at the table */
-#endcard,#choicecard{position:relative;z-index:30;max-height:100%;overflow-y:auto;padding:var(--panel-pad);border-radius:var(--radius-l);
- background:var(--glass-card);border:1px solid var(--edge-strong);box-shadow:var(--shadow-sheet);text-align:center;backdrop-filter:blur(6px)}
+#endcard,#choicecard{position:relative;z-index:30;max-height:100%}
 #endcard{width:min(400px,92%);container-type:inline-size}
 /* Next rack takes focus immediately. Keep the decision opaque from the first frame. */
 @keyframes endin{from{transform:translateY(6px) scale(.99)}}
 @media(prefers-reduced-motion:no-preference){#endcard,#choicecard{animation:endin .16s ease-out}}
-#endcard,#choicecard{scroll-padding-block:var(--row-pad);overscroll-behavior:contain}
 #endkick{padding-inline:var(--control-h);text-wrap:balance}
 #endscore .kick{grid-column:1/-1}
-#endcard .kick{margin:0;font:600 var(--text-s)/var(--caption-line) var(--font-ui);letter-spacing:var(--caps-space);text-transform:uppercase;color:var(--mute)}
 #endtitle{margin:6px 0 4px;font:800 var(--text-xl)/var(--title-line) var(--font-display);font-stretch:80%;color:var(--accent)}
 #endhow{margin:0;color:var(--ink);font-size:var(--text-m);line-height:var(--control-line)}
-.endscore{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:var(--row-pad) 0 2px}
-.endscore .s{display:grid;gap:2px}.endscore .s b{font:800 var(--text-2xl)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums}
-.endscore .s span{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}.endscore .s.w b{color:var(--accent)}.endscore .s.w span{color:var(--ink)}
-.endscore i{font-style:normal;color:var(--mute)}
-.endscore.one{grid-template-columns:1fr}
+.endscore{margin:var(--row-pad) 0 2px}
 /* match stats under the score: a label, then one column per player */
-.endstats{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:1px 16px;margin:12px 0 10px;padding:8px 0 0;border-top:1px solid var(--line);font-size:var(--text-s);line-height:var(--caption-line);text-align:left}
-.endstats span{color:var(--mute)}.endstats .h{color:var(--ink);font-weight:600;text-align:right;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.endstats .n{color:var(--ink);text-align:right;font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums}
 /* a drill's target: where the cue ball should stop */
 .drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
+.endstats{margin:12px 0 10px}
 .endcap{margin:0 0 var(--row-pad);font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 .endxp{margin:0 0 6px;font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 .endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--control-inset)}
@@ -356,7 +349,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 /* a pending choice: the end card's glass, smaller, the prompt as its title and one pill per option (src/view/hud.js) */
 #choicecard{width:min(420px,92%)}
 #choiceprompt{margin:4px var(--control-h) 16px;font:700 var(--text-l)/var(--title-line) var(--font-display);font-stretch:88%;color:var(--ink);text-wrap:balance}
-#attempt{margin:0 0 var(--row-pad);color:var(--ink);font-size:var(--text-m)}
+#attempt{margin:0 0 var(--row-pad)}
 #choice{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--control-inset)}
 #choice button{flex:1 1 auto;white-space:nowrap}
 #tablewrap.choicemin #choicecard{display:none}#tablewrap:not(.choicemin) #choiceshow{display:none}
@@ -365,24 +358,10 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 /* --score-h is the row's height; the view leaves the same room (SCORE_H in src/view/index.js) and the trays' hidden name row plus its 3 px gap fill it */
 .game{--score-h:28px}
 @media(max-width:600px),(max-height:520px) and (orientation:landscape){.game{--score-h:17px}}   /* a phone keeps the old row: every pixel goes to the table, and the larger figures may stand a little proud of it */
-#scoreline{position:absolute;left:0;top:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:16px;height:var(--score-h);font-size:var(--text-m);line-height:var(--score-h);pointer-events:none}
-#scoreline .pl{display:flex;align-items:baseline;gap:6px;min-width:0;white-space:nowrap}
-#scoreline #p1{justify-content:flex-end}#p1::before{order:2}   /* player 2's turn dot sits at the outer edge, as player 1's does, so both names start the same distance in */
-/* the brand's type: names in Archivo narrowed, every number in its figure style (Archivo, tabular: 72% width at weight 800 for scores, 88% at 600 for readouts; docs/brand.md) */
-.pl .nm{flex:none;max-width:100%;font:700 var(--text-l)/1 var(--font-display);font-stretch:88%;color:var(--mute);overflow:hidden;text-overflow:ellipsis}   /* the name keeps its width; the detail gives way first */
-.pl .det{color:var(--mute);overflow:hidden;text-overflow:ellipsis}
-.pl .det:empty{display:none}
+#scoreline{position:absolute;left:0;top:0;height:var(--score-h);pointer-events:none}
 @media(max-width:360px),(max-height:520px) and (orientation:landscape){
  .pl .cornerword{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
-/* the shooter: full ink and an accent dot (not brightness alone); the other player stays readable at --mute */
-.pl.turn .nm{color:var(--ink)}
-.pl::before{content:"";flex:none;align-self:center;width:7px;height:7px;border-radius:50%;background:transparent}
-.pl.turn::before{background:var(--accent)}
-.pl.won .nm{color:var(--accent)}
-#scoreline .mid{margin:0;display:flex;align-items:baseline;gap:12px;white-space:nowrap}
-#scoreline .pts{font:800 var(--text-xl)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--ink)}
-#scoreline .gm{font:700 var(--text-l)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--mute)}
 @media(max-width:1000px),(max-height:520px) and (orientation:landscape){.pl .nm{font-size:var(--text-m)}.pl .det{font-size:var(--text-s)}#scoreline .pts{font-size:var(--text-l)}#scoreline .gm{font-size:var(--text-m)}}
 #gamename.vh+#gamerace:empty::before{content:"–"}
 #gamerace{font-size:var(--text-m);color:var(--ink)}
@@ -392,13 +371,12 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* rules text under the table: the status line and push out (a pending choice is a card over the table; the hint is for screen readers). A fixed height, so the table never resizes as it changes */
 .info{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px;height:var(--info-h);overflow-y:auto;scrollbar-width:none;text-align:center}
-#status{flex-shrink:0;min-height:1.45em;color:var(--ivory);font-size:var(--text-m);line-height:var(--control-line);margin:0;max-width:80ch}
+#status{flex-shrink:0}
 .game:not([data-bleed]) .info:has(#push:not([hidden])){flex-direction:row;gap:var(--row-pad)}
 .game:not([data-bleed]) .info:has(#push:not([hidden])) #status{flex-shrink:1;min-width:0}
 #push{flex:none}
 #push.armed:not(:active){background:var(--armed-face);border-color:var(--accent);color:var(--ink)}
 #hint{margin:0}   /* the target ball and what to do next: for screen readers only (Kim, 2026-12-15: "we don't need the text") */
-#thinking{margin:0;color:var(--ivory);font-size:var(--text-m);line-height:var(--control-line);}
 /* the toolbar (the Thumb geometry, docs/geometry.md): 48 px icon buttons in a pill, in groups (view | shot and replay |
    keys, speed, share and rack | history). Where the bar has no room for all of them (the narrow query below) that third
    group folds behind the More button, a popover menu of 48 px rows; on a wide screen it is a group in the bar and More hides. */
@@ -432,7 +410,6 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
  #moremenu .badge{display:none}
  #moremenu .nudge{flex:none}
 }
-.writeup-link{display:grid;place-items:center;min-height:var(--control-h);font-size:var(--text-m);line-height:var(--control-line);color:var(--mute);text-align:center}
 /* spin, cue angle and power stay out of sight until asked for: the spin button pins them, holding the stroke key shows the
    power bar, and so does power loaded by key. On a touch screen (no modifier keys) they always show. */
 .game:not([data-shot=open]) :is(#shot,.powrow){visibility:hidden}
@@ -459,28 +436,21 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
  background:var(--glass-legend);backdrop-filter:blur(6px);font-size:var(--text-m);line-height:var(--control-line);color:var(--mute);pointer-events:none}
 #legend.open,.game:not([data-bleed]) .center:has(#table:is([data-tool=spin],[data-tool=angle],[data-tool=power],[data-tool=call],[data-fine=true])) #legend{display:flex}
 #legend span{transition:color .12s}#legend span.on{color:var(--accent)}
-kbd{font:600 var(--text-xs)/var(--label-line) var(--font-ui);border:1px solid var(--edge-strong);border-bottom-width:2px;border-radius:var(--radius-xs);padding:0 5px;color:var(--ink);background:var(--kbd-face)}
 .right h2{font:600 var(--text-m)/var(--control-line) var(--font-ui);color:var(--mute);margin:0 0 6px;text-align:center}
 /* replay: the scrub bar and speeds under the power bar, shown while a replay runs or a share note is up */
-#replay{display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:240px;min-width:138px;margin:0 auto}
+#replay{width:100%;max-width:240px;min-width:138px;margin:0 auto}
 /* An empty live region must not create a second grid row under the replay icon. */
 #replayrate{position:absolute;bottom:0;right:0}
 #replayrate:not(:empty){color:var(--accent);background:var(--bg2);border-radius:var(--radius-xs);
  font:700 var(--text-s)/var(--caption-line) var(--font-ui);padding-inline:2px}
 #replay .replay-time{display:flex;flex-wrap:wrap;justify-content:space-between;margin:0 0 var(--seg-pad);font-variant-numeric:tabular-nums;color:var(--ink)}
-#replaytime{font:600 var(--text-s)/var(--control-line) var(--font-ui);color:var(--mute)}
 .replay-steps{margin-block:var(--seg-pad)}
 #dismissshare{padding-inline:var(--seg-pad)}
 #replay:has(#scrub:disabled){gap:var(--caption-gap)}
 #replay:has(#scrub:disabled) :is(.transport,.rates,.replay-time,.replay-steps){display:none}
-#replay .sharenote{margin:0;font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 #replay .transport,#sharefallback{display:grid;gap:var(--caption-gap);align-items:center;grid-template-columns:minmax(0,1fr)}
 #replaypause,#retryshare{padding-inline:var(--row-pad)}
 #replay:has(#scrub:enabled) :is(#sharefallback,#dismissshare,.sharenote):not([hidden]){margin-bottom:var(--caption-gap)}
-#sharelink{box-sizing:border-box;width:100%;min-width:0;height:var(--control-h);padding-inline:calc(var(--control-pad) - 1px);font:600 var(--text-m)/var(--control-line) var(--font-ui);background:var(--bg);color:var(--ink);border:1px solid var(--edge);border-radius:var(--radius-pill)}
-/* the scrub bar's box is 44 px tall so a finger can take it; its track stays thin in the middle and the box's room above
-   and below is the space between it and the speeds */
-#scrub{width:100%;min-width:0;accent-color:var(--ivory);margin:0;height:44px;touch-action:none}
 /* spin and cue angle in one control: the ball seen down the cue, tilting as the cue rises, with the angle
    dial on its left rim (0° at 9 o'clock, 80° near 12). Lengths are in cqw of the control's width. --th is
    the angle, --s and --c its sine and cosine, written by the view. */
@@ -493,75 +463,58 @@ kbd{font:600 var(--text-xs)/var(--label-line) var(--font-ui);border:1px solid va
  #sbwrap:hover .jz{opacity:0}
 }
 .cloth2{left:calc(55cqw - var(--rx));top:calc(54cqw + 37cqw*var(--c) - var(--rx)*var(--s));width:calc(2*var(--rx));height:calc(2*var(--rx)*var(--s) + 1px);border-radius:50%;background:color-mix(in srgb,var(--felt) 55%,var(--bg));--rx:43cqw}
-#pad{left:18cqw;top:17cqw;width:74cqw;aspect-ratio:1;border-radius:50%;cursor:pointer;
+#pad{left:18cqw;top:17cqw;width:74cqw;
  background:var(--cueball-dots),var(--cueball-face)}
 #pad .eq{left:0;right:0;top:calc(50% - 50%*var(--s));height:calc(100%*var(--s));min-height:0;border:1.5px solid rgba(0,0,0,.3);border-radius:50%;clip-path:inset(50% -2px -2px -2px)}
 #pad .foot{left:50%;top:calc(50% + 50%*var(--c));width:4cqw;height:4cqw;margin:-2cqw;border-radius:50%;background:rgba(0,0,0,.45)}
-#paddot{width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--chalk);border:2px solid var(--chalk-ring);box-shadow:var(--shadow-knob)}
 #paddot.bad{background:var(--danger)}
 /* the dial: a ring of radius 42cqw about the ball's centre (55cqw, 54cqw), clipped to its upper left */
-#angle{left:0;top:-1cqw;width:110cqw;aspect-ratio:1;border-radius:50%;cursor:ns-resize;clip-path:polygon(0 0,58% 0,58% 58%,0 58%)}
-#angle .track,#angle .prog{inset:11cqw;border-radius:50%;--m:radial-gradient(closest-side,transparent calc(100% - 4cqw),#000 calc(100% - 4cqw));-webkit-mask:var(--m);mask:var(--m)}
-/* the jump zone: the cue angles that pick up the jump cue (--j0 to --j1, written by the view from the cue rack). A grey
-   band (--mute) marks the range; it turns the accent while the cue is in it and the jump cue is in hand (#79, Kim) */
-#angle .track{background:conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--mute) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0)}
-#shot[data-jump=true] #angle .track{background:conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--accent) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0)}
-#shot[data-jump=true] #angle .prog{background:conic-gradient(from 270deg,var(--maple) 0 var(--j0,25deg),var(--accent) 0 var(--th),transparent 0)}
-#shot[data-jump=true] #angknob{background:var(--accent)}
+#angle{left:0;top:-1cqw;width:110cqw}
+#angle .track,#angle .prog{--m:radial-gradient(closest-side,transparent calc(100% - 4cqw),#000 calc(100% - 4cqw));-webkit-mask:var(--m);mask:var(--m)}
 #shot[data-jump=true] #elevv{color:var(--accent)}
 /* the zone's name beside its band, so it is not colour alone; it makes way for the angle marks on hover */
 .jz{left:55cqw;top:54cqw;width:4em;margin:-.6em 0 0 -2em;text-align:center;font:600 var(--text-xs)/var(--label-line) var(--font-ui);color:var(--mute);pointer-events:none;transition:opacity .2s;
  transform:rotate(calc((var(--j0,25deg) + var(--j1,60deg))/2)) translateX(-55cqw) rotate(calc(-1*(var(--j0,25deg) + var(--j1,60deg))/2))}
 #sbwrap.swiping .jz,#sbwrap.dragging .jz{opacity:0}
 #shot[data-jump=true] .jz{color:var(--accent)}
-#angle .prog{inset:11.75cqw;background:conic-gradient(from 270deg,var(--maple) 0 var(--th),transparent 0);--m:radial-gradient(closest-side,transparent calc(100% - 2.5cqw),#000 calc(100% - 2.5cqw))}
+#angle .prog{--m:radial-gradient(closest-side,transparent calc(100% - 2.5cqw),#000 calc(100% - 2.5cqw))}
 .marks{inset:0;pointer-events:none;opacity:0;transition:opacity .2s}
 #sbwrap.swiping .marks,#sbwrap.dragging .marks{opacity:1}
 .marks i,.marks b{left:55cqw;top:54cqw;transform:rotate(var(--t)) translateX(-42cqw) rotate(calc(-1*var(--t)))}
 .marks i{width:3.5cqw;height:1px;margin:0 0 0 -1.75cqw;background:var(--dial-tick);transform:rotate(var(--t)) translateX(-42cqw)}
 .marks b{font:600 var(--text-xs)/var(--label-line) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--mute);margin:-.6em 0 0 -1em;width:2em;text-align:center;transform:rotate(var(--t)) translateX(-49cqw) rotate(calc(-1*var(--t)))}
-#angknob{left:55cqw;top:54cqw;width:8cqw;height:8cqw;margin:-4cqw;border-radius:50%;background:var(--ivory);border:2px solid var(--bg);cursor:ns-resize;transform:rotate(var(--th)) translateX(-42cqw);touch-action:none}
 #tipv{text-align:center;text-wrap:balance;min-height:calc(3 * var(--label-line));margin-top:var(--seg-pad);font-size:var(--text-xs);line-height:var(--label-line)}
-.angrow{display:flex;justify-content:space-between;align-items:baseline}
 .angrow h2{text-align:left}
 #elevv{font:600 var(--text-m)/var(--control-line) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* the power bar sits under the spin ball's centre: the ball is centred at 55% of the spin control's width */
 .powrow{flex:1 1 auto;min-height:120px;width:100%;max-width:240px;margin:0 auto;padding-left:10%;display:flex;flex-direction:column;align-items:center;gap:8px}
-#power{position:relative;flex:1;width:var(--control-h);border-radius:var(--radius-pill);background:var(--face);border:1px solid var(--edge);cursor:ns-resize;touch-action:none;max-height:340px;overflow:hidden}
+#power{flex:1;max-height:340px}
 .powlab{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:44px;gap:0}
 .powlab h2[data-armed]{color:var(--accent)}
 .powlab h2{margin:0}
 #pwv{font:600 var(--text-s)/var(--caption-line) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink)}
-#pad:focus-within,#power:focus-visible{outline:3px solid var(--ivory);outline-offset:3px}
-/* The dial's hit area extends beyond the frame. Follow the 80° track with
-   a 3 px ring 2 px outside it. The smallest dials need the label on the right. */
-#angle:focus-visible{outline:none}
-#angle:focus-visible::after{content:"";position:absolute;inset:calc(11cqw - 5px);border-radius:50%;pointer-events:none;
- border:3px solid var(--focus);mask:conic-gradient(from 270deg,currentColor 0 80deg,transparent 0)}
 #angle:focus-visible ~ .marks b{visibility:hidden}
 #angle:focus-visible ~ .jz{translate:0 -1em}
 @container (max-width:129px){
  #angle:focus-visible ~ .jz{left:auto;top:0;right:8px;translate:none;transform:none;margin:0;width:auto}
 }
 .val{font:600 var(--text-m) var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--ink)}
-button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)){font:600 var(--text-m)/var(--control-line) var(--font-ui);color:var(--ink);background:var(--face);border:1px solid var(--edge);border-radius:var(--radius-s);min-height:44px;padding:0 14px}
-@media(hover:hover){button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)):hover:not(:disabled,[aria-disabled=true],[aria-pressed=true],[aria-selected=true],[aria-expanded=true],[aria-checked=true],.ic){background:var(--face-hover)}}
-button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)):disabled{opacity:.45}
-button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)):focus-visible,input:where(:not(.ui-switch__input,.ui-segmented__input)):focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
+button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)){font:600 var(--text-m)/var(--control-line) var(--font-ui);color:var(--ink);background:var(--face);border:1px solid var(--edge);border-radius:var(--radius-s);min-height:44px;padding:0 14px}
+@media(hover:hover){button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):hover:not(:disabled,[aria-disabled=true],[aria-pressed=true],[aria-selected=true],[aria-expanded=true],[aria-checked=true],.ic){background:var(--face-hover)}}
+button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):disabled{opacity:.45}
+button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-visible,input:where(:not(.ui-switch__input,.ui-segmented__input,.ui-input,.ui-slider)):focus-visible{outline:3px solid var(--ivory);outline-offset:2px}
 [hidden]{display:none!important}
 /* settings: Thumb geometry (docs/geometry.md). A 36 px panel with 24 px padding; the rows sit in inset lists whose 12 px
    corner is the panel's less its padding, so they nest concentric. Controls are 48 px pills; the shared Tabs track
    extends each hit area to 44 px. */
-#settings{background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius-l);width:min(760px,94vw);max-height:88vh;padding:0}
-#settings[open]{display:flex;flex-direction:column;overflow:hidden}
-#settings::backdrop{background:var(--scrim)}
+#settings{width:min(760px,94vw);max-height:88vh}
 html:has(#settings[open]){overflow:hidden}
 #settings .rating{color:var(--ink)}
 .length-note,#teststrike{grid-column:1/-1}
 .length-note:empty{display:none}
 #teststrike{justify-self:end}
 .finishes{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 156px;gap:var(--row-gap)}
-.finish-sample{height:126px;overflow:hidden;isolation:isolate;border-radius:var(--radius-s);pointer-events:none}
+.finish-sample{height:126px}
 @media(max-width:650px){
  .finishes{grid-template-columns:minmax(0,1fr) 108px}
  .finish-sample{height:108px}
@@ -569,13 +522,10 @@ html:has(#settings[open]){overflow:hidden}
  .finishes .set:has(select) label{padding-inline-start:var(--control-pad)}
  .finishes .set .ui-select{min-width:0}
 }
-.aim-key{display:flex;flex-wrap:wrap;align-items:center;gap:var(--row-pad);font-size:var(--text-m);padding:var(--row-pad) 0}
 .aim-key span{display:flex;align-items:center;gap:var(--caption-gap)}
 .aim-key span::before{content:"";width:36px;border-top:1px dashed var(--ivory)}
 .aim-key #ghostkey::before{width:14px;height:14px;border:1px solid var(--mute);border-radius:var(--radius-pill)}
-.sethead{flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:var(--panel-pad) var(--panel-pad) 0}
 .sethead h2{margin:0;font-size:var(--text-xl);font-stretch:80%}
-.setbody{overflow:auto;overscroll-behavior:contain;scroll-padding-block:var(--row-pad);padding:var(--group-gap) var(--panel-pad) var(--panel-pad)}
 /* the four tabs: what you play, what you play with, what the screen shows, how you drive it */
 .settabs{flex:1 0 100%;margin:var(--group-gap) 0 0}
 #touchhelp+.touchonly{margin-top:var(--group-gap)}
@@ -593,8 +543,7 @@ html:has(#settings[open]){overflow:hidden}
 .set .ui-select{min-width:min(220px,40vw)}
 .xpline{margin:var(--caption-gap) 0 0;font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 /* the game log, shown to copy by hand where the clipboard is refused */
-.logtext{display:block;box-sizing:border-box;padding:var(--row-pad);width:100%;height:8em;margin:var(--caption-gap) 0 0;font:var(--text-s)/var(--caption-line) var(--font-mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:var(--radius-s)}
-.logtext[hidden]{display:none}
+.logtext{margin-top:var(--caption-gap)}
 #retrylog{margin-top:var(--caption-gap)}
 /* Table and Cues each let their longest option size one shared column.
    The finish sample and cue metrics span both columns. */
@@ -603,31 +552,8 @@ html:has(#settings[open]){overflow:hidden}
  .rows:has(>.finishes,>#cuecard)>.set{grid-column:1/-1;grid-template-columns:subgrid}
  .finishes,#cuecard{grid-column:1/-1}
 }
-.cuecard{padding:var(--row-pad) 0}
-.cuecard table{width:100%;border-collapse:collapse;font-size:var(--text-s);line-height:var(--caption-line);font-variant-numeric:tabular-nums}
-.cuecard caption{text-align:left;color:var(--mute);padding:0 0 6px}
-.cuecard th,.cuecard td{padding:6px 8px 2px 0;vertical-align:top;text-align:right;white-space:nowrap}
-.cuecard th{font-variant-numeric:normal}
-.cuecard thead th{color:var(--mute);font-weight:600;border-bottom:1px solid var(--line)}
-.cuecard th[scope=row],.cuecard thead th:first-child{text-align:left;white-space:normal;min-width:10em}
-.cuecard th[scope=row]{color:var(--mute);font-weight:600}
-.cuecard th[scope=row] b{display:block;font-weight:600;font-size:var(--text-m);line-height:var(--control-line);color:var(--ink)}
-.cuecard th[scope=row] em{font:600 var(--text-xs)/var(--label-line) var(--font-ui);font-style:normal;color:var(--accent)}
-.cuecard td small{display:block;font-size:var(--text-xs);line-height:var(--label-line);color:var(--mute)}
-.cuecard td.rt{font:800 var(--text-l)/1 var(--font-display);font-stretch:72%;font-variant-numeric:tabular-nums;color:var(--accent)}
-.cuecard tr.note td{font-variant-numeric:normal;text-align:left;white-space:normal;color:var(--mute);padding:0 0 8px;border-bottom:1px solid var(--line)}
-.cuecard tr.note:last-child td{border-bottom:0}
+.cuecard{padding:var(--row-pad) 0;container:metrics / inline-size}
 .cuecard p{margin:6px 0 0;color:var(--mute);font-size:var(--text-s);line-height:var(--caption-line);max-width:70ch}
-/* narrow screens: each cue's name takes a full row, its numbers the row under it */
-@media(max-width:600px){
- .cuecard thead th:first-child{display:none}
- .cuecard thead tr,.cuecard tbody tr:not(.note){display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,.7fr)}
- .cuecard th[scope=row]{grid-column:1/-1;min-width:0}
- .cuecard th,.cuecard td{padding:4px 4px 0 0;text-align:left}
- .cuecard tr.note,.cuecard tr.note td{display:block}
-}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:var(--caption-gap) var(--row-gap);font-size:var(--text-m);line-height:var(--control-line);margin:0;padding:var(--row-pad) var(--control-pad);background:var(--bg);border-radius:var(--radius-s)}
-.keys dt{text-align:right;white-space:nowrap}.keys dd{margin:0;color:var(--mute)}
 /* short screens (a phone on its side): drop the lines a player can do without */
 /* a narrow column wraps a long status (a scratch, a foul) to two lines: room for both lines and the choice buttons */
 @media(max-width:1000px){.game{--info-h:92px}}
@@ -668,7 +594,6 @@ html:has(#settings[open]){overflow:hidden}
  .powlab{max-width:100%;flex-wrap:wrap;justify-content:center;gap:0 8px;text-align:center}
  /* seven buttons across: 48 px where the width allows (a 390 px phone), never under 44 (a 360 px one) */
  .toolbar>.grp:not(#moremenu) button.ic{width:clamp(44px,calc((100vw - 16px - 2*var(--bar-pad) - 2px - 6*var(--bar-gap) - 2*(1px + var(--bar-gap)))/7),var(--control-h))}
- .keys{grid-template-columns:1fr}.keys dt{text-align:left}.keys dd+dt{margin-top:var(--caption-gap)}
  #settings{width:calc(100vw - 16px);max-width:none}   /* a phone: the dialog takes the width less the game's own 8 px margin each side (the browser's limit left 2em) */
 }
 /* The cards share the table's box. Keep a 12 px inner corner on either phone orientation. */
@@ -842,8 +767,7 @@ html:has(#settings[open]){overflow:hidden}
 /* A pending choice or result owns the space until the player hides it. */
 .game[data-bleed]:has(#tablewrap:not(.endmin) #endcard:not([hidden]),#tablewrap:not(.choicemin) #choicecard:not([hidden])) :is(#ctrlbtn,#taphint){display:none}
 .game[data-bleed][data-controls=shown] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--nose-top) + 16px);z-index:2;
- padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-legend);color:var(--ink);font-size:var(--text-s);line-height:var(--caption-line);pointer-events:none}
+.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--nose-top) + 16px);z-index:2;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline),.game[data-bleed]:not([data-face=open]) .right{transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>#thinking{pointer-events:none;background:var(--glass-card);border-radius:var(--radius-pill);padding:var(--caption-gap) var(--row-pad)}
@@ -856,8 +780,6 @@ html:has(#settings[open]){overflow:hidden}
 .game[data-bleed] #scoreline #p1 .det{text-align:right}
 .game[data-bleed] .pot{order:3;flex-basis:100%;display:flex;flex-wrap:wrap;gap:3px;margin-top:6px;justify-content:inherit}
 .game[data-bleed] #p0 .pot{padding-left:13px}.game[data-bleed] #p1 .pot{padding-right:13px}   /* under the name: past the 7 px turn dot, its 2 px margin and the 4 px gap a phone gives them */
-.pot .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--dot);outline:1px solid var(--fine-line)}
-.pot .dot.stripe{background:linear-gradient(var(--iv) 0 30%,var(--dot) 0 70%,var(--iv) 0)}
 .game[data-bleed] .center::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .16s;
  background:linear-gradient(var(--scrim-table),transparent calc(var(--nose-top) + 110px),transparent calc(var(--nose-bottom) - 130px),var(--scrim-table))}
 .game[data-bleed][data-controls=shown] .center::after{opacity:1}
@@ -916,10 +838,10 @@ html:has(#settings[open]){overflow:hidden}
 .tag{display:inline-block;font:400 var(--text-m)/var(--control-line) var(--font-body);padding:1px 8px;border-radius:var(--radius-pill);border:1px solid var(--edge-strong);color:var(--mute);margin-left:4px}
 .k{color:var(--chart-known)}.i{color:var(--chart-inferred)}.u{color:var(--chart-unverified)}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:var(--text-m);line-height:var(--control-line)}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600}
-td.n{font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums;font-size:var(--text-m);white-space:nowrap}
+:where(.doc) table{border-collapse:collapse;width:100%;font-size:var(--text-m);line-height:var(--control-line)}
+:where(.doc) th,:where(.doc) td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+:where(.doc) th{color:var(--mute);font-weight:600}
+:where(.doc) td.n{font-family:var(--font-display);font-weight:600;font-stretch:88%;font-variant-numeric:tabular-nums;font-size:var(--text-m);white-space:nowrap}
 pre{background:var(--code-face);border:1px solid var(--line);border-radius:var(--radius-s);padding:14px;overflow-x:auto;font:var(--text-m)/var(--control-line) var(--font-mono);color:var(--code-ink)}
 code{font:400 var(--text-m)/var(--control-line) var(--font-mono);overflow-wrap:anywhere}
 .layers{display:grid;gap:6px;margin:14px 0}
@@ -951,7 +873,7 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 @media(orientation:portrait) and (max-width:900px) and (max-height:700px){.game:not([data-bleed]) .endxp{display:none}}   /* a short upright phone outside full bleed: the line would push every action below the card (main keeps Next rack in view); the points are in Settings, Cues */
 /* first-run onboarding (src/view/onboarding.js): the welcome card, the lesson's veil, callout and key strip, the setup shelf.
    Thumb sizes (docs/geometry.md); the accent marks only what is live: the lit caps and the control the lesson teaches */
-#obwelcome{max-height:calc(100dvh - 32px);overflow-y:auto;position:relative;z-index:30;width:min(400px,92%);padding:var(--panel-pad);border-radius:var(--radius-l);background:var(--glass-card);border:1px solid var(--edge-strong);box-shadow:var(--shadow-sheet);text-align:center;animation:obin .3s both}
+#obwelcome{max-height:calc(100dvh - 32px);overflow-y:auto;position:relative;z-index:30;width:min(400px,92%);animation:obin .3s both}
 /* Keep Welcome out of the measured column on phones. Removing an in-flow card
    can anchor the scroll position to the table below the new instructions. */
 @media(max-height:740px),(orientation:portrait) and (max-width:900px){
@@ -969,9 +891,8 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 /* the veil: a dim over the table with one lit circle, moved and sized by transform (css-motion.md), never a mask on .table */
 .obveil{position:absolute;inset:0;z-index:8;overflow:hidden;pointer-events:none}
 .obspot{position:absolute;left:0;top:0;will-change:transform;background:radial-gradient(circle,transparent 15px,var(--scrim-table) 19px)}
-#obcall{position:absolute;grid-area:1/1;z-index:26;justify-self:start;align-self:start;margin:0;padding:12px 14px;border-radius:var(--radius-m);background:var(--ivory);color:var(--bg);box-shadow:var(--shadow-sheet);font:400 var(--text-m)/var(--control-line) var(--font-ui);transition:opacity .2s,transform .2s}
+#obcall{position:absolute;grid-area:1/1;z-index:26;justify-self:start;align-self:start;margin:0;transition:opacity .2s,transform .2s}
 #obcall[data-run]{opacity:0;transform:translateY(6px);pointer-events:none}
-#obcall p{margin:0}
 #obcall .obhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:var(--seg-pad)}
 .obname{font:800 var(--text-l)/1 var(--font-display);font-stretch:80%}
 .obstep{font:700 var(--text-s)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--bg2);opacity:.7}
@@ -981,8 +902,6 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 .obrows:empty{display:none}
 .obrows li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:baseline;font-size:var(--text-s);line-height:var(--caption-line)}
 .obrows li>span:first-child{font-weight:600}
-#obcall kbd,#obstrip kbd{display:inline-block;font-size:var(--text-s);line-height:var(--caption-line);color:var(--ivory);background:var(--bg);border-color:var(--bg);transition:transform .08s}
-#obcall kbd.hit,#obstrip .cap.hit kbd{transform:translateY(2px);border-bottom-width:1px;background:var(--accent);color:var(--bg)}
 #obcall .obacts{justify-content:end;margin-top:8px}
 #obcall button{padding:0 var(--bar-pad)}
 #obcall .call-steps{display:flex;gap:var(--seg-pad);margin-top:var(--caption-gap);flex-wrap:wrap}
@@ -1036,10 +955,9 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 .game[data-bleed] #obstrip{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 8px)}
 /* the setup shelf: a sheet over the game; its foot (Start) never scrolls away */
 html:has(#obsetup[open]){overflow:hidden}
-#obsetup{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;color:inherit;display:grid;place-items:center;padding:16px;background:transparent}
-#obsetup::backdrop{background:var(--scrim)}
+#obsetup{padding:16px}
 #obsetup[open] + #settings .match-now,#obsetup:not([open]) + #settings .match-later{display:none}
-.obpanel{width:min(760px,100%);max-height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;border-radius:var(--radius-l);background:var(--bg2);border:1px solid var(--edge-strong);box-shadow:var(--shadow-sheet);overflow:hidden;animation:obin .3s both}
+.obpanel{width:min(760px,100%);max-height:100%;animation:obin .3s both}
 .obscroll{overflow-y:auto;padding:var(--panel-pad);display:grid;gap:var(--group-gap);align-content:start}
 .obtitle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--caption-gap)}
 .obtitle .set{padding:0}
@@ -1047,10 +965,6 @@ html:has(#obsetup[open]){overflow:hidden}
 #obsetup h2{margin:0;font:800 var(--text-xl)/var(--title-line) var(--font-display);font-stretch:80%}
 #obsetup h3{margin:0;font:600 var(--text-m)/var(--control-line) var(--font-ui);color:var(--mute)}
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
-.tile{display:grid;gap:6px;align-content:start;text-align:start;min-height:var(--control-h);padding:var(--row-pad);border-radius:var(--radius-s);border-color:transparent;font-weight:400}
-.tile[aria-pressed=true]{background:var(--face-hover);box-shadow:inset 0 0 0 2px var(--selection)}
-.tile b{font:700 var(--text-body)/var(--title-line) var(--font-display);font-stretch:88%}
-.tile small{font-size:var(--text-s);line-height:var(--caption-line);color:var(--tile-note)}
 .obrow{display:grid;gap:var(--caption-gap)}
 .obrow[hidden]{display:none}
 .obstepper{justify-self:start;--stepper-surface:var(--bg)}
@@ -1066,7 +980,7 @@ html:has(#obsetup[open]){overflow:hidden}
  .obfoot .primary{flex:1;min-width:72px}
  .obfoot{padding-inline:clamp(var(--bar-pad),calc((100vw - 310px)/2),var(--panel-pad))}
 }
-@media(prefers-reduced-motion:reduce){.pmark,.surface,.jz,.marks{transition:none}#obwelcome,.obpanel{animation:none}#obcall,#obcall kbd,#obstrip kbd,#obstrip .cap{transition:none}#obcall[data-run]{transform:none}}
+@media(prefers-reduced-motion:reduce){.surface,.jz,.marks{transition:none}#obwelcome,.obpanel{animation:none}#obcall,#obstrip .cap{transition:none}#obcall[data-run]{transform:none}}
 @media(prefers-reduced-motion:reduce){.ball.sink{transition:none}}
 /* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
 #writeup{content-visibility:auto;contain-intrinsic-size:auto 20000px}
@@ -1076,14 +990,10 @@ html:has(#obsetup[open]){overflow:hidden}
 .tray .who{font-size:var(--text-xs);line-height:calc(var(--score-h) - 3px);letter-spacing:.02em;white-space:nowrap;color:var(--mute);transition:color .2s}.tray.turn .who{color:var(--accent)}
 .gully{position:relative;height:calc(var(--r)*2 + 4px);overflow:hidden}
 .gully .ball{position:absolute;left:2px;top:2px}
-  #table:focus { outline: none; }
-  #table:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 /* Aiming actions sit outside the cloth when there is room. On an upright
    phone they share the lower edge with Controls, leaving the cue clear. */
 .aim-actions{position:absolute;z-index:3;top:var(--row-pad);left:50%;translate:-50% 0;display:flex;gap:var(--caption-gap);align-items:center;white-space:nowrap;pointer-events:none}
-#firstcontact{border-radius:var(--radius-pill);background:var(--glass-card);font-size:var(--text-m);color:var(--ink)}
 .aim-actions button{padding-inline:var(--control-pad);pointer-events:auto}
-#firstcontact{padding:6px var(--row-pad);line-height:var(--caption-line)}
 #firstcontact:empty,.game:is([data-onboard=welcome],[data-onboard=resume],[data-onboard=lesson]) .aim-actions{display:none}
 .game[data-bleed] .aim-actions{inset:auto auto calc(100% - var(--nose-bottom) + var(--panel-pad)) var(--row-pad);translate:none;flex-direction:column;align-items:start}
 .game[data-bleed]:is([data-controls=shown],[data-face=open]) .aim-actions{display:none}
@@ -1122,13 +1032,13 @@ html:has(#obsetup[open]){overflow:hidden}
 <main class="game">
 <!-- full bleed only: the keyboard and screen-reader way to show the score line and toolbar (a tap on the table does the same) -->
 <button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar" class="ui-button" data-variant="secondary">Controls</button>
-<p id="taphint" hidden>Tap the table for controls</p>
+<p id="taphint" class="ui-callout" data-variant="tip" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
 <aside class="left" aria-label="About">
- <a class="writeup-link" href="#writeup">How it works ↓</a>
+ <a class="writeup-link ui-link" data-variant="block" href="#writeup">How it works ↓</a>
 </aside>
 <section class="center" aria-label="Table">
-  <section id="obcall" role="status" aria-live="polite" aria-label="Lesson" hidden>
+  <section id="obcall" class="ui-callout" data-variant="lesson" role="status" aria-live="polite" aria-label="Lesson" hidden>
    <p class="obhead"><b class="obname"></b><span class="obstep"></span></p>
    <p class="obline"></p>
    <strong class="obrelease"></strong>
@@ -1143,13 +1053,13 @@ html:has(#obsetup[open]){overflow:hidden}
    <ul class="obrows" aria-label="Ways to do it"></ul>
    <div class="obacts"><button type="button" data-ob="raise" hidden class="ui-button" data-variant="inverted" data-size="short">Raise to 40°</button><button type="button" class="link ui-button" data-ob="skip" data-variant="inverted" data-size="short">Skip to a game</button></div>
   </section>
- <div id="tablewrap"><div id="table" class="table" tabindex="0" aria-label="Pool table. Shot keys: left and right arrows aim, up and down arrows power, Space shoots" data-tool="aim" data-fine="false"></div>
-  <section id="endcard" role="dialog" aria-labelledby="endtitle" hidden>
+ <div id="tablewrap" class="ui-play-area__frame"><div id="table" class="table ui-play-area" data-variant="table" tabindex="0" aria-label="Pool table. Shot keys: left and right arrows aim, up and down arrows power, Space shoots" data-tool="aim" data-fine="false"></div>
+  <section id="endcard" class="ui-card ui-dialog" role="dialog" aria-labelledby="endtitle" hidden>
    <p class="kick" id="endkick"></p>
    <h2 id="endtitle"></h2>
    <p id="endhow"></p>
-   <div class="endscore" id="endscore"></div>
-   <div class="endstats" id="endstats" role="group" aria-label="Match stats"></div>
+   <div class="endscore ui-scoreboard" data-variant="result" id="endscore"></div>
+   <div class="endstats ui-table" data-variant="stats" id="endstats" role="group" aria-label="Match stats"></div>
    <p class="endxp" id="endxp" hidden></p>
    <p class="endcap" id="endcap"></p>
    <div class="endacts">
@@ -1162,15 +1072,15 @@ html:has(#obsetup[open]){overflow:hidden}
   </section>
   <button id="endshow" hidden class="ui-button" data-variant="return"></button>
   <!-- a pending choice (take or give, accept or rerack, the one-pocket pocket, a drill's next shot): a card over the table that waits for an answer; hide it to look at the table -->
-  <section id="choicecard" role="dialog" aria-labelledby="choiceprompt" hidden>
+  <section id="choicecard" class="ui-card ui-dialog" role="dialog" aria-labelledby="choiceprompt" hidden>
    <h2 id="choiceprompt"></h2>
-   <p id="attempt" hidden></p>
+   <p id="attempt" class="ui-indicator" data-variant="attempt" hidden></p>
    <div id="choice"></div>
    <button id="choicehide" class="endx ui-button" aria-label="Hide, to see the table" data-icon="close" data-variant="icon"></button>
   </section>
   <button id="choiceshow" hidden class="ui-button" data-variant="return">Choose an option</button>
   <!-- first-run onboarding (src/view/onboarding.js writes these; input wires each data-ob button): the welcome or resume card, the lesson's callout and key strip -->
-  <section id="obwelcome" role="dialog" aria-labelledby="obwtitle" hidden>
+  <section id="obwelcome" class="ui-card" data-variant="welcome" role="dialog" aria-labelledby="obwtitle" hidden>
    <p class="lockup"><svg viewBox="0 0 2.695 2.339" aria-hidden="true"><circle class="yellow" cx="1.695" cy="1" r=".97"/><circle class="white" cx="1" cy="1.339" r=".97"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
    <h2 id="obwtitle" class="vh">Pool Hall</h2>
    <p id="obwline">Six short shots, then a game.</p>
@@ -1181,31 +1091,31 @@ html:has(#obsetup[open]){overflow:hidden}
   <div id="obstrip" aria-hidden="true" hidden></div>
   <div id="trays" role="group" aria-label="Potted balls"></div>
   <!-- the score line runs along the trays' label row; the view places it under the table -->
-  <div id="scoreline" role="group" aria-label="Score">
-   <div class="pl" id="p0"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span><span class="pot"></span></div>
+  <div id="scoreline" class="ui-scoreboard" data-variant="live" role="group" aria-label="Score">
+   <div class="pl ui-indicator" data-variant="turn" id="p0"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span><span class="pot ui-indicator" data-variant="potted"></span></div>
    <p class="mid"><b class="pts" id="pts0" aria-hidden="true">0</b><span class="gm"><span id="gamename" class="vh">9-ball</span><span id="gamerace"></span></span><b class="pts" id="pts1" aria-hidden="true">0</b></p>
-   <div class="pl" id="p1"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span><span class="pot"></span></div>
+   <div class="pl ui-indicator" data-variant="turn" id="p1"><span class="nm"></span><span class="vh turnsr"></span><span class="det"></span><span class="pot ui-indicator" data-variant="potted"></span></div>
   </div>
  </div>
   <div class="aim-actions">
    <button id="placecue" type="button" aria-pressed="false" hidden class="ui-button" data-variant="overlay">Place cue ball</button>
    <button id="callball" type="button" hidden class="ui-button" data-variant="overlay"></button>
-   <span id="firstcontact" role="status" aria-atomic="true"></span>
+   <span id="firstcontact" class="ui-callout" data-variant="contact" role="status" aria-atomic="true"></span>
   </div>
- <p id="legend"><!-- generated from src/input/bindings.js --></p>
+ <p id="legend" class="ui-keycaps"><!-- generated from src/input/bindings.js --></p>
 </section>
 <aside class="right" aria-label="Shot controls">
- <div id="shot">
-  <div class="angrow"><h2>Spin · angle</h2><span id="elevv">0°</span></div>
+ <div id="shot" class="ui-panel" data-variant="controls">
+  <div class="angrow ui-panel__heading"><h2>Spin · angle</h2><span id="elevv">0°</span></div>
   <div id="sbwrap">
    <i class="surface cloth2"></i>
-   <div id="angle" tabindex="0" role="slider" aria-label="Cue angle" aria-valuemin="0" aria-valuemax="80" aria-valuenow="0"><i class="track"></i><i class="prog"></i></div>
+   <div id="angle" class="ui-dial" data-variant="cue" tabindex="0" role="slider" aria-label="Cue angle" aria-valuemin="0" aria-valuemax="80" aria-valuenow="0"><i class="track ui-dial__track"></i><i class="prog ui-dial__progress"></i></div>
    <div class="marks" aria-hidden="true"><i style="--t:0deg"></i><i style="--t:10deg"></i><i style="--t:20deg"></i><i style="--t:30deg"></i><i style="--t:40deg"></i><i style="--t:50deg"></i><i style="--t:60deg"></i><i style="--t:70deg"></i><i style="--t:80deg"></i><b style="--t:0deg">0°</b><b style="--t:40deg">40°</b><b style="--t:80deg">80°</b></div>
-   <div id="pad" role="group" aria-label="Cue tip on the ball">
+   <div id="pad" class="ui-play-area" data-variant="tip" role="group" aria-label="Cue tip on the ball">
     <input class="vh" id="tipx" type="range" aria-label="Tip left or right" min="-0.5" max="0.5" step="0.005" value="0" tabindex="0">
     <input class="vh" id="tipy" type="range" aria-label="Tip up or down" aria-orientation="vertical" min="-0.5" max="0.5" step="0.005" value="0" tabindex="-1">
-    <i class="eq"></i><i class="surface foot"></i><div class="lim"></div><div id="paddot"></div></div>
-   <i id="angknob" aria-hidden="true"></i>
+    <i class="eq"></i><i class="surface foot"></i><div class="lim"></div><div id="paddot" class="ui-play-area__point"></div></div>
+   <i id="angknob" class="ui-dial__knob" aria-hidden="true"></i>
    <b class="jz" aria-hidden="true">jump</b>
   </div>
   <div class="angle-steps ui-stepper" data-variant="pair" role="group" aria-label="Cue angle">
@@ -1216,20 +1126,20 @@ html:has(#obsetup[open]){overflow:hidden}
   <div class="val" id="tipv" role="status"></div>
  </div>
  <div class="powrow">
-  <div id="power" tabindex="0" role="slider" aria-label="Power" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="fill"></i></div>
+  <div id="power" class="ui-slider" data-variant="power" tabindex="0" role="slider" aria-label="Power" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="fill"></i></div>
   <div class="powlab"><h2 role="status">Power</h2><span id="pwv">—</span></div>
  </div>
- <div id="replay" hidden>
-  <p id="sharenote" class="sharenote" role="status" hidden></p>
+ <div id="replay" class="ui-panel" data-variant="stack" hidden>
+  <p id="sharenote" class="sharenote ui-status-message" data-variant="caption" role="status" hidden></p>
   <div id="sharefallback" hidden>
-   <input type="text" id="sharelink" aria-label="Shot link" aria-describedby="sharenote" readonly>
+   <input type="text" id="sharelink" class="ui-input" data-variant="copy" aria-label="Shot link" aria-describedby="sharenote" readonly>
    <button id="retryshare" type="button" class="ui-button" data-variant="secondary">Retry</button>
   </div>
   <button id="dismissshare" type="button" hidden class="ui-button" data-variant="secondary">Dismiss</button>
-  <h2 class="replay-time">Replay <span id="replaytime"></span></h2>
+  <h2 class="replay-time">Replay <span id="replaytime" class="ui-indicator" data-variant="time"></span></h2>
   <div class="transport">
    <button id="replaypause" type="button" hidden class="ui-button" data-variant="secondary">Pause</button>
-   <input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Replay position" disabled>
+   <input type="range" id="scrub" class="ui-slider ui-spatial" data-variant="scrub" min="0" max="1000" value="0" step="1" aria-label="Replay position" disabled>
    <span class="vh" role="status" id="seeknote"></span>
   </div>
   <div class="replay-steps ui-stepper" data-variant="pair" role="group" aria-label="Replay position">
@@ -1247,10 +1157,10 @@ html:has(#obsetup[open]){overflow:hidden}
  <button id="shoot" disabled class="ui-button" data-variant="primary">Shoot</button>
 </div>
 <div class="info">
- <p id="status" role="status"></p>
+ <p id="status" class="ui-status-message" data-variant="referee" role="status"></p>
  <button id="push" hidden aria-pressed="false" class="ui-button" data-variant="secondary">Push out</button>
  <p id="hint" class="vh"><span id="gametarget"></span> <span id="hinttext"></span></p>
- <p id="thinking" role="status" hidden>Computer is thinking…</p>
+ <p id="thinking" class="ui-status-message" role="status" hidden>Computer is thinking…</p>
 </div>
 <!-- icon toolbar: every button is named by its aria-label, which the tooltip prints on hover and keyboard focus -->
 <nav class="toolbar ui-toolbar" data-responsive data-hints id="gamebar" aria-label="Game controls">
@@ -1281,25 +1191,25 @@ html:has(#obsetup[open]){overflow:hidden}
 </nav>
 </main>
 <!-- the setup shelf that ends the onboarding (concept G): every game and drill as a tile, the opponent, the match length; Start stays in view on a phone -->
-<dialog id="obsetup" aria-labelledby="obsetuptitle" hidden>
- <div class="obpanel">
+<dialog id="obsetup" class="ui-dialog" data-variant="fullscreen" aria-labelledby="obsetuptitle" hidden>
+ <div class="obpanel ui-panel" data-variant="sheet">
   <div class="obscroll">
    <div class="obtitle"><h2 id="obsetuptitle">Pick a game</h2>
     <div class="set"><label for="setup-room">Pool hall ambience<small data-room-muted hidden>Sound is muted</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="setup-room" data-room></label></div>
    </div>
    <div class="shelf" role="group" aria-label="Games">
-    <button type="button" class="tile" data-game="eight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>8-ball</b><small>Solids or stripes, then the 8.</small></button>
-    <button type="button" class="tile" data-game="nine" aria-pressed="true"><span class="rack" aria-hidden="true"></span><b>9-ball</b><small>Lowest ball first; the 9 wins the rack.</small></button>
-    <button type="button" class="tile" data-game="ten" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>10-ball</b><small>As 9-ball, but every shot is called.</small></button>
-    <button type="button" class="tile" data-game="straight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>14.1 straight pool</b><small>Call every ball; first to the points wins.</small></button>
-    <button type="button" class="tile" data-game="onepocket" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>One-pocket</b><small>One foot corner pocket is yours.</small></button>
-    <button type="button" class="tile" data-game="bank" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>Bank pool</b><small>Only a clean bank counts.</small></button>
+    <button type="button" class="tile ui-tile" data-game="eight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>8-ball</b><small>Solids or stripes, then the 8.</small></button>
+    <button type="button" class="tile ui-tile" data-game="nine" aria-pressed="true"><span class="rack" aria-hidden="true"></span><b>9-ball</b><small>Lowest ball first; the 9 wins the rack.</small></button>
+    <button type="button" class="tile ui-tile" data-game="ten" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>10-ball</b><small>As 9-ball, but every shot is called.</small></button>
+    <button type="button" class="tile ui-tile" data-game="straight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>14.1 straight pool</b><small>Call every ball; first to the points wins.</small></button>
+    <button type="button" class="tile ui-tile" data-game="onepocket" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>One-pocket</b><small>One foot corner pocket is yours.</small></button>
+    <button type="button" class="tile ui-tile" data-game="bank" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>Bank pool</b><small>Only a clean bank counts.</small></button>
    </div>
    <h3 id="obdrillsl">Practice alone</h3>
    <div class="shelf" role="group" aria-labelledby="obdrillsl">
-    <button type="button" class="tile" data-game="drill:stop" aria-pressed="false"><b>Stop shot</b><small>Pot it straight in and stop the cue ball.</small></button>
-    <button type="button" class="tile" data-game="drill:cut" aria-pressed="false"><b>Cut shots</b><small>Pot cuts into a corner.</small></button>
-    <button type="button" class="tile" data-game="drill:lineup" aria-pressed="false"><b>Line-up</b><small>Run the balls on the long string.</small></button>
+    <button type="button" class="tile ui-tile" data-game="drill:stop" aria-pressed="false"><b>Stop shot</b><small>Pot it straight in and stop the cue ball.</small></button>
+    <button type="button" class="tile ui-tile" data-game="drill:cut" aria-pressed="false"><b>Cut shots</b><small>Pot cuts into a corner.</small></button>
+    <button type="button" class="tile ui-tile" data-game="drill:lineup" aria-pressed="false"><b>Line-up</b><small>Run the balls on the long string.</small></button>
    </div>
    <div class="obrow" id="obopp"><h3 id="oboppl">Opponent</h3><div class="obseg ui-segmented" data-variant="borderless" role="radiogroup" aria-labelledby="oboppl">
     <label class="ui-segmented__item" data-opp="human"><input class="ui-segmented__input" type="radio" name="opponent" value="human">Person</label>
@@ -1312,11 +1222,11 @@ html:has(#obsetup[open]){overflow:hidden}
   <div class="obfoot"><button type="button" class="link ui-button" data-ob="more" data-variant="quiet">More options</button><button type="button" data-ob="back" class="ui-button" data-variant="secondary">Back to table</button><button type="button" class="primary ui-button" data-ob="start" autofocus data-variant="primary">Start</button></div>
  </div>
 </dialog>
-<dialog id="settings" aria-labelledby="settingstitle">
- <div class="sethead"><h2 id="settingstitle">Settings</h2><button id="closesettings" class="ui-button" data-variant="secondary">Done</button>
+<dialog id="settings" class="ui-dialog" data-variant="sheet" aria-labelledby="settingstitle">
+ <div class="sethead ui-panel" data-variant="header"><h2 id="settingstitle">Settings</h2><button id="closesettings" class="ui-button" data-variant="secondary">Done</button>
   <div class="settabs ui-tabs" data-variant="track" role="tablist" aria-label="Settings"><button class="ui-tabs__tab" role="tab" id="tab-play" aria-controls="set-play" aria-selected="true" tabindex="0" data-tab="play">Play</button><button class="ui-tabs__tab" role="tab" id="tab-gear" aria-controls="set-gear" aria-selected="false" tabindex="-1" data-tab="gear">Equipment</button><button class="ui-tabs__tab" role="tab" id="tab-view" aria-controls="set-view" aria-selected="false" tabindex="-1" data-tab="view">Aim &amp; view</button><button class="ui-tabs__tab" role="tab" id="tab-ctl" aria-controls="set-ctl" aria-selected="false" tabindex="-1" data-tab="ctl">Controls</button></div>
  </div>
- <div class="setbody">
+ <div class="setbody ui-panel" data-variant="body">
   <section role="tabpanel" id="set-play" aria-labelledby="tab-play" data-tab="play">
    <div class="rows">
    <div class="set"><label for="game">Game<small class="match-now">Changing the game, race or points starts a new match or drill immediately. Closing keeps changes. Undo restores the previous match.</small><small class="match-later">Done returns to the shelf. Start begins the game.</small></label><span class="ui-select"><select class="ui-select__input" id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></span></div>
@@ -1325,8 +1235,8 @@ html:has(#obsetup[open]){overflow:hidden}
    <div class="set" id="goalwrap" hidden><label for="goal"><span id="goallabel">Points per game</span><small id="goalhint">Set the target for each game. <span class="match-now">Changing it restarts the match.</span></small></label><span class="ui-select"><select class="ui-select__input" id="goal" aria-labelledby="goallabel" aria-describedby="goalhint"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></span><small id="goalnote" class="length-note" role="status"></small></div>
    <div class="set"><label for="logbtn">Game log<small>Every shot this visit, each with a link that replays it: copy it and paste it to report how a game went</small></label><button id="logbtn" type="button" class="ui-button" data-variant="secondary">Copy</button></div>
    </div>
-   <p id="lognote" class="xpline" role="status" hidden></p>
-   <textarea id="logtext" class="logtext" readonly hidden aria-label="Game log, to copy by hand"></textarea>
+   <p id="lognote" class="xpline ui-status-message" role="status" hidden></p>
+   <textarea id="logtext" class="logtext ui-text-area" data-variant="copy" readonly hidden aria-label="Game log, to copy by hand"></textarea>
    <button id="retrylog" type="button" hidden class="ui-button" data-variant="secondary">Retry</button>
   </section>
   <section role="tabpanel" id="set-gear" aria-labelledby="tab-gear" data-tab="gear" hidden>
@@ -1337,7 +1247,7 @@ html:has(#obsetup[open]){overflow:hidden}
    <div class="finishes"><div>
    <div class="set"><label for="railfin">Rails</label><span class="ui-select"><select class="ui-select__input" id="railfin"><option value="walnut">Walnut</option><option value="black">Black</option></select></span></div>
    <div class="set"><label for="metal">Castings</label><span class="ui-select"><select class="ui-select__input" id="metal"><option value="bronze">Bronze</option><option value="nickel">Nickel</option></select></span></div>
-   </div><div class="finish-sample" aria-hidden="true"><div id="finish-table" class="table"></div></div></div>
+   </div><div class="finish-sample ui-panel" data-variant="sample" aria-hidden="true"><div id="finish-table" class="table"></div></div></div>
    </div>
    <h3>Cues</h3>
    <div class="rows">
@@ -1361,7 +1271,7 @@ html:has(#obsetup[open]){overflow:hidden}
    <div class="rows">
    <div class="set"><label for="previewlen">Prediction before release<small>Dashed paths show where the balls will go if you shoot now.</small></label><span class="ui-select"><select class="ui-select__input" id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></span></div>
    <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="guide" checked></label></div>
-   <div class="aim-key" role="status"><span id="predictkey"></span><span id="ghostkey">Ghost ball</span><b id="nomarks" hidden>No aim marks</b></div>
+   <div class="aim-key ui-panel" data-variant="legend" role="status"><span id="predictkey"></span><span id="ghostkey">Ghost ball</span><b id="nomarks" hidden>No aim marks</b></div>
    <div class="set"><label for="trace">Trace after release<small>Follow the cue ball’s actual path as it rolls.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="trace"></label></div>
    <div class="set"><label for="spots">Dotted cue ball<small>Shows the cue ball's spin</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="spots" checked></label></div>
    <div class="set"><label for="speed">Live speed</label><span class="ui-select"><select class="ui-select__input" id="speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">1/10 speed</option></select></span></div>
@@ -1373,9 +1283,9 @@ html:has(#obsetup[open]){overflow:hidden}
   </section>
   <section role="tabpanel" id="set-ctl" aria-labelledby="tab-ctl" data-tab="ctl" tabindex="0" hidden>
    <p class="xpline touchonly">On a phone in full screen:</p>
-   <dl class="keys" id="touchhelp"><dt>Tap empty cloth</dt><dd>Show or hide the score and toolbar</dd><dt>Tap the cue ball</dt><dd>Open the spin control beside it</dd><dt>Tap an object ball</dt><dd>Aim at it full. Tap a pocket to aim the cut</dd><dt>Drag on the table</dt><dd>Turn the aim finely; the farther from the cue ball, the finer</dd><dt>◀ ▶</dt><dd>Nudge the aim a twentieth of a degree; hold to repeat</dd><dt>Pull back on the cue</dt><dd>Load power; let go to shoot, or slide back to the start to call it off</dd><dt>Drag the cue ball</dt><dd>Place it, with ball in hand</dd></dl>
+   <dl class="keys ui-list" data-variant="recessed" id="touchhelp"><dt>Tap empty cloth</dt><dd>Show or hide the score and toolbar</dd><dt>Tap the cue ball</dt><dd>Open the spin control beside it</dd><dt>Tap an object ball</dt><dd>Aim at it full. Tap a pocket to aim the cut</dd><dt>Drag on the table</dt><dd>Turn the aim finely; the farther from the cue ball, the finer</dd><dt>◀ ▶</dt><dd>Nudge the aim a twentieth of a degree; hold to repeat</dd><dt>Pull back on the cue</dt><dd>Load power; let go to shoot, or slide back to the start to call it off</dd><dt>Drag the cue ball</dt><dd>Place it, with ball in hand</dd></dl>
    <p class="xpline touchonly">Mouse, touch and keyboard</p>
-   <dl class="keys" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
+   <dl class="keys ui-list" data-variant="recessed" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
   </section>
  </div>
 </dialog>

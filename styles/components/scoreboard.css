@@ -1,0 +1,78 @@
+@layer components {
+  .ui-scoreboard {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+    align-items: center;
+    column-gap: 16px;
+  }
+  .ui-scoreboard:where([data-variant=live]) { font-size: var(--text-m); line-height: var(--score-h, var(--control-line)); }
+  .ui-scoreboard :where(.pl) {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+  .ui-scoreboard :where(.pl:last-child) { justify-content: flex-end; }
+  .ui-scoreboard :where(.pl:last-child)::before { order: 2; }
+  .ui-scoreboard :where(.nm,.det) {
+    color: var(--mute);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ui-scoreboard :where(.nm) {
+    flex: none;
+    max-width: 100%;
+    font: 700 var(--text-l)/1 var(--font-display);
+    font-stretch: 88%;
+  }
+  .ui-scoreboard :where(.det:empty) { display: none; }
+  .ui-scoreboard :where(.turn .nm) { color: var(--ink); }
+  .ui-scoreboard :where(.won .nm) { color: var(--accent); }
+  .ui-scoreboard :where(.mid) {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    white-space: nowrap;
+  }
+  .ui-scoreboard :where(.pts) {
+    font: 800 var(--text-xl)/1 var(--font-display);
+    font-stretch: 72%;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .ui-scoreboard :where(.gm) {
+    font: 700 var(--text-l)/1 var(--font-display);
+    font-stretch: 72%;
+    font-variant-numeric: tabular-nums;
+    color: var(--mute);
+  }
+
+  /* The dash shares a row with the numbers. The two names have a second
+     row, even when one of them wraps. A heading may precede both rows. */
+  .ui-scoreboard:where([data-variant=result]) {
+    text-align: center;
+    column-gap: 10px;
+    row-gap: 2px;
+  }
+  .ui-scoreboard:where(.one) { grid-template-columns: 1fr; }
+  .ui-scoreboard > :where(.s) {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+  .ui-scoreboard :where(.s b) {
+    font: 800 var(--text-2xl)/1 var(--font-display);
+    font-stretch: 72%;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-scoreboard :where(.s span) {
+    font-size: var(--text-m);
+    line-height: var(--control-line);
+    color: var(--mute);
+  }
+  .ui-scoreboard :where(.w b) { color: var(--accent); }
+  .ui-scoreboard :where(.w span) { color: var(--ink); }
+  .ui-scoreboard > :where(i) { font-style: normal; color: var(--mute); }
+}

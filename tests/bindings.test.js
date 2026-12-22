@@ -10,7 +10,7 @@ const playerJs = readFileSync(new URL('../src/input/player.js', import.meta.url)
 const hudJs = readFileSync(new URL('../src/view/hud.js', import.meta.url), 'utf8');
 
 check('bindings: index.html holds no hand-written key help or legend (both are generated)', () => {
-  const dl = html.match(/<dl class="keys" id="keyhelp">([\s\S]*?)<\/dl>/), lg = html.match(/<p id="legend">([\s\S]*?)<\/p>/);
+  const dl = html.match(/<dl [^>]*id="keyhelp"[^>]*>([\s\S]*?)<\/dl>/), lg = html.match(/<p [^>]*id="legend"[^>]*>([\s\S]*?)<\/p>/);
   const stray = [dl && /<dt/.test(dl[1]) && 'help list', lg && /<span/.test(lg[1]) && 'legend', !dl && 'no #keyhelp', !lg && 'no #legend'].filter(Boolean);
   return [stray.length === 0, stray.join(', ')];
 });

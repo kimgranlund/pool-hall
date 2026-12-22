@@ -69,8 +69,9 @@ function disclosure(state) {
   return box;
 }
 
-function link(state, inline) {
-  const a = el('a',inline ? 'ui-link inline' : 'ui-link','View cards');
+function link(state, kind) {
+  const a = el('a','ui-link','View cards');
+  a.dataset.variant = kind.toLowerCase();
   if (state === 'Disabled') {
     a.setAttribute('role','link');
     a.ariaDisabled = 'true';
@@ -350,7 +351,7 @@ function tabs(kind, state) {
 
 function check(kind, state) {
   const label = el('label',kind === 'Switch' ? 'ui-switch' : 'ui-check');
-  const input = el('input',kind === 'Switch' ? 'ui-switch__input' : '');
+  const input = el('input',kind === 'Switch' ? 'ui-switch__input' : 'ui-check__input ui-' + kind.toLowerCase());
   input.type = kind === 'Radio' ? 'radio' : 'checkbox';
   if (kind === 'Switch') input.setAttribute('role','switch');
   input.checked = ['On','Checked','Selected','On · disabled','Checked · disabled','Selected · disabled'].includes(state);
@@ -398,17 +399,17 @@ function decorate(wrap,input,spec) {
     wrap.append(label);
     return label;
   }
-  if (spec.prefix) part('entry-prefix',spec.prefix);
-  if (spec.label) part('entry-label',spec.label);
+  if (spec.prefix) part('ui-entry__prefix',spec.prefix);
+  if (spec.label) part('ui-entry__label',spec.label);
   if (spec.icon) {
-    const label = part('entry-icon');
+    const label = part('ui-entry__icon');
     label.title = spec.name;
     label.append(icon(spec.icon));
   }
-  if (spec.suffix) part('entry-suffix',spec.suffix);
+  if (spec.suffix) part('ui-entry__suffix',spec.suffix);
   if (spec.clear && !input.readOnly) {
     const clear = iconButton('close','Clear title');
-    clear.classList.add('entry-clear');
+    clear.classList.add('ui-entry__clear');
     clear.disabled = input.disabled;
     const update = () => { clear.hidden = !input.value; };
     input.addEventListener('input',update);
@@ -467,7 +468,7 @@ function selectField(state, glass = false) {
 function field(kind, state, spec) {
   const multiline = kind === 'Text area';
   const wrap = el('div','ui-field');
-  const input = named(el(multiline ? 'textarea' : 'input'),multiline ? 'Description' : spec.name);
+  const input = named(multiline ? el('textarea','ui-text-area') : el('input','ui-input'),multiline ? 'Description' : spec.name);
   input.placeholder = multiline ? 'Add a description' : spec.placeholder;
   if (state !== 'Empty' && state !== 'Invalid') input.value = multiline ? 'A collection of field notes.\nLast edited today.' : spec.value;
   input.readOnly = state === 'Read only';
@@ -486,6 +487,18 @@ function field(kind, state, spec) {
   wrap.prepend(preview(input,state));
   if (spec && spec.variant !== 'Plain') decorate(wrap,input,spec);
   return wrap;
+}
+
+// Select on entry, as the game does when a clipboard write is unavailable.
+// Leave the selection native so both keyboard and touch can adjust it.
+function copyField(multiline,state) {
+  const input = multiline ? el('textarea','ui-text-area') : el('input','ui-input');
+  named(input,multiline ? 'Activity log' : 'Share link');
+  input.dataset.variant = 'copy';
+  input.readOnly = true;
+  input.value = multiline ? '09:30  Created folder\n09:32  Added 3 notes\n09:33  Shared link' : 'https://example.org/notes';
+  input.onfocus = () => input.select();
+  return preview(input,state);
 }
 
 const steppers = [
@@ -538,7 +551,7 @@ export function controls(add) {
     add('Button',kind,examples([...looks,...(latch ? selectedStates : ['Saved'])],s => action(kind,s)),120);
   }
   add('Button','Disclosure',examples([...looks,'Expanded','Expanded · Hover','Expanded · Focus','Expanded · Pressed','Expanded · Disabled'],disclosure),120);
-  for (const kind of ['Inline','Action']) add('Link',kind,examples(looks,s => link(s,kind === 'Inline')),112);
+  for (const kind of ['Inline','Action','Block']) add('Link',kind,examples(looks,s => link(s,kind)),112);
   const menuRows = ['Open','Hover','Focus','Pressed','Item disabled'];
   add('Menu','Trigger',examples(['Closed',...looks.slice(1)],s => menu('Trigger',s)),130);
   for (const kind of ['Single choice','Multiple choice','Actions']) {
@@ -571,7 +584,10 @@ export function controls(add) {
   for (const state of ['Filled',...states.filter(s => s !== 'Filled')]) {
     add('Input',state,inputs.map(spec => [spec.variant,field('Input',state,spec)]),204);
   }
-  add('Text area','',examples(states,s => field('Text area',s)),244);
+  const copyStates = ['Read only','Hover','Focus','Disabled'];
+  add('Input','Copy',examples(copyStates,s => copyField(false,s)),204);
+  add('Text area','Editor',examples(states,s => field('Text area',s)),244);
+  add('Text area','Copy',examples(copyStates,s => copyField(true,s)),244);
   const triggers = ['Default','Hover','Focus','Pressed','Open','Disabled'];
   add('Select','Standard',examples(triggers,selectField),134);
   add('Select','Values and options',examples(['Placeholder','Selected','Long value','Right to left',

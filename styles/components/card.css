@@ -1,0 +1,29 @@
+@layer components {
+  .ui-card {
+    padding: var(--surface-pad);
+    border-radius: var(--radius-l);
+    border: 1px solid var(--edge-strong);
+    background: var(--glass-card);
+    box-shadow: var(--shadow-sheet);
+    text-align: center;
+  }
+  .ui-card:where(:not([data-variant=welcome])) { backdrop-filter: blur(6px); }
+  .ui-card :where(.kick,.ui-card__caption) {
+    margin: 0;
+    color: var(--mute);
+    font: 600 var(--text-s)/var(--caption-line) var(--font-ui);
+    letter-spacing: var(--caps-space);
+    text-transform: uppercase;
+  }
+  .ui-card:where([data-variant=stack]) {
+    display: grid;
+    gap: var(--caption-gap);
+    color: var(--ink);
+  }
+  .ui-card__caption + :where(strong) { color: var(--accent); }
+  .ui-card:where([data-variant=stack]) > :where(p) { font: 400 var(--text-m)/var(--control-line) var(--font-ui); }
+  .ui-card:where([data-variant=stack]) > :where(.ui-card__actions,button) {
+    margin-top: calc(var(--surface-pad) - var(--caption-gap));
+  }
+  .ui-card__actions > :where(button) { flex: auto; }
+}

@@ -1,0 +1,21 @@
+@layer components {
+  .ui-list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--caption-gap) var(--row-gap);
+    margin: 0;
+    padding: var(--row-pad) var(--control-pad);
+    border-radius: var(--radius-s);
+    background: var(--bg2);
+    font: 400 var(--text-m)/var(--control-line) var(--font-ui);
+  }
+  .ui-list :where(dt) { text-align: right; white-space: nowrap; }
+  .ui-list :where(dd) { margin: 0; color: var(--mute); }
+  .ui-list:where([data-variant=recessed]) { background: var(--bg); }
+  /* Long bindings in Settings need an entire line on upright phones. */
+  @media (orientation:portrait) and (max-width:900px) {
+    .ui-list:where([data-variant=recessed]) { grid-template-columns: 1fr; }
+    .ui-list:where([data-variant=recessed]) :where(dt) { text-align: left; }
+    .ui-list:where([data-variant=recessed]) :where(dd + dt) { margin-top: var(--caption-gap); }
+  }
+}

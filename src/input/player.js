@@ -317,6 +317,7 @@ export function bindReplay(get, canStart) {
   });
   // Keep the browser's native range handling for touch, mouse and keyboard.
   // Hold the recording still during a drag, then restore its prior play mode.
+  let painted = '0';
   /** @type {{id:number, before:ReplayState} | null} */ let seek = null;
   // A native range can still emit input after Escape until the pointer lifts.
   /** @type {number | null} */ let cancelledPointer = null;
@@ -413,6 +414,11 @@ export function bindReplay(get, canStart) {
       }
       const pos = String(s.active && s.duration > 0 ? Math.round(1000*Math.min(1, s.t/s.duration)) : 0);
       if (!seek && scrub.value !== pos) scrub.value = pos;
+      // During a seek the thumb follows the pointer before the recording catches up.
+      if (painted !== scrub.value) {
+        painted = scrub.value;
+        scrub.style.setProperty('--sp-level', Number(painted)/10 + '%');
+      }
       // the replay keeps its rate between replays; the [ and ] keys change it too
       let badge = '';
       for (const b of box.querySelectorAll('[data-rate]')) {

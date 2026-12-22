@@ -8,3 +8,23 @@
 - `toolbar.css` — Toolbar groups, icon actions, focus, selection and the More trigger.
 - `menu.css` — Menu triggers, checkmarks, panel focus and labelled action rows.
 - `stepper.css` — Value, pair and power layouts, including the extended icon targets and shared value focus ring.
+- `link.css` — Inline, action and block links, underline focus and disabled states.
+- `checkbox.css` — Shared choice label and input, square checkbox and mixed mark.
+- `radio.css` — Single selection, round marks and option groups.
+- `input.css` — Field states, text input, composed labels, units, clear action and validation.
+- `text-area.css` — Multiline editor and read-only log.
+- `slider.css` — Shared pointer states, horizontal and vertical ranges, replay and power.
+- `dial.css` — Rotary control and cue angle knob.
+- `marker.css` — Target selection and projected pocket markers.
+- `play-area.css` — Table focus, cue tip and two-axis pad.
+- `keycap.css` — Shortcut labels and pressed lesson keys.
+- `list.css` — Paired labels and descriptions for keyboard and touch.
+- `table.css` — Sortable columns, responsive cue metrics and match stats.
+- `indicator.css` — Presence, progress, turn, attempt and elapsed time.
+- `scoreboard.css` — Player names, live scores and result alignment.
+- `status-message.css` — Referee, copy confirmation, errors and retry action.
+- `card.css` — Welcome, decision, summary and action layouts.
+- `dialog.css` — Modal confirmation, sheet, setup and on-table dialog scrolling.
+- `panel.css` — Surface insets, disclosures, settings and control groups.
+- `tile.css` — Option icon, label, description, selection and focus.
+- `callout.css` — Step instructions, lessons, hints and contact feedback.

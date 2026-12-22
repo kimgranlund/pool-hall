@@ -1,5 +1,5 @@
 import { articleExample } from './type-measure.js';
-import { components, componentId, componentIndex, componentSlug, guidance } from './component-library.js';
+import { absent, components, componentId, componentIndex, componentSlug, guidance } from './component-library.js';
 import { phoneSize, states } from './moments.js';
 import { mountSample } from './component-view.js';
 
@@ -66,7 +66,7 @@ function previewFor(source, prepare) {
     async run(ctx) {
       await state.run(ctx);
       if (prepare) await prepare(ctx);
-      if (!look || (ctx.phone && look === 'hover')) return;
+      if (!look || (ctx.phone && (look === 'hover' || state.phoneNotice))) return;
       const control = await ctx.wait(selector);
       control.dataset.look = look;
     }
@@ -256,7 +256,77 @@ const toolbarStates = [
     'vertical-more','Vertical · More open','#moremenu',null,
     'More opens beside the vertical toolbar. The desktop keeps these actions inline.')
 ];
+function keyboard(source, selector, note) {
+  return previewFor(source)('focus','Keyboard focus',selector,'focus-visible',note);
+}
+function copyStates(id, selector) {
+  return [
+    previewFor(id)('hover','Hover',selector,'hover',
+      'The desktop field highlights under the pointer. Both copies stay read only.'),
+    keyboard(id,selector,'The field keeps its focus ring while you select and copy text.')
+  ];
+}
+const articleLink = {
+  ...byId.get('play-standard'),run:articleExample.run,phoneNotice:absent['How it works'],
+  note:'Follow the link at the foot of the desktop column to read the write-up below the game.'
+};
+const linkPreview = previewFor(articleLink);
+const scrubPreview = previewFor('replay-seek-500');
+// Game and drill tiles share a selected-tile selector. Keep each preview
+// on its own row of the shelf, including the unselected neighbour.
+function tileStates(id, neighbour, selected) {
+  return [
+    ...buttonLooks(id,'[data-game="' + neighbour + '"]'),
+    ...buttonLooks(id,'[data-game="' + selected + '"]','Selected')
+  ];
+}
+const tiles = new Map([
+  ['Game tiles',tileStates('setup','eight','nine')],
+  ['Drill tiles',tileStates('setup-stop','drill:cut','drill:stop')]
+]);
+const narrow = (id, note) => ({
+  ...byId.get(id), variant:'narrow', label:'Narrow phone · 320 px', narrow:true, note
+});
 const extraStates = new Map([
+  ['#obsetup',[narrow('setup-stop','Selecting a drill removes the opponent and match length rows. Scroll through the tiles with the footer in view.')]],
+  ['#settings',[narrow('equipment','Compare the compact phone insets with the wider Equipment layout on desktop.')]],
+  ['#keyhelp',[narrow('settings-keys','Descriptions stack below their keys on upright phones. Scroll up on the phone to see the touch gestures.')]],
+  ['#cuecard tr.hand',[narrow('rack-game','Find the cue in hand and compare its measurements against the other rows at the narrowest width.')]],
+  ['#obcall',[narrow('lesson-held','A connected keyboard shows the held arrow in both the lesson text and the input strip.')]],
+  ['#shot',[narrow('spin-angle-jump','The phone places the spin panel beside the cue ball. Check the angle and jump cue label at 35°.')]],
+  ['#scoreline',[narrow('score-trays','Seven balls sit under each player. The phone uses dots to fit both groups below the names.')]],
+  ['#status',[{
+    ...narrow('ref-scratch','With Controls open, the ruling sits below the score. Close Controls on the phone to see the ruling on its own.'),
+    run:ctx => withControls(ctx,'ref-scratch')
+  }]],
+  ['#choicecard',[narrow('choice-straight','Check how the two-point penalty wraps above the actions in 14.1.')]],
+  ['#endcard',[narrow('result-match','Compare the final score and match stats. Scroll the card to reach the remaining actions on a short phone.')]],
+  ['.writeup-link', [
+    linkPreview('hover','Hover','.writeup-link','hover','Hover thickens the underline on desktop.'),
+    keyboard(articleLink,'.writeup-link','An amber underline marks keyboard focus on desktop.'),
+    linkPreview('press','Pressed','.writeup-link','active','The text turns amber before the link opens the write-up on desktop.')
+  ]],
+  ['#sharelink',copyStates('replay-refused','#sharelink')],
+  ['#logtext',copyStates('log-manual','#logtext')],
+  ['#scrub',[
+    scrubPreview('hover','Hover','#scrub','hover','The thumb and track brighten under the desktop pointer. The phone stays at rest.'),
+    keyboard('replay-seek-500','#scrub','The ring follows the thumb. Use the arrow keys to seek.'),
+    scrubPreview('drag','Dragging','#scrub','active','The thumb and elapsed part of the track turn amber during a drag. The clock reads halfway through the recording.')
+  ]],
+  ['#power',[keyboard('power-medium','#power','The ring follows the vertical track. Compare the power reading with the height of the fill.')]],
+  ['#angle',[keyboard('spin-angle-jump','#angle','The focus arc follows the dial. The jump band stays visible.')]],
+  ['#table',[keyboard('aim-straight','#table','The table takes keyboard focus. Use the arrow keys to aim and load power.')]],
+  ['#pad',[
+    keyboard('spin-draw-2','#pad','The ring surrounds the cue ball while either tip control has focus.'),
+    previewFor('spin-draw-2')('hover','Hover','#sbwrap','hover',
+      'The pointer reveals the angle marks on desktop. Swipe with two fingers to reveal them on the phone.')
+  ]],
+  ['.pmark.on',[previewFor('aim-called')('hover','Hover','.pmark:not(.on)','hover',
+    'Hover over a second pocket on desktop. The amber ring stays on the called pocket until the call changes.')]],
+  ['#obcall kbd.hit',[
+    previewFor('lesson',ctx => ctx.p.onboarding.view.setDevice('keys'))('released','Released','#obcall kbd',null,
+      'Hold the left arrow and release it. The key changes in the lesson and the input strip together.')
+  ]],
   [longer, [
     ...buttonLooks('setup',longer),
     previewFor('setup-straight',ctx => ctx.click(shorter))('minimum','14.1 · 25 points',shorter,null,
@@ -365,21 +435,25 @@ export function componentGallery(game) {
       if (note) info.append(node('p',note));
       const items = ids.map(id => {
         const state = byId.get(id);
+        if (target === '.writeup-link') return articleLink;
+        if (target === '#scrub' && id === 'replay-invalid') {
+          return {...state,label:'Unavailable · unreadable link',note:'An unreadable link leaves replay closed. The game shows a message while the scrubber is hidden.'};
+        }
+        if (target === '#angle' && id === 'spin-stop-1') return {...state,label:'Lower limit',note:'At 0° the cue is level. Raise the cue to move the dial away from its lower limit.'};
         if (componentIndex.Stepper.includes(label) && stepLimits.has(id)) {
           const [selector,title,note = state.note] = stepLimits.get(id);
           return {...state,selector,label:title,note};
         }
         return disabledButtons.get(target) === id ? {...state,label:'Disabled · ' + state.label} : state;
-      }).concat(extraStates.get(target) || [],buttonStates.get(target) || []);
+      }).concat(extraStates.get(target) || [],buttonStates.get(target) || [],tiles.get(label) || []);
       const variants = node('details'), list = node('div');
       variants.append(node('summary',items.length === 1 ? '1 state' : items.length + ' states'),list);
       for (const item of items) {
         const a = node('a',item.label);
         a.href = '#state-' + item.id + '/' + componentSlug(label) + (item.variant ? '/' + item.variant : '');
-        const run = target === '.writeup-link' ? articleExample.run : item.run;
         // Keep scripted focus out of the pair so only the keyboard preview
         // starts with a focus ring.
-        shortcuts.set(a.hash,{...item,run,selector:item.selector || target,fragment:a.hash,component:label,
+        shortcuts.set(a.hash,{...item,selector:item.selector || target,fragment:a.hash,component:label,
           card:card.id,keepFocus:item.keepFocus || target === '#gamebar' || label === 'Tab strip' || componentIndex['Segmented control'].includes(label)});
         list.append(a);
         if (item === items[0]) link.href = a.href;

@@ -1,0 +1,92 @@
+@layer components {
+  .ui-dial {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    touch-action: none;
+  }
+  /* The caller positions the cue dial over the ball. Its visible track
+     and focus arc follow the same 80° sweep starting at nine o'clock. */
+  .ui-dial:where([data-variant=cue]) {
+    cursor: ns-resize;
+    clip-path: polygon(0 0,58% 0,58% 58%,0 58%);
+  }
+  .ui-dial__track,
+  .ui-dial__progress { border-radius: 50%; }
+  .ui-dial__track {
+    inset: 11cqw;
+    background: conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--mute) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0);
+  }
+  .ui-dial__progress {
+    inset: 11.75cqw;
+    background: conic-gradient(from 270deg,var(--maple) 0 var(--th),transparent 0);
+  }
+  .ui-dial__knob {
+    left: 55cqw;
+    top: 54cqw;
+    width: 8cqw;
+    height: 8cqw;
+    margin: -4cqw;
+    border-radius: 50%;
+    background: var(--ivory);
+    border: 2px solid var(--bg);
+    cursor: ns-resize;
+    transform: rotate(var(--th)) translateX(-42cqw);
+    touch-action: none;
+  }
+  :where([data-jump=true]) .ui-dial__track {
+    background: conic-gradient(from 270deg,var(--line) 0 var(--j0,25deg),var(--accent) 0 var(--j1,60deg),var(--line) 0 80deg,transparent 0);
+  }
+  :where([data-jump=true]) .ui-dial__progress {
+    background: conic-gradient(from 270deg,var(--maple) 0 var(--j0,25deg),var(--accent) 0 var(--th),transparent 0);
+  }
+  :where([data-jump=true]) .ui-dial__knob { background: var(--accent); }
+  .ui-dial:where([data-variant=cue]:focus-visible) { outline: none; }
+  .ui-dial:where([data-variant=cue]:focus-visible)::after {
+    content: "";
+    position: absolute;
+    inset: calc(11cqw - 5px);
+    border-radius: 50%;
+    pointer-events: none;
+    border: 3px solid var(--focus);
+    mask: conic-gradient(from 270deg,currentColor 0 80deg,transparent 0);
+  }
+
+  /* The full dial uses one origin for the ticks, track and thumb. */
+  .ui-dial:where([data-variant=angle]) {
+    position: relative;
+    width: 132px;
+    height: 132px;
+    display: grid;
+    place-items: center;
+    border: 7px solid transparent;
+    background: conic-gradient(from 225deg,var(--sp-fill) var(--sp-sweep),var(--sp-track) 0 270deg,transparent 0) padding-box;
+    font: 700 var(--text-xl)/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .ui-dial:where([data-variant=angle]:not([aria-disabled=true],:active,[data-look=active])) { cursor: grab; }
+  .ui-dial__reading {
+    display: grid;
+    place-items: center;
+    width: 106px;
+    height: 106px;
+    border-radius: inherit;
+    background: var(--bg2);
+  }
+  .ui-dial:where([data-variant=angle])::before,
+  .ui-dial:where([data-variant=angle])::after { content: ""; position: absolute; border-radius: inherit; }
+  .ui-dial:where([data-variant=angle])::before {
+    inset: var(--row-pad);
+    background: repeating-conic-gradient(from 224deg,var(--dial-tick) 0 2deg,transparent 2deg 15deg);
+    clip-path: polygon(0 0,100% 0,100% 100%,95% 100%,50% 55%,5% 100%,0 100%);
+    mask: radial-gradient(closest-side,transparent calc(100% - 6px),var(--ink) 0);
+  }
+  .ui-dial:where([data-variant=angle])::after {
+    width: 16px;
+    height: 16px;
+    background: var(--ivory);
+    border: 2px solid var(--bg);
+    box-shadow: var(--shadow-knob);
+    transform: rotate(calc(225deg + var(--sp-sweep))) translateY(-56px);
+  }
+}

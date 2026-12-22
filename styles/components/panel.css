@@ -1,0 +1,64 @@
+@layer components {
+  /* Cards, confirmation dialogs and disclosures align their actions to the
+     same inset. The host can reduce it when the available column narrows. */
+  .ui-card, .ui-dialog:where([data-variant=confirmation]), .ui-panel:where([data-variant=disclosure]) {
+    --surface-pad: var(--panel-pad);
+  }
+  .ui-panel:where([data-variant=sheet],[data-variant=disclosure]) {
+    background: var(--bg2);
+    border-radius: var(--radius-l);
+    border: 1px solid var(--line);
+  }
+  .ui-panel:where([data-variant=sheet]) {
+    display: grid;
+    grid-template-rows: minmax(0,1fr) auto;
+    border-color: var(--edge-strong);
+    box-shadow: var(--shadow-sheet);
+    overflow: hidden;
+  }
+  .ui-panel:where([data-variant=header],[data-variant=legend]) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .ui-panel:where([data-variant=header]) {
+    flex: none;
+    justify-content: space-between;
+    padding: var(--panel-pad) var(--panel-pad) 0;
+  }
+  .ui-panel:where([data-variant=body]) {
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--row-pad);
+    padding: var(--group-gap) var(--panel-pad) var(--panel-pad);
+  }
+  .ui-panel:where([data-variant=sample]) {
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--radius-s);
+    pointer-events: none;
+  }
+  .ui-panel:where([data-variant=legend]) {
+    gap: var(--row-pad);
+    font-size: var(--text-m);
+    padding: var(--row-pad) 0;
+  }
+  .ui-panel:where([data-variant=stack]) { display: grid; grid-template-columns: minmax(0,1fr); }
+  .ui-panel:where([data-variant=controls]) > :where(.ui-panel__heading) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .ui-panel:where([data-variant=disclosure]) { padding: var(--surface-pad); color: var(--ink); }
+  .ui-panel > :where(summary) {
+    min-height: var(--control-h);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ui-panel > :where(summary)::-webkit-details-marker { display: none; }
+  .ui-panel > :where(summary) svg { width: var(--icon); height: var(--icon); }
+  .ui-panel:where([open]) > :where(summary) svg { rotate: 180deg; }
+  .ui-panel > :where(.ui-list) { margin-top: var(--caption-gap); background: var(--bg); }
+}

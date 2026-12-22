@@ -1,7 +1,7 @@
-import { markGeometry, setupAnatomy, setupReview } from './standalone-geometry.js';
+import { setupAnatomy } from './standalone-geometry.js';
 import { setupGlass } from './standalone-glass.js';
 import { el, icon } from './standalone-kit.js';
-import { components, componentSlug } from './component-library.js';
+import { components, componentIndex, componentSlug } from './component-library.js';
 import { wrapSelect } from './guide-style.js';
 import { controls } from './standalone-controls.js';
 import { surfaces } from './standalone-surfaces.js';
@@ -136,11 +136,46 @@ const references = {
   Switch: {
     note:'Track 50 × 30 px · Tap target 50 × 48 px',
     links:[
+      ['Game states','patterns.html#component-switch'],
       ['Desktop and phone','patterns.html#state-view-off'],
       ['Inspect shared CSS','architecture.html?file=shared&filter=Switch#css-rules']
     ]
   }
 };
+
+// Link to the very same starting states as the live, paired samples.
+const usage = {
+  Link:'Use inline links for destinations in text and a separate link for navigation. Keyboard focus thickens the underline.',
+  Checkbox:'Use a checkbox for independent choices. Mixed means only part of a group is selected. The game uses switches for settings that take effect immediately.',
+  Radio:'Group mutually exclusive choices under one label. Arrow keys move the selection. Opponent uses radios inside a segmented control.',
+  Input:'Use a prefix for context and a suffix for units. Keep labels visible when the value changes. A read-only copy field still supports selection.',
+  'Text area':'Use a text area for multiple lines. Keep errors below the focus ring. The game log stays selectable when clipboard access is unavailable.',
+  Slider:'Use a horizontal track for elapsed time or a vertical one for power. Give the thumb keyboard focus and display the current value.',
+  Dial:'Use a dial for a bounded angle. Arrow keys make small adjustments. The game limits the cue angle to 80°.',
+  Card:'Keep one decision and its actions together. Leave enough space for the actions to wrap on a phone.',
+  Dialog:'Open a dialog for a task that needs the player’s full attention. Keep focus inside until dismissal, then return it to the opener.',
+  Panel:'Group related controls or supporting information in a panel. A disclosure keeps its heading visible when collapsed.',
+  Tile:'Use a tile when an option needs an icon and a description. Selection stays visible after the press ends.',
+  List:'Pair each shortcut or gesture with its action. Align the descriptions so players can scan down the list.',
+  Table:'Align numbers by column and keep units in the headings. A sortable heading uses the full cell as its target.',
+  Callout:'Show one instruction at a time. Keep the action in place as the step and label change.',
+  'Status message':'Describe the outcome near the action that caused it. Keep a recovery action available after an error.',
+  Indicator:'Use a dot or a short sequence of marks beside its label. Provide a text equivalent for the current state.',
+  Keycap:'Keep key names consistent with the active keyboard. Show a held key only for the duration of the press.',
+  Scoreboard:'Show whose turn it is beside the player name. Keep the score centred when the names have different lengths.',
+  Marker:'Show the selected target without obscuring the aiming point. The game keeps pocket targets reachable near the edge of the table.',
+  'Play area':'Use separate X and Y readings for two-axis input. Moving along one axis keeps the other value in place.'
+};
+const gameRows = new Map(components.flatMap(([,items]) => items.map(row => [row[0],row])));
+for (const [name,note] of Object.entries(usage)) {
+  const [label] = componentIndex[name];
+  const scene = gameRows.get(label)[2].split(' ')[0];
+  references[name] = {note,links:[
+    ['Game states','patterns.html#component-' + slug(name)],
+    [label,'patterns.html#state-' + scene + '/' + componentSlug(label)],
+    ['Shared CSS','architecture.html?file=shared&filter=' + encodeURIComponent(name) + '#css-rules']
+  ]};
+}
 
 function specimens(variant, states, width = 180) {
   const row = el('div','variant');
@@ -169,7 +204,7 @@ function populate(only) {
     if (!rows.has(name)) rows.set(name,[]);
     const row = specimens(...args);
     if (name === 'Button') buttonHeading(row,args[0]);
-    if (finishes.has(name) || name === 'Input') row.id = slug(name) + '-' + slug(args[0]);
+    if (args[0]) row.id = slug(name) + '-' + componentSlug(args[0]);
     rows.get(name).push(row);
   }
   controls(add);
@@ -183,7 +218,6 @@ function populate(only) {
       section.querySelector('.sample-finish input').checked = false;
       delete section.dataset.finish;
     }
-    markGeometry(section);
   }
 }
 
@@ -237,7 +271,6 @@ export function build() {
     jump.append(options);
   }
   populate();
-  setupReview(links);
   const resetGlass = setupGlass();
   const resetDrawing = setupAnatomy();
   function setWidth(phone) {
@@ -251,11 +284,13 @@ export function build() {
   }
   revealUpdates();
   window.addEventListener('hashchange',revealUpdates);
-  for (const name of [...finishes,'Input']) {
+  for (const name of Object.keys(componentIndex)) {
     const section = $(slug(name));
+    const rows = section.querySelectorAll('.variant[id]');
+    if (rows.length < 2) continue;
     const states = el('nav','input-states');
     states.setAttribute('aria-label',name + (name === 'Input' ? ' states' : ' variants'));
-    for (const row of section.querySelectorAll('.variant')) {
+    for (const row of rows) {
       const link = el('a','',row.querySelector('h3').textContent);
       link.href = '#' + row.id;
       states.append(link);
