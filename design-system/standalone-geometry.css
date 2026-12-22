@@ -67,7 +67,7 @@
 .updates { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr)); gap:var(--row-pad) var(--group-gap); padding-bottom:var(--row-pad) }
 .updates a { display:block; padding-block:6px; font-weight:600; text-decoration:none }
 .updates span { display:block; color:var(--mute); font-weight:400 }
-#findings p { margin-block:var(--group-gap); color:var(--mute) }
+.review-item p,.review-scope { margin-block:var(--caption-gap); max-width:72ch; color:var(--mute) }
 #scale p { color:var(--mute); max-width:70ch; margin-bottom:var(--row-pad) }
 #scale table { width:min(100%,540px); border-collapse:collapse; margin-block:var(--group-gap); font-family:var(--font-mono); text-align:right }
 #scale th { font-family:var(--font-ui); font-weight:500; color:var(--mute) }
@@ -92,3 +92,13 @@
 
 .introduction a { color:var(--accent); font-weight:600 }
 .introduction a { display:inline-flex; align-items:center; min-height:44px; font-size:var(--text-m) }
+
+.review-item { border-top:1px solid var(--line); padding:var(--group-gap) var(--row-pad) var(--row-pad) }
+.review-item:where([aria-current]) { background:var(--bg2); outline:1px solid var(--edge-strong) }
+.review-item h3 { margin-top:6px; font-size:var(--text-body) }
+.review-item .review-mark { color:var(--mute) }
+.review-families { display:block; font-weight:600; color:var(--mute); margin-top:var(--row-pad) }
+.review-links { display:flex; flex-wrap:wrap; gap:0 var(--group-gap) }
+.review-links a { display:inline-flex; align-items:center; min-height:44px; font-weight:600 }
+.state-name.review-mark { color:var(--accent) }
+.state-name.review-mark::before { content:none }

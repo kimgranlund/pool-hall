@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { components, componentIndex } from './component-library.js';
+import { findings, gameFindings } from './geometry-review.js';
 import { soundCheck } from './sound-check.js';
 import { interactionCheck } from './interaction-check.js';
 import { roles } from './ui-palette.js';
@@ -107,6 +108,9 @@ async function navigationCheck(page, touch) {
   if (touch) await page.locator('#guide-search').tap();
   else await page.keyboard.press('/');
   const field = page.locator('#guide-finder input');
+  await field.fill('Geometry review');
+  await page.locator('#guide-results a[href="components.html#findings"]').waitFor();
+  await page.locator('#guide-results a[href="components.html#review-toolbar"]').waitFor();
   await field.fill('--ivory');
   await page.locator('#guide-results a[aria-selected=true][href="foundations.html#token-ivory"]').waitFor();
   if (touch) await page.locator('#guide-results a').first().tap();
@@ -251,7 +255,21 @@ async function standaloneCheck(page, touch) {
   assert.equal(await page.locator('.variant').count(),75);
   assert.equal(await page.locator('.example').count(),519);
   const changes = ['input','text-area','dialog','callout','scoreboard','play-area'];
-  const updates = page.locator('#findings .updates a');
+  const updates = page.locator('#scale .updates a');
+  const review = page.locator('#findings');
+  assert.equal(await review.locator('.review-item').count(),findings.length);
+  const marked = page.locator('.component:has(.review-link) h2 a');
+  assert.deepEqual((await marked.allTextContents()).sort(),[...new Set(findings.flatMap(f => f.families))].sort());
+  assert.ok(await review.locator('.review-links a[href^="#"]').evaluateAll(links =>
+    links.length > 0 && links.every(a => document.querySelector(a.hash)
+      ?.querySelector('.example[aria-describedby="' + a.closest('article').id + '"]'))));
+  await page.locator('#menu .review-link').click();
+  await review.locator('#review-actions:target[aria-current=location]').waitFor();
+  assert.ok(await review.evaluate(el => el.open));
+  await page.locator('#review-actions a[href="#menu-actions"]').click();
+  await page.locator('#menu .restore-one').click();
+  assert.equal(await page.locator('#menu-actions .example[aria-describedby="review-actions"]').count(),5);
+  await review.evaluate(el => { el.open = false; });
   assert.deepEqual(await updates.evaluateAll(links => links.map(link =>
     document.querySelector(link.hash).closest('.component').id)), changes);
   // Compare the same live elements with and without material paint. This
@@ -972,6 +990,8 @@ async function componentCheck(page) {
   const cards = page.locator('#by-control article');
   const entries = components.flatMap(([, rows]) => rows);
   assert.equal(await cards.count(), entries.length);
+  const marked = await cards.locator('details a.review-mark').evaluateAll(links => links.map(a => a.hash));
+  assert.deepEqual(marked.sort(),[...gameFindings.keys()].sort());
   const index = page.locator('#component-index');
   assert.deepEqual(await index.locator('button').allTextContents(), Object.keys(componentIndex));
   assert.deepEqual(new Set(Object.values(componentIndex).flat()), new Set(entries.map(([label]) => label)));

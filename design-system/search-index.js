@@ -1,6 +1,7 @@
 // Imported on first search. Reuse the same catalogues and identifiers as the
 // individual pages without opening their game frames or measuring type again.
 import { components, componentId, componentIndex } from './component-library.js';
+import { findings } from './geometry-review.js';
 import { states } from './moments.js';
 import { interactions } from './interaction-review.js';
 import { library } from './icon-library.js';
@@ -24,6 +25,9 @@ export async function searchIndex(game, manifest) {
   for (const name of types) {
     const id = name.toLowerCase().replaceAll(' ', '-');
     add(name, 'Components', 'components.html#' + id, aliases[name], 'variants states');
+  }
+  for (const issue of findings) {
+    add(issue.title,'Geometry review','components.html#review-' + issue.id,...issue.families,issue.scope,'needs work');
   }
   for (const [family, examples] of components) {
     for (const [label, selector, scenes] of examples) {

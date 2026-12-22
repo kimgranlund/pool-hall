@@ -32,7 +32,7 @@
     <div class="introduction">
       <h1>UI components</h1>
       <p>28 live components at 100% size. Use Reset to restore the starting states. <a href="playground.html#glass">Compare glass in the game ↗</a></p>
-      <a href="#findings">Review geometry changes ↓</a>
+      <a href="#findings">Review geometry ↓</a>
     </div>
     <section id="anatomy" aria-labelledby="anatomy-title">
       <div class="drawing">
@@ -71,7 +71,12 @@
       </div>
       <div class="review-index">
         <details id="findings">
-          <summary>Geometry changes</summary>
+          <summary>Geometry review</summary>
+          <p class="review-scope"></p>
+          <div class="review-list"></div>
+        </details>
+        <details id="scale">
+          <summary>Geometry guidelines</summary>
           <p>Use the phone width setting to compare these examples at their actual size.</p>
           <div class="updates">
             <a href="#input-invalid">Input<span>9 px between the field and its error</span></a>
@@ -81,9 +86,6 @@
             <a href="#scoreboard">Scoreboard<span>Separator centred on the scores</span></a>
             <a href="#play-area">Play area<span>Independent columns for X and Y</span></a>
           </div>
-        </details>
-        <details id="scale">
-          <summary>Geometry guidelines</summary>
           <p>Pool Hall uses a 6 px unit (q) for 17 px body text. Keep controls the same height on desktop and phone. Count the border inside the inset.</p>
           <table>
             <thead><tr><th>Measure</th><th>Rule</th><th>Units</th><th>Pixels</th></tr></thead>
