@@ -124,6 +124,19 @@ try {
       return issues.map(s => article.dataset.device + ' ' + s);
     }), required[id]);
     if (failures.length) { console.error(id, failures); errors.push(id); }
+    if (id === 'settings-play') {
+      // The Lessons picker opens above Play. Back must leave Play in place.
+      for (const device of ['desktop', 'phone']) {
+        const live = page.frameLocator(`#moment-host [data-device="${device}"] iframe`);
+        await live.locator('#lessonsbtn').click();
+        const list = live.locator('#lessonlist[open]');
+        await list.waitFor();
+        assert.equal(await list.locator('[data-start-lesson]:visible').count(), 6);
+        for (const key of await list.locator('button:visible').evaluateAll(buttons => buttons.map(b => b.id))) seen.add(key);
+        await list.locator('#lessonsback').click();
+        await live.locator('#settings[open] #tab-play[aria-selected=true]').waitFor();
+      }
+    }
     if (id === 'result') {
       // Only a short landscape phone folds the stats behind a button.
       const phone = page.locator('#moment-host [data-device=phone]');

@@ -157,7 +157,7 @@ function gameLog(success) {
 }
 
 const play = [
-  setting('play', 'settings-play', 'Play tab', '#game', 'Changing the game or target resets the score immediately. Close Settings and select Undo to reverse the last restart.'),
+  setting('play', 'settings-play', 'Play tab', '#game', 'Changing the game or target resets the score immediately. Close Settings and select Undo to reverse the last restart. Open Lessons to check progress. Back returns to Play.'),
   setting('play', 'play-race', 'Race · open play', '#race', 'Open play removes the race limit. Pick a number to bring it back.', ({ change }) => change('#race', '0')),
   setting('play', 'play-goal', 'Games and points', '#goal', '14.1 has two targets, the number of games to win and the points in each game.', ({ change }) => {
     change('#game', 'straight');
