@@ -10,6 +10,7 @@
 
 ## Decisions
 
+- Pages copies `src/` as a directory, so the web app manifest travels with the game. Its relative URLs resolve to the game root even under the repository path. Only home-screen launches start at `#play` automatically.
 - Copy link and the game log share the published game address in `main.js` (see README). A viewer can intercept the shot fragment before it reaches the game.
 
 - Pass the same model to the view and the input controls after advancing play. This keeps aim feedback in sync with the balls and lets a history receipt follow the referee redraw.

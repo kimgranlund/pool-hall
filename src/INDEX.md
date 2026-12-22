@@ -5,6 +5,7 @@ folder disagree. Each layer folder has its own `INDEX.md` and `CONTEXT.md`.
 
 - `contracts.d.ts`: every type that crosses a module boundary (stroke, shot record, match state, `SimPort`).
 - `main.js`: the entry point: wires controller, view and input, runs the one frame loop, keeps hot-reload state.
+- `manifest.webmanifest`: home-screen launch in player mode, with the published icon.
 - `rng.js`: the seeded random source (mulberry32), shared by physics callers and rules; imports nothing.
 - `physics/`: the engine.
 - `rules/`: the referee: games, drills, racks, the call and the shot record.
