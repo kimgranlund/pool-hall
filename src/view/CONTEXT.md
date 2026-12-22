@@ -17,6 +17,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 ## Decisions
 
+- Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
+
 - Render the race as text on both layouts. Use games for 14.1 totals and explain bank debt beside the score. The thinking indicator remains visible in full bleed. Only a returned ball listed by the referee receives a temporary outline. The next press removes it. The Equipment sample renders a static corner at the visible size of its container.
 
 - Keep the full-bleed toolbar and score visibility selectors separate from the spin panel.

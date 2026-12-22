@@ -1,7 +1,8 @@
 // The first-run onboarding's app layer: the saved record, where the page opens, the flow's steps, and the controller's
 // own pass tests (aim, cue angle), the hand-made call in the calling lesson, and the passes and misses it reports.
 import { createController, sendsInto, AIM_HOLD } from '../src/app/controller.js';
-import { createOnboarding, parseOnboarding, entry, ONBOARDING_KEY, SHOW_ME_AFTER } from '../src/app/onboarding.js';
+import { lessonExample, recordExample, createOnboarding, parseOnboarding, entry, ONBOARDING_KEY, SHOW_ME_AFTER } from '../src/app/onboarding.js';
+import { createReplay } from '../src/app/replay.js';
 import { LESSONS } from '../src/rules/index.js';
 import { check } from './helpers.js';
 
@@ -10,6 +11,23 @@ const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c
 /** Hold the aim for `s` seconds of frames. */
 const hold = (c, s) => { for (let t = 0; t < s; t += 1/60) c.tick(1/60); };
 const lessonOn = (key, onboarding) => { const c = createController({ seed: 1, onboarding }); c.newGame('drill', undefined, { drill: key }); return c; };
+
+for (const key of LESSONS) {
+  const example = lessonExample(key);
+  const replay = createReplay(), live = lessonOn(key, createOnboarding()).model();
+  replay.demonstrate(recordExample(key));
+  const preview = replay.frame(live, 0);
+  replay.seek(1);
+  const last = replay.frame(live, 0);
+  if (key === 'lesson-aim' || key === 'lesson-angle') hold(example, 1);
+  else { example.fire(); play(example); }
+  const target = example.model();
+  const same = !last ? ['lesson-aim', 'lesson-angle'].includes(key) : last.balls.every((b, i) =>
+    b.on === target.balls[i].on && (!b.on || Math.hypot(b.x - target.balls[i].x, b.y - target.balls[i].y) < 0.001));
+  check(`Show me: ${key} passes on the standard table`, () => [
+    target.match.winner === 0 && preview?.mode === 'aim' && same && replay.count() === 0, target.match.msg]);
+
+}
 
 // ---- the record and where the page opens
 { const st = memory(), o = createOnboarding({ storage: st });
