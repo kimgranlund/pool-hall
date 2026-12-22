@@ -96,7 +96,7 @@ function showKeysButton(ctx) {
 // Label the control's actual state in the gallery without renaming the
 // underlying game moment or altering its disabled attribute.
 const disabledButtons = new Map([
-  ['#shoot','power-empty'], ['#teststrike','view-muted'], ['#raisecue','spin-angle-limit'],
+  ['#shoot','power-empty'], ['#teststrike','view-muted'],
   ['#replaybtn','toolbar'], ['#undo','toolbar'], ['#redo','toolbar'],
   ['#restart','play-running'], ['#sharebtn','play-more']
 ]);
@@ -146,6 +146,20 @@ const overflowPreview = previewFor('play-more');
 // would wait for full bleed and an upright phone's Controls button.
 const verticalBar = {...byId.get('toolbar'),landscape:true,run() {}};
 const verticalPreview = previewFor(verticalBar);
+// Inspect the unavailable direction at a limit. The game sets the disabled
+// state, including the shelf's focusable aria-disabled buttons.
+const longer = '[data-len="1"]', shorter = '[data-len="-1"]';
+const stepLimits = new Map([
+  ['setup-one',[shorter,'Open play · Shorter disabled']],
+  ['setup-bank',[longer,'Race to 11 · Longer disabled']],
+  ['spin-stop-1',['#lowercue','0° · Lower disabled','The cue is level. Use +1° to raise it one degree.']],
+  ['spin-angle-limit',['#raisecue','80° · Raise disabled']],
+  ['power-empty',['#lesspower','0% · Decrease disabled']],
+  ['power-break',['#morepower','100% · Increase disabled']],
+  ['replay-seek-0',['[data-skip=ArrowLeft]','First frame · Back disabled']],
+  ['replay-seek-1000',['[data-skip=ArrowRight]','Last frame · Forward disabled']]
+]);
+const tray = previewFor('toolbar',ctx => ctx.p.controller.setPower(.45));
 // At full desktop width the same controls live in the toolbar. Use a narrow
 // window with a fine pointer to exercise the game's actual More popover.
 function menuPreview(id, {closed, landscape, step} = {}) {
@@ -240,6 +254,24 @@ const toolbarStates = [
     'More opens beside the vertical toolbar. The desktop keeps these actions inline.')
 ];
 const extraStates = new Map([
+  [longer, [
+    ...buttonLooks('setup',longer),
+    previewFor('setup-straight',ctx => ctx.click(shorter))('minimum','14.1 · 25 points',shorter,null,
+      'At 25 points Shorter is unavailable. Choose Longer to return to 50 points.'),
+    previewFor('setup-straight',ctx => { ctx.click(longer); ctx.click(longer); })('maximum','14.1 · 150 points',longer,null,
+      'At 150 points Longer is unavailable. Choose Shorter to return to 100 points.')
+  ]],
+  ['#raisecue',buttonLooks('spin-angle-jump','#raisecue')],
+  ['#morepower',[
+    ...buttonLooks('power-medium','#morepower'),
+    previewFor('power-medium',fineOn)('fine','Fine pull on','#morepower',null,
+      'The power reading includes the Fine pull multiplier. The buttons still change power in 10% steps.'),
+    tray('bleed','Full bleed','#morepower',null,
+      'The phone floats the power controls over the table. Desktop keeps them beside the table.'),
+    {...tray('narrow','Narrow phone · 320 px','#morepower',null,
+      'The power reading moves above the two columns of buttons on the narrow phone.'),narrow:true}
+  ]],
+  ['[data-skip=ArrowRight]',buttonLooks('replay-seek-500','[data-skip=ArrowRight]')],
   ['#moremenu',menuStates],
   ['#gamebar',toolbarStates],
   ['[data-opp] input:checked', [
@@ -331,6 +363,10 @@ export function componentGallery(game) {
       if (note) info.append(node('p',note));
       const items = ids.map(id => {
         const state = byId.get(id);
+        if (componentIndex.Stepper.includes(label) && stepLimits.has(id)) {
+          const [selector,title,note = state.note] = stepLimits.get(id);
+          return {...state,selector,label:title,note};
+        }
         return disabledButtons.get(target) === id ? {...state,label:'Disabled · ' + state.label} : state;
       }).concat(extraStates.get(target) || [],buttonStates.get(target) || []);
       const variants = node('details'), list = node('div');

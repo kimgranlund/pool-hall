@@ -4,23 +4,9 @@
 .ui-link.inline { font:var(--text-body)/var(--reading-line) var(--font-body); color:var(--ivory) }
 .ui-link[data-look=hover] { color:var(--ivory-hover); text-decoration-thickness:2px }
 .ui-link:is([data-look=active],:active) { color:var(--accent) }
-.ui-stepper {
-  display:flex; gap:var(--bar-gap); padding:var(--bar-pad); align-items:center;
-  border:1px solid var(--line); border-radius:calc(var(--control-h)/2 + var(--bar-pad) + 1px); background:var(--bg2)
-}
-/* The frame owns the border. Its children use fill for selection and press. */
-.ui-stepper > button { position:relative; border:0 }
 .ui-group { width:min(100%,264px) }
-.ui-stepper { height:var(--control-h); padding:var(--seg-pad); gap:var(--seg-pad); border-radius:var(--radius-pill) }
-.ui-stepper .icon-only { position:relative; min-height:0; height:100%; flex:1; background:transparent; color:var(--ink); padding:0 }
-.ui-stepper .icon-only::before { content:""; position:absolute; inset:-3px -2px }
 .tab-sample { width:100% }
 .ui-tabpanel { margin:var(--caption-gap) var(--control-pad) 0; font-size:var(--text-m); color:var(--mute) }
-.ui-stepper { border:0; width:208px }
-.ui-stepper .icon-only { flex:none; width:40px }
-.ui-stepper .icon-only::before { inset:-3px }
-.ui-stepper .icon-only[data-look=hover] { background:var(--face) }
-.ui-stepper output { flex:1; text-align:center; font:700 var(--text-body)/1 var(--font-display); font-variant-numeric:tabular-nums }
 .ui-field { width:min(100%,300px); align-self:start; display:grid; gap:calc(var(--caption-gap)/3) }
 .ui-field .ui-error { padding-inline:var(--control-pad) }
 /* The first row paints a single pill. The message shares the value column
@@ -103,20 +89,7 @@
   outline:none; color:var(--ivory); text-decoration-color:var(--accent);
   text-decoration-thickness:3px; text-underline-offset:.24em; text-decoration-skip-ink:none
 }
-/* A grouped control has one focus ring. The active item uses its hover fill. */
-.ui-stepper:has(> button:is(:focus-visible,[data-look=focus])) {
-  outline:3px solid var(--focus); outline-offset:2px
-}
-.ui-stepper > button:is(:focus-visible,[data-look=focus]) {
-  outline:none
-}
-.ui-stepper > button:is(:focus-visible,[data-look=focus]):where(:not([aria-pressed=true],:active)) {
-  background:var(--face); color:var(--ivory)
-}
 @media(forced-colors:active) {
-  .ui-stepper > button:is(:focus-visible,[data-look=focus]) {
-    forced-color-adjust:none; background:Highlight; color:HighlightText
-  }
   .ui-check input { appearance:auto }
   .ui-link[href]:is(:focus-visible,[data-look=focus]) { text-decoration-color:Highlight; text-decoration-style:double }
 }

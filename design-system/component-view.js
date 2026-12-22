@@ -66,7 +66,7 @@ function measurement(cell, target, el) {
     const body = win.getComputedStyle(el.querySelector('.setbody'));
     field('Content inset',values([header.paddingTop,body.paddingRight,body.paddingBottom,body.paddingLeft].join(' ')));
   }
-  const control = el.matches('.obstepper') ? el.querySelector('button') : el.ownerDocument.querySelector(target);
+  const control = el.ownerDocument.querySelector(target);
   if (control && control !== el && el.contains(control) && control.offsetWidth) {
     const face = control.matches('.ui-segmented__input') ? control.parentElement : control;
     const rect = face.getBoundingClientRect();

@@ -17,30 +17,11 @@
     --overlay-backdrop:var(--lens) saturate(1.6) brightness(var(--glass-k));
   }
   :root[data-material=glass] .obfoot { background:var(--haze) }
-
-  :root[data-material=glass] .obstepper {
-    background:var(--recessed-face);
-    box-shadow:var(--recessed-shadow);
-    border-color:transparent;
-  }
-  :root[data-material=glass] .obstepper button {
-    background:transparent;
-    border-color:transparent;
-    &:hover:enabled:where([data-pointer=fine] *):not([aria-disabled=true]) { background:var(--face-hover) }
-  }
-  :root[data-material=glass] .obstepper button:active:not([aria-disabled=true]) {
-    background:var(--pressed-face);
-    color:var(--ivory);
-    box-shadow:var(--pressed-shadow);
-    border-color:transparent;
-  }
-
 }
 
 @media (forced-colors:active),(prefers-contrast:more) {
   :root[data-material=glass] :is(#gamebar,#moremenu:popover-open,#settings,
-      #obwelcome,#endcard,#choicecard,.obpanel,.game[data-bleed] :is(.right,#stroke-actions),
-      .obstepper) {
+      #obwelcome,#endcard,#choicecard,.obpanel,.game[data-bleed] :is(.right,#stroke-actions)) {
     color:CanvasText;
     background:Canvas;
     outline:1px solid CanvasText;

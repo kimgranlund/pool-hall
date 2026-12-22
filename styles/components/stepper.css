@@ -1,0 +1,79 @@
+@layer components {
+  /* A pair has its readout elsewhere. Power can share its columns with
+     related actions, or put the value between its buttons in one row. */
+  .ui-stepper {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--seg-pad);
+    align-items: center;
+  }
+  .ui-stepper > :where(output) {
+    text-align: center;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-stepper:where([data-variant=pair],[data-variant=power]) > :where(.ui-button) {
+    padding: 0 var(--stepper-pad, var(--seg-pad));
+    min-width: 44px;
+    min-height: var(--stepper-height, var(--control-h));
+    font-size: var(--stepper-type, var(--text-m));
+  }
+  .ui-stepper:where([data-variant=power]) > :where(output) {
+    grid-column: span 2;
+    grid-row: 1;
+  }
+  .ui-stepper:where([data-layout=inline]) {
+    display: flex;
+    justify-content: center;
+  }
+
+  /* The two compact faces use the surrounding pad as part of the target. */
+  .ui-stepper:where([data-variant=value]) {
+    display: inline-flex;
+    padding: var(--seg-pad);
+    border-radius: var(--radius-pill);
+    background: var(--stepper-surface, var(--bg2));
+  }
+  .ui-stepper:where([data-variant=value]) > :where(output) {
+    min-width: 112px;
+    font: 700 var(--text-body)/1 var(--font-display);
+    font-stretch: 88%;
+    font-variant-numeric: tabular-nums;
+  }
+  :where(.ui-stepper[data-variant=value]) > .ui-button { border: 0; }
+  :where(.ui-stepper[data-variant=value]) > .ui-button::before {
+    inset: calc(-1 * var(--seg-pad));
+  }
+  :where(.ui-stepper[data-variant=value]) > .ui-button svg { width: 22px; height: 22px; }
+  .ui-stepper:where([data-variant=value]:has(> :is(:focus-visible,[data-look=focus]))) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  :where(.ui-stepper[data-variant=value]) > .ui-button:where(:focus-visible,[data-look=focus]) {
+    outline: none;
+  }
+  :where(.ui-stepper[data-variant=value]) > .ui-button:where(:focus-visible,[data-look=focus]):where(:not(:active,[data-look=active])) {
+    background: var(--face);
+    color: var(--ivory);
+  }
+  /* Match length retains keyboard focus when a direction reaches its limit. */
+  :where(.ui-stepper[data-variant=value]) > .ui-button:where([aria-disabled=true]) {
+    opacity: .45;
+    cursor: default;
+    color: var(--mute);
+  }
+  :where(.ui-stepper[data-variant=value]) > .ui-button:where([aria-disabled=true]:not(:focus-visible,[data-look=focus])) {
+    background: transparent;
+  }
+  @media (forced-colors: active) {
+    :where(.ui-stepper[data-variant=value]) > .ui-button:where(:focus-visible,[data-look=focus]) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    :where(.ui-stepper[data-variant=value]) > .ui-button:where([aria-disabled=true]) {
+      opacity: 1;
+      color: GrayText;
+    }
+  }
+}

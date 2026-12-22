@@ -57,8 +57,20 @@ function addFinish(section) {
   section.append(options);
 }
 
-const finishes = new Set(['Button','Menu','Toolbar','Segmented control']);
+const finishes = new Set(['Button','Menu','Toolbar','Segmented control','Stepper']);
 const references = {
+  Stepper: {
+    note:'Use a stepper for fixed increments. Put the value between the buttons or show the step on each button. At a limit, only the direction back into range stays available.',
+    links:[
+      ['All game steppers','patterns.html#component-stepper'],
+      ['Match length','patterns.html#state-setup/match-stepper'],
+      ['Cue angle','patterns.html#state-spin-angle-jump/angle-steps'],
+      ['Power','patterns.html#state-power-medium/power-steps'],
+      ['Replay','patterns.html#state-replay-seek-500/replay-steps'],
+      ['Compare glass','playground.html?scene=setup#glass'],
+      ['Shared CSS','architecture.html?file=shared&filter=Stepper#css-rules']
+    ]
+  },
   Menu: {
     note:'Choose one sort order, toggle several columns or adjust the zoom. Use ↑ and ↓ to move between items and Escape to return to the button. In the game, More holds the actions that no longer fit in the toolbar.',
     links:[
@@ -239,9 +251,10 @@ export function build() {
   }
   revealUpdates();
   window.addEventListener('hashchange',revealUpdates);
-  for (const [section,title] of [[$('button'),'Button variants'],[$('menu'),'Menu variants'],[$('toolbar'),'Toolbar variants'],[$('input'),'Input states'],[$('segmented-control'),'Segmented control variants']]) {
+  for (const name of [...finishes,'Input']) {
+    const section = $(slug(name));
     const states = el('nav','input-states');
-    states.setAttribute('aria-label',title);
+    states.setAttribute('aria-label',name + (name === 'Input' ? ' states' : ' variants'));
     for (const row of section.querySelectorAll('.variant')) {
       const link = el('a','',row.querySelector('h3').textContent);
       link.href = '#' + row.id;

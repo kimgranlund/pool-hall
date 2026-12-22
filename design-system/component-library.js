@@ -14,7 +14,7 @@ export const components = [
     ['Game', '#game', 'settings-play play-drill play-goal'],
     ['Sound', '#sound', 'view-sound view-muted', '.ui-switch:has(#sound)'],
     ['Opponent', '[data-opp] input:checked', 'setup setup-eight setup-ten setup-bank', '.obseg', true],
-    ['Match stepper', '#oblenv', 'setup setup-one setup-bank setup-straight', '.obstepper'],
+    ['Match stepper', '[data-len="1"]', 'setup setup-one setup-bank setup-straight', '.obstepper'],
     ['Tab strip', '.settabs [aria-selected=true]', 'settings-play equipment settings settings-controls', '.settabs', true],
     ['Selected link', '#sharelink', 'replay-refused'],
     ['Game log', '#logtext', 'log-manual', '#logtext', true],
@@ -123,7 +123,7 @@ export const components = [
     ['Replay controls', '#replay', 'replay-seek-500 replay-playing replay-link replay-refused'],
     ['Pause and resume', '#replaypause', 'replay-seek-500 replay-playing'],
     ['Replay time', '#replaytime', 'replay-seek-500 replay-seek-0 replay-seek-1000', '.replay-time'],
-    ['Replay steps', '[data-skip=ArrowRight]', 'replay-seek-500 replay-seek-0 replay-seek-1000', '.replay-steps'],
+    ['Replay steps', '[data-skip=ArrowRight]', 'replay-seek-500 replay-seek-0 replay-seek-1000 replay-playing', '.replay-steps'],
     ['Speed segments', '.rates [aria-pressed=true]', 'replay-seek-500 replay-seek-0 replay-seek-1000', '.rates'],
     ['Link feedback', '#sharenote', 'replay-refused replay-link replay-copy replay-invalid'],
     ['Retry copy', '#retryshare', 'replay-refused'],
@@ -233,7 +233,7 @@ note(['Next action'],
 note(['Opponent'],
   'Choose Person, Club, Strong or Pro. The arrow keys move the selection within the group. Each 40 px face has a 44 px target.');
 note(['Match stepper'],
-  'The 40 px faces sit inside 4 px of padding. Their targets extend to 44 px.');
+  'Each 40 px face has a 48 px target. At either limit the unavailable button keeps keyboard focus while the value stays put.');
 note(['Tab strip'],
   'Use Left and Right to switch panels. The 48 px track keeps each target at least 44 px across, including at 320 px.');
 note(['Selected link'],
@@ -268,12 +268,16 @@ note(['Pocket marker'],
   'The call area extends at least 44 px across and moves inward at cropped edges. A ball directly under the press keeps priority in the extra area.');
 note(['Angle dial'],
   'The focus arc follows the visible track. Tab to the dial to check clearance around the jump label.');
+note(['Angle steps'],
+  'Adjust the cue angle by one degree at a time. Lower stops at 0° and Raise stops at 80°.');
 note(['Named spins'],
   'There are 9 px above the presets and 4 px between buttons.');
 note(['Tip reading'],
   'The reading reserves three complete 14 px lines so the controls stay in place as text wraps.');
 note(['Power steps'],
-  'At 320 px, the tray adds 4 px around the 24 px button corners for a 28 px bottom radius.');
+  'Adjust power in 10% steps. The phone tray wraps to two columns at 320 px and keeps the reading above both buttons.');
+note(['Replay steps'],
+  'Move a quarter second in either direction. Back stops at the first frame and Forward stops at the last.');
 note(['Replay controls'],
   'The steps have 4 px of space above and below on both layouts.');
 note(['Link feedback', 'Dismiss'],
