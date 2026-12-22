@@ -518,11 +518,9 @@ async function checkMovingWelcome(page, screen) {
     assert.equal(await shown(page), screen);
     assert.deepEqual(await state(page), before);
   }
-  await page.evaluate(() => {
-    const c = window.__pool.controller;
-    c.setTimeScale(1);
-    for (let i = 0; i < 300 && c.model().mode === 'run'; i++) c.tick(.1);
-  });
+  await page.evaluate(() => window.__pool.controller.setTimeScale(1));
+  // Let the browser deliver the worker's shot samples before checking the restored actions.
+  await page.waitForFunction(() => window.__pool.model().mode !== 'run');
   await frame(page);
   assert.notEqual(await page.evaluate(() => window.__pool.model().mode), 'run');
   assert.equal(await message.innerText(), line);

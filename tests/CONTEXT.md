@@ -13,6 +13,8 @@
 
 ## Decisions
 
+- In [Welcome and Resume](browser/onboarding.test.js), wait for the shot to settle in the browser before checking the restored actions. A synchronous loop of controller ticks blocks delivery of the simulation worker’s samples. A delayed worker can leave the shot in motion for the entire loop.
+
 - Test Undo from both sides of a result. Reversing the last shot changes the outcome, while reversing Next rack must restore the original ruling alongside the score.
 
 - Compare toolbar icons to the nearest opaque background. Selected tools have their own ivory face. Resting icons inherit the surface behind the transparent button.
