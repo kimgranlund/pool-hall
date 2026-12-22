@@ -87,7 +87,8 @@ function menu(kind,state) {
   const opener = action ? iconButton('more','Zoom options') : button('');
   opener.classList.add('ui-menu__trigger');
   const label = stableLabel('Options','Options');
-  const reading = el('output','','100%');
+  let zoom = action && state === 'Item disabled' ? 25 : 100;
+  const reading = el('output','',zoom + '%');
   if (action) {
     const head = el('div','menu-actions');
     head.append(opener,reading);
@@ -109,7 +110,6 @@ function menu(kind,state) {
   const look = selected ? looks.find(l => state.endsWith(l.toLowerCase())) : state;
   if (trigger) preview(opener,look);
   const labels = action ? ['Zoom in','Zoom out','Reset zoom'] : ['Name','Date','Size'];
-  let zoom = 100;
   const options = labels.map((text,i) => {
     const b = action ? iconButton(['plus','minus','undo'][i],text) : button(text,'quiet');
     b.classList.add('ui-menu__item');

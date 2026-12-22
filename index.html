@@ -311,8 +311,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .left,.right,.toolbar{position:relative;z-index:1}
 /* the table sits in the middle of the window (Kim, 2026-12-15: "center table on canvas"): the column leaves as much room
    above it (--lift) as the text and toolbar take below it (two 6 px row gaps, --info-h for the status line and a row of choice buttons, and the toolbar: its buttons, padding and border) */
-@property --bar-h{syntax:'<length>';inherits:true;initial-value:0px}   /* registered, so it computes to px: the centring test reads it */
-.game{--info-h:60px;--bar-h:calc(var(--control-h) + 2*var(--bar-pad) + 2px);--lift:calc(var(--info-h) + var(--bar-h) + 12px)}
+.game{--info-h:60px;--lift:calc(var(--info-h) + var(--bar-h) + 12px)}
 #tablewrap{position:relative;display:grid;place-items:center;min-height:0;min-width:0}
 /* turned on its side (the view sets data-rot when that gives a bigger table): the drop shadow still falls down the screen */
 .table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}
@@ -833,6 +832,7 @@ html:has(#settings[open]){overflow:hidden}
 .game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
 @media(orientation:portrait) and (max-width:355px),(orientation:landscape) and (max-height:355px){
  .game:not([data-bleed]) .toolbar{gap:0;padding:var(--bar-gap)}
+ .game:not([data-bleed]) #moremenu:popover-open{gap:inherit}
  .game:not([data-bleed]) .toolbar>.grp:not(#moremenu){gap:0;border:0;padding:0}
  .game:not([data-bleed]) .toolbar>.grp:not(#moremenu) button.ic{width:44px;height:44px;min-height:44px}
 }

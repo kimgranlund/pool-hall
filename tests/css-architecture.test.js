@@ -176,7 +176,8 @@ test('Menu owns the open panel and its keyboard ring, including toolbar overflow
       row.selector.includes(':focus-visible') && row.declarations.some(d => d.property === 'outline' && d.value !== 'none')));
   }
   const copies = audit.rows.filter(row =>
-    row.file === 'standalone-controls.css' && /\.ui-(options|menu)\b/.test(row.selector) ||
+    (['standalone-controls.css','index.html'].includes(row.file) &&
+      /\.ui-(options|menu)(?:\b|__)/.test(withoutExclusions(row.selector))) ||
     row.file === 'styles/components/toolbar.css' && row.selector.startsWith('.ui-toolbar__panel:'));
   assert.deepEqual(copies.map(r => r.selector),[]);
   assert.match(html,/<button\b(?=[^>]*id="morebtn")[^>]*\bui-menu__trigger\b/);

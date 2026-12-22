@@ -1,5 +1,6 @@
 /* Keep values in sync with tokens.json. */
 @layer tokens {
+  @property --bar-h{syntax:'<length>';inherits:true;initial-value:0px}   /* registered, so it computes to px: the centring test reads it */
   :root,::backdrop{
     color-scheme:dark;
 
@@ -92,6 +93,7 @@
     --icon:28px;
     --bar-pad:4px;
     --bar-gap:2px;
+    --bar-h:calc(var(--control-h) + 2 * var(--bar-pad) + 2px);
     --seg-pad:4px;
     --panel-pad:24px;
     --row-pad:12px;

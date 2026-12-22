@@ -322,7 +322,8 @@ test('toolbar: the More menu holds six 48 px rows on a phone; a wide window show
       assert.ok(await page.locator('#moremenu').evaluate(menu => {
         const css = getComputedStyle(menu);
         return menu.matches('.ui-menu[data-variant=actions]:popover-open') &&
-          menu.scrollWidth <= menu.clientWidth && css.padding === '4px' &&
+          menu.scrollWidth <= menu.clientWidth && menu.scrollHeight <= menu.clientHeight &&
+          css.padding === '4px' && css.borderRadius === '29px' &&
           [...menu.querySelectorAll('button')].every(b => b.matches('.ui-menu__item') && getComputedStyle(b).borderWidth === '0px') &&
           [...menu.querySelectorAll('button')].every(button =>
             button.scrollWidth <= button.clientWidth && button.querySelector('svg').getBoundingClientRect().width === 28);

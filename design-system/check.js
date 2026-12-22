@@ -282,6 +282,9 @@ async function standaloneCheck(page, touch) {
   await finishMenu.check();
   assert.deepEqual(await menuSizes(),solidMenus);
   const tools = page.locator('#toolbar');
+  const disclosures = tools.locator('.ui-menu[data-open]');
+  assert.ok(await disclosures.count() > 0);
+  assert.ok(await disclosures.evaluateAll(nodes => nodes.every(n => getComputedStyle(n).borderRadius === '29px')));
   const bars = tools.locator('.ui-toolbar');
   assert.equal(await bars.count(),54);
   const barSizes = () => bars.evaluateAll(nodes => nodes.map(n => [n.offsetWidth,n.offsetHeight]));
@@ -700,6 +703,7 @@ async function standaloneCheck(page, touch) {
   await trigger.press('ArrowUp');
   await page.keyboard.press('Enter');
   assert.equal(await trigger.textContent(),'Size');
+  await menuCaret('none');
   assert.deepEqual(await geometry(),triggerSize);
   const multi = page.locator('#menu-multiple-choice .example').first();
   const date = multi.getByRole('menuitemcheckbox',{name:'Date'});
@@ -717,6 +721,12 @@ async function standaloneCheck(page, touch) {
   await page.keyboard.press('Enter');
   assert.equal(await menuActions.locator('output').textContent(),'100%');
   assert.ok(await menuActions.locator('[role=menu]').isHidden());
+  const minimum = page.locator('#menu-actions .example[aria-label="Item disabled"]');
+  assert.equal(await minimum.locator('output').textContent(),'25%');
+  assert.ok(await minimum.getByRole('menuitem',{name:'Zoom out'}).isDisabled());
+  await minimum.getByRole('menuitem',{name:'Zoom in'}).click();
+  assert.equal(await minimum.locator('output').textContent(),'50%');
+  assert.ok(await minimum.getByRole('menuitem',{name:'Zoom out'}).isEnabled());
   const skip = page.locator('#menu-single-choice .example[aria-label="Item disabled"]');
   await skip.locator('[role=menuitemradio]').first().press('ArrowDown');
   assert.equal(await skip.locator('button:focus').textContent(),'Size');
