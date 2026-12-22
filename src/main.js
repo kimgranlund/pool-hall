@@ -99,7 +99,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 
 // a shared shot: #shot-... in the address opens it as a replay
 /** Where the game is published, for share links. */
-const LIVE = 'https://claude.ai/artifact/TW9PCyspe5aA1HBqPCVp5i';
+const LIVE = 'https://kimgranlund.github.io/pool-hall/';
 /** @type {{ same: boolean, worst: number, older?: boolean } | { error: string } | null} */ let opened = null;
 const openHash = () => {
   if (!location.hash.startsWith('#shot-')) return;

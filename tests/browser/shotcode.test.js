@@ -15,7 +15,7 @@ test('share: a shot link opens as a replay of the same shot in a new page', asyn
     await page.evaluate(() => { const c = window.__pool.controller; c.setAim(0.003); c.setPower(1); c.fire(); c.setTimeScale(8); });
     await page.waitForFunction(() => window.__pool.model().mode !== 'run' && window.__pool.replay.count() === 1, null, { timeout: 60000 });
     const link = await page.evaluate(() => window.__pool.replay.link());
-    assert.match(link, /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9]+#shot-[a-z2-7]+$/);
+    assert.match(link, /^https:\/\/kimgranlund\.github\.io\/pool-hall\/#shot-[a-z2-7]+$/);
     const rest = await page.evaluate(() => window.__pool.model().balls.map(b => [b.id, b.on, Math.fround(b.x), Math.fround(b.y)]));
 
     const other = await browser.newPage({ viewport: { width: 1300, height: 900 } });
@@ -51,9 +51,18 @@ test('share: Copy link puts the shot link on the clipboard, and an opened link s
     await page.waitForFunction(() => !document.querySelector('#sharenote').hidden);
     const clip = await page.evaluate(() => navigator.clipboard.readText()), link = await page.evaluate(() => window.__pool.replay.link());
     assert.equal(clip, link, 'the clipboard holds the shot link');
+    assert.equal(await page.evaluate(() => window.__pool.log.shots()[0].link), clip);
+    // Serve this checkout at the published address, keeping the clipboard URL intact.
+    const site = 'https://kimgranlund.github.io/pool-hall/';
+    assert.equal(clip, site + '#' + await page.evaluate(() => window.__pool.replay.code()));
     const other = await ctx.newPage();
-    await other.goto(srv.url + '#' + link.split('#')[1]); await other.waitForSelector('.ball[data-id="0"]');
+    await other.route(site + '**', async route => {
+      const response = await route.fetch({ url: srv.url + route.request().url().slice(site.length) });
+      await route.fulfill({ response });
+    });
+    await other.goto(clip); await other.waitForSelector('.ball[data-id="0"]');
     await other.waitForFunction(() => !document.querySelector('#sharenote').hidden, null, { timeout: 10000 });
+    assert.ok(await other.evaluate(() => window.__pool.replay.opened()?.same));
     assert.match(await other.locator('#sharenote').textContent(), /shared shot/);
   } finally { await browser.close(); await srv.close(); }
 });
