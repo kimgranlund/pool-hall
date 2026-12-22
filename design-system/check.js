@@ -1025,6 +1025,9 @@ async function componentCheck(page) {
   assert.equal(await cards.count(), entries.length);
   const index = page.locator('#component-index');
   assert.deepEqual(await index.locator('button').allTextContents(), Object.keys(componentIndex));
+  const layouts = await page.locator('#phone-layouts a').evaluateAll(links => links.map(a => a.hash));
+  assert.equal(layouts.length,4);
+  for (const hash of layouts) assert.equal(await cards.locator('details a[href="' + hash + '"]').count(),1,hash);
   assert.deepEqual(new Set(Object.values(componentIndex).flat()), new Set(entries.map(([label]) => label)));
   await index.getByRole('button',{name:'Segmented control'}).click();
   const matches = page.locator('#by-control article:visible');
@@ -1092,6 +1095,11 @@ async function layoutChecks(page) {
       document.querySelectorAll('#moment-host [data-ready="' + id + '"]').length === 2, path.split('/')[0], {timeout:15000});
     await panel.locator('[data-device=phone]').evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
   };
+  await page.click('#phone-layouts a[href^="#state-spin-angle-jump/"]');
+  await panel.locator('[data-device=phone][data-ready=spin-angle-jump]').waitFor();
+  await panel.locator('[data-device=desktop][data-ready=spin-angle-jump]').waitFor();
+  assert.equal(await phone.locator('body').evaluate(el => el.ownerDocument.defaultView.innerWidth),320);
+  assert.ok(await phone.locator('#status').evaluate(el => el.offsetWidth > 1 && el.textContent.includes('stop')));
   await page.selectOption('#component-phone','320');
   for (const [path,selector] of [
     ['toolbar/game-controls/nudge-focus','#stroke-actions'],

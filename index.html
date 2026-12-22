@@ -648,7 +648,8 @@ html:has(#settings[open]){overflow:hidden}
    takes Thumb's 36 px panel corner, and its padding is that corner less half a control (12 px), so a 48 px pill inside
    sits concentric with it */
 .game[data-bleed] .right{left:8px;right:8px;margin:0 auto;width:max-content;max-width:calc(100% - 16px);height:auto;bottom:calc(100% - var(--nose-bottom) + 72px);transform:translateY(8px);
-  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;padding:calc(var(--radius-l) - var(--control-h)/2);background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius-l)}
+  flex-direction:row;align-items:stretch;justify-content:center;gap:10px;overflow:visible;--surface-border:1px;
+  padding:calc(var(--radius-l) - var(--control-h)/2 - var(--surface-border));background:var(--bg2);border:var(--surface-border) solid var(--line);border-radius:var(--radius-l)}
 .game[data-bleed] #replay{width:min(280px,calc(100vw - 48px));max-width:none}
 .game[data-bleed] #replay .transport:has(#replaypause:not([hidden])){grid-template-columns:88px minmax(0,1fr)}
 .game[data-bleed] #sharefallback{grid-template-columns:minmax(0,1fr) auto}
@@ -657,11 +658,11 @@ html:has(#settings[open]){overflow:hidden}
 .game[data-bleed]:not([data-face=open]) .right:not(:has(#replay[data-active])){display:none}
 /* the spin face (step 4b): a tap on the cue ball opens the spin control beside the ball, larger, with the named spins under
    it; a tap anywhere else on the table closes it (src/input/controls.js, which writes --fx and --fy, the face's top left
-   corner, once as it opens). The toolbar's spin button opens it too. */
+   corner, on open and table resize). The toolbar's spin button opens it too. */
 #quick{display:flex;flex-wrap:wrap;gap:var(--seg-pad);margin-top:var(--caption-gap);--button-focus-offset:0px}
 .angle-steps{margin-top:var(--caption-gap);--stepper-pad:0}
-.game:not([data-bleed]) #quick button{flex-basis:42%}
-.game:not([data-bleed]) #quick [data-quick=stop]{flex-basis:100%}
+.game:is(:not([data-bleed]),[data-face-compact]) #quick button{flex-basis:42%}
+.game:is(:not([data-bleed]),[data-face-compact]) #quick [data-quick=stop]{flex-basis:100%}
 .cue-raised{position:absolute;pointer-events:none;top:0;left:0;z-index:5;white-space:nowrap;border-radius:var(--radius-pill);
  padding:var(--caption-gap) var(--row-pad);background:var(--glass-pod);color:var(--accent)}
 /* Leave room for the stroke buttons independently of the spin panel and the power bar. */
@@ -683,13 +684,14 @@ html:has(#settings[open]){overflow:hidden}
 .game[data-bleed]:not([data-controls=shown]) #stroke-actions button{display:none}
 @media(orientation:portrait) and (max-width:900px){
  .game:not([data-bleed]) .right:not(:has(#scrub:enabled)){margin-bottom:58px;gap:var(--seg-pad)}
- .game:not([data-bleed]) .right:not(:has(#scrub:enabled)) #shot{width:min(264px,calc(100% - 64px));display:grid;grid-template-columns:1fr 1fr;
+ .game:not([data-bleed]) .right:not(:has(#scrub:enabled)) #shot{width:min(264px,calc(100% - 64px))}
+ .game:is(:not([data-bleed]),[data-face-compact]) .right:not(:has(#scrub:enabled)) #shot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   grid-template-areas:"label presets" "ball presets" "step value";column-gap:var(--seg-pad);align-items:center}
- .game:not([data-bleed]) .angrow{grid-area:label}
- .game:not([data-bleed]) #sbwrap{grid-area:ball;width:100%}
- .game:not([data-bleed]) .angle-steps{grid-area:step}
- .game:not([data-bleed]) #quick{grid-area:presets;margin-top:0}
- .game:not([data-bleed]) #tipv{grid-area:value}
+ .game:is(:not([data-bleed]),[data-face-compact]) .angrow{grid-area:label}
+ .game:is(:not([data-bleed]),[data-face-compact]) #sbwrap{grid-area:ball;width:100%}
+ .game:is(:not([data-bleed]),[data-face-compact]) .angle-steps{grid-area:step}
+ .game:is(:not([data-bleed]),[data-face-compact]) #quick{grid-area:presets;margin-top:0}
+ .game:is(:not([data-bleed]),[data-face-compact]) #tipv{grid-area:value}
  .game:not([data-bleed]) .powrow{width:72px}
  .game:not([data-bleed]) .powlab{min-height:60px;line-height:var(--label-line)}
  .game:not([data-bleed]) .powlab h2{font-size:var(--text-s)}
@@ -735,9 +737,12 @@ html:has(#settings[open]){overflow:hidden}
 }
 
 .game[data-bleed]{--face-w:236px}
+.game[data-bleed][data-face-compact]{--face-w:336px}
+.game[data-bleed][data-face=open] #push{display:none}
 .game[data-bleed][data-face=open] .right{opacity:1;visibility:visible;left:0;top:0;right:auto;bottom:auto;margin:0;width:var(--face-w);height:auto;
+  max-height:calc(var(--face-room) - max(env(safe-area-inset-top),env(safe-area-inset-bottom)));overflow-y:auto;justify-content:start;
   flex-direction:column;transform:translate(var(--fx),var(--fy));transition:opacity .16s}
-.game[data-bleed][data-face=open] #shot{visibility:visible;width:100%}
+.game[data-bleed][data-face=open] #shot{visibility:visible;width:100%;flex:none}
 .game[data-bleed][data-face=open] #sbwrap{max-width:min(180px,24dvh);width:100%}
 .game[data-bleed][data-face=open] :is(.powrow,#replay){display:none}
 .game[data-bleed][data-face=open] #quick{justify-content:center}
@@ -808,13 +813,17 @@ html:has(#settings[open]){overflow:hidden}
  background:linear-gradient(var(--scrim-table),transparent calc(var(--nose-top) + 110px),transparent calc(var(--nose-bottom) - 130px),var(--scrim-table))}
 .game[data-bleed][data-controls=shown] .center::after{opacity:1}
 /* A card can already say the whole ruling. Keep the live region for speech. */
-.game[data-bleed]:is([data-controls=shown],[data-say]):not(:has(#endcard:not([hidden]))) .info>#status:not(:empty):not([data-in-choice]){position:fixed;left:0;right:0;width:max-content;max-width:calc(100% - 32px);height:auto;min-height:0;margin:0 auto;
+.game[data-bleed]:is([data-controls=shown],[data-say]):not(:has(#endcard:not([hidden]))) .info>#status:not(:empty):not([data-in-choice]){position:fixed;left:0;right:0;width:max-content;max-width:calc(100% - 32px);height:auto;min-height:0;margin-inline:auto;
  clip-path:none;overflow:visible;white-space:normal;text-align:center;
  padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-card);color:var(--ink);pointer-events:none}   /* the referee's message: a pill under the score line while the controls show, or alone after a new message until a tap or the next stroke (section 3, Hiding) */
 /* Leave 6 px below the score, or below the first-run tap hint while it occupies that space. */
 .game[data-bleed] .info>#status:not(:empty){top:calc(max(env(safe-area-inset-top),var(--nose-top)) + 8px + var(--score-height) + 6px)}
 .game[data-bleed]:where(:not([data-controls=shown]):has(#taphint:not([hidden]))) .info>#status:not(:empty){
  top:calc(max(env(safe-area-inset-top),var(--nose-top)) + 16px + var(--caption-line) + 12px + 6px)}
+/* The referee takes the larger free edge beyond both the cue and the spin controls. */
+.game[data-bleed][data-face-message=top] :is(#taphint,#status):not([hidden]){top:max(env(safe-area-inset-top),8px)}
+.game[data-bleed][data-face-message=bottom] :is(#taphint,#status):not([hidden]){top:auto;bottom:max(env(safe-area-inset-bottom),8px)}
+.game[data-bleed][data-face-message]:has(#taphint:not([hidden])) .info>#status:not(:empty){margin-block:calc(var(--caption-line) + 12px + 6px)}
 /* Keep the table centred across the whole grid. Cards and their return buttons
    share the space below the measured score and any distinct referee message. */
 .game[data-bleed] #tablewrap:has(:is(#choicecard,#endcard):not([hidden])){
@@ -1022,6 +1031,9 @@ html:has(#obsetup[open]){overflow:hidden}
 .game[data-bleed] .aim-actions{inset:auto auto calc(100% - var(--nose-bottom) + var(--panel-pad)) var(--row-pad);translate:none;flex-direction:column;align-items:start}
 .game[data-bleed]:is([data-controls=shown],[data-face=open]) .aim-actions{display:none}
 .game[data-bleed] #firstcontact{order:-1}
+/* The contact label can extend past the centred Push out button on a phone. */
+.game[data-bleed]:not([data-controls=shown]) .info:has(#push:not([hidden])){bottom:calc(100% - var(--nose-bottom) + var(--panel-pad))}
+.game[data-bleed]:has(#push:not([hidden])) .aim-actions{bottom:calc(100% - var(--nose-bottom) + var(--panel-pad) + var(--control-h) + var(--caption-gap))}
 /* Leave the head end open to a placement tap, including the area occupied by the two buttons. */
 .game[data-bleed]:has(#table[data-placing]) .aim-actions{inset:max(env(safe-area-inset-top),var(--nose-top)) auto auto 50%;translate:-50% 0}
 .game[data-bleed]:has(#table[data-placing]) :is(#taphint:not([hidden]),#ctrlbtn){display:none}

@@ -50,6 +50,9 @@
 - On a phone in the full-bleed layout a tap on the cue ball opens the spin control beside the ball, with the named spins
   (`quickTip`, `facePlace`; docs/mobile-full-bleed.md section 10, step 4b). So with ball in hand a press on the cue ball
   holds it and only a move past the tap distance places it: a tap must not jump the ball toward the finger.
+- Fit the spin face on the longer side of the cue before placing it. A viewport clamp alone can cover a mid-table
+  ball. Reuse the portrait grid if the stack overflows and put the referee message at the freer screen edge.
+  Measure on open and table resize, so the controls follow the table even when a drag defers its resize.
 - In both layouts a tap on an object ball aims at it full, and a tap on a pocket's mouth after that aims the cut
   (`fullAim`, `cutAim`: geometry only, no throw or squirt, so a cut aimed this way can still miss by the throw). A finger
   drag there is the lever (`leverTurn`): the drag's turn around the cue ball at 0.2° to 0.02° a point by its distance,

@@ -164,7 +164,32 @@ test('full bleed: on by default on a phone; the Settings choice turns it off, an
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('full bleed: the controls bring no shot controls; the spin button opens the spin face', async () => {
+// Check the painted layout in one frame, including the panel border in the inset.
+async function checkPhoneLayout(page, selectors, panelContent) {
+  if (panelContent) await page.waitForFunction(() => getComputedStyle(document.querySelector('.right')).opacity === '1', null, { timeout: 2000 });
+  const rects = await page.evaluate(names => Object.fromEntries(names.map(name => {
+    const el = document.querySelector(name);
+    return [name, el?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().toJSON()];
+  })), panelContent ? [...selectors, panelContent] : selectors);
+  const { width, height } = page.viewportSize();
+  for (const [i, name] of selectors.entries()) {
+    const r = rects[name];
+    assert.ok(r && r.width > 1 && r.height > 1 && r.left >= 0 && r.top >= 0 && r.right <= width && r.bottom <= height,
+      `${width}×${height}: ${name} visible on screen`);
+    for (const other of selectors.slice(0, i)) {
+      const s = rects[other];
+      assert.ok(r.left >= s.right || r.right <= s.left || r.top >= s.bottom || r.bottom <= s.top,
+        `${width}×${height}: ${name} clears ${other}`);
+    }
+  }
+  if (panelContent) {
+    const p = rects['.right'], c = rects[panelContent];
+    const insets = [c.left - p.left, c.top - p.top, p.right - c.right, p.bottom - c.bottom];
+    assert.ok(insets.every(px => Math.abs(px - 12) < .01), `${panelContent} inset 12 px from the outside of the panel: ${insets}`);
+  }
+}
+
+test('full bleed: the spin face opens independently and clears the cue ball, cue angle and referee', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const { ctx, page, errors } = await open(browser, srv.url + '#play', 440, 956);
@@ -186,6 +211,29 @@ test('full bleed: the controls bring no shot controls; the spin button opens the
     assert.equal(await page.locator('.right').isVisible(), false, 'closed again: nothing of the shot controls shows');
     assert.deepEqual(errors, []);
     await ctx.close();
+
+    // The stop drill gives a wrapping message. On the turned table, x moves the ball up and down.
+    for (const [w, h, fraction] of [[320, 568, .18], [320, 640, .43], [320, 640, .57], [390, 844, .49], [390, 844, .57]]) {
+      const { ctx, page, errors } = await open(browser, srv.url + '#play', w, h);
+      await page.evaluate(async fraction => {
+        const { createController } = await import('/src/app/controller.js');
+        const drill = createController({ seed: 2 }), c = window.__pool.controller;
+        drill.newGame('drill', 0, { drill: 'stop' });
+        const s = drill.snapshot();
+        s.balls.find(b => b.id === 0).x = fraction * c.model().params.L;
+        c.restore(s); c.setElevation(35);
+      }, fraction);
+      await page.waitForSelector('.cue-raised');
+      const cue = await centre(page, '.ball[data-id="0"]');
+      await page.touchscreen.tap(cue.x, cue.y);
+      await checkPhoneLayout(page, ['.right', '.ball[data-id="0"]', '.cue-raised', '#status', '#taphint'], '#shot');
+      await page.tap('#raisecue');
+      await page.waitForFunction(() => document.querySelector('#elevv').textContent === '36°');
+      await page.tap('#quick [data-quick=follow]');
+      assert.ok(await page.evaluate(() => window.__pool.model().stroke.b > 0), 'Follow sets the tip');
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });
 
@@ -381,7 +429,7 @@ test('full bleed: a finger pulls back on the cue stick to shoot; back to the sta
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('full bleed: hidden controls take no presses and no focus', async () => {
+test('full bleed: hidden controls take no presses and no focus, leaving Push out clear until replay', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const { ctx, page } = await open(browser, srv.url + '?bleed#play', 440, 956);
@@ -397,6 +445,30 @@ test('full bleed: hidden controls take no presses and no focus', async () => {
     assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.controls ?? 'none'), 'none');
     assert.equal(await page.locator('#ctrlbtn').isVisible(), false);
     await ctx.close();
+
+    // A legal 9-ball break offers Push out alongside First contact and the Controls button.
+    const phone = await open(browser, srv.url + '#play', 320, 640);
+    await phone.page.evaluate(async () => {
+      const { createController } = await import('/src/app/controller.js');
+      const c = window.__pool.controller;
+      c.restore(createController({ game: 'nine', seed: 9 }).snapshot());
+      c.setAim(.015); c.setPower(.68); c.fire();
+      while (c.model().mode === 'run') {
+        await new Promise(requestAnimationFrame);
+        for (let i = 0; i < 64 && c.model().mode === 'run'; i++) c.tick(.1);
+      }
+    });
+    for (const pressed of ['false', 'true']) {
+      await phone.page.waitForSelector(`#push[aria-pressed="${pressed}"]`);
+      await checkPhoneLayout(phone.page, ['#firstcontact', '#ctrlbtn[aria-expanded=false]', '#push']);
+      await phone.page.tap('#push');
+    }
+    await phone.page.tap('#ctrlbtn');
+    await phone.page.evaluate(() => { const r = window.__pool.replay; r.play(undefined, .5); r.pause(); });
+    await phone.page.waitForSelector('#replay[data-active]');
+    await checkPhoneLayout(phone.page, ['.right'], '#replay');
+    assert.deepEqual(phone.errors, []);
+    await phone.ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
 

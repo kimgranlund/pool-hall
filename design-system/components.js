@@ -293,7 +293,12 @@ const extraStates = new Map([
   ['#keyhelp',[narrow('settings-keys','Descriptions stack below their keys on upright phones. Scroll up on the phone to see the touch gestures.')]],
   ['#cuecard tr.hand',[narrow('rack-game','Find the cue in hand and compare its measurements against the other rows at the narrowest width.')]],
   ['#obcall',[narrow('lesson-held','A connected keyboard shows the held arrow in both the lesson text and the input strip.')]],
-  ['#shot',[narrow('spin-angle-jump','The phone places the spin panel beside the cue ball. Check the angle and jump cue label at 35°.')]],
+  ['#shot',[narrow('spin-angle-jump','At 35° the jump cue is active. Check that you can read the stop shot instructions and see the cue ball with the spin panel open.')]],
+  ['#push',[
+    {...narrow('push-available','On the phone, first contact appears above Push out. Tap Push out to declare it.'),label:'Available · 320 px'},
+    {...narrow('push-armed','Check the first contact readout with Push out on. Tap again to cancel.'),label:'Armed · 320 px'}
+  ]],
+  ['#replay',[narrow('replay-seek-500','Replay is paused halfway through a break. Compare the space on each side of the replay controls. Resize the phone to check both widths.')]],
   ['#scoreline',[narrow('score-trays','Seven balls sit under each player. The phone uses dots to fit both groups below the names.')]],
   ['#status',[{
     ...narrow('ref-scratch','With Controls open, the ruling sits below the score. Close Controls on the phone to see the ruling on its own.'),
