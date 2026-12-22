@@ -53,6 +53,9 @@
 - Fit the spin face on the longer side of the cue before placing it. A viewport clamp alone can cover a mid-table
   ball. Reuse the portrait grid if the stack overflows and put the referee message at the freer screen edge.
   Measure on open and table resize, so the controls follow the table even when a drag defers its resize.
+- In the Spin and Cue angle lessons, leave room for the measured lesson card, its actions and the referee.
+  Refit when the instructions wrap. A lesson change closes the previous face. On short landscape screens,
+  bring the taught control into view on a cue-ball tap, even when the shot panel was closed.
 - In both layouts a tap on an object ball aims at it full, and a tap on a pocket's mouth after that aims the cut
   (`fullAim`, `cutAim`: geometry only, no throw or squirt, so a cut aimed this way can still miss by the throw). A finger
   drag there is the lever (`leverTurn`): the drag's turn around the cue ball at 0.2° to 0.02° a point by its distance,

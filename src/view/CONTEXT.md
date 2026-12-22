@@ -59,6 +59,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   reader is not rushed (docs/mobile-full-bleed.md section 3). Use the score's observed height to place
   the message. Details and dots can wrap independently, so a fixed offset can cover a tray.
 
+- In full bleed, reserve the cue ball's tap area even after Spin closes. Derive the clearance from the same
+  turned table mapping as the badge. Move the whole action row together so Push out stays below First contact.
+  On short landscape tables only the ruling scrolls inside the choice card. Hide identical feedback visually
+  while that card is expanded so both decisions stay in reach.
+
 - Rules and saved shots keep the original pocket numbers. Translate the names once for the current table
   orientation in the view, including the score, hints, keyboard feedback and choice labels. Refresh them
   on rotation even when the match is unchanged. Keep the focused button attached to its physical pocket.

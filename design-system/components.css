@@ -8,11 +8,14 @@
 #component-index li { break-inside:avoid; border-bottom:1px solid var(--line) }
 #component-index button { display:block; width:100%; min-height:44px; text-align:left; padding:0; background:none; border:0; border-radius:0; font-weight:500 }
 #component-index button[aria-pressed=true],#component-index button:hover { color:var(--accent) }
-#phone-layouts { padding:0 0 var(--group-gap); row-gap:0 }
+#phone-layouts { display:grid; grid-template-columns:repeat(3,1fr); align-items:start; padding:0 0 var(--group-gap); gap:var(--group-gap) }
+#phone-layouts h3 { grid-column:1 / -1 }
+#phone-layouts h4 { margin:0 0 var(--caption-gap); font:700 var(--text-m)/var(--control-line) var(--font-ui) }
 #phone-layouts a { display:flex; align-items:center; min-height:44px }
 @media(max-width:640px) {
-  #phone-layouts { display:grid; grid-template-columns:1fr 1fr }
-  #phone-layouts h3 { grid-column:1 / -1; margin-bottom:var(--caption-gap) }
+  #phone-layouts { grid-template-columns:1fr }
+  #phone-layouts div { display:grid; grid-template-columns:1fr 1fr; column-gap:var(--row-pad) }
+  #phone-layouts h4 { grid-column:1 / -1 }
 }
 #component-examples { scroll-margin-top:10rem; border-top:1px solid var(--edge); padding-block:var(--group-gap) }
 #component-tools { flex-wrap:wrap }

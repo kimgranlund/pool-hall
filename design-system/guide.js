@@ -26,7 +26,7 @@ const pages = [
     ['anatomy','Control anatomy'],['scale','Geometry guidelines','spacing sizing insets focus targets']
   ]],
   ['patterns','Patterns','130 examples in the game',[
-    ['components','Component list'],['phone-layouts','Phone layouts','320 px spin push out replay'],
+    ['components','Component list'],['phone-layouts','Phone layouts','320 px spin push out replay landscape lessons cue angle controls placement 14.1 decision'],
     ['geometry','Usage and geometry','spacing sizes radius'],['component-examples','Live examples'],
     ['moments','Game states','desktop mobile'],['catalogue','Find a state'],['state-guide','Inspect the game']
   ]],

@@ -201,6 +201,7 @@ export function createView(els) {
   const sizeKey = (/** @type {Model} */ m) => { const f = fit(m); return [f.bleed ? `${vp.w}x${f.height}` : `${box.w}x${box.h}`, trayGap(), trayLabel(), f.w, f.rot, !!f.bleed].join('|'); };
   const contentKey = (/** @type {Model} */ m) => [m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|');
   let builtSize = '', builtContent = '', builtBleed = false;
+  let tableBottom = 0, cueEdge = '';
 
   /** @param {Model} m */
   function build(m) {
@@ -219,6 +220,7 @@ export function createView(els) {
     const extra = trays ? trayGap() + trayLabel() + thick : 0;
     // full bleed: centred on the viewport (the column is the viewport then), no trays; otherwise centred in the column with the trays
     const left = bleed ? (vp.w - across)/2 : (box.w - across)/2, top = ((f.height ?? (box.h - extra)) - down)/2;
+    tableBottom = top + down;
     const y = top + down + trayGap(), rowLeft = (box.w - row)/2;
     trayLayout = bleed ? null : { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width (or SCORE_ROW, under a narrow turned table)
@@ -321,15 +323,31 @@ export function createView(els) {
       const degrees = m.stroke.theta*180/Math.PI;
       renderElevation(degrees, m.jumpZone, m.cueSlot === 'jump');
       // Work in the table's own coordinates. The same offset becomes horizontal on a turned phone.
-      const cue = degrees && m.mode === 'aim' && m.match.winner == null && !m.match.choice
+      const cue = (degrees || builtBleed) && m.mode === 'aim' && m.match.winner == null && !m.match.choice
         ? m.balls.find(b => b.id === 0 && b.on) : null;
-      if (raised.hidden === !!cue) raised.hidden = !cue;
-      if (cue) {
+      // Reserve the same 24 px on either side of a resting ball as the spin
+      // face. Use the turned table mapping, never a layout read during play.
+      const fromTop = builtBleed && cue ? Math.round((m.params.L - cue.x)*Mp.k) : Infinity;
+      const fromBottom = builtBleed && cue ? Math.round(cue.x*Mp.k) : Infinity;
+      // Allow for a second button when both placement and calling are
+      // available. Leave up to 9 px between the rows and contact label.
+      const buttons = m.callType === 'ball' && m.match.inHand !== 'none' ? 2 : 1;
+      const actions = 24 + buttons * (48 + 9) + 28 + 24;
+      const edge = fromTop < 3*48 + 24 ? 'top' : fromBottom < actions ? 'bottom' : '';
+      const clearance = edge ? Math.min(fromTop, fromBottom) + 24 + 'px' : '';
+      if (shell && cueEdge !== edge + clearance) {
+        cueEdge = edge + clearance;
+        shell.style.setProperty('--cue-top', edge === 'top' ? clearance : '');
+        shell.style.setProperty('--cue-bottom', edge === 'bottom' ? clearance : '');
+      }
+      if (raised.hidden === !!(cue && degrees)) raised.hidden = !(cue && degrees);
+      if (cue && degrees) {
         const text = 'Cue ↑ ' + Number(degrees.toFixed(1)) + '°';
         if (raised.textContent !== text) raised.textContent = text;
         const gap = Mp.r + (rot ? 56 : 24);
         const y = Mp.Y(cue.y) + (cue.y > m.params.W/2 ? gap : -gap);
-        const transform = `translate(${Mp.X(cue.x)}px,${y}px) translate(-50%,-50%) rotate(${rot ? 90 : 0}deg)`;
+        const x = builtBleed ? Math.max(tableBottom - vp.h + 24, Math.min(tableBottom - 24, Mp.X(cue.x))) : Mp.X(cue.x);
+        const transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${rot ? 90 : 0}deg)`;
         if (raised.style.transform !== transform) raised.style.transform = transform;
       }
       ob.render(m);

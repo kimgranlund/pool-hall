@@ -213,7 +213,10 @@ test('full bleed: the spin face opens independently and clears the cue ball, cue
     await ctx.close();
 
     // The stop drill gives a wrapping message. On the turned table, x moves the ball up and down.
-    for (const [w, h, fraction] of [[320, 568, .18], [320, 640, .43], [320, 640, .57], [390, 844, .49], [390, 844, .57]]) {
+    for (const [w, h, fraction] of [
+      [320, 568, .18], [320, 568, .988], [320, 640, .43], [320, 640, .57],
+      [390, 844, .49], [390, 844, .57], [390, 844, .90]
+    ]) {
       const { ctx, page, errors } = await open(browser, srv.url + '#play', w, h);
       await page.evaluate(async fraction => {
         const { createController } = await import('/src/app/controller.js');
@@ -231,6 +234,9 @@ test('full bleed: the spin face opens independently and clears the cue ball, cue
       await page.waitForFunction(() => document.querySelector('#elevv').textContent === '36°');
       await page.tap('#quick [data-quick=follow]');
       assert.ok(await page.evaluate(() => window.__pool.model().stroke.b > 0), 'Follow sets the tip');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.right', { state:'hidden', timeout:2000 });
+      await checkPhoneLayout(page, ['.ball[data-id="0"]', '.cue-raised', '#status', '#taphint', '#ctrlbtn']);
       assert.deepEqual(errors, []);
       await ctx.close();
     }
@@ -555,6 +561,39 @@ test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap l
     assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.face ?? 'closed'), 'closed', 'and opens no face');
     assert.deepEqual(errors, []);
     await ctx.close();
+
+    // A legal placement can end exactly where Controls sits. Use the same point
+    // for the next tap, without Playwright moving the target into view.
+    for (const [w, h] of [[320,640],[390,844]]) {
+      const phone = await open(browser, srv.url + '#play', w, h);
+      const start = await centre(phone.page, '.ball[data-id="0"]'), end = await centre(phone.page, '#ctrlbtn');
+      await fingerDrag(phone.page, start.x, start.y, end.x - start.x, end.y - start.y);
+      await phone.page.waitForFunction(({x,y}) => {
+        const r = document.querySelector('.ball[data-id="0"]').getBoundingClientRect();
+        return Math.hypot(r.x + r.width/2 - x, r.y + r.height/2 - y) < 2;
+      }, end, { timeout:2000 });
+      // The drag preview already shows the endpoint. Wait for the committed position to render.
+      await phone.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await checkPhoneLayout(phone.page, ['.ball[data-id="0"]', '#ctrlbtn[aria-expanded=false]', '#placecue']);
+      await phone.page.touchscreen.tap(end.x, end.y);
+      await phone.page.waitForSelector('.game[data-face=open] #pad', { timeout:2000 });
+      // A straight pool break can show both Place and Call under First contact.
+      await phone.page.keyboard.press('Escape');
+      await phone.page.evaluate(async () => {
+        const { createController } = await import('/src/app/controller.js');
+        const c = window.__pool.controller;
+        c.restore(createController({game:'straight', seed:1}).snapshot());
+        const {L,W} = c.model().params;
+        c.beginPlace(...c.cuePos());
+        c.dragCue(.205*L, .8*W);
+        c.endPlace();
+        c.setAim(Math.atan2(-.3*W, .545*L));
+      });
+      await phone.page.waitForSelector('#callball', {timeout:2000});
+      await checkPhoneLayout(phone.page, ['.ball[data-id="0"]', '#placecue', '#callball', '#firstcontact']);
+      assert.deepEqual(phone.errors, []);
+      await phone.ctx.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });
 

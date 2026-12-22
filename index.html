@@ -608,6 +608,17 @@ html:has(#settings[open]){overflow:hidden}
  #endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px}.endcap{margin:0 0 10px}.endxp{margin:0 0 4px}
 }
 
+/* In a short table column, scroll only the ruling. Keep both decisions
+   available and retain the duplicate live announcement for screen readers. */
+@media(orientation:landscape) and (max-height:520px) and (max-width:999px){
+ #choicecard:not([hidden]){display:flex;flex-direction:column}
+ #choiceprompt{overflow-y:auto;margin:0 var(--control-h) var(--caption-gap) 0;text-align:left;
+  font-size:var(--text-m);line-height:var(--control-line);text-wrap:pretty}
+ #choice{flex:none}
+ .game:has(#tablewrap:not(.choicemin) #choicecard:not([hidden]) #choice button) #status[data-in-choice]{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+
 /* Stacked rows put the label on the value's text edge, including when a
    long hint or cue name needs the entire row in a narrow landscape window. */
 @media(orientation:portrait) and (max-width:900px),(max-width:650px){
@@ -629,7 +640,9 @@ html:has(#settings[open]){overflow:hidden}
    places the table on the viewport (cut at the cushions' backs) and writes --nose-top and --nose-bottom. The score line and
    toolbar show only when a tap, H or the Score and toolbar button asks; the rest of the chrome waits for step 3. A referee
    choice's card always shows, and the rules text is still read out. */
-.game[data-bleed]{padding:0;--lift:0px;overflow:clip}
+.game[data-bleed]{padding:0;--lift:0px;overflow:clip;
+ --action-edge:calc(100% - var(--nose-bottom) + max(var(--panel-pad),var(--cue-bottom,0px)));
+ --message-edge:max(env(safe-area-inset-top),calc(var(--nose-top) + var(--cue-top,0px)))}
 .game[data-bleed] .center{position:fixed;inset:0;padding:0;margin:0;overflow:clip}
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
 .game[data-bleed] :is(.left,#trays,#legend){display:none}
@@ -790,13 +803,13 @@ html:has(#settings[open]){overflow:hidden}
 }
 #ctrlbtn,#taphint{display:none}
 .game[data-bleed] #ctrlbtn{display:block;position:fixed;left:12px;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));z-index:4}
-.game[data-bleed]:not([data-face=open]) #ctrlbtn[aria-expanded=false]{inset:auto var(--row-pad) calc(100% - var(--nose-bottom) + var(--panel-pad)) auto;
+.game[data-bleed]:not([data-face=open]) #ctrlbtn[aria-expanded=false]{inset:auto var(--row-pad) var(--action-edge) auto;
  width:max-content;height:var(--control-h);padding-inline:var(--control-pad);--button-rest:var(--glass-legend)}
 .game[data-bleed][data-face=open] #ctrlbtn{display:none}
 /* A pending choice or result owns the space until the player hides it. */
 .game[data-bleed]:has(#tablewrap:not(.endmin) #endcard:not([hidden]),#tablewrap:not(.choicemin) #choicecard:not([hidden])) :is(#ctrlbtn,#taphint){display:none}
 .game[data-bleed][data-controls=shown] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--nose-top) + 16px);z-index:2;pointer-events:none}
+.game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--message-edge) + 16px);z-index:2;pointer-events:none}
 @media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline),.game[data-bleed]:not([data-face=open]) .right{transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>#thinking{pointer-events:none;background:var(--glass-card);border-radius:var(--radius-pill);padding:var(--caption-gap) var(--row-pad)}
@@ -817,13 +830,13 @@ html:has(#settings[open]){overflow:hidden}
  clip-path:none;overflow:visible;white-space:normal;text-align:center;
  padding:6px 14px;border-radius:var(--radius-pill);background:var(--glass-card);color:var(--ink);pointer-events:none}   /* the referee's message: a pill under the score line while the controls show, or alone after a new message until a tap or the next stroke (section 3, Hiding) */
 /* Leave 6 px below the score, or below the first-run tap hint while it occupies that space. */
-.game[data-bleed] .info>#status:not(:empty){top:calc(max(env(safe-area-inset-top),var(--nose-top)) + 8px + var(--score-height) + 6px)}
+.game[data-bleed] .info>#status:not(:empty){top:calc(var(--message-edge) + 8px + var(--score-height) + 6px)}
 .game[data-bleed]:where(:not([data-controls=shown]):has(#taphint:not([hidden]))) .info>#status:not(:empty){
- top:calc(max(env(safe-area-inset-top),var(--nose-top)) + 16px + var(--caption-line) + 12px + 6px)}
+ top:calc(var(--message-edge) + 16px + var(--caption-line) + 12px + 6px)}
 /* The referee takes the larger free edge beyond both the cue and the spin controls. */
 .game[data-bleed][data-face-message=top] :is(#taphint,#status):not([hidden]){top:max(env(safe-area-inset-top),8px)}
 .game[data-bleed][data-face-message=bottom] :is(#taphint,#status):not([hidden]){top:auto;bottom:max(env(safe-area-inset-bottom),8px)}
-.game[data-bleed][data-face-message]:has(#taphint:not([hidden])) .info>#status:not(:empty){margin-block:calc(var(--caption-line) + 12px + 6px)}
+.game[data-bleed][data-face-message]:not([data-onboard=lesson]):has(#taphint:not([hidden])) .info>#status:not(:empty){margin-block:calc(var(--caption-line) + 12px + 6px)}
 /* Keep the table centred across the whole grid. Cards and their return buttons
    share the space below the measured score and any distinct referee message. */
 .game[data-bleed] #tablewrap:has(:is(#choicecard,#endcard):not([hidden])){
@@ -957,6 +970,9 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
  .game[data-onboard=lesson] .center{grid-template-columns:min(42%,280px) minmax(0,1fr);column-gap:8px}
  .game[data-onboard=lesson] #obcall{position:static;align-self:center;width:100%!important;max-height:100%;overflow-y:auto;padding:var(--row-pad)}
  .game[data-onboard=lesson] .right{width:min(100%,320px);justify-self:center}
+ /* Keep the dial and all five presets together in the short viewport. */
+ .game[data-onboard=lesson] #quick [data-quick]{flex-basis:30%}
+ .game[data-onboard=lesson] #tipv{min-height:var(--label-line)}
 }
 @media(max-width:360px){
  .game[data-lesson=lesson-call] #obcall{padding:var(--seg-pad) var(--bar-pad)}
@@ -974,7 +990,27 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 .game[data-bleed][data-lesson=lesson-shoot] .info>#status:not(:empty){top:50%}
 .game[data-bleed][data-lesson=lesson-power] .info>#status:not(:empty){top:auto;bottom:calc(100% - var(--nose-bottom) + 8px)}
 .game[data-bleed]:is([data-lesson=lesson-angle],[data-lesson=lesson-call]) .info>#status:not(:empty){top:auto;bottom:calc(100% - var(--nose-bottom) + 76px)}
-.game[data-bleed]:is([data-lesson=lesson-power],[data-lesson=lesson-shoot]) :has(> #obcall:not([data-run])) #obstrip{visibility:hidden}
+.game[data-bleed]:is([data-lesson=lesson-power],[data-lesson=lesson-shoot],[data-lesson=lesson-angle],[data-lesson=lesson-draw]) :has(> #obcall:not([data-run])) #obstrip{visibility:hidden}
+/* With Spin open, keep the next gesture and both lesson actions visible.
+   The instruction to open Spin has already been followed. */
+.game[data-bleed][data-face=open][data-lesson=lesson-angle]:has(#obstrip[data-device=touch]) #obcall .obrows li:first-child{display:none}
+.game[data-bleed][data-face=open][data-lesson=lesson-angle] .info>#status:not(:empty){
+ top:var(--lesson-status);bottom:auto;margin-block:0}
+@media(max-height:700px){
+ .game[data-bleed][data-face=open][data-lesson=lesson-draw]:has(#obstrip[data-device=touch]) #obcall{
+  display:grid;grid-template-columns:1fr auto;align-items:center}
+ .game[data-bleed][data-face=open][data-lesson=lesson-draw]:has(#obstrip[data-device=touch]) #obcall :is(.obline,.obrows li:last-child){display:none}
+ .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall .obacts{grid-area:1/2;margin:0}
+ .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall .obrows{grid-column:1/-1}
+ .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall .obhead{justify-content:start;margin:0}
+}
+@media(max-height:550px){
+ .game[data-bleed][data-face=open][data-lesson=lesson-angle] #obcall .obline{display:none}
+ /* Let the dial shrink before the outer panel starts scrolling. */
+ .game[data-bleed][data-face-compact]:is([data-lesson=lesson-angle],[data-lesson=lesson-draw]) #sbwrap{
+  max-width:clamp(90px,calc(var(--face-room) - 2 * var(--row-pad) - 2 * var(--control-line) - var(--control-h)),24dvh)}
+ .game[data-bleed][data-face-compact]:is([data-lesson=lesson-angle],[data-lesson=lesson-draw]) #tipv{min-height:var(--label-line)}
+}
 /* the key strip: every key of the lessons, this lesson's lit; it takes the score line's row while a lesson shows */
 #obstrip{position:absolute;z-index:5;display:flex;gap:4px;justify-content:center;pointer-events:none}
 #obstrip[hidden]{display:none}
@@ -1028,12 +1064,12 @@ html:has(#obsetup[open]){overflow:hidden}
 .aim-actions{position:absolute;z-index:3;top:var(--row-pad);left:50%;translate:-50% 0;display:flex;gap:var(--caption-gap);align-items:center;white-space:nowrap;pointer-events:none}
 .aim-actions button{padding-inline:var(--control-pad);pointer-events:auto}
 #firstcontact:empty,.game:is([data-onboard=welcome],[data-onboard=resume],[data-onboard=lesson]) .aim-actions{display:none}
-.game[data-bleed] .aim-actions{inset:auto auto calc(100% - var(--nose-bottom) + var(--panel-pad)) var(--row-pad);translate:none;flex-direction:column;align-items:start}
+.game[data-bleed] .aim-actions{inset:auto auto var(--action-edge) var(--row-pad);translate:none;flex-direction:column;align-items:start}
 .game[data-bleed]:is([data-controls=shown],[data-face=open]) .aim-actions{display:none}
 .game[data-bleed] #firstcontact{order:-1}
 /* The contact label can extend past the centred Push out button on a phone. */
-.game[data-bleed]:not([data-controls=shown]) .info:has(#push:not([hidden])){bottom:calc(100% - var(--nose-bottom) + var(--panel-pad))}
-.game[data-bleed]:has(#push:not([hidden])) .aim-actions{bottom:calc(100% - var(--nose-bottom) + var(--panel-pad) + var(--control-h) + var(--caption-gap))}
+.game[data-bleed]:not([data-controls=shown]) .info:has(#push:not([hidden])){bottom:var(--action-edge)}
+.game[data-bleed]:has(#push:not([hidden])) .aim-actions{bottom:calc(var(--action-edge) + var(--control-h) + var(--caption-gap))}
 /* Leave the head end open to a placement tap, including the area occupied by the two buttons. */
 .game[data-bleed]:has(#table[data-placing]) .aim-actions{inset:max(env(safe-area-inset-top),var(--nose-top)) auto auto 50%;translate:-50% 0}
 .game[data-bleed]:has(#table[data-placing]) :is(#taphint:not([hidden]),#ctrlbtn){display:none}

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
+import { centre } from './ui.js';
 import { GAMES } from '../../src/rules/games/index.js';
 
 const frame = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -143,6 +144,48 @@ test('onboarding: the lesson and shot labels stay inside a phone, with and witho
       await frame(page);
       await check('#shot');
       await check('#pwv');
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('onboarding: tapping the cue ball reveals the spin control in both touch lessons', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [width,height] of [[320,568],[320,640],[390,844],[568,320],[844,390]]) {
+      const page = await browser.newPage({ viewport:{width,height}, hasTouch:true, isMobile:true, reducedMotion:'reduce' });
+      await open(page, srv.url + '#play', 'touch');
+      for (const key of ['lesson-angle','lesson-draw']) {
+        await lesson(page, key);
+        await frame(page);
+        const cue = await centre(page, '.ball[data-id="0"]');
+        // The strip ignores pointer events, but can still paint over the ball.
+        const hints = page.locator('#obstrip');
+        const strip = await hints.isVisible() && await hints.boundingBox();
+        assert.ok(!strip || cue.y < strip.y || cue.y > strip.y + strip.height, `${width} px: ${key} leaves the cue ball visible`);
+        await page.touchscreen.tap(cue.x, cue.y);
+        await frame(page);
+        const dial = await page.locator('#sbwrap').boundingBox();
+        assert.ok(dial && dial.y >= 0 && dial.y + dial.height <= height, `${width} px: ${key} brings the dial into view`);
+        const action = key === 'lesson-angle' ? '#raisecue' : '[data-quick=draw]';
+        assert.ok(await page.locator(action).evaluate(button => {
+          const r = button.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= innerHeight && button.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+        }), width + ' px: ' + action + ' takes taps without scrolling');
+        if (height > width) {
+          const hits = await page.locator('#obcall .obacts button:visible').evaluateAll(buttons => buttons.filter(b => {
+            const r = b.getBoundingClientRect();
+            return b.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+          }).map(b => b.dataset.ob));
+          assert.deepEqual(hits, key === 'lesson-angle' ? ['raise','skip'] : ['skip'], key + ' actions take taps');
+          const stack = await page.locator('#obcall, #status, .right').evaluateAll(parts =>
+            parts.map(el => el.getBoundingClientRect().toJSON()).sort((a,b) => a.top - b.top));
+          assert.equal(stack.length, 3);
+          assert.ok(stack.every((r,i) => r.width > 1 && r.top >= (i ? stack[i-1].bottom : 0) && r.bottom <= height),
+            `${width} px: ${key} shows the lesson, referee and spin control without overlap`);
+          await page.keyboard.press('Escape');
+        } else await page.evaluate(() => scrollTo(0,0));
+      }
       await page.close();
     }
   } finally { await browser.close(); await srv.close(); }
