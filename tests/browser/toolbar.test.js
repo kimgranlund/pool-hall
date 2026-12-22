@@ -203,6 +203,15 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.equal(await spin.getAttribute('aria-expanded'), 'false');
     await phone.keyboard.press('h');
     await phone.tap('#morebtn');
+    await phone.keyboard.press('h');
+    assert.equal(await phone.locator('#moremenu:popover-open').count(), 0, 'hiding Controls dismisses More even after a tap');
+    const aim = () => phone.evaluate(() => window.__pool.model().stroke.phi);
+    const beforeAim = await aim();
+    await phone.keyboard.press('ArrowLeft');
+    assert.notEqual(await aim(), beforeAim, 'the hidden toolbar releases shot keys');
+    await phone.keyboard.press('h');
+    await phone.locator('#morebtn').press('ArrowDown');
+    assert.ok(await phone.locator('#moremenu #fullbtn:focus').count(), 'full bleed moves player mode into the first row');
     await phone.locator('#moremenu #fullbtn').tap();
     await phone.waitForSelector('.game:not([data-bleed])');
     assert.equal(await spin.getAttribute('aria-pressed'), 'false', 'standard view retains its panel preference');
@@ -363,5 +372,24 @@ test('toolbar: the More menu holds six 48 px rows on a phone; a wide window show
     await openTable(page, srv.url);
     const wide = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return `${b.id}:${r.width}x${r.height}`; }));
     assert.deepEqual(wide, ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', ...MORE, 'undo', 'redo'].map(id => `${id}:48x48`), 'desktop: twelve 48 px buttons, no More');
+
+    const focus = () => page.evaluate(() => document.activeElement.id);
+    const pull = () => page.evaluate(() => window.__pool.model().stroke.pull);
+    await page.focus('#speedbtn');
+    await page.setViewportSize({ width:840, height:660 });
+    await page.waitForSelector('#morebtn:focus');
+    const initial = await pull();
+    for (const [key, id] of [
+      ['ArrowUp','restart'], ['ArrowDown','nudgel'], ['End','restart'],
+      ['ArrowUp','speedbtn'], ['ArrowDown','restart'], ['Home','nudgel'],
+      ['Escape','morebtn'], ['ArrowDown','nudgel'], ['End','restart']
+    ]) {
+      await page.keyboard.press(key);
+      assert.equal(await focus(), id, key + ' moves to ' + id);
+    }
+    assert.equal(await pull(), initial, 'More never adjusts shot power');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('#moremenu:popover-open').count(), 0, 'Tab out dismisses More');
+    assert.notEqual(await focus(), 'morebtn', 'Tab continues to the next control');
   } finally { await browser.close(); await srv.close(); }
 });
