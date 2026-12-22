@@ -12,6 +12,8 @@
 
 ## Decisions
 
+- Show me is available after three misses. Lesson examples have no share link. Copy link becomes available again when the player returns to a recorded shot.
+
 - A press owns its drag until release. Escape, lost capture, cancellation or leaving the page restores the
   shot and clears the press. The first Escape belongs to the innermost control. Keep its repeats there so a
   menu over replay takes one press to dismiss and the recording takes another.

@@ -389,7 +389,7 @@ export function bindReplay(get, canStart) {
       const label = (seek ? seek.before.paused : s.paused) ? 'Resume' : 'Pause';
       if (pause.textContent !== label) pause.textContent = label;
       dis(btn, !s.active && (!n || !ready));
-      if (share) dis(share, !r.link || n === 0);
+      if (share) dis(share, !r.link || n === 0 || (s.active && s.index < 0));
       const o = r.opened?.();   // a shared shot opened from a link: say so, and warn when this browser plays it differently
       if (o && o !== seen) {
         seen = o;
