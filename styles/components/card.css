@@ -1,8 +1,8 @@
 @layer components {
   .ui-card {
-    padding: var(--surface-pad);
+    padding: var(--surface-inner);
     border-radius: var(--radius-l);
-    border: 1px solid var(--edge-strong);
+    border: var(--surface-border) solid var(--edge-strong);
     background: var(--glass-card);
     box-shadow: var(--shadow-sheet);
     text-align: center;

@@ -1,13 +1,16 @@
 @layer components {
-  /* Cards, confirmation dialogs and disclosures align their actions to the
-     same inset. The host can reduce it when the available column narrows. */
-  .ui-card, .ui-dialog:where([data-variant=confirmation]), .ui-panel:where([data-variant=disclosure]) {
+  /* Measure the inset from the outside of a surface. Its border consumes
+     part of that inset, while internal gaps keep the full spacing. */
+  .ui-card, .ui-dialog:where([data-variant=confirmation],[data-variant=sheet]),
+  .ui-panel:where([data-variant=disclosure],[data-variant=sheet]) {
     --surface-pad: var(--panel-pad);
+    --surface-border: 1px;
+    --surface-inner: calc(var(--surface-pad) - var(--surface-border));
   }
   .ui-panel:where([data-variant=sheet],[data-variant=disclosure]) {
     background: var(--bg2);
     border-radius: var(--radius-l);
-    border: 1px solid var(--line);
+    border: var(--surface-border) solid var(--line);
   }
   .ui-panel:where([data-variant=sheet]) {
     display: grid;
@@ -24,13 +27,13 @@
   .ui-panel:where([data-variant=header]) {
     flex: none;
     justify-content: space-between;
-    padding: var(--panel-pad) var(--panel-pad) 0;
+    padding: var(--surface-inner) var(--surface-inner) 0;
   }
   .ui-panel:where([data-variant=body]) {
     overflow: auto;
     overscroll-behavior: contain;
     scroll-padding-block: var(--row-pad);
-    padding: var(--group-gap) var(--panel-pad) var(--panel-pad);
+    padding: var(--group-gap) var(--surface-inner) var(--surface-inner);
   }
   .ui-panel:where([data-variant=sample]) {
     overflow: hidden;
@@ -49,7 +52,7 @@
     justify-content: space-between;
     align-items: baseline;
   }
-  .ui-panel:where([data-variant=disclosure]) { padding: var(--surface-pad); color: var(--ink); }
+  .ui-panel:where([data-variant=disclosure]) { padding: var(--surface-inner); color: var(--ink); }
   .ui-panel > :where(summary) {
     min-height: var(--control-h);
     cursor: pointer;

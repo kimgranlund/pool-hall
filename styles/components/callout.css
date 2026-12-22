@@ -7,6 +7,12 @@
     padding: var(--row-pad) 14px;
     box-shadow: var(--shadow-sheet);
   }
+  /* The compact lesson can put Skip directly below a choice. Follow the
+     label colour so the inset ring works on both selected and idle fills. */
+  :where(.ui-callout) .ui-button:where(:focus-visible,[data-look=focus]) {
+    outline-offset: -4px;
+    outline-color: currentColor;
+  }
   .ui-callout > :where(p) { margin: 0; }
   .ui-callout:where([data-variant=steps]) {
     display: grid;

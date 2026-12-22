@@ -100,5 +100,5 @@
 .review-families { display:block; font-weight:600; color:var(--mute); margin-top:var(--row-pad) }
 .review-links { display:flex; flex-wrap:wrap; gap:0 var(--group-gap) }
 .review-links a { display:inline-flex; align-items:center; min-height:44px; font-weight:600 }
-.state-name.review-mark { color:var(--accent) }
+.state-name.review-mark { color:var(--chart-known) }
 .state-name.review-mark::before { content:none }

@@ -181,12 +181,11 @@ for (const [name,note] of Object.entries(usage)) {
 function reviewIndex() {
   const summary = $('findings').querySelector('summary');
   const count = new Set(findings.flatMap(issue => issue.families)).size;
-  summary.textContent = `Geometry review · ${count} of ${Object.keys(componentIndex).length} need work`;
-  document.querySelector('.introduction a[href="#findings"]').textContent = `Review ${findings.length} geometry findings ↓`;
+  summary.textContent = `Geometry fixes · ${count} components`;
+  document.querySelector('.introduction a[href="#findings"]').textContent = `Review ${findings.length} geometry fixes ↓`;
   const list = $('findings').querySelector('.review-list');
-  const total = selector => $('catalog').querySelectorAll(selector).length;
   $('findings').querySelector('.review-scope').textContent =
-    `${total('.variant')} variants · ${total('.example')} examples · ${findings.length} findings. Checked at 1280, 390 and 320 px. Game links open both layouts.`;
+    'Try the examples below at full size. Links marked ↗ open the game on desktop and phone. Use 1∶1 to inspect the controls and Narrow to 320 px to check the smallest layout.';
   for (const issue of findings) {
     const row = el('article','review-item');
     row.id = 'review-' + issue.id;
@@ -294,9 +293,7 @@ export function build() {
       section.append(head);
       for (const issue of findings.filter(item => item.families.includes(name))) {
         link.classList.add('review-nav');
-        const scope = issue.samples?.some(id => id === section.id || id.startsWith(section.id + '-'))
-          ? 'Needs work' : 'Needs work in game';
-        const note = el('a','review-mark review-link',scope + ' · ' + issue.title);
+        const note = el('a','review-mark review-link','Review · ' + issue.title);
         note.href = '#review-' + issue.id;
         section.append(note);
       }

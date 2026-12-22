@@ -27,7 +27,7 @@ export async function searchIndex(game, manifest) {
     add(name, 'Components', 'components.html#' + id, aliases[name], 'variants states');
   }
   for (const issue of findings) {
-    add(issue.title,'Geometry review','components.html#review-' + issue.id,...issue.families,issue.scope,'needs work');
+    add(issue.title,'Geometry review','components.html#review-' + issue.id,...issue.families,issue.scope,'geometry fixes');
   }
   for (const [family, examples] of components) {
     for (const [label, selector, scenes] of examples) {

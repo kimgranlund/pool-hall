@@ -1,19 +1,19 @@
-// One finding can span several families. Sample keys are stable variant or
+// One geometry check can span several families. Sample keys are stable variant or
 // family IDs. Game keys are exact shortcuts, including the starting state.
 export const findings = [
   {
-    id:'toolbar', title:'Toolbar hints cover the shot controls', scope:'Phone · game',
+    id:'toolbar', title:'Toolbar hints and focus', scope:'Phone · game',
     families:['Toolbar'],
-    note:'Focus Spin at 390 px. The hint covers the power labels. At 320 px hints can overlap the raised aim controls. The full-bleed bar also leaves only 0–3 px for a 5 px focus ring. Move hints clear of the controls and inset the ring at the screen edge.',
+    note:'Focus Spin with the power controls visible at 390 px. At 320 px, check the raised aim controls too. The hint should leave every label readable and the full focus ring should stay on screen.',
     game:[
       ['Spin','power-medium/game-controls/selected-focus'],
       ['Aim at 320 px','toolbar/game-controls/nudge-focus']
     ]
   },
   {
-    id:'column', title:'The right column clips keyboard focus', scope:'Desktop · game',
+    id:'column', title:'Focus clearance in the shot and replay column', scope:'Desktop · game',
     families:['Button','Stepper','Slider','Segmented control'],
-    note:'Focus the replay speed or angle controls, or use Home and End on the scrubber. The scrolling column cuts off the 5 px outline and the 6 px thumb halo. Allow 6 px of clearance on both sides without shrinking the controls.',
+    note:'Use Home and End on the focused scrubber. Its 6 px halo should stay visible at either end. Check the outer edges of the replay speed and angle controls too. The scroll area extends into the gutter so the buttons keep their width.',
     game:[
       ['Replay speed','replay-seek-500/speed-segments/focus'],
       ['Scrubber','replay-seek-500/scrubber/focus'],
@@ -26,23 +26,24 @@ export const findings = [
     ]
   },
   {
-    id:'resize', title:'Text can disappear after resizing', scope:'Desktop · gallery and game',
+    id:'resize', title:'Minimum text area height', scope:'Desktop · gallery and game',
     families:['Text area'],
-    note:'Drag the bottom corner up in Chromium. Both editors can shrink to 26 px, leaving only padding and borders. Keep at least 48 px of height so one line stays visible.',
+    note:'Drag the bottom corner of either text area or the game log upwards. The field stops at 48 px, leaving room for one line of text.',
     samples:['text-area-editor','text-area-copy'],
     game:[['Game log','log-manual/game-log']]
   },
   {
-    id:'actions', title:'Menu labels shift by 6 px', scope:'Desktop and phone · gallery',
+    id:'actions', title:'Aligned action labels', scope:'Desktop and phone · gallery and game',
     families:['Menu'],
-    note:'In Actions, Zoom in and Zoom out start at 40 px. Reset zoom starts at 46 px. Centre the 22 and 28 px icons in one 28 px slot. The game’s More menu already uses equal slots.',
-    samples:['menu-actions'], states:['Open','Hover','Focus','Pressed','Item disabled']
+    note:'Compare Zoom in, Zoom out and Reset zoom. The 22 and 28 px icons share a 28 px slot. Every label starts 46 px from the row edge. Open More to check the same alignment in the game.',
+    samples:['menu-actions'], states:['Open','Hover','Focus','Pressed','Item disabled'],
+    game:[['More menu','play-more/more-menu/open']]
   },
   {
-    id:'gap', title:'Focus rings touch the next action', scope:'Desktop and phone · gallery and game',
+    id:'gap', title:'Focus in tight groups', scope:'Desktop and phone · gallery and game',
     families:['Stepper','Callout','Button'],
-    note:'A 3 px outline with a 2 px offset crosses a 4 px gap. In the lesson at 320 px it also reaches the Skip row. Use a closer ring or a 6 px gap in tight groups. Keep the 44 px targets.',
-    samples:['stepper-angle','stepper-time','stepper-percentage'], states:['Focus'],
+    note:'Focus a stepper button. The 3 px ring leaves 1 px clear of its neighbour. In the lesson, focus each choice and Skip. The rings sit inside their buttons, keeping the full 44 px targets.',
+    samples:['stepper-angle','stepper-time','stepper-percentage','callout-steps'], states:['Focus','Start','In progress','Complete'],
     game:[
       ['Power steps','power-medium/power-steps/focus'],
       ['Lesson callout','lesson-call/lesson-callout'],
@@ -50,9 +51,9 @@ export const findings = [
     ]
   },
   {
-    id:'inset', title:'Borders add 1 px to the content inset', scope:'Desktop and phone · gallery and game',
+    id:'inset', title:'Content insets include the border', scope:'Desktop and phone · gallery and game',
     families:['Card','Dialog','Panel'],
-    note:'Content starts 25 px from the outer edge on regular surfaces and 13 px on compact ones. Count the 1 px border inside the 24 or 12 px inset so nested corners share a centre. Check the Settings side insets at 320 px too.',
+    note:'Measure from the outer edge to the content. The 1 px border counts towards the 24 px regular inset or 12 px compact inset. Check the narrower side insets in Settings at 320 px.',
     samples:['card','dialog-confirmation','panel-disclosure'],
     states:['Default','Choice','Summary','Open','Expanded','Collapsed'],
     game:[

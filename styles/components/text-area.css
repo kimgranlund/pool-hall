@@ -3,6 +3,7 @@
   .ui-text-area {
     border-radius: var(--radius-s);
     height: 96px;
+    min-block-size: var(--control-h);
     padding: var(--row-pad) calc(var(--control-pad) - 1px);
     resize: vertical;
     font: var(--text-m)/var(--control-line) var(--font-ui);

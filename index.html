@@ -307,6 +307,11 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
  grid-template-areas:"left center right" "left info right" "left bar right";column-gap:clamp(10px,1.4vw,20px);row-gap:6px;height:100vh;height:100dvh;padding:clamp(8px,1.4vw,18px);overflow-x:clip}
 .left{grid-area:left}.center{grid-area:center}.right{grid-area:right}.info{grid-area:info}.toolbar{grid-area:bar}
 .left,.right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:none}
+/* Scrolling also clips across the column. Extend the scrollport into the
+   gutter by the scrubber halo without narrowing the controls or the table. */
+@media (orientation:landscape),(min-width:901px){
+ .game:not([data-bleed]) .right{margin-inline:-6px;padding-inline:6px;scroll-padding-block:6px}
+}
 .left{justify-content:flex-end}
 .left>*,.right>*{flex-shrink:0}
 .center{position:relative;z-index:0;display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0;overflow-x:visible;overflow-y:clip;padding-block:calc(12px + var(--lift)) 12px;margin-block:-12px}   /* the cue butt may run out over the side columns (under their controls) to the window edge, but not down over the text; overflow-clip-margin needs both axes clipped, so the 12 px of room for the focus ring and the pod is padding */
@@ -444,7 +449,7 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
 #replayrate:not(:empty){color:var(--accent);background:var(--bg2);border-radius:var(--radius-xs);
  font:700 var(--text-s)/var(--caption-line) var(--font-ui);padding-inline:2px}
 #replay .replay-time{display:flex;flex-wrap:wrap;justify-content:space-between;margin:0 0 var(--seg-pad);font-variant-numeric:tabular-nums;color:var(--ink)}
-.replay-steps{margin-block:var(--seg-pad)}
+.replay-steps{margin-block:var(--seg-pad) 6px}
 #dismissshare{padding-inline:var(--seg-pad)}
 #replay:has(#scrub:disabled){gap:var(--caption-gap)}
 #replay:has(#scrub:disabled) :is(.transport,.rates,.replay-time,.replay-steps){display:none}
@@ -598,7 +603,7 @@ html:has(#settings[open]){overflow:hidden}
 }
 /* The cards share the table's box. Keep a 12 px inner corner on either phone orientation. */
 @media(orientation:portrait) and (max-width:900px),(orientation:landscape) and (max-height:520px){
- #endcard,#choicecard{padding:var(--row-pad);border-radius:calc(var(--row-pad) + var(--radius-s))}
+ #endcard,#choicecard{--surface-pad:var(--row-pad);border-radius:calc(var(--surface-pad) + var(--radius-s))}
  .endx{top:6px;right:6px}
  #endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px}.endcap{margin:0 0 10px}.endxp{margin:0 0 4px}
 }
@@ -617,7 +622,7 @@ html:has(#settings[open]){overflow:hidden}
  .rows .set:has(select){margin-inline:calc(-1 * var(--control-pad));padding-inline:var(--control-inset)}
 }
 @media(max-width:370px){
- .setbody,.sethead{padding-inline:var(--row-pad)}
+ .setbody,.sethead{padding-inline:calc(var(--row-pad) - var(--surface-border))}
  #settings .settabs{margin-inline:calc(-1 * var(--seg-pad));flex-basis:calc(100% + 2 * var(--seg-pad))}
 }
 /* full bleed (docs/mobile-full-bleed.md): player mode on an upright touch phone, on unless Settings turns it off. The view sets data-bleed,
@@ -653,7 +658,7 @@ html:has(#settings[open]){overflow:hidden}
 /* the spin face (step 4b): a tap on the cue ball opens the spin control beside the ball, larger, with the named spins under
    it; a tap anywhere else on the table closes it (src/input/controls.js, which writes --fx and --fy, the face's top left
    corner, once as it opens). The toolbar's spin button opens it too. */
-#quick{display:flex;flex-wrap:wrap;gap:var(--seg-pad);margin-top:var(--caption-gap)}
+#quick{display:flex;flex-wrap:wrap;gap:var(--seg-pad);margin-top:var(--caption-gap);--button-focus-offset:0px}
 .angle-steps{margin-top:var(--caption-gap);--stepper-pad:0}
 .game:not([data-bleed]) #quick button{flex-basis:42%}
 .game:not([data-bleed]) #quick [data-quick=stop]{flex-basis:100%}
@@ -752,6 +757,25 @@ html:has(#settings[open]){overflow:hidden}
 }
 .game[data-bleed] .toolbar{left:0;right:0;margin:0 auto;width:max-content;bottom:calc(100% - var(--nose-bottom) + 12px);transform:translateY(8px)}
 .game[data-bleed][data-controls=shown] .toolbar{transform:none}
+/* The row above a portrait toolbar belongs to power, replay or fine aim.
+   Follow the visible controls as they change height. More prints inline labels. */
+@media(orientation:portrait) and (max-width:900px){
+ .right,.game[data-bleed] #stroke-actions{anchor-name:--shot-controls}
+ .toolbar{--hint-bottom:82dvh;--hint-gap:var(--seg-pad)}
+ .game[data-bleed] .toolbar{--hint-bottom:45dvh;--hint-gap:var(--caption-gap)}
+ /* Avoid keeping a fixed layer for each idle hint during a shot. */
+ .toolbar .ic:where(:not(:focus-visible,:hover,:popover-open *))::after{display:none}
+ .toolbar .ic:where(:not(:popover-open *))::after{
+  position:fixed;left:50%;right:auto;translate:-50% 0;bottom:var(--hint-bottom);
+  bottom:calc(anchor(--shot-controls top,var(--hint-bottom)) + var(--hint-gap))}
+ /* A 64 px message row leaves two lines above a 28 px hint in the 6 px grid gap. */
+ .game:not([data-bleed]):has(.toolbar .ic:focus-visible) .info:has(#push[hidden]){justify-content:start;padding-bottom:var(--panel-pad)}
+ .game:not([data-bleed]):has(#push:not([hidden])) .toolbar{--hint-gap:calc(var(--info-h) + var(--score-h) + var(--panel-pad))}
+ @media(hover:hover){
+  .game:not([data-bleed]):has(.toolbar .ic:enabled:hover) .info:has(#push[hidden]){justify-content:start;padding-bottom:var(--panel-pad)}
+  .toolbar:has(.ic:enabled:hover) .ic:where(:not(:hover,:popover-open *))::after{opacity:0}
+ }
+}
 .game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
 @media(orientation:portrait) and (max-width:355px),(orientation:landscape) and (max-height:355px){
  .game:not([data-bleed]) .toolbar{gap:0;padding:var(--bar-gap)}
@@ -958,7 +982,7 @@ html:has(#obsetup[open]){overflow:hidden}
 #obsetup{padding:16px}
 #obsetup[open] + #settings .match-now,#obsetup:not([open]) + #settings .match-later{display:none}
 .obpanel{width:min(760px,100%);max-height:100%;animation:obin .3s both}
-.obscroll{overflow-y:auto;padding:var(--panel-pad);display:grid;gap:var(--group-gap);align-content:start}
+.obscroll{overflow-y:auto;padding:var(--surface-inner) var(--surface-inner) var(--panel-pad);display:grid;gap:var(--group-gap);align-content:start}
 .obtitle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--caption-gap)}
 .obtitle .set{padding:0}
 @media(max-width:520px){.obtitle .set{width:100%}}
@@ -968,13 +992,13 @@ html:has(#obsetup[open]){overflow:hidden}
 .obrow{display:grid;gap:var(--caption-gap)}
 .obrow[hidden]{display:none}
 .obstepper{justify-self:start;--stepper-surface:var(--bg)}
-.obfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:var(--row-pad) var(--panel-pad);border-top:1px solid var(--line);background:var(--bg2)}
+.obfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:var(--row-pad) var(--surface-inner) calc(var(--row-pad) - var(--surface-border));border-top:1px solid var(--line);background:var(--bg2)}
 .obfoot button{padding-inline:var(--seg-pad)}
 .obfoot .primary{min-width:160px}
 .obfoot .link{margin-right:auto}
 @media(max-width:600px){
  #obsetup{padding:0}
- .obpanel{width:100%;height:100%;border-radius:0;border:0}
+ .obpanel{--surface-border:0px;width:100%;height:100%;border-radius:0}
  .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
  .obfoot{padding-bottom:max(var(--row-pad),env(safe-area-inset-bottom))}
  .obfoot .primary{flex:1;min-width:72px}

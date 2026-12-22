@@ -417,7 +417,7 @@ export function wireMoments(shortcuts) {
     }
     $('moment-description').textContent = (item.component ? item.component + ' · ' : '') + item.note;
     if (item.finding) {
-      const review = node('a','Needs work · ' + item.finding.title);
+      const review = node('a','Review · ' + item.finding.title);
       review.className = 'review-mark review-link';
       review.href = 'components.html#review-' + item.finding.id;
       $('moment-description').append(review);

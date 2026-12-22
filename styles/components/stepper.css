@@ -12,6 +12,10 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
+  /* A 3 px ring leaves 1 px clear in the 4 px gap. */
+  .ui-stepper:where([data-variant=pair],[data-variant=power]) {
+    --button-focus-offset: 0px;
+  }
   .ui-stepper:where([data-variant=pair],[data-variant=power]) > :where(.ui-button) {
     padding: 0 var(--stepper-pad, var(--seg-pad));
     min-width: 44px;

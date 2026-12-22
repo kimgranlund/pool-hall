@@ -457,7 +457,7 @@ export function componentGallery(game) {
           a.className = 'review-mark';
           a.setAttribute('aria-description',finding.title);
           if (!info.querySelector('.review-link')) {
-            const review = node('a','Needs work · ' + finding.title);
+            const review = node('a','Review · ' + finding.title);
             review.className = 'review-mark review-link';
             review.href = 'components.html#review-' + finding.id;
             info.append(review);

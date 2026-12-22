@@ -290,6 +290,20 @@ async function standaloneCheck(page, touch) {
   assert.equal(await steps.count(),35);
   const stepSizes = () => steps.evaluateAll(rows => rows.map(row => [row.offsetWidth,row.offsetHeight]));
   const solidSteps = await stepSizes();
+  const tightFocus = steps.locator(':scope:not([data-variant=value]) > [data-look=focus]');
+  assert.equal(await tightFocus.count(),4);
+  assert.ok(await tightFocus.evaluateAll(buttons => buttons.every(b => {
+    const ring = getComputedStyle(b), group = getComputedStyle(b.parentElement);
+    return ring.outlineWidth === '3px' &&
+      parseFloat(ring.outlineOffset) + parseFloat(ring.outlineWidth) < parseFloat(group.columnGap);
+  })));
+  const editors = page.locator('#text-area textarea');
+  assert.equal(await editors.count(),11);
+  assert.ok(await editors.evaluateAll(fields => fields.every(field => {
+    const css = getComputedStyle(field);
+    return css.minHeight === '48px' && parseFloat(css.minHeight) >= parseFloat(css.lineHeight) +
+      parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + 2;
+  })));
   assert.ok(await steps.evaluateAll(rows => rows.every(row => {
     const value = row.dataset.variant === 'value';
     const [less,more] = row.querySelectorAll('.ui-button');
@@ -313,6 +327,13 @@ async function standaloneCheck(page, touch) {
   const menuSizes = () => panels.evaluateAll(nodes => nodes.map(n => [n.offsetWidth,n.offsetHeight]));
   const solidMenus = await menuSizes();
   assert.equal(solidMenus.length,25);
+  const menuRows = page.locator('#menu-actions .ui-menu[data-open] .ui-menu__item');
+  assert.equal(await menuRows.count(),15);
+  assert.ok(await menuRows.evaluateAll(rows => rows.every(row => {
+    const icon = row.querySelector('svg').getBoundingClientRect(), style = getComputedStyle(row);
+    const start = parseFloat(style.paddingInlineStart) + parseFloat(style.gridTemplateColumns) + parseFloat(style.columnGap);
+    return start === 46 && Math.abs(icon.left + icon.width/2 - row.getBoundingClientRect().left - 23) < .1;
+  })));
   assert.ok(await panels.evaluateAll(nodes => nodes.every(n =>
     getComputedStyle(n).backdropFilter === 'none' && getComputedStyle(n).borderRadius === '29px' &&
     n.scrollWidth <= n.clientWidth &&
@@ -606,14 +627,22 @@ async function standaloneCheck(page, touch) {
   const actionGap = node => node.lastElementChild.getBoundingClientRect().top -
     node.querySelector('p').getBoundingClientRect().bottom;
   const pad = page.viewportSize().width <= 600 ? 12 : 24;
-  for (const surface of await page.locator('.ui-card,dialog[open]').all()) {
-    assert.equal(await surface.evaluate(actionGap),pad);
-    assert.equal(await surface.evaluate(n => getComputedStyle(n).paddingTop),pad + 'px');
-  }
+  const checkInsets = async inset => {
+    const surfaces = page.locator('.ui-card,dialog[open],.ui-panel[data-variant=disclosure]');
+    // Measure from the outside, including the border. Internal gaps stay full size.
+    const edges = await surfaces.evaluateAll(nodes => nodes.map(node => {
+      const box = node.getBoundingClientRect(), first = node.firstElementChild.getBoundingClientRect();
+      const last = node.open === false ? first : node.lastElementChild.getBoundingClientRect();
+      return [first.top - box.top,box.right - first.right,box.bottom - last.bottom,first.left - box.left];
+    }));
+    assert.deepEqual(edges,Array(6).fill([inset,inset,inset,inset]));
+    for (const surface of await page.locator('.ui-card,dialog[open]').all()) {
+      assert.equal(await surface.evaluate(actionGap),inset);
+    }
+  };
+  await checkInsets(pad);
   assert.ok(await page.locator('.ui-card').evaluateAll(cards => cards.every(card =>
-    card.getBoundingClientRect().top === card.parentElement.getBoundingClientRect().top &&
-    card.firstElementChild.getBoundingClientRect().top - card.getBoundingClientRect().top ===
-      parseFloat(getComputedStyle(card).paddingTop) + 1)));
+    card.getBoundingClientRect().top === card.parentElement.getBoundingClientRect().top)));
   const stacked = () => first('#list-recessed dl').evaluate(list => {
     const term = list.querySelector('dt').getBoundingClientRect();
     const detail = list.querySelector('dd').getBoundingClientRect();
@@ -632,10 +661,10 @@ async function standaloneCheck(page, touch) {
     await page.click('#phone-width');
     assert.equal(await page.locator('#catalog').evaluate(n => n.offsetWidth),351);
     assert.ok(await stacked());
-    assert.equal(await first('.ui-card').evaluate(actionGap),12);
+    await checkInsets(12);
     assert.ok(await first('#switch label').evaluate(n => n.getBoundingClientRect().bottom < innerHeight));
     await page.click('#full-width');
-    assert.equal(await first('.ui-card').evaluate(actionGap),24);
+    await checkInsets(24);
     assert.ok(await first('#switch input').isChecked());
   }
   await first('#button .primary').click();
@@ -1062,6 +1091,20 @@ async function layoutChecks(page) {
     await panel.locator('[data-device=phone]').evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
   };
   await page.selectOption('#component-phone','320');
+  for (const [path,selector] of [
+    ['toolbar/game-controls/nudge-focus','#stroke-actions'],
+    ['power-medium/game-controls/selected-focus','.right']
+  ]) {
+    await check(path);
+    assert.ok(await phone.locator('#gamebar').evaluate((bar,controls) => {
+      const tool = bar.querySelector('[data-look="focus-visible"]');
+      const hint = getComputedStyle(tool,'::after');
+      const limit = bar.ownerDocument.querySelector(controls).getBoundingClientRect().top;
+      return hint.display !== 'none' && hint.position === 'fixed' &&
+        bar.ownerDocument.defaultView.innerHeight - parseFloat(hint.bottom) <= limit - 3 &&
+        parseFloat(getComputedStyle(bar).outlineOffset) <= -3;
+    },selector));
+  }
   await check('toolbar/more-menu/closed');
   for (const device of ['desktop','phone']) {
     const sample = panel.locator('[data-device=' + device + ']');
@@ -1082,10 +1125,24 @@ async function layoutChecks(page) {
   assert.equal(await desk.locator('#table').evaluate(n => getComputedStyle(n).outlineWidth),'2px');
   assert.equal(await phone.locator('#tablewrap').evaluate(n => getComputedStyle(n,'::after').borderTopWidth),'2px');
   await check('replay-seek-500/scrubber/focus');
+  // Both end stops need room to paint the thumb halo outside the range.
+  assert.ok(await desk.locator('.right').evaluate(column => {
+    const clip = column.getBoundingClientRect(), range = column.querySelector('#scrub').getBoundingClientRect();
+    return range.width === 150 && range.left - clip.left >= 6 && clip.right - range.right >= 6;
+  }));
   for (const frame of [desk,phone]) {
     assert.ok(await frame.locator('#scrub').evaluate(n => n.dataset.look === 'focus-visible' &&
       getComputedStyle(n).backgroundImage.includes('linear-gradient') &&
       getComputedStyle(n).getPropertyValue('--sp-level') === '50%'));
+  }
+  await check('lesson-call/place-and-call');
+  for (const frame of [desk,phone]) {
+    const choice = frame.locator('#obcall [data-ob=place]');
+    await choice.evaluate(node => node.dataset.look = 'focus-visible');
+    assert.ok(await choice.evaluate(node => {
+      const style = getComputedStyle(node);
+      return node.offsetHeight >= 44 && style.outlineWidth === '3px' && parseFloat(style.outlineOffset) <= -3;
+    }));
   }
   await check('choice/choice-buttons');
   for (const frame of [desk,phone]) {
