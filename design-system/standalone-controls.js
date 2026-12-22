@@ -81,22 +81,65 @@ function link(state, inline) {
   return a;
 }
 
-function menu(state) {
-  const wrap = el('div','ui-menu');
-  const opener = button('Options');
-  opener.append(icon('caret'));
-  const list = named(el('div','ui-options'),'Order');
+function menu(kind,state) {
+  const action = kind === 'Actions', multi = kind === 'Multiple choice';
+  const wrap = el('div','menu-example');
+  const opener = action ? iconButton('more','Zoom options') : button('');
+  opener.classList.add('ui-menu__trigger');
+  const label = stableLabel('Options','Options');
+  const reading = el('output','','100%');
+  if (action) {
+    const head = el('div','menu-actions');
+    head.append(opener,reading);
+    wrap.append(head);
+  } else {
+    const caret = icon('caret');
+    caret.classList.add('ui-menu__caret');
+    opener.append(label,caret);
+    wrap.append(opener);
+  }
+  const list = named(el('div','ui-menu'),action ? 'Zoom' : multi ? 'Columns' : 'Order');
+  list.id = 'menu-items-' + ++serial;
+  list.dataset.variant = action ? 'actions' : 'choices';
   list.setAttribute('role','menu');
-  const options = ['Name','Date','Size'].map((label,i) => {
-    const b = el('button','',label);
-    b.setAttribute('role','menuitemradio');
-    b.ariaChecked = String(i === 0);
+  opener.setAttribute('aria-haspopup','menu');
+  opener.setAttribute('aria-controls',list.id);
+  const trigger = kind === 'Trigger' || state === 'Closed' || state === 'Disabled';
+  const selected = state.startsWith('Selected');
+  const look = selected ? looks.find(l => state.endsWith(l.toLowerCase())) : state;
+  if (trigger) preview(opener,look);
+  const labels = action ? ['Zoom in','Zoom out','Reset zoom'] : ['Name','Date','Size'];
+  let zoom = 100;
+  const options = labels.map((text,i) => {
+    const b = action ? iconButton(['plus','minus','undo'][i],text) : button(text,'quiet');
+    b.classList.add('ui-menu__item');
+    b.setAttribute('role',action ? 'menuitem' : multi ? 'menuitemcheckbox' : 'menuitemradio');
     b.tabIndex = -1;
-    b.append(icon('pass'));
-    if (i === 1) preview(b,state === 'Item disabled' ? 'Disabled' : state);
+    if (action) b.removeAttribute('title');
+    else {
+      const mark = icon('pass');
+      mark.classList.add('ui-menu__check');
+      b.append(mark);
+      b.ariaChecked = String(multi ? i === 0 || (i === 1 && selected) : i === (selected ? 1 : 0));
+      if (!multi && selected) label.firstChild.textContent = 'Date';
+    }
+    if (!trigger && i === 1) preview(b,look === 'Item disabled' ? 'Disabled' : look);
     b.onclick = () => {
-      for (const item of options) item.ariaChecked = String(item === b);
-      opener.firstChild.textContent = label;
+      if (multi) {
+        b.ariaChecked = String(b.ariaChecked !== 'true');
+        return;
+      }
+      if (action) {
+        zoom = i === 2 ? 100 : Math.min(200,Math.max(25,zoom + (i ? -25 : 25)));
+        reading.value = zoom + '%';
+        options[0].disabled = zoom === 200;
+        options[1].disabled = zoom === 25;
+        if (b.disabled) options[2].focus();
+        if (i !== 2) return;
+      } else {
+        for (const item of options) item.ariaChecked = String(item === b);
+        label.firstChild.textContent = text;
+      }
       show(false);
       opener.focus();
     };
@@ -105,37 +148,37 @@ function menu(state) {
   });
   function show(open) {
     opener.ariaExpanded = String(open);
+    list.toggleAttribute('data-open',open);
     list.hidden = !open;
   }
-  opener.setAttribute('aria-haspopup','menu');
-  opener.disabled = state === 'Disabled';
-  opener.onclick = () => {
-    show(list.hidden);
-    if (!list.hidden) options[0].focus();
-  };
+  function open(last) {
+    show(true);
+    options.filter(item => !item.disabled).at(last ? -1 : 0).focus();
+  }
+  opener.onclick = () => list.hidden ? open(false) : show(false);
   wrap.onkeydown = e => {
-    const live = options.filter(item => !item.disabled);
-    const i = live.indexOf(e.target);
-    const keys = {ArrowDown:(i+1)%live.length,ArrowUp:i <= 0 ? live.length-1 : i-1,Home:0,End:live.length-1};
-    if (Object.hasOwn(keys,e.key)) {
+    if (e.target === opener && ['ArrowDown','ArrowUp'].includes(e.key)) {
       e.preventDefault();
-      show(true);
-      live[keys[e.key]].focus();
-    } else if (e.key === 'Escape') {
+      open(e.key === 'ArrowUp');
+    } else if (!list.hidden && e.key === 'Escape') {
+      e.preventDefault();
       show(false);
       opener.focus();
     }
   };
+  navigate(list,options,true,() => {});
+  // Safari can blur the focused item before dispatching a mouse click.
+  wrap.onmousedown = e => e.target.closest('button:enabled')?.focus();
   wrap.onfocusout = e => { if (!wrap.contains(e.relatedTarget)) show(false); };
-  show(!['Closed','Disabled'].includes(state));
-  wrap.append(opener,list);
+  show(!trigger);
+  wrap.append(list);
   return wrap;
 }
 
 // Keyboard navigation for groups with a single tab stop.
 function navigate(group, items, vertical, activate) {
-  const live = items.filter(item => !item.disabled);
   group.addEventListener('keydown',e => {
+    const live = items.filter(item => !item.disabled);
     const i = live.indexOf(e.target);
     if (i < 0) return;
     const positions = {Home:0,End:live.length-1,
@@ -186,13 +229,15 @@ function toolbar(kind,state) {
 
   // Keep open samples inline so several examples can be compared at once.
   const wrap = el('div','toolbar-disclosure'), trigger = items[2];
-  const panel = named(el('div','ui-toolbar__panel'),'More tools');
+  const panel = named(el('div','ui-toolbar__panel ui-menu'),'More tools');
+  panel.dataset.variant = 'actions';
   panel.setAttribute('role','group');
   panel.id = 'toolbar-tools-' + ++serial;
-  trigger.classList.add('ui-toolbar__overflow');
+  trigger.classList.add('ui-toolbar__overflow','ui-menu__trigger');
   trigger.setAttribute('aria-controls',panel.id);
   const options = [['enter','Expand'],['settings','Settings']].map(([key,label],i) => {
     const option = tool(key,label);
+    option.classList.add('ui-menu__item');
     if (i === 0 && state.startsWith('Open · ')) preview(option,state.slice(7));
     option.onclick = () => { show(false); trigger.focus(); };
     panel.append(option);
@@ -470,7 +515,12 @@ export function controls(add) {
   }
   add('Button','Disclosure',examples([...looks,'Expanded','Expanded · Hover','Expanded · Focus','Expanded · Pressed','Expanded · Disabled'],disclosure),120);
   for (const kind of ['Inline','Action']) add('Link',kind,examples(looks,s => link(s,kind === 'Inline')),112);
-  add('Menu','',examples(['Closed','Open','Hover','Focus','Pressed','Item disabled','Disabled'],menu),166);
+  const menuRows = ['Open','Hover','Focus','Pressed','Item disabled'];
+  add('Menu','Trigger',examples(['Closed',...looks.slice(1)],s => menu('Trigger',s)),130);
+  for (const kind of ['Single choice','Multiple choice','Actions']) {
+    const states = kind === 'Actions' ? ['Closed','Disabled',...menuRows] : [...menuRows,...selectedStates];
+    add('Menu',kind,examples(states,s => menu(kind,s)),182);
+  }
   for (const kind of ['Horizontal','Grouped','Compact','Vertical','More']) {
     const states = kind === 'More' ? [...looks,'Open','Open · Hover','Open · Focus','Open · Pressed','Open · Disabled']
       : [...looks,...selectedStates,'All disabled'];

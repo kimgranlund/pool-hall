@@ -14,7 +14,7 @@
   <p id="error" role="alert" hidden>Couldn’t read the stylesheets. Serve the repository root over HTTP and reload.</p>
   <section id="css-overview">
     <div class="heading"><h1>CSS Architecture</h1><a href="#css-layers">Cascade layers ↓</a><a href="#css-conventions">Conventions ↓</a></div>
-    <p class="intro">The game and component library share one Toolbar stylesheet. Compare <a href="components.html#toolbar">toolbar variants and states</a>, try <a href="patterns.html#state-toolbar/game-controls">the desktop and phone controls</a> or inspect the <a href="?file=shared&amp;filter=Toolbar#css-rules">shared selectors</a>.</p>
+    <p class="intro">The game and component library share one Menu stylesheet. Compare <a href="components.html#menu">menu variants and states</a>, try <a href="patterns.html#state-play-more/more-menu/open">More on desktop and phone</a> or inspect the <a href="?file=shared&amp;filter=Menu#css-rules">shared selectors</a>.</p>
     <div class="audit">
       <div class="audit__head"><h2>Selector specificity</h2><span class="audit__meta" id="audit-source">Reading stylesheets…</span></div>
       <div id="audit-chart"></div>
@@ -92,12 +92,17 @@
         <p>Compact toolbars use 44 px buttons. The game uses <code>data-responsive</code> to switch to a column in short landscape views. On narrow screens, <a href="patterns.html#state-play-more/more-menu">More</a> opens a panel with 48 px rows. Each row displays its button’s accessible name.</p>
         <p><a href="patterns.html#state-toolbar/game-controls/focus">Keyboard focus ↗</a> · <a href="patterns.html#state-toolbar/game-controls/vertical">Landscape phone ↗</a> · <a href="patterns.html#state-toolbar/game-controls/nudge">320 px phone ↗</a></p>
       </div>
-      <div><h3>07 &nbsp; Keep phone layout out of controls</h3>
+      <div><h3>07 &nbsp; Menu choices and actions</h3>
+        <p>Load <a href="../styles/components/menu.css">Menu</a> after Toolbar. The open panel owns one focus ring. Its 48 px rows share the Button states. Reserve the checkmark slot and the longest trigger label to keep choices aligned.</p>
+        <p>Use <code>aria-checked</code> for a choice. In More, the game moves the same buttons between the toolbar and a native popover. A wide toolbar keeps its inline layout until space runs out.</p>
+        <p><a href="components.html#menu">Menu states ↗</a> · <a href="patterns.html#component-menu">More in play ↗</a> · <a href="?file=shared&amp;filter=Menu#css-rules">Menu selectors ↑</a></p>
+      </div>
+      <div><h3>08 &nbsp; Keep phone layout out of controls</h3>
         <p id="audit-bleed"></p>
         <p>Keep placement in the game layout. Give components a local size property and put contextual conditions inside <code>:where()</code>. Test the score line, decision cards and ball placement together on a narrow table.</p>
         <a href="architecture.html?q=data-bleed&amp;file=game#css-rules">Inspect full-bleed rules ↑</a>
       </div>
-      <div><h3>08 &nbsp; Preserve deliberate fallbacks</h3>
+      <div><h3>09 &nbsp; Preserve deliberate fallbacks</h3>
         <p>The game sets the viewport height twice. Browsers that understand <code>100dvh</code> use the second value and older engines keep <code>100vh</code>. The rail also sets its background twice. Check whether the inherited paint is still needed before changing the grain.</p>
         <a href="?file=game&amp;filter=repeated#css-rules">Inspect repeated properties ↑</a>
       </div>
@@ -124,10 +129,10 @@
         <dt><code>styles/themes/</code></dt><dd>Optional finishes and accessibility fallbacks.</dd>
         <dt><code>design-system/</code></dt><dd>Guide navigation, documentation, example scaffolding and inspectors.</dd>
       </dl>
-      <p>Foundations, Switch, Select, Tabs, Segmented control, Button and Toolbar have moved. Remaining game rules live in <code>index.html</code>.</p>
+      <p>Foundations, Switch, Select, Tabs, Segmented control, Button, Toolbar and Menu have moved. Remaining game rules live in <code>index.html</code>.</p>
     </details>
     <h3>Migration order</h3>
-    <p>Follow the <a href="../styles/components/switch.css">Switch</a>, <a href="../styles/components/select.css">Select</a>, <a href="../styles/components/tabs.css">Tabs</a>, <a href="../styles/components/segmented-control.css">Segmented control</a>, <a href="../styles/components/button.css">Button</a> and <a href="../styles/components/toolbar.css">Toolbar</a> examples. Move one control and all its states together, then remove the old declarations from the game and guide. Move game patterns, responsive layout and optional finishes after their controls. Keep the table’s moving layers separate from control styling.</p>
+    <p>Follow the <a href="../styles/components/switch.css">Switch</a>, <a href="../styles/components/select.css">Select</a>, <a href="../styles/components/tabs.css">Tabs</a>, <a href="../styles/components/segmented-control.css">Segmented control</a>, <a href="../styles/components/button.css">Button</a>, <a href="../styles/components/toolbar.css">Toolbar</a> and <a href="../styles/components/menu.css">Menu</a> examples. Move one control and all its states together, then remove the old declarations from the game and guide. Move game patterns, responsive layout and optional finishes after their controls. Keep the table’s moving layers separate from control styling.</p>
     <p>Compare computed styles, hit areas and keyboard focus in both <a href="patterns.html#moments">game layouts</a>. Use the <a href="playground.html#glass">glass comparison</a> to check that a finish leaves geometry intact.</p>
   </section>
   <section id="css-conventions">

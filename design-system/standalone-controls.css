@@ -1,36 +1,15 @@
-.ui-options button {
-  display:inline-flex; align-items:center; justify-content:center; gap:var(--caption-gap);
-  min-height:var(--control-h); padding:0 calc(var(--control-pad) - 1px);
-  border-radius:var(--radius-pill); background:transparent; color:var(--tool-ink);
-  font:600 var(--text-m)/var(--control-line) var(--font-ui)
-}
-.ui-options button[data-look=hover] { background:var(--face-hover) }
-.ui-options button:disabled,.ui-field :is(input,textarea):disabled,
+.ui-field :is(input,textarea):disabled,
 .ui-link[aria-disabled=true],.ui-check:has(:disabled) { opacity:.45; cursor:default }
 .ui-link { display:inline-flex; align-items:center; min-height:44px; border-radius:var(--radius-xs); font:600 var(--text-m)/var(--control-line) var(--font-ui); text-decoration:underline; color:var(--mute) }
 .ui-link.inline { font:var(--text-body)/var(--reading-line) var(--font-body); color:var(--ivory) }
 .ui-link[data-look=hover] { color:var(--ivory-hover); text-decoration-thickness:2px }
 .ui-link:is([data-look=active],:active) { color:var(--accent) }
-.ui-options,.ui-stepper {
+.ui-stepper {
   display:flex; gap:var(--bar-gap); padding:var(--bar-pad); align-items:center;
   border:1px solid var(--line); border-radius:calc(var(--control-h)/2 + var(--bar-pad) + 1px); background:var(--bg2)
 }
-.ui-options { flex-direction:column }
 /* The frame owns the border. Its children use fill for selection and press. */
-:is(.ui-options,.ui-stepper) > button { position:relative; border:0 }
-.ui-menu { display:grid; gap:var(--caption-gap); align-self:flex-start; justify-items:start; width:min(100%,204px) }
-.ui-menu > button { padding-inline-end:calc(var(--control-h)/2 - 9px - 1px) }
-.ui-menu [aria-expanded=true] svg { rotate:180deg }
-@media(prefers-reduced-motion:no-preference) {
-  .ui-menu > button svg { transition:rotate 140ms ease }
-}
-.ui-options { width:100%; box-shadow:var(--shadow-pod); align-items:stretch }
-.ui-options button {
-  justify-content:space-between; text-align:left;
-  padding-inline:calc(var(--control-pad) - var(--bar-pad) - 1px) calc(var(--control-h)/2 - 10px - var(--bar-pad) - 1px)
-}
-.ui-options button:not([aria-checked=true]) svg { visibility:hidden }
-.ui-options svg { width:20px; height:20px }
+.ui-stepper > button { position:relative; border:0 }
 .ui-group { width:min(100%,264px) }
 .ui-stepper { height:var(--control-h); padding:var(--seg-pad); gap:var(--seg-pad); border-radius:var(--radius-pill) }
 .ui-stepper .icon-only { position:relative; min-height:0; height:100%; flex:1; background:transparent; color:var(--ink); padding:0 }
@@ -117,7 +96,6 @@
 .ui-check input[data-look=hover] { border-color:var(--ivory) }
 .ui-check input[data-look=active],.ui-check:active input:enabled { background-color:var(--edge-strong); border-color:var(--ivory) }
 @media(hover:hover) {
-  .ui-options button:enabled:hover:where(:not([aria-selected=true],[aria-pressed=true])) { background-color:var(--face-hover) }
   .ui-link[href]:hover { color:var(--ivory-hover); text-decoration-thickness:2px }
   .ui-field :is(input,textarea):enabled:hover:not([aria-invalid=true]),.ui-check:hover input:enabled { border-color:var(--ivory) }
 }
@@ -125,22 +103,18 @@
   outline:none; color:var(--ivory); text-decoration-color:var(--accent);
   text-decoration-thickness:3px; text-underline-offset:.24em; text-decoration-skip-ink:none
 }
-.ui-options button:enabled:is(:active,[data-look=active]) { background:var(--edge); border-color:var(--ivory); color:var(--ivory) }
 /* A grouped control has one focus ring. The active item uses its hover fill. */
-:is(.ui-options,.ui-stepper):has(> button:is(:focus-visible,[data-look=focus])) {
+.ui-stepper:has(> button:is(:focus-visible,[data-look=focus])) {
   outline:3px solid var(--focus); outline-offset:2px
 }
-:is(.ui-options,.ui-stepper) > button:is(:focus-visible,[data-look=focus]) {
+.ui-stepper > button:is(:focus-visible,[data-look=focus]) {
   outline:none
-}
-.ui-options > button:is(:focus-visible,[data-look=focus]):where(:not([aria-pressed=true],:active)) {
-  background:var(--face-hover)
 }
 .ui-stepper > button:is(:focus-visible,[data-look=focus]):where(:not([aria-pressed=true],:active)) {
   background:var(--face); color:var(--ivory)
 }
 @media(forced-colors:active) {
-  :is(.ui-options,.ui-stepper) > button:is(:focus-visible,[data-look=focus]) {
+  .ui-stepper > button:is(:focus-visible,[data-look=focus]) {
     forced-color-adjust:none; background:Highlight; color:HighlightText
   }
   .ui-check input { appearance:auto }

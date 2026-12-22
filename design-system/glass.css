@@ -50,19 +50,19 @@
    Keep native indicators and the standard field in high contrast. */
 @media (forced-colors:none) and (not (prefers-contrast:more)) {
   /* Toolbar and its detached actions share one transmitting shell each. */
-  [data-finish=glass] :is(.ui-toolbar,.ui-toolbar__panel:is(:popover-open,[data-open])) {
+  [data-finish=glass] :is(.ui-toolbar,.ui-menu:is(:popover-open,[data-open])) {
     background:var(--overlay-face);
     border-color:var(--glint) var(--lip) var(--rim);
     box-shadow:var(--overlay-shadow),var(--floating-cast);
     -webkit-backdrop-filter:var(--overlay-backdrop);
     backdrop-filter:var(--overlay-backdrop)
   }
-  [data-finish=glass] .ui-toolbar__panel:is(:popover-open,[data-open]) {
+  [data-finish=glass] .ui-menu:is(:popover-open,[data-open]) {
     box-shadow:var(--overlay-shadow),var(--popup-cast)
   }
   /* Use one key finish in the review sheet and the second game. Only
      filled actions pick up a bevel. Icon and quiet actions stay flat. */
-  [data-material=glass] :is([data-finish=glass] .ui-button,.ui-menu > .ui-button),
+  [data-material=glass] [data-finish=glass] .ui-button,
   [data-material=glass][data-finish=glass] .ui-button {
     &:where([data-variant=secondary],[data-variant=primary],[data-variant=outline]) {
       --key:var(--face);

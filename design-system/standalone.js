@@ -57,7 +57,21 @@ function addFinish(section) {
   section.append(options);
 }
 
+const finishes = new Set(['Button','Menu','Toolbar','Segmented control']);
 const references = {
+  Menu: {
+    note:'Choose one sort order, toggle several columns or adjust the zoom. Use ↑ and ↓ to move between items and Escape to return to the button. In the game, More holds the actions that no longer fit in the toolbar.',
+    links:[
+      ['Game states','patterns.html#component-menu'],
+      ['Desktop and phone','patterns.html#state-play-more/more-menu'],
+      ['Both open','patterns.html#state-play-more/more-menu/open'],
+      ['Keyboard focus','patterns.html#state-play-more/more-menu/focus'],
+      ['Landscape','patterns.html#state-play-more/more-menu/landscape'],
+      ['320 px phone','patterns.html#state-play-more/more-menu/narrow'],
+      ['Compare glass','playground.html?scene=play-more#glass'],
+      ['Shared CSS','architecture.html?file=shared&filter=Menu#css-rules']
+    ]
+  },
   Toolbar: {
     note:'Group related actions. The focus ring surrounds the group and the focused tool lights up. Use the arrow keys here. In the game, press H to reach the controls and Tab to move between them.',
     links:[
@@ -143,7 +157,7 @@ function populate(only) {
     if (!rows.has(name)) rows.set(name,[]);
     const row = specimens(...args);
     if (name === 'Button') buttonHeading(row,args[0]);
-    if (name === 'Button' || name === 'Toolbar' || name === 'Input' || name === 'Segmented control') row.id = slug(name) + '-' + slug(args[0]);
+    if (finishes.has(name) || name === 'Input') row.id = slug(name) + '-' + slug(args[0]);
     rows.get(name).push(row);
   }
   controls(add);
@@ -153,7 +167,7 @@ function populate(only) {
     const section = $(slug(name));
     section.querySelector('.variants').replaceChildren(...variants);
     if (name === 'Button') section.querySelector('.sample-options select').value = 'compact';
-    if (name === 'Segmented control' || name === 'Button' || name === 'Toolbar') {
+    if (finishes.has(name)) {
       section.querySelector('.sample-finish input').checked = false;
       delete section.dataset.finish;
     }
@@ -201,7 +215,7 @@ export function build() {
           links.append(link);
         }
         section.append(el('p','state-name',reference.note),links);
-        if (name === 'Button' || name === 'Segmented control' || name === 'Toolbar') addFinish(section);
+        if (finishes.has(name)) addFinish(section);
       }
       section.append(el('div','variants'));
       catalog.append(section);
@@ -225,7 +239,7 @@ export function build() {
   }
   revealUpdates();
   window.addEventListener('hashchange',revealUpdates);
-  for (const [section,title] of [[$('button'),'Button variants'],[$('toolbar'),'Toolbar variants'],[$('input'),'Input states'],[$('segmented-control'),'Segmented control variants']]) {
+  for (const [section,title] of [[$('button'),'Button variants'],[$('menu'),'Menu variants'],[$('toolbar'),'Toolbar variants'],[$('input'),'Input states'],[$('segmented-control'),'Segmented control variants']]) {
     const states = el('nav','input-states');
     states.setAttribute('aria-label',title);
     for (const row of section.querySelectorAll('.variant')) {

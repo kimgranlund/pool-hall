@@ -146,6 +146,66 @@ const overflowPreview = previewFor('play-more');
 // would wait for full bleed and an upright phone's Controls button.
 const verticalBar = {...byId.get('toolbar'),landscape:true,run() {}};
 const verticalPreview = previewFor(verticalBar);
+// At full desktop width the same controls live in the toolbar. Use a narrow
+// window with a fine pointer to exercise the game's actual More popover.
+function menuPreview(id, {closed, landscape, step} = {}) {
+  const state = {...byId.get(id),desktopSize:[840,660],landscape};
+  if (landscape) state.run = verticalBar.run;
+  return previewFor(state,async ctx => {
+    if (closed) return;
+    if (!ctx.doc.querySelector('#moremenu:popover-open')) {
+      await ctx.wait('#morebtn');
+      ctx.click('#morebtn');
+    }
+    await ctx.wait('#moremenu:popover-open');
+    if (step) await step(ctx);
+  });
+}
+const menuTrigger = menuPreview('toolbar',{closed:true});
+const menuRow = menuPreview('play-more');
+const menuOpen = menuRow('open','Open · compact desktop','#moremenu',null,
+  'At 840 px, the desktop folds six actions into More. The upright phone keeps the aim buttons outside the menu and moves player mode inside.');
+const expandedKeys = menuPreview('play-standard',{step:async ctx => {
+  ctx.click('#keysbtn');
+  await ctx.wait('#legend.open');
+  ctx.click('#morebtn');
+}});
+const menuSpeeds = [['real','1×'],['half','½×'],['quarter','¼×'],['tenth','⅒×']];
+const menuStates = [
+  menuTrigger('closed','Closed','#morebtn',null,'Choose More to reveal the actions that no longer fit in the toolbar.'),
+  menuTrigger('hover','Trigger · hover','#morebtn','hover','Point to More to see its label. The touch layout stays at rest.'),
+  menuTrigger('focus','Trigger · keyboard focus','#morebtn','focus-visible','Focus surrounds the toolbar until you move into the menu.'),
+  menuTrigger('press','Trigger · pressed','#morebtn','active','Hold More to see the press before the menu opens.'),
+  menuOpen,
+  menuRow('trigger-focus','Expanded trigger · focus','#morebtn','focus-visible',
+    'The toolbar retains its focus ring while More is open and the trigger has keyboard focus.'),
+  menuRow('trigger-press','Expanded trigger · pressed','#morebtn','active',
+    'Press the highlighted More button again to close the menu.'),
+  menuRow('hover','Item · hover','#restart','hover','Hover highlights Restart on desktop. The phone keeps the resting row.'),
+  menuRow('focus','Item · keyboard focus','#restart','focus-visible','The ring surrounds the menu. The highlighted row shows which action has focus.'),
+  menuRow('press','Item · pressed','#restart','active','Hold Restart to see the press. Release to restart the rack and dismiss More.'),
+  menuRow('disabled','Share · disabled','#sharebtn',null,'Copy shot link stays unavailable until the first shot settles.'),
+  menuPreview('replay-ready')('enabled','Share · available','#sharebtn',null,
+    'A recorded break enables Copy shot link. The preview keeps the copied link inside this game.'),
+  menuPreview('play-running')('moving','Restart · disabled','#restart',null,
+    'Restart becomes available again when the moving balls come to rest.'),
+  ...menuSpeeds.map(([id,rate],steps) => menuPreview('play-more',{step:ctx => {
+    for (let i = 0; i < steps; i++) ctx.click('#speedbtn');
+  }})('speed-' + id,'Live speed · ' + rate,'#speedbtn',null,
+    'Live speed reads ' + rate + '. Choose it again to cycle through the speeds without closing More.')),
+  menuPreview('play-standard')('standard','Standard layout','#nudgel',null,
+    'Outside player mode both menus include fine aim and Keys. Either aim button turns the cue and keeps the menu open.'),
+  expandedKeys('keys','Keys · expanded','#keysbtn',null,
+    'More has reopened after Keys displayed the legend. Choose Keys again to hide it.'),
+  expandedKeys('keys-focus','Expanded Keys · focus','#keysbtn','focus-visible',
+    'Focus surrounds the menu while Keys stays highlighted for the visible legend.'),
+  expandedKeys('keys-press','Expanded Keys · pressed','#keysbtn','active',
+    'Inspect the press on Keys before the legend and the menu close.'),
+  {...menuRow('narrow','Narrow phone · 320 px','#moremenu',null,
+    'The aim buttons move above the toolbar. More still opens above its trigger on the right.'),narrow:true},
+  menuPreview('play-more',{landscape:true})('landscape','Landscape phone','#moremenu',null,
+    'On a phone turned sideways, More opens beside the vertical toolbar. On desktop it opens above the horizontal toolbar.')
+];
 const toolbarStates = [
   {...previewFor('play-standard',ctx => { if (ctx.phone) ctx.click('#morebtn'); })(
     'compact','Compact desktop · standard phone','#gamebar',null,
@@ -180,6 +240,7 @@ const toolbarStates = [
     'More opens beside the vertical toolbar. The desktop keeps these actions inline.')
 ];
 const extraStates = new Map([
+  ['#moremenu',menuStates],
   ['#gamebar',toolbarStates],
   ['[data-opp] input:checked', [
     opponentPreview('hover','Hover','[data-opp=strong] input','hover','Strong shows hover on desktop. Club stays selected on both devices.'),
@@ -291,7 +352,8 @@ export function componentGallery(game) {
       card.append(info,...cells);
       block.append(card);
       const selector = specimen || target;
-      const row = {label,selector,target,state:ids[0],phoneSource,cells};
+      const example = target === '#moremenu' ? menuOpen : byId.get(ids[0]);
+      const row = {label,selector,target,example,phoneSource,cells};
       rows.push(row);
       const names = Object.keys(componentIndex).filter(name => componentIndex[name].includes(label));
       types.set(card,names);

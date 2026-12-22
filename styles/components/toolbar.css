@@ -1,7 +1,6 @@
 @layer components {
   /* A toolbar arranges Button instances. Only its outer shell has a border. */
-  .ui-toolbar,
-  .ui-toolbar__panel:where(:popover-open,[data-open]) {
+  .ui-toolbar {
     display: flex;
     align-items: center;
     gap: var(--bar-gap);
@@ -42,8 +41,7 @@
     color: var(--ivory);
   }
   /* Keep focus with the visible group when actions move into More. */
-  .ui-toolbar:where(:has(.ui-toolbar__item:is(:focus-visible,[data-look=focus])):not(:has(.ui-toolbar__panel:popover-open :is(:focus-visible,[data-look=focus])))),
-  .ui-toolbar__panel:where(:popover-open,[data-open]):where(:has(:is(:focus-visible,[data-look=focus]))) {
+  .ui-toolbar:where(:has(.ui-toolbar__item:is(:focus-visible,[data-look=focus])):not(:has(.ui-toolbar__panel:popover-open :is(:focus-visible,[data-look=focus])))) {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
@@ -112,35 +110,6 @@
     }
   }
 
-  /* The same accessible name becomes the visible label in the overflow list. */
-  .ui-toolbar__panel:where(:popover-open,[data-open]) {
-    flex-direction: column;
-    align-items: stretch;
-    border-radius: calc(var(--bar-h)/2);
-    box-shadow: var(--shadow-pod);
-  }
-  :where(.ui-toolbar__panel:is(:popover-open,[data-open])) .ui-toolbar__item {
-    flex: none;
-    width: auto;
-    height: var(--control-h);
-    display: flex;
-    justify-content: start;
-    column-gap: var(--control-inset);
-    padding: 0 var(--control-pad) 0 var(--control-inset);
-  }
-  :where(.ui-toolbar__panel:is(:popover-open,[data-open])) .ui-toolbar__item::after {
-    content: attr(aria-label);
-    position: static;
-    translate: none;
-    opacity: 1;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: 600 var(--text-body)/var(--reading-line) var(--font-ui);
-    white-space: nowrap;
-    transition: none;
-  }
   @media (forced-colors: active) {
     .ui-toolbar__item:where(:enabled:is([aria-pressed=true],[aria-expanded=true],:focus-visible,[data-look=focus],:active,[data-look=active])) {
       forced-color-adjust: none;

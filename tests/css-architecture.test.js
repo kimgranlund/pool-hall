@@ -164,6 +164,28 @@ test('Button shares sizes, variants and states while other controls keep their o
   assert.deepEqual(variants,new Set(['primary','secondary','quiet','icon','return','overlay','inverted']));
 });
 
+test('Menu owns the open panel and its keyboard ring, including toolbar overflow', () => {
+  const file = 'styles/components/menu.css';
+  assert.ok(shared.indexOf(file) > shared.indexOf('styles/components/toolbar.css'));
+  const rules = audit.rows.filter(row => row.file === file && row.layer === 'components');
+  for (const part of ['.ui-menu__trigger','.ui-menu__item','.ui-menu__caret','.ui-menu__check','aria-checked','aria-expanded']) {
+    assert.ok(rules.some(row => row.selector.includes(part)),part);
+  }
+  for (const open of [':popover-open','[data-open]']) {
+    assert.ok(rules.some(row => row.selector.startsWith('.ui-menu:') && row.selector.includes(open) &&
+      row.selector.includes(':focus-visible') && row.declarations.some(d => d.property === 'outline' && d.value !== 'none')));
+  }
+  const copies = audit.rows.filter(row =>
+    row.file === 'standalone-controls.css' && /\.ui-(options|menu)\b/.test(row.selector) ||
+    row.file === 'styles/components/toolbar.css' && row.selector.startsWith('.ui-toolbar__panel:'));
+  assert.deepEqual(copies.map(r => r.selector),[]);
+  assert.match(html,/<button\b(?=[^>]*id="morebtn")[^>]*\bui-menu__trigger\b/);
+  assert.match(html,/<div\b(?=[^>]*id="moremenu")(?=[^>]*popover)[^>]*\bui-menu\b/);
+  for (const id of ['fullbtn','nudgel','nudger','keysbtn','speedbtn','sharebtn','restart']) {
+    assert.match(html.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'))?.[0] || '',/\bui-menu__item\b/,id);
+  }
+});
+
 test('Toolbar groups share one focus ring and compose the game’s icon buttons', () => {
   const file = 'styles/components/toolbar.css';
   assert.ok(shared.indexOf(file) > shared.indexOf('styles/components/button.css'),
@@ -173,11 +195,8 @@ test('Toolbar groups share one focus ring and compose the game’s icon buttons'
     'aria-orientation=vertical','data-variant=compact','data-responsive','data-hints',':hover',':active','aria-pressed=true']) {
     assert.ok(rules.some(row => row.selector.replaceAll(/["']/g,'').includes(fragment)),fragment);
   }
-  const focus = rules.filter(row => row.selector.includes(':focus-visible'));
-  for (const owner of ['.ui-toolbar:', '.ui-toolbar__panel:']) {
-    assert.ok(focus.some(row => row.selector.startsWith(owner) &&
-      row.declarations.some(d => d.property === 'outline' && d.value !== 'none')),owner);
-  }
+  assert.ok(rules.some(row => row.selector.startsWith('.ui-toolbar:') && row.selector.includes(':focus-visible') &&
+    row.declarations.some(d => d.property === 'outline' && d.value !== 'none')));
   const copies = audit.rows.filter(row =>
     (row.file === 'standalone-controls.css' && /\.ui-toolbar(?:\b|__)/.test(withoutExclusions(row.selector))) ||
     (row.file === 'index.html' && /\.toolbar\b/.test(row.selector) &&

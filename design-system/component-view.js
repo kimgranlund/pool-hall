@@ -325,9 +325,9 @@ export function mountSample(cell, row, device, byId) {
   cell.setAttribute('aria-label',row.label + ' · ' + title.textContent);
   head.append(context,reset);
   cell.append(host,create('dl'));
-  const state = phone && row.label === 'Power steps' ? 'toolbar' :
-    phone && row.label === 'Score' ? 'score-trays' : row.state;
-  sources.set(host,{row,phone,compact,example:byId.get(state)});
+  const example = phone && row.label === 'Power steps' ? byId.get('toolbar') :
+    phone && row.label === 'Score' ? byId.get('score-trays') : row.example;
+  sources.set(host,{row,phone,compact,example});
   reset.onclick = () => { release(host); start(host); };
   observer.observe(host);
 }

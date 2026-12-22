@@ -25,7 +25,7 @@ export function setupGlass() {
     [document.querySelector('#toolbar-more .ui-toolbar'), 'pool-more'],
     [document.querySelector('#toolbar-more .ui-toolbar__panel[data-open]'), 'pool-tools'],
     [document.querySelector('.ui-toolbar[aria-orientation=vertical]'), 'pool-vertical'],
-    [document.querySelector('.ui-options:not([hidden])'), 'pool-menu']
+    [document.querySelector('#menu .ui-menu[data-open]'), 'pool-menu']
   ]), (clear, lens) => {
     status.textContent = !clear ? 'Opaque' : lens ? 'Glass · Lens on' : 'Glass · Lens off';
     for (const toggle of toggles) toggle.disabled = !clear;

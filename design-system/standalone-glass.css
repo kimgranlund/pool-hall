@@ -1,6 +1,6 @@
 @import "./glass.css";
 
-[data-transmission=clear][data-lens=on] :is(.ui-toolbar,.ui-toolbar__panel,.ui-options) {
+[data-transmission=clear][data-lens=on] :is(.ui-toolbar,.ui-menu) {
   --lens:url(#pool-lens);
   --overlay-backdrop:var(--lens) saturate(1.6) brightness(var(--glass-k));
 }
@@ -9,18 +9,8 @@
 [data-transmission=clear][data-lens=on] #toolbar-more .ui-toolbar { --lens:url(#pool-more) }
 [data-transmission=clear][data-lens=on] .ui-toolbar__panel { --lens:url(#pool-tools) }
 [data-transmission=clear][data-lens=on] .ui-toolbar[aria-orientation=vertical] { --lens:url(#pool-vertical) }
-[data-transmission=clear][data-lens=on] .ui-options[role=menu] { --lens:url(#pool-menu) }
+[data-transmission=clear][data-lens=on] .ui-menu[role=menu] { --lens:url(#pool-menu) }
 
-/* Only floating bodies transmit. Their contents keep the existing hover,
-   keyboard and press fills with a single ring around the whole group. */
-[data-material=glass] .ui-options {
-  --cast:var(--popup-cast);
-  background:var(--overlay-face);
-  border-color:var(--glint) var(--lip) var(--rim);
-  box-shadow:var(--overlay-shadow),var(--cast);
-  -webkit-backdrop-filter:var(--overlay-backdrop);
-  backdrop-filter:var(--overlay-backdrop)
-}
 [data-material=glass] .ui-stepper {
   background:var(--recessed-face);
   border-color:var(--falloff);
@@ -33,11 +23,11 @@
 .glass-status { margin-inline-start:var(--row-pad); color:var(--mute); font:var(--text-s)/var(--caption-line) var(--font-mono); white-space:nowrap }
 .glass-preview { display:flex; align-items:center; gap:var(--seg-pad); margin-left:auto; color:var(--mute); font-size:var(--text-m); min-height:44px; cursor:pointer }
 .sample-options .glass-preview { margin-left:0 }
-#toolbar:not([data-finish=glass]) .glass-preview { display:none }
+.component:not([data-finish=glass]) .glass-preview { display:none }
 .glass-preview input { margin:0; width:var(--group-gap); height:var(--group-gap); accent-color:var(--accent) }
 .glass-preview + .restore-one { margin-left:var(--caption-gap) }
-.component:where(:not(#toolbar),[data-finish=glass]):has(.glass-preview input:checked:enabled) .examples { position:relative; isolation:isolate }
-.component:where(:not(#toolbar),[data-finish=glass]):has(.glass-preview input:checked:enabled) .examples::before {
+.component[data-finish=glass]:has(.glass-preview input:checked:enabled) .examples { position:relative; isolation:isolate }
+.component[data-finish=glass]:has(.glass-preview input:checked:enabled) .examples::before {
   content:''; position:absolute; z-index:-1; inset:calc(-1 * var(--row-pad));
   border-radius:var(--radius-m); pointer-events:none;
   background:
@@ -46,20 +36,20 @@
     linear-gradient(123deg,transparent 17%,var(--chart-cushion) 17.2% 34%,var(--edge) 34.1% 34.6%,transparent 34.8%),
     linear-gradient(145deg,var(--bg2),var(--bg) 50%,var(--chart-cushion))
 }
-.component:where(:not(#toolbar),[data-finish=glass]):has(.glass-preview input:checked:enabled) .state-name { color:var(--ivory) }
+.component[data-finish=glass]:has(.glass-preview input:checked:enabled) .state-name { color:var(--ivory) }
 
 @media (forced-colors:active),(prefers-contrast:more) {
-  [data-material=glass] :is(.ui-options,.ui-toolbar,.ui-toolbar__panel,.ui-stepper) {
+  [data-material=glass] :is(.ui-menu,.ui-toolbar,.ui-stepper) {
     background:Canvas; color:CanvasText; border-color:CanvasText;
     box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none
   }
   [data-material=glass] .ui-stepper:not(:has(> button:is(:focus-visible,[data-look=focus]))) {
     outline:1px solid CanvasText; outline-offset:-1px
   }
-  [data-material=glass] :is(.ui-stepper,.ui-options) > button {
+  [data-material=glass] :is(.ui-stepper,.ui-menu) > button {
     color:CanvasText; box-shadow:none
   }
-  [data-material=glass] :is(.ui-stepper,.ui-options) > button:enabled:is([aria-pressed=true],:focus-visible,[data-look=focus],[data-look=active],:active) {
+  [data-material=glass] :is(.ui-stepper,.ui-menu) > button:enabled:is([aria-pressed=true],:focus-visible,[data-look=focus],[data-look=active],:active) {
     box-shadow:none;
     forced-color-adjust:none; background:Highlight; color:HighlightText
   }

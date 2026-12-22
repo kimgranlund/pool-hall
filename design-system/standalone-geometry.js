@@ -116,11 +116,6 @@ const errorClearance = {
   note:'Focus an invalid field. The focus ring extends 5 px beyond the field, but the message starts just 3 px below it. Leave 9 px above the message whether the field has focus or not.'
 };
 const findings = {
-  menu:{
-    title:'Moving caret',
-    note:'Choose Size. The trigger shrinks from 113 to 89 px and the caret shifts left. Reserve the width of Options for every selection.',
-    matches:(_,state) => state !== 'Disabled'
-  },
   input:{ ...errorClearance, target:'input-invalid', matches:variant => variant === 'Invalid' },
   'text-area':{ ...errorClearance, matches:(_,state) => state === 'Invalid' },
   dialog:{

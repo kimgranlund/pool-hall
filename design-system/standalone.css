@@ -51,7 +51,11 @@ h1 { font-size:var(--text-h1) }
 .button-heading a { display:flex; align-items:center; min-height:44px; color:var(--mute); font:600 var(--text-m)/var(--control-line) var(--font-ui) }
 .button-heading a:hover { color:var(--ivory) }
 .variant .button-heading h3 { margin:0 }
-#toolbar .stage { align-items:flex-start }
+#toolbar .stage,#menu .stage { align-items:flex-start }
+.menu-example { display:grid; justify-items:start; gap:var(--caption-gap); width:min(100%,204px) }
+.menu-example > [role=menu] { width:100% }
+.menu-example output { align-self:center; color:var(--mute); font-variant-numeric:tabular-nums }
+.menu-actions { display:flex; gap:var(--row-pad) }
 .toolbar-disclosure {
   --bar-h:calc(var(--control-h) + 2 * var(--bar-pad) + 2px);
   display:grid; justify-items:start; gap:var(--caption-gap)

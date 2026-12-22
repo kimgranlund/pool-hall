@@ -1262,27 +1262,27 @@ html:has(#obsetup[open]){overflow:hidden}
 <nav class="toolbar ui-toolbar" data-responsive data-hints id="gamebar" aria-label="Game controls">
  <div class="grp ui-toolbar__group">
   <button id="settingsbtn" class="ic ui-button ui-toolbar__item" aria-label="Settings" data-icon="settings" data-variant="icon"></button>
-  <button id="fullbtn" class="ic ui-button ui-toolbar__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Enter player mode (\)" aria-pressed="false" data-icon="enter" data-variant="icon"></button>
+  <button id="fullbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Enter player mode (\)" aria-pressed="false" data-icon="enter" data-variant="icon"></button>
  </div>
  <div class="grp ui-toolbar__group">
   <button id="spinbtn" class="ic ui-button ui-toolbar__item" aria-label="Spin and power controls" aria-pressed="false" aria-controls="shot" data-icon="spin" data-variant="icon"></button>
   <button id="replaybtn" class="ic ui-button ui-toolbar__item" aria-label="Replay the last shot (P)" aria-pressed="false" disabled data-icon="replay" data-variant="icon"><span id="replayrate" role="status"></span></button>
  </div>
  <!-- Full bleed exchanges the player mode button and the aim nudges. -->
- <div class="grp ui-toolbar__group ui-toolbar__panel" id="moremenu" popover aria-label="More">
+ <div class="grp ui-toolbar__group ui-toolbar__panel ui-menu" data-variant="actions" role="group" id="moremenu" popover aria-label="More">
  <div class="grp ui-toolbar__group nudge ui-toolbar__pair">
-  <button id="nudgel" class="ic ui-button ui-toolbar__item" aria-label="Turn the aim left 0.05°" data-icon="left" data-variant="icon"></button>
-  <button id="nudger" class="ic ui-button ui-toolbar__item" aria-label="Turn the aim right 0.05°" data-icon="right" data-variant="icon"></button>
+  <button id="nudgel" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Turn the aim left 0.05°" data-icon="left" data-variant="icon"></button>
+  <button id="nudger" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Turn the aim right 0.05°" data-icon="right" data-variant="icon"></button>
  </div>
-  <button id="keysbtn" class="ic ui-button ui-toolbar__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Keys" aria-expanded="false" aria-controls="legend" data-icon="keys" data-variant="icon"></button>
-  <button id="speedbtn" class="ic ui-button ui-toolbar__item" aria-label="Live speed 1×" data-icon="speed" data-variant="icon"><span class="badge" aria-hidden="true"></span></button>
-  <button id="sharebtn" class="ic ui-button ui-toolbar__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Copy shot link" disabled data-icon="share" data-variant="icon"></button>
-  <button id="restart" class="ic ui-button ui-toolbar__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Restart the rack" data-icon="restart" data-variant="icon"></button>
+  <button id="keysbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Keys" aria-expanded="false" aria-controls="legend" data-icon="keys" data-variant="icon"></button>
+  <button id="speedbtn" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Live speed 1×" data-icon="speed" data-variant="icon"><span class="badge" aria-hidden="true"></span></button>
+  <button id="sharebtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Copy shot link" disabled data-icon="share" data-variant="icon"></button>
+  <button id="restart" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Restart the rack" data-icon="restart" data-variant="icon"></button>
  </div>
  <div class="grp ui-toolbar__group">
   <button id="undo" class="ic ui-button ui-toolbar__item" aria-label="Undo" data-icon="undo" data-variant="icon"></button>
   <button id="redo" class="ic ui-button ui-toolbar__item" aria-label="Redo" data-icon="redo" data-variant="icon"></button>
-  <button id="morebtn" class="ic ui-button ui-toolbar__item ui-toolbar__overflow" popovertarget="moremenu" aria-label="More" data-icon="more" data-variant="icon"></button>
+  <button id="morebtn" class="ic ui-button ui-toolbar__item ui-menu__trigger ui-toolbar__overflow" popovertarget="moremenu" aria-label="More" data-icon="more" data-variant="icon"></button>
  </div>
 </nav>
 </main>

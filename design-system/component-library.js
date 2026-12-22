@@ -85,7 +85,7 @@ export const components = [
     ['Tap hint', '#taphint', 'play-hint', '#taphint', true],
     ['Full screen', '#fullbtn', 'play-more toolbar play-standard'],
     ['More', '#morebtn', 'toolbar play-more', '#morebtn', true],
-    ['More menu', '#moremenu', 'play-more', '#moremenu', true],
+    ['More menu', '#moremenu', 'play-more'],
     ['Spin', '#spinbtn', 'toolbar spin-follow-1'],
     ['Nudge left / right', '#nudgel', 'toolbar aim-fine', '.nudge'],
     ['Keys', '#keysbtn', 'toolbar play-more play-keys'],
@@ -259,7 +259,7 @@ note(['Rails', 'Castings'],
 note(['Break cue', 'Jump cue', 'Playing cue', '14.1 cue'],
   'The longest cue option sets the column width for all four pickers. When stacked, the label and value share an 18 px inset.');
 note(['More menu'],
-  'The 29 px outer radius includes the 24 px button corner, 4 px padding and 1 px border.');
+  'The 840 px desktop window and upright phone both show More. On a wide desktop these actions sit directly in the toolbar. The 29 px menu corner follows the 24 px row corner, 4 px padding and 1 px border.');
 note(['How it works'],
   'The text sits in a 48 px target at the bottom of the left column.');
 note(['Place cue ball'],

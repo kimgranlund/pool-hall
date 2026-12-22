@@ -321,7 +321,9 @@ test('toolbar: the More menu holds six 48 px rows on a phone; a wide window show
       await page.click('#morebtn');
       assert.ok(await page.locator('#moremenu').evaluate(menu => {
         const css = getComputedStyle(menu);
-        return menu.scrollWidth <= menu.clientWidth && css.padding === '4px' &&
+        return menu.matches('.ui-menu[data-variant=actions]:popover-open') &&
+          menu.scrollWidth <= menu.clientWidth && css.padding === '4px' &&
+          [...menu.querySelectorAll('button')].every(b => b.matches('.ui-menu__item') && getComputedStyle(b).borderWidth === '0px') &&
           [...menu.querySelectorAll('button')].every(button =>
             button.scrollWidth <= button.clientWidth && button.querySelector('svg').getBoundingClientRect().width === 28);
       }), `${w}x${h}: More shows entire labels and keeps the icon slot`);

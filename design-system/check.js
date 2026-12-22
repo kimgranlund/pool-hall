@@ -246,9 +246,9 @@ async function standaloneCheck(page, touch) {
   await page.evaluate(() => document.fonts.ready);
   const names = await page.locator('.component h2 a').allTextContents();
   assert.deepEqual(names.sort(), Object.keys(componentIndex).sort());
-  assert.equal(await page.locator('.variant').count(),62);
-  assert.equal(await page.locator('.example').count(),444);
-  const findings = { menu:6, input:9, 'text-area':1, dialog:2,
+  assert.equal(await page.locator('.variant').count(),65);
+  assert.equal(await page.locator('.example').count(),469);
+  const findings = { input:9, 'text-area':1, dialog:2,
     callout:3, scoreboard:2, 'play-area':5 };
   const updates = page.locator('#findings .updates a');
   assert.deepEqual(await updates.evaluateAll(links => links.map(link =>
@@ -267,6 +267,19 @@ async function standaloneCheck(page, touch) {
     root.dataset.material = 'glass';
     return painted === flat;
   }));
+  const menu = page.locator('#menu');
+  assert.equal(await menu.locator('.example').count(),32);
+  const panels = menu.locator('.ui-menu[data-open]');
+  const menuSizes = () => panels.evaluateAll(nodes => nodes.map(n => [n.offsetWidth,n.offsetHeight]));
+  const solidMenus = await menuSizes();
+  assert.equal(solidMenus.length,25);
+  assert.ok(await panels.evaluateAll(nodes => nodes.every(n =>
+    getComputedStyle(n).backdropFilter === 'none' && n.scrollWidth <= n.clientWidth &&
+    [...n.children].every(row => row.matches('.ui-menu__item.ui-button') &&
+      row.offsetHeight === 48 && row.scrollWidth <= row.clientWidth))));
+  const finishMenu = menu.getByRole('switch',{name:'Liquid glass'});
+  await finishMenu.check();
+  assert.deepEqual(await menuSizes(),solidMenus);
   const tools = page.locator('#toolbar');
   const bars = tools.locator('.ui-toolbar');
   assert.equal(await bars.count(),54);
@@ -283,12 +296,12 @@ async function standaloneCheck(page, touch) {
   const finishTools = tools.getByRole('switch',{name:'Liquid glass'});
   await finishTools.check();
   assert.deepEqual(await barSizes(),solidSizes);
-  const overlays = page.locator('.ui-toolbar,.ui-toolbar__panel[data-open],.ui-options:not([hidden])');
+  const overlays = page.locator('.ui-toolbar,.ui-menu[data-open]');
   assert.ok(await overlays.evaluateAll(nodes => nodes.every(node => {
     const style = getComputedStyle(node);
     return style.backdropFilter.includes('url(') && style.boxShadow !== 'none' && style.backgroundImage !== 'none';
   })));
-  assert.ok(await page.locator('.ui-stepper,#select .ui-select--glass select,.ui-menu > button')
+  assert.ok(await page.locator('.ui-stepper,#select .ui-select--glass select,.ui-menu__trigger[data-variant=secondary]')
     .evaluateAll(nodes => nodes.every(node => {
       const style = getComputedStyle(node);
       return style.backdropFilter === 'none' && style.boxShadow !== 'none';
@@ -306,7 +319,7 @@ async function standaloneCheck(page, touch) {
     getComputedStyle(node).backdropFilter === 'none' && getComputedStyle(node).boxShadow === 'none')));
   await page.emulateMedia({forcedColors:'none'});
   await page.waitForSelector('html[data-transmission=clear]');
-  const grouped = page.locator('#catalog :is(.ui-toolbar,.ui-segmented[role=group],.ui-options,.ui-stepper) > button');
+  const grouped = page.locator('#catalog :is(.ui-toolbar,.ui-segmented[role=group],.ui-menu,.ui-stepper) > button');
   assert.ok(await grouped.evaluateAll(items => items.every(item => {
     const style = getComputedStyle(item);
     if (style.borderWidth !== '0px' || style.outlineStyle !== 'none') return false;
@@ -318,6 +331,8 @@ async function standaloneCheck(page, touch) {
       style.backgroundImage === getComputedStyle(hover).backgroundImage;
   })));
   await finishTools.uncheck();
+  await menu.locator('.restore-one').click();
+  assert.ok(!await finishMenu.isChecked());
   const vertical = tools.locator('#toolbar-vertical .example[aria-label=Disabled]');
   await vertical.locator('button').nth(1).press('ArrowDown');
   assert.ok(await vertical.locator('button').last().evaluate(b => b.matches(':focus-visible')));
@@ -668,14 +683,43 @@ async function standaloneCheck(page, touch) {
   assert.equal(await tables.first().locator('tbody th').first().textContent(),'Archive');
   await first('#dial [role=slider]').press('End');
   assert.equal(await first('#dial [role=slider]').getAttribute('aria-valuenow'),'90');
-  await first('#menu [aria-haspopup=menu]').click();
+  const trigger = first('#menu [aria-haspopup=menu]');
+  const geometry = () => trigger.evaluate(b =>
+    [b.offsetWidth,b.lastElementChild.getBoundingClientRect().left-b.getBoundingClientRect().left]);
+  const triggerSize = await geometry();
+  await trigger.click();
   const menuCaret = angle => page.waitForFunction(value =>
-    getComputedStyle(document.querySelector('#menu [aria-haspopup=menu] svg')).rotate === value,angle);
-  await menuCaret('180deg');
+    getComputedStyle(document.querySelector('#menu [aria-haspopup=menu] svg')).transform === value,angle);
+  await menuCaret('matrix(-1, 0, 0, -1, 0, 0)');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   assert.equal(await first('#menu [aria-haspopup=menu]').textContent(),'Date');
   await menuCaret('none');
+  assert.deepEqual(await geometry(),triggerSize);
+  await trigger.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  assert.equal(await trigger.textContent(),'Size');
+  assert.deepEqual(await geometry(),triggerSize);
+  const multi = page.locator('#menu-multiple-choice .example').first();
+  const date = multi.getByRole('menuitemcheckbox',{name:'Date'});
+  if (touch) await date.tap(); else await date.click();
+  assert.equal(await multi.locator('[aria-checked=true]').count(),2);
+  await date.press('Escape');
+  assert.ok(await multi.locator('[role=menu]').isHidden());
+  assert.ok(await multi.locator('.ui-menu__trigger:focus').count());
+  const menuActions = page.locator('#menu-actions .example').first();
+  const zoom = menuActions.locator('.ui-menu__trigger');
+  await zoom.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  assert.equal(await menuActions.locator('output').textContent(),'125%');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  assert.equal(await menuActions.locator('output').textContent(),'100%');
+  assert.ok(await menuActions.locator('[role=menu]').isHidden());
+  const skip = page.locator('#menu-single-choice .example[aria-label="Item disabled"]');
+  await skip.locator('[role=menuitemradio]').first().press('ArrowDown');
+  assert.equal(await skip.locator('button:focus').textContent(),'Size');
+  await page.keyboard.press('Escape');
   await first('#dialog [aria-haspopup=dialog]').click();
   await page.locator('dialog:modal').waitFor();
   assert.equal(await page.locator('dialog:modal').evaluate(actionGap),pad);
@@ -897,6 +941,18 @@ async function layoutChecks(page) {
     await panel.locator('[data-device=phone]').evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
   };
   await page.selectOption('#component-phone','320');
+  await check('toolbar/more-menu/closed');
+  for (const device of ['desktop','phone']) {
+    const sample = panel.locator('[data-device=' + device + ']');
+    const frame = sample.frameLocator('iframe');
+    await frame.locator('#morebtn').click();
+    await frame.locator('#moremenu:popover-open #speedbtn').click();
+    await sample.locator('.probe dd').getByText('#speedbtn',{exact:true}).waitFor();
+    assert.equal(await frame.locator('#speed').inputValue(),'0.5');
+    await page.keyboard.press('Escape');
+    await frame.locator('#moremenu:popover-open').waitFor({state:'detached'});
+    await sample.locator('.probe dd').getByText('#morebtn',{exact:true}).waitFor();
+  }
   await check('choice/choice-buttons');
   for (const frame of [desk,phone]) {
     const options = frame.locator('#choice button');

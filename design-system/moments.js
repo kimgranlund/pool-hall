@@ -14,13 +14,20 @@ function node(tag, text) {
 }
 
 function name(el) {
+  if (el.matches('.ui-menu')) return el.matches(':popover-open') ? 'More menu' : 'Inline actions';
   // A label may start with a decorative icon and end with a smaller hint.
   const title = [...el.labels?.[0]?.childNodes || []].find(n=>n.nodeType===Node.TEXT_NODE && n.textContent.trim());
   return (el.ariaLabel || title?.textContent || el.textContent.trim() || el.id || el.tagName).trim().slice(0, 65);
 }
 
+function menuExpanded(el) {
+  return el.matches('.ui-menu__trigger') && el.popoverTargetElement?.matches(':popover-open');
+}
+
 function describe(el) {
   const flags = [];
+  if (el.matches('.ui-menu')) flags.push(el.matches(':popover-open') ? 'Open' : 'Inline');
+  if (el.matches('.ui-menu__trigger')) flags.push(menuExpanded(el) ? 'Expanded' : 'Collapsed');
   if (el.disabled || el.ariaDisabled === 'true') flags.push('Disabled');
   if (el.type === 'checkbox' || el.type === 'radio') flags.push(el.checked ? 'On' : 'Off');
   if (el.ariaSelected) flags.push(el.ariaSelected === 'true' ? 'Selected' : 'Unselected');
@@ -70,7 +77,8 @@ function inspect(article, doc, target) {
     }
     list.value = items.indexOf(active);
     const disabled = active.matches(':disabled,[aria-disabled=true]');
-    const canHover = hover && !active.matches(':checked,[aria-pressed=true],[aria-expanded=true],[aria-selected=true]');
+    const canHover = hover && !menuExpanded(active) &&
+      !active.matches(':checked,[aria-pressed=true],[aria-expanded=true],[aria-selected=true]');
     if (disabled || (!canHover && active.dataset.look === 'hover')) delete active.dataset.look;
     const css = doc.defaultView.getComputedStyle(active), rect = active.getBoundingClientRect();
     const corner = css.borderTopLeftRadius;
@@ -87,7 +95,7 @@ function inspect(article, doc, target) {
     }));
     for (const b of buttons) {
       b.setAttribute('aria-pressed', String((active.dataset.look || '') === b.dataset.look));
-      b.disabled = (!!b.dataset.look && disabled) || (b.dataset.look === 'hover' && !canHover);
+      b.disabled = (!!b.dataset.look && (disabled || active.matches('.ui-menu'))) || (b.dataset.look === 'hover' && !canHover);
     }
   }
   function update() {
@@ -108,12 +116,16 @@ function inspect(article, doc, target) {
   for (const event of ['focusin','click','change','input','focusout']) {
     doc.addEventListener(event, e => {
       const el = e.target.closest(controls);
-      if (el && event !== 'focusout') select(el);
+      // Live speed also changes the hidden Settings select. Keep inspecting
+      // the visible menu row as its label changes.
+      if (event !== 'focusout' && visible(el)) select(el);
       else update();
     }, true);
   }
   // CSS can reflow the active field without changing any state attributes.
   doc.defaultView.addEventListener('resize', update);
+  // Native popovers can close without a click or an aria-expanded mutation.
+  doc.addEventListener('toggle', update, true);
   doc.fonts.ready.then(update);
   // A card can still be scaled during its entrance when inspect() runs.
   for (const event of ['animationend','transitionend']) {
