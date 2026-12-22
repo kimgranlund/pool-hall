@@ -344,7 +344,8 @@ async function standaloneCheck(page, touch) {
   assert.ok(await overlays.evaluateAll(nodes => nodes.every(node =>
     getComputedStyle(node).backdropFilter === 'none' && getComputedStyle(node).boxShadow === 'none')));
   assert.ok(await page.locator('#slider input[type=range]').evaluateAll(ranges =>
-    ranges.length > 0 && ranges.every(r => getComputedStyle(r).appearance === 'auto')));
+    ranges.length > 0 && ranges.every(r => getComputedStyle(r).appearance === 'auto' &&
+      (!r.disabled || getComputedStyle(r).cursor === 'default'))));
   await page.emulateMedia({forcedColors:'none'});
   await page.waitForSelector('html[data-transmission=clear]');
   const grouped = page.locator('#catalog :is(.ui-toolbar,.ui-segmented[role=group],.ui-menu,.ui-stepper[data-variant=value]) > button');
