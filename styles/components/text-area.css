@@ -1,0 +1,17 @@
+@layer components {
+  /* The text area shares the single-line editor's error and focus states. */
+  .ui-text-area {
+    border-radius: var(--radius-s);
+    height: 96px;
+    padding: var(--row-pad) calc(var(--control-pad) - 1px);
+    resize: vertical;
+    font: var(--text-m)/var(--control-line) var(--font-ui);
+  }
+  .ui-text-area:where([data-variant=copy]) {
+    height: 8em;
+    padding: var(--row-pad);
+    border-color: var(--line);
+    font: var(--text-s)/var(--caption-line) var(--font-mono);
+  }
+  .ui-text-area:where(:not([hidden])) { display: block; }
+}

@@ -1,0 +1,46 @@
+@layer components {
+  .ui-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--mute);
+    font: 600 var(--text-m)/var(--control-line) var(--font-ui);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  .ui-link:where([data-variant=inline]) {
+    font: var(--text-body)/var(--reading-line) var(--font-body);
+    color: var(--ivory);
+  }
+  .ui-link:where([data-variant=block]) {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: var(--control-h);
+    font-weight: 400;
+    text-align: center;
+    text-underline-offset: auto;
+  }
+  @media (hover: hover) {
+    .ui-link:where([href]:hover) { color: var(--ivory-hover); text-decoration-thickness: 2px; }
+  }
+  .ui-link:where([href][data-look=hover]) { color: var(--ivory-hover); text-decoration-thickness: 2px; }
+  /* Focus follows the text even if the link fills an entire row. */
+  .ui-link:where([href]:is(:focus-visible,[data-look=focus])) {
+    outline: none;
+    color: var(--ivory);
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 3px;
+    text-underline-offset: .24em;
+    text-decoration-skip-ink: none;
+  }
+  .ui-link:where([href]:is(:active,[data-look=active])) { color: var(--accent); }
+  .ui-link:where([aria-disabled=true]) { opacity: .45; cursor: default; }
+  @media (forced-colors: active) {
+    .ui-link:where([href]:is(:focus-visible,[data-look=focus])) {
+      text-decoration-color: Highlight;
+      text-decoration-style: double;
+    }
+    .ui-link:where([aria-disabled=true]) { opacity: 1; color: GrayText; }
+  }
+}

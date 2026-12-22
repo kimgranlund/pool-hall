@@ -1,0 +1,123 @@
+@layer components {
+  /* Leave the same clearance below a 5 px focus ring in all editors. */
+  .ui-field {
+    display: grid;
+    gap: var(--caption-gap);
+    align-self: start;
+  }
+  .ui-error {
+    color: var(--danger-soft);
+    font: var(--text-m)/var(--control-line) var(--font-ui);
+  }
+  .ui-field > .ui-error { padding-inline: var(--control-pad); }
+  .ui-input, .ui-text-area {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--edge);
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .ui-input {
+    border-radius: var(--radius-pill);
+    font: 600 var(--text-m)/var(--control-line) var(--font-ui);
+    padding: 0 calc(var(--control-pad) - 1px);
+    height: var(--control-h);
+  }
+  /* The copy fallback needs a high-emphasis value for manual selection. */
+  :is(.ui-input,.ui-text-area):where([readonly]:not([data-variant=copy])) {
+    background: var(--bg2);
+    color: var(--mute);
+  }
+  :is(.ui-input,.ui-text-area):disabled { opacity: .45; cursor: default; }
+  @media (hover: hover) {
+    :is(.ui-input,.ui-text-area):enabled:where(:hover) { border-color: var(--ivory); }
+  }
+  :is(.ui-input,.ui-text-area):enabled:where([data-look=hover]) { border-color: var(--ivory); }
+  :is(.ui-input,.ui-text-area)[aria-invalid=true] { border-color: var(--danger-soft); }
+  :is(.ui-input,.ui-text-area):where(:focus-visible,[data-look=focus]) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Prefix, editor and suffix share a single pill. Start validation text
+     in the editor column, regardless of the leading label's width. */
+  .ui-entry {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    grid-template-rows: var(--control-h);
+    row-gap: var(--caption-gap);
+    align-self: start;
+    align-items: center;
+    isolation: isolate;
+    font: 500 var(--text-m)/var(--control-line) var(--font-ui);
+  }
+  .ui-entry::before {
+    content: "";
+    grid-area: 1/1/2/-1;
+    align-self: stretch;
+    z-index: -1;
+    background: var(--bg);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-pill);
+  }
+  .ui-entry > .ui-input {
+    grid-area: 1/2;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    opacity: 1;
+  }
+  .ui-entry > label {
+    grid-area: 1/1;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    cursor: text;
+    padding-inline: var(--control-pad) var(--caption-gap);
+    color: var(--mute);
+  }
+  .ui-entry__label::after {
+    content: "";
+    height: var(--control-line);
+    margin-inline-start: var(--caption-gap);
+    border-inline-end: 1px solid var(--line);
+  }
+  .ui-entry > .ui-entry__icon {
+    width: var(--control-h);
+    justify-content: center;
+    padding: 0;
+  }
+  .ui-entry__icon svg { width: var(--panel-pad); height: var(--panel-pad); }
+  .ui-entry > .ui-entry__suffix {
+    grid-area: 1/3;
+    padding-inline: var(--caption-gap) var(--control-pad);
+  }
+  .ui-entry > .ui-entry__clear {
+    grid-area: 1/3;
+    width: 44px;
+    min-height: 44px;
+    margin-inline-end: 2px;
+    outline-offset: -4px;
+  }
+  .ui-entry:where(:not(:has(.ui-entry__suffix,.ui-entry__clear:not([hidden])))) > .ui-input {
+    padding-inline-end: var(--control-pad);
+  }
+  .ui-entry:where(:not(:has(label:not(.ui-entry__suffix)))) > :is(.ui-input,.ui-error) {
+    padding-inline-start: var(--control-pad);
+  }
+  .ui-entry > .ui-error { grid-area: 2/2/3/-1; }
+  .ui-entry:where(:has([readonly]))::before { background: var(--bg2); }
+  .ui-entry:where(:has(input:disabled)) { opacity: .45; }
+  .ui-entry:where(:has(input:disabled)) :is(label,button) { cursor: default; opacity: 1; }
+  @media (hover: hover) {
+    .ui-entry:where(:hover:has(input:enabled))::before { border-color: var(--ivory); }
+  }
+  .ui-entry:where(:has([data-look=hover]))::before { border-color: var(--ivory); }
+  .ui-entry:where(:has([aria-invalid=true]))::before { border-color: var(--danger-soft); }
+  .ui-entry:where(:has(input:focus-visible,[data-look=focus]))::before {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}

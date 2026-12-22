@@ -1,0 +1,47 @@
+@layer components {
+  /* A decision on the table uses a scrollable card with a dialog role.
+     A native dialog also owns its backdrop and modal focus handling. */
+  .ui-dialog:where([role=dialog]) {
+    overflow-y: auto;
+    scroll-padding-block: var(--row-pad);
+    overscroll-behavior: contain;
+  }
+  .ui-dialog::backdrop { background: var(--scrim); }
+  .ui-dialog:where([data-variant=sheet],[data-variant=confirmation]) {
+    background: var(--bg2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-l);
+  }
+  .ui-dialog:where([data-variant=sheet]) { padding: 0; }
+  .ui-dialog:where([data-variant=sheet][open]) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .ui-dialog:where([data-variant=fullscreen]) {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    color: inherit;
+    background: transparent;
+  }
+  .ui-dialog:where([data-variant=fullscreen][open]) { display: grid; place-items: center; }
+  .ui-dialog:where([data-variant=confirmation]) {
+    margin: auto;
+    width: min(400px, calc(100vw - 40px));
+    max-width: none;
+    max-height: 88dvh;
+    overflow: auto;
+    padding: var(--surface-pad);
+  }
+  .ui-dialog:where([data-variant=confirmation][open]) { display: grid; gap: var(--caption-gap); }
+  .ui-dialog:where([data-variant=confirmation]) > :where(p) { font: 400 var(--text-m)/var(--control-line) var(--font-ui); }
+  .ui-dialog__actions { margin-top: calc(var(--surface-pad) - var(--caption-gap)); }
+  .ui-dialog__actions > :where(button) { flex: auto; }
+}

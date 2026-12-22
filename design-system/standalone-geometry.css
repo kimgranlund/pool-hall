@@ -90,14 +90,5 @@
   .guides,#scale table { font-size:var(--text-s) }
 }
 
-.introduction a,.geometry-note strong,#findings summary { color:var(--accent); font-weight:600 }
+.introduction a { color:var(--accent); font-weight:600 }
 .introduction a { display:inline-flex; align-items:center; min-height:44px; font-size:var(--text-m) }
-.geometry-note { margin-bottom:var(--group-gap); max-width:68ch; color:var(--mute); font-size:var(--text-m) }
-.geometry-note strong { display:block; margin-bottom:var(--seg-pad) }
-.geometry-note a { white-space:nowrap }
-.needs-work::after,.flag .state-name::before,#findings summary::before {
-  content:''; flex:none; width:7px; height:7px; background:var(--accent); transform:rotate(45deg)
-}
-.needs-work::after { margin-left:auto }
-.flag .state-name { position:relative }
-.flag .state-name::before { position:absolute; left:-12px; top:calc(.5lh - 3.5px) }

@@ -18,8 +18,9 @@ function drag(surface, move) {
 }
 
 function dial(value, look) {
-  const control = el('div', 'sp-dial');
-  const reading = el('span');
+  const control = el('div', 'ui-dial ui-spatial');
+  control.dataset.variant = 'angle';
+  const reading = el('span','ui-dial__reading');
   const disabled = look === 'disabled';
   control.setAttribute('role', 'slider');
   control.setAttribute('aria-label', 'Angle');
@@ -59,7 +60,8 @@ function dial(value, look) {
 }
 
 function marker(selected, look) {
-  const control = el('button', 'sp-marker');
+  const control = el('button', 'ui-marker ui-spatial');
+  control.dataset.variant = 'target';
   control.type = 'button';
   control.setAttribute('aria-label', 'Target');
   control.setAttribute('aria-pressed', selected);
@@ -79,9 +81,10 @@ function range(label, value, look) {
 
 function area(x, y, look) {
   const sample = el('div', 'sp-position');
-  const pad = el('div', 'sp-pad');
-  const field = el('div', 'sp-field');
-  const point = el('span');
+  const pad = el('div', 'ui-play-area ui-spatial');
+  pad.dataset.variant = 'position';
+  const field = el('div', 'ui-play-area__field');
+  const point = el('span','ui-play-area__point');
   const reading = el('span', 'sp-reading');
   const horizontal = el('span'), vertical = el('span');
   const axes = [range('Horizontal position', x), range('Vertical position', y)];
@@ -90,7 +93,7 @@ function area(x, y, look) {
   field.append(point);
   pad.append(field, ...axes);
   reading.setAttribute('aria-hidden', 'true');
-  reading.append(horizontal, '   ', vertical);
+  reading.append(horizontal,vertical);
   sample.append(pad, reading);
   function update() {
     const [a,b] = axes.map(axis => axis.valueAsNumber);
@@ -119,7 +122,8 @@ function area(x, y, look) {
 function slider(vertical, value, look) {
   const sample = el('div', 'sp-level');
   const input = range('Level', value, look);
-  input.className = vertical ? 'sp-vertical' : 'sp-horizontal';
+  input.className = 'ui-slider ui-spatial';
+  input.dataset.variant = vertical ? 'vertical' : 'horizontal';
   if (vertical) input.setAttribute('aria-orientation', 'vertical');
   const reading = el('span', 'sp-reading');
   reading.setAttribute('aria-hidden', 'true');

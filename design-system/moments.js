@@ -4,7 +4,7 @@ import { matchStates } from './match-states.js';
 
 export const states = [...setupStates, ...playStates, ...matchStates];
 const $ = id => document.getElementById(id);
-const controls = 'button,input,textarea,select,[role=slider],[role=tab],[tabindex="0"]';
+const controls = 'button,input,textarea,select,.writeup-link,[role=slider],[role=tab],[tabindex="0"]';
 const visible = el => el?.getClientRects().length && el.checkVisibility({ visibilityProperty: true });
 const next = () => new Promise(resolve => requestAnimationFrame(resolve));
 function node(tag, text) {
@@ -29,9 +29,13 @@ function describe(el) {
   if (el.matches('.ui-menu')) flags.push(el.matches(':popover-open') ? 'Open' : 'Inline');
   if (el.matches('.ui-menu__trigger')) flags.push(menuExpanded(el) ? 'Expanded' : 'Collapsed');
   if (el.disabled || el.ariaDisabled === 'true') flags.push('Disabled');
+  if (el.readOnly) flags.push('Read only');
+  if (el.matches('kbd')) flags.push(el.matches('.hit') ? 'Held' : 'Released');
+  if (el.matches('.pmark.on')) flags.push('Called');
   if (el.type === 'checkbox' || el.type === 'radio') flags.push(el.checked ? 'On' : 'Off');
   if (el.ariaSelected) flags.push(el.ariaSelected === 'true' ? 'Selected' : 'Unselected');
-  if (el.ariaPressed) flags.push(el.ariaPressed === 'true' ? 'Pressed' : 'Released');
+  if (el.matches('.tile')) flags.push(el.ariaPressed === 'true' ? 'Selected' : 'Unselected');
+  else if (el.ariaPressed) flags.push(el.ariaPressed === 'true' ? 'Pressed' : 'Released');
   if (el.ariaExpanded) flags.push(el.ariaExpanded === 'true' ? 'Expanded' : 'Collapsed');
   if (el.ariaValueText || el.ariaValueNow) flags.push(el.ariaValueText || el.ariaValueNow);
   if (el.selectedOptions) flags.push(el.selectedOptions[0]?.text || 'Empty');
@@ -136,6 +140,15 @@ function inspect(article, doc, target) {
   const observer = new MutationObserver(update);
   observer.observe(doc.body, { subtree: true, attributes: true, attributeFilter:
     ['hidden','open','disabled','aria-disabled','aria-pressed','aria-selected','aria-expanded','data-controls','data-face','data-shot','data-active'] });
+  // A held key, pocket call or moving replay can update without user
+  // input. Keep the state text current without remeasuring every frame.
+  if (target.matches('kbd,.pmark,#scrub')) {
+    const readout = new MutationObserver(() => {
+      const field = output.querySelector('dd');
+      if (active === target && field) field.textContent = describe(target);
+    });
+    readout.observe(target, {attributeFilter:['class','aria-valuetext']});
+  }
   active = target;
   refresh();
   return target;
@@ -314,6 +327,13 @@ export function deviceView(example, phone, host = $('moment-host'), show = inspe
       const target = await prepare(frame, phone, example);
       reveal(target);
       if (!frame.isConnected) return;
+      // A desktop-only component has no phone box to measure. Keep the
+      // narrow game visible without labelling an unrelated control as its peer.
+      if (phone && example.phoneNotice) {
+        status.textContent = example.phoneNotice;
+        article.dataset.ready = example.id;
+        return;
+      }
       selected = show(article, doc, target);
       if (selected) {
         reveal(selected);

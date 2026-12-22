@@ -69,7 +69,7 @@ export function buildOverlay(root, M, m, lampGroups, onScreen = null, pocketText
   const drillRing = el('drillring', ov); drillRing.style.display = 'none';
   const guideLine = el('guide', ov), objLine0 = el('guide obj nothrow', ov), objLine = el('guide obj', ov), ghost = el('ghost', ov), callRing = el('callring', ov);
   const pmarks = m.table.pockets.map(p => {
-    const e = el('pmark', root), d = 2*p.r*M.k*1.05; e.title = pocketText(p.name); e.dataset.pocket = String(p.i);
+    const e = el('pmark ui-marker', root), d = 2*p.r*M.k*1.05; e.title = pocketText(p.name); e.dataset.pocket = String(p.i);
     // a pocket cut by the screen edge keeps `show` px of its mark on screen to press, moved in only as far as that needs
     const inset = onScreen ? (onScreen.show - d/2)/M.k : 0;
     /** @param {number} v @param {number} lo @param {number} hi */ const keep = (v, lo, hi) => Math.min(hi - inset, Math.max(lo + inset, v));

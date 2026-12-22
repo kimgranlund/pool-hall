@@ -18,7 +18,7 @@ export const components = [
     ['Tab strip', '.settabs [aria-selected=true]', 'settings-play equipment settings settings-controls', '.settabs', true],
     ['Selected link', '#sharelink', 'replay-refused'],
     ['Game log', '#logtext', 'log-manual', '#logtext', true],
-    ['Scrubber', '#scrub', 'replay-seek-500 replay-seek-0 replay-seek-1000 replay-invalid']
+    ['Scrubber', '#scrub', 'replay-seek-500 replay-seek-0 replay-seek-1000 replay-playing replay-invalid']
   ]],
   ['Welcome and lessons', [
     ['Welcome card', '#obwelcome', 'welcome welcome-back welcome-keys'],
@@ -108,7 +108,7 @@ export const components = [
     ['Pocket marker', '.pmark.on', 'aim-called choice-hidden'],
     ['Spin panel', '#shot', 'spin-draw-2 spin-angle-jump spin-offset'],
     ['Tip pad', '#pad', 'spin-draw-2 spin-stop-1 spin-draw-1 spin-offset spin-swipe', '#sbwrap'],
-    ['Angle dial', '#angle', 'spin-angle-jump spin-angle-break spin-angle-low spin-angle-high spin-angle-limit', '#sbwrap'],
+    ['Angle dial', '#angle', 'spin-angle-jump spin-angle-break spin-angle-low spin-angle-high spin-stop-1 spin-angle-limit', '#sbwrap'],
     ['Angle steps', '#raisecue', 'spin-angle-jump spin-stop-1 spin-angle-limit', '.angle-steps'],
     ['Named spins', '#quick [aria-pressed=true]', 'spin-draw-2 spin-stop-1 spin-draw-1 spin-follow-1 spin-follow-2 spin-left-1 spin-left-2 spin-right-1 spin-right-2', '#quick', true],
     ['Tip reading', '#tipv', 'spin-draw-2 spin-offset spin-stop-1'],
@@ -248,6 +248,10 @@ note(['Lesson callout'],
   'A 4 px gap separates the lesson heading and instruction.');
 note(['Game selection dialog'],
   'At 390 px the footer and tiles share a 24 px inset. The footer narrows its inset on smaller screens to keep three actions in reach.');
+note(['Game tiles'],
+  'The rack diagram identifies the game. The inset ring marks the selection while focus moves to another tile.');
+note(['Drill tiles'],
+  'Practice uses text alone. Selecting a drill hides the opponent and match length controls.');
 note(['Done', 'Copy log', 'Test strike'],
   'The 1 px border and 17 px padding put text on the same 18 px edge as the pickers.');
 note(['Pockets'],
@@ -261,7 +265,7 @@ note(['Break cue', 'Jump cue', 'Playing cue', '14.1 cue'],
 note(['More menu'],
   'The 840 px desktop window and upright phone both show More. On a wide desktop these actions sit directly in the toolbar. The 29 px menu corner follows the 24 px row corner, 4 px padding and 1 px border.');
 note(['How it works'],
-  'The text sits in a 48 px target at the bottom of the left column.');
+  'The text sits in a 48 px target at the bottom of the desktop column. The phone omits this column.');
 note(['Place cue ball'],
   'The overlay leaves both ends of the table available for placement. Full bleed reserves a row for Cancel placement. The standard layout uses the space for power steps.');
 note(['Pocket marker'],

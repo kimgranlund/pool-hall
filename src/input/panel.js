@@ -407,7 +407,7 @@ export function bindPanel(c, view, sh) {
         + `<td class="rt"><span class="vh">rating </span>${sh.rating[k]}</td></tr>`
         + `<tr class="note"><td colspan="6">${sh.parts}. ${sh.build.blurb}${est}</td></tr>`;
     }).join('');
-    $('#cuecard').innerHTML = `<table><caption>${who}'s cues</caption><thead><tr><th scope="col">Cue</th><th scope="col">Squirt</th><th scope="col">Spin</th><th scope="col">Power</th><th scope="col">Jump</th><th scope="col">Rating</th></tr></thead><tbody>${rows}</tbody></table>`
+    $('#cuecard').innerHTML = `<table class="ui-table" data-variant="metrics"><caption>${who}'s cues</caption><thead><tr><th scope="col">Cue</th><th scope="col">Squirt</th><th scope="col">Spin</th><th scope="col">Power</th><th scope="col">Jump</th><th scope="col">Rating</th></tr></thead><tbody>${rows}</tbody></table>`
       + '<p>Squirt: how far the cue ball leaves off the aim line with the tip 0.4 R to the side (lower is more accurate). Spin: the largest tip offset before a miscue. '
       + 'Power: ball speed per unit of cue speed on a centre hit. Jump: peak height of a 45° stroke at 4 m/s. The small numbers are scores out of 100; the rating weighs them for the slot. '
       + 'Squirt is measured only for plain and low-deflection maple; carbon, kielwood and the other woods are estimates, and the named cues are modelled, not the makers\' specs.</p>';

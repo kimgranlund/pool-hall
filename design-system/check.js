@@ -246,13 +246,14 @@ async function standaloneCheck(page, touch) {
   await page.evaluate(() => document.fonts.ready);
   const names = await page.locator('.component h2 a').allTextContents();
   assert.deepEqual(names.sort(), Object.keys(componentIndex).sort());
-  assert.equal(await page.locator('.variant').count(),69);
-  assert.equal(await page.locator('.example').count(),497);
-  const findings = { input:9, 'text-area':1, dialog:2,
-    callout:3, scoreboard:2, 'play-area':5 };
+  assert.deepEqual(await page.locator('.component').evaluateAll(sections =>
+    sections.filter(s => !s.querySelector('.variants .ui-' + (s.id === 'segmented-control' ? 'segmented' : s.id))).map(s => s.id)),[]);
+  assert.equal(await page.locator('.variant').count(),75);
+  assert.equal(await page.locator('.example').count(),519);
+  const changes = ['input','text-area','dialog','callout','scoreboard','play-area'];
   const updates = page.locator('#findings .updates a');
   assert.deepEqual(await updates.evaluateAll(links => links.map(link =>
-    document.querySelector(link.hash).closest('.component').id)), Object.keys(findings));
+    document.querySelector(link.hash).closest('.component').id)), changes);
   // Compare the same live elements with and without material paint. This
   // catches border or padding changes without depending on a particular font.
   assert.ok(await page.evaluate(() => {
@@ -439,11 +440,28 @@ async function standaloneCheck(page, touch) {
   await page.click('#restore');
   assert.ok(await page.isChecked('#show-guides'));
   assert.equal(await page.locator('[data-subject=button]').getAttribute('aria-pressed'),'true');
-  assert.deepEqual(await page.locator('.component:has(.flag)').evaluateAll(sections =>
-    Object.fromEntries(sections.map(section => [section.id,section.querySelectorAll('.flag').length]))),findings);
-  assert.equal(await page.locator('.geometry-note').count(),Object.keys(findings).length);
-  assert.ok(await page.locator('.flag').evaluateAll(cells => cells.every(cell =>
-    cell.closest('section').contains(document.getElementById(cell.getAttribute('aria-describedby'))))));
+  const first = selector => page.locator(selector).first();
+  // The separator belongs on the number line even when names wrap below it.
+  assert.ok(await page.locator('#scoreboard [data-variant=result]:not(.one)').evaluateAll(scores => {
+    const centre = el => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+    return scores.length === 2 && scores.every(score =>
+      [...score.querySelectorAll('b')].every(n => centre(n) === centre(score.querySelector('i'))));
+  }));
+  const nextStep = first('#callout-steps button');
+  const actionWidth = await nextStep.evaluate(b => b.offsetWidth);
+  for (const label of ['Next','Finish','Start over']) {
+    assert.equal(await nextStep.textContent(),label);
+    assert.equal(await nextStep.evaluate(b => b.offsetWidth),actionWidth);
+    await nextStep.click();
+  }
+  const axes = first('#play-area .sp-position');
+  const readings = () => axes.locator('.sp-reading span').evaluateAll(spans =>
+    spans.map(span => span.getBoundingClientRect().left));
+  const positions = await readings();
+  assert.equal(positions.length,2);
+  await axes.locator('input').first().press('End');
+  await axes.locator('input').last().press('Home');
+  assert.deepEqual(await readings(),positions);
   assert.ok(await page.locator('#button :is(.icon-only,.with-icon) svg').evaluateAll(icons => icons.length === 16 &&
     icons.every(icon => {
       const box = icon.getBoundingClientRect(), stage = icon.closest('.stage').getBoundingClientRect();
@@ -458,7 +476,6 @@ async function standaloneCheck(page, touch) {
       Math.abs(rect.width - sample.offsetWidth) < 1 ? [] : [stage.closest('section').id];
   })), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
-  const first = selector => page.locator(selector).first();
   assert.ok(await page.locator('#button .ui-button').evaluateAll(buttons =>
     buttons.every(b => b.offsetHeight === 40)));
   const buttonSection = page.locator('#button');
@@ -524,7 +541,7 @@ async function standaloneCheck(page, touch) {
     input.matches(".ui-switch > .ui-switch__input[role=switch]") &&
     input.offsetWidth === 50 && input.offsetHeight === 30 && input.parentElement.offsetHeight === 48)));
   // Compare positions within the stage before and after changing the label.
-  for (const selector of ['#button .primary','#button .secondary','#button .quiet','#button .with-icon','.ss-retry button']) {
+  for (const selector of ['#button .primary','#button .secondary','#button .quiet','#button .with-icon','.ui-status-message__retry button']) {
     const button = first(selector);
     const measure = () => button.evaluate(b => {
       const box = b.getBoundingClientRect(), stage = b.closest('.stage').getBoundingClientRect();
@@ -546,16 +563,22 @@ async function standaloneCheck(page, touch) {
     const style = getComputedStyle(editor);
     return parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth) === 18 &&
       getComputedStyle(error).paddingLeft === '18px' &&
-      error.getBoundingClientRect().top - editor.getBoundingClientRect().bottom === 3;
+      error.getBoundingClientRect().top - editor.getBoundingClientRect().bottom === 9;
+  })));
+  assert.ok(await page.locator('.ui-entry:has(.ui-error)').evaluateAll(fields => fields.length === 8 && fields.every(field => {
+    const editor = field.querySelector('input'), error = field.querySelector('.ui-error');
+    const textStart = el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft);
+    return textStart(editor) === textStart(error) &&
+      error.getBoundingClientRect().top - editor.getBoundingClientRect().bottom === 9;
   })));
   const actionGap = node => node.lastElementChild.getBoundingClientRect().top -
     node.querySelector('p').getBoundingClientRect().bottom;
   const pad = page.viewportSize().width <= 600 ? 12 : 24;
-  for (const surface of await page.locator('.ss-card,dialog[open]').all()) {
+  for (const surface of await page.locator('.ui-card,dialog[open]').all()) {
     assert.equal(await surface.evaluate(actionGap),pad);
     assert.equal(await surface.evaluate(n => getComputedStyle(n).paddingTop),pad + 'px');
   }
-  assert.ok(await page.locator('.ss-card').evaluateAll(cards => cards.every(card =>
+  assert.ok(await page.locator('.ui-card').evaluateAll(cards => cards.every(card =>
     card.getBoundingClientRect().top === card.parentElement.getBoundingClientRect().top &&
     card.firstElementChild.getBoundingClientRect().top - card.getBoundingClientRect().top ===
       parseFloat(getComputedStyle(card).paddingTop) + 1)));
@@ -570,10 +593,10 @@ async function standaloneCheck(page, touch) {
   if (!touch) {
     await page.click('#phone-width');
     assert.equal(await page.locator('#catalog').evaluate(n => n.offsetWidth),354);
-    assert.equal(await first('.ss-card').evaluate(actionGap),12);
+    assert.equal(await first('.ui-card').evaluate(actionGap),12);
     assert.ok(await first('#switch label').evaluate(n => n.getBoundingClientRect().bottom < innerHeight));
     await page.click('#full-width');
-    assert.equal(await first('.ss-card').evaluate(actionGap),24);
+    assert.equal(await first('.ui-card').evaluate(actionGap),24);
     assert.ok(await first('#switch input').isChecked());
   }
   await first('#button .primary').click();
@@ -650,19 +673,26 @@ async function standaloneCheck(page, touch) {
   await select.selectOption('List');
   const variants = ['Plain','Prefix','Suffix','Prefix and suffix','Inline label','Icon as label',
     'Inline label and unit','Icon and unit','Clear action'];
-  for (const group of await page.locator('#input .variant').all()) {
+  for (const group of await page.locator('#input .variant:not(#input-copy)').all()) {
     assert.deepEqual(await group.locator('.state-name').allTextContents(),variants);
     assert.ok(await group.locator('input').evaluateAll(fields => fields.length === 9 &&
       fields.every(field => field.offsetHeight === 48 && field.getAttribute('aria-label'))));
   }
   assert.equal(await page.locator('#input-read-only input[readonly]').count(),9);
   assert.equal(await page.locator('#input-disabled input:disabled').count(),9);
+  for (const selector of ['#input-copy input','#text-area-copy textarea']) {
+    const copies = page.locator(selector);
+    assert.equal(await copies.count(),4);
+    assert.ok(await copies.evaluateAll(fields => fields.every(field => field.readOnly)));
+    await copies.first().focus();
+    assert.ok(await copies.first().evaluate(f => f.selectionStart === 0 && f.selectionEnd === f.value.length));
+  }
   const price = page.getByRole('textbox',{ name:'Monthly rate in dollars' }).first();
   await price.fill('19.50');
   assert.equal(await price.inputValue(),'19.50');
-  await page.locator('#input-filled .entry-icon').first().click();
+  await page.locator('#input-filled .ui-entry__icon').first().click();
   assert.ok(await page.locator('#input-filled input[aria-label=Link]').evaluate(n => n === document.activeElement));
-  const clear = page.locator('#input-filled .entry-clear');
+  const clear = page.locator('#input-filled .ui-entry__clear');
   await clear.click();
   assert.equal(await page.locator('#input-filled input:focus').inputValue(),'');
   assert.ok(await clear.isHidden());
@@ -682,12 +712,12 @@ async function standaloneCheck(page, touch) {
     await example.locator('button').last().press('Space');
     assert.equal(await example.locator('output').textContent(),reading);
   }
-  const tables = page.locator('#table .ss-table');
+  const tables = page.locator('#table .ui-table[data-variant=sortable]');
   assert.ok(await tables.evaluateAll(items => {
-    const list = getComputedStyle(document.querySelector('#list .ss-list'));
+    const list = getComputedStyle(document.querySelector('#list .ui-list'));
     const widths = [...items[0].rows[0].cells].map(cell => cell.offsetWidth);
     return items.every(table => getComputedStyle(table).fontSize === list.fontSize &&
-      getComputedStyle(table.querySelector('.ss-sort')).paddingInlineStart === list.paddingInlineStart &&
+      getComputedStyle(table.querySelector('.ui-table__sort')).paddingInlineStart === list.paddingInlineStart &&
       getComputedStyle(table.rows[1].cells[0]).paddingInlineStart === list.paddingInlineStart &&
       [...table.rows].every(row => row.offsetHeight === 48) &&
       [...table.rows[0].cells].every((cell,i) => Math.abs(cell.offsetWidth - widths[i]) <= 1));
@@ -758,11 +788,14 @@ async function standaloneCheck(page, touch) {
   await skip.locator('[role=menuitemradio]').first().press('ArrowDown');
   assert.equal(await skip.locator('button:focus').textContent(),'Size');
   await page.keyboard.press('Escape');
+  if (!touch) await page.click('#phone-width');
   await first('#dialog [aria-haspopup=dialog]').click();
   await page.locator('dialog:modal').waitFor();
-  assert.equal(await page.locator('dialog:modal').evaluate(actionGap),pad);
+  assert.equal(await page.locator('dialog:modal').evaluate(actionGap),12);
+  assert.equal(await page.locator('dialog:modal').evaluate(n => n.offsetWidth),touch ? page.viewportSize().width - 40 : 350);
   await page.keyboard.press('Escape');
   await page.locator('dialog:modal').waitFor({state:'detached'});
+  if (!touch) await page.click('#full-width');
   await page.click('#restore');
   assert.ok(!await first('#switch input').isChecked());
   assert.equal(await first('#stepper output').textContent(),'3 copies');

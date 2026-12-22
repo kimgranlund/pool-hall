@@ -56,6 +56,8 @@ test('replay: the last shot plays back on the table and returns to live', async 
     assert.ok(Math.abs(await page.evaluate(() => window.__pool.replay.state().t) - .25) < 1e-9);
     await page.waitForFunction(() => document.querySelector('#replaytime').textContent.startsWith('0.25 /'));
     assert.match(await slider.getAttribute('aria-valuetext'), /^0.25 of .* seconds$/);
+    assert.ok(await slider.evaluate(el => el.matches('.ui-slider:focus-visible') &&
+      Number(el.value) > 0 && getComputedStyle(el).getPropertyValue('--sp-level') === Number(el.value)/10 + '%'));
     await backward.click();
     assert.equal(await page.evaluate(() => window.__pool.replay.state().t), 0);
     const bar = await slider.boundingBox();
@@ -154,6 +156,7 @@ test('replay speeds: a Thumb segmented control whose segments take a finger, 44 
     assert.ok((await state()).t > 0, 'touch moved the replay');
     await send('touchCancel');
     await page.waitForFunction(() => window.__pool.replay.state().t === 0 && document.querySelector('#scrub').value === '0', null, { timeout:2000 });
+    assert.equal(await page.locator('#scrub').evaluate(el => getComputedStyle(el).getPropertyValue('--sp-level')), '0%');
     assert.ok((await state()).paused, 'cancel restores the original pause');
     await page.getByRole('button', { name:'Resume', exact:true }).tap();
     await page.waitForFunction(() => Number(document.querySelector('#scrub').value) > 0);

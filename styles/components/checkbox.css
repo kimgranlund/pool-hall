@@ -1,0 +1,68 @@
+@layer components {
+  /* Checkbox and Radio use a full-height label with a half-height mark. */
+  .ui-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--row-pad);
+    min-height: var(--control-h);
+    cursor: pointer;
+    font-size: var(--text-m);
+  }
+  .ui-check__input {
+    appearance: none;
+    width: calc(var(--control-h) / 2);
+    height: calc(var(--control-h) / 2);
+    flex: none;
+    margin: 0;
+    cursor: inherit;
+    border: 1px solid var(--edge-strong);
+    background: var(--face);
+    display: grid;
+    place-content: center;
+  }
+  .ui-checkbox { border-radius: var(--radius-xs); }
+  /* A radio in a group with no selection also matches :indeterminate. */
+  .ui-check__input:where(:checked,.ui-checkbox:indeterminate) {
+    background: var(--ivory);
+    border-color: var(--ivory);
+  }
+  .ui-checkbox:where(:checked:not(:indeterminate))::after {
+    content: "";
+    width: 10px;
+    height: 5px;
+    border: solid var(--inverse);
+    border-width: 0 0 2px 2px;
+    rotate: -45deg;
+    margin-top: -3px;
+  }
+  .ui-checkbox:where(:indeterminate)::after {
+    content: "";
+    background: var(--inverse);
+    width: 12px;
+    height: 2px;
+  }
+  @media (hover: hover) {
+    :where(.ui-check:hover) .ui-check__input:enabled { border-color: var(--ivory); }
+    :where(.ui-check:hover) .ui-check__input:enabled:where(:checked,.ui-checkbox:indeterminate) {
+      background-color: var(--ivory-hover);
+    }
+  }
+  .ui-check__input:enabled:where([data-look=hover]) { border-color: var(--ivory); }
+  .ui-check__input:enabled:where([data-look=hover]:is(:checked,.ui-checkbox:indeterminate)) {
+    background-color: var(--ivory-hover);
+  }
+  :where(.ui-check:active) .ui-check__input:enabled,
+  .ui-check__input:enabled:where([data-look=active]) {
+    background-color: var(--edge-strong);
+    border-color: var(--ivory);
+  }
+  .ui-check__input:where(:focus-visible,[data-look=focus]) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ui-check:where(:has(:disabled)) { opacity: .45; cursor: default; }
+  @media (forced-colors: active) {
+    .ui-check__input { appearance: auto; }
+    .ui-check:where(:has(:disabled)) { opacity: 1; color: GrayText; }
+  }
+}

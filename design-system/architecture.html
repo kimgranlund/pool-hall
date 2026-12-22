@@ -14,7 +14,7 @@
   <p id="error" role="alert" hidden>Couldn’t read the stylesheets. Serve the repository root over HTTP and reload.</p>
   <section id="css-overview">
     <div class="heading"><h1>CSS Architecture</h1><a href="#css-layers">Cascade layers ↓</a><a href="#css-conventions">Conventions ↓</a></div>
-    <p class="intro">Compare <a href="components.html#stepper">Stepper variants and states</a>, try <a href="patterns.html#component-stepper">the four game controls on desktop and phone</a> or inspect <a href="?file=shared&amp;filter=Stepper#css-rules">their shared selectors</a>.</p>
+    <p class="intro">Explore the <a href="#css-owners">shared styles for all 28 components</a>. Compare <a href="components.html">variants and states</a> or try the <a href="patterns.html#components">live game on desktop and phone</a>.</p>
     <div class="audit">
       <div class="audit__head"><h2>Selector specificity</h2><span class="audit__meta" id="audit-source">Reading stylesheets…</span></div>
       <div id="audit-chart"></div>
@@ -102,12 +102,28 @@
         <p>Cue angle and replay use separate buttons beside an external reading. Power puts its reading above the buttons or between them. Disable the direction that cannot move further. Match length uses <code>aria-disabled</code> and ignores activation so keyboard focus stays in place.</p>
         <p><a href="components.html#stepper">Stepper states ↗</a> · <a href="patterns.html#component-stepper">Steppers in play ↗</a> · <a href="?file=shared&amp;filter=Stepper#css-rules">Stepper selectors ↑</a></p>
       </div>
-      <div><h3>09 &nbsp; Keep phone layout out of controls</h3>
+      <div><h3>09 &nbsp; Fields and choices</h3>
+        <p><a href="components.html#input-invalid">Input</a> and <a href="components.html#text-area">Text area</a> leave 9 px for validation below the field. Keep the message aligned with the editable value. Read-only copy fields still allow text selection.</p>
+        <p>Checkbox and Radio share the same label and target. Settings uses Switch for immediate changes. Opponent uses native radios inside a segmented control.</p>
+      </div>
+      <div><h3>10 &nbsp; Surfaces and navigation</h3>
+        <p>Panel sets a shared inset for Card and Dialog. The host supplies the available width. Test the <a href="components.html#dialog">confirmation dialog</a> with 20 px gutters on a phone.</p>
+        <p>Use a Link to navigate and a Tile to select an option. Pair gestures and Keycaps with actions in a List. Keep the same inset in <a href="components.html#table">Table</a> and let the sort button fill its heading cell.</p>
+      </div>
+      <div><h3>11 &nbsp; Feedback during play</h3>
+        <p>Use a Callout for instructions, a Status message for outcomes and an Indicator for a persistent state. Keep the action width stable across steps.</p>
+        <p>The <a href="patterns.html#component-scoreboard">Scoreboard</a> aligns both scores and the separator in one row. A long player name wraps independently.</p>
+      </div>
+      <div><h3>12 &nbsp; Position and range</h3>
+        <p>Slider, Dial, Marker and Play area share pointer states. Keyboard focus follows the slider thumb. The game projects pocket centres and cue position onto the table.</p>
+        <p><a href="components.html#play-area">Try both axes ↗</a> · <a href="patterns.html#component-slider">Sliders in play ↗</a></p>
+      </div>
+      <div><h3>13 &nbsp; Keep phone layout out of controls</h3>
         <p id="audit-bleed"></p>
         <p>Keep placement in the game layout. Give components a local size property and put contextual conditions inside <code>:where()</code>. Test the score line, decision cards and ball placement together on a narrow table.</p>
         <a href="architecture.html?q=data-bleed&amp;file=game#css-rules">Inspect full-bleed rules ↑</a>
       </div>
-      <div><h3>10 &nbsp; Preserve deliberate fallbacks</h3>
+      <div><h3>14 &nbsp; Preserve deliberate fallbacks</h3>
         <p>The game sets the viewport height twice. Browsers that understand <code>100dvh</code> use the second value and older engines keep <code>100vh</code>. The rail also sets its background twice. Check whether the inherited paint is still needed before changing the grain.</p>
         <a href="?file=game&amp;filter=repeated#css-rules">Inspect repeated properties ↑</a>
       </div>
@@ -134,10 +150,10 @@
         <dt><code>styles/themes/</code></dt><dd>Optional finishes and accessibility fallbacks.</dd>
         <dt><code>design-system/</code></dt><dd>Guide navigation, documentation, example scaffolding and inspectors.</dd>
       </dl>
-      <p>Foundations, Switch, Select, Tabs, Segmented control, Button, Toolbar, Menu and Stepper have moved. Remaining game rules live in <code>index.html</code>.</p>
+      <p>All 28 component families load through <code>styles/shared.css</code>. Game layout, table materials and scene-specific rules remain in <code>index.html</code>.</p>
     </details>
-    <h3>Migration order</h3>
-    <p>Follow the <a href="../styles/components/switch.css">Switch</a>, <a href="../styles/components/select.css">Select</a>, <a href="../styles/components/tabs.css">Tabs</a>, <a href="../styles/components/segmented-control.css">Segmented control</a>, <a href="../styles/components/button.css">Button</a>, <a href="../styles/components/toolbar.css">Toolbar</a>, <a href="../styles/components/menu.css">Menu</a> and <a href="../styles/components/stepper.css">Stepper</a> examples. Move one control and all its states together, then remove the old declarations from the game and guide. Move game patterns, responsive layout and optional finishes after their controls. Keep the table’s moving layers separate from control styling.</p>
+    <h3>Adding a component</h3>
+    <p>Define the face and states in one shared file. Register it in the <a href="../styles/shared.css">import list</a> and <a href="#css-owners">selector index</a>. Keep the host responsible for placement and available width. Keep the table’s moving layers separate from control styling.</p>
     <p>Compare computed styles, hit areas and keyboard focus in both <a href="patterns.html#moments">game layouts</a>. Use the <a href="playground.html#glass">glass comparison</a> to check that a finish leaves geometry intact.</p>
   </section>
   <section id="css-conventions">

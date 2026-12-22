@@ -284,11 +284,27 @@ test('CSS audit separates duplicate blocks, fallbacks and potential overrides', 
   assert.deepEqual(rows.map(r=>r.overlaps.length),[1,0,0,1,0]);
 });
 
+test('Each family has a shared component file and a game host', () => {
+  const hosts = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/)));
+  // Two settings use composed native choices. The view builds markers and lesson keys.
+  const composed = {Checkbox:'ui-switch__input',Radio:'ui-segmented__input'};
+  const generated = {Keycap:'src/view/onboarding.js',Marker:'src/view/overlay.js'};
+  for (const { name, shared:terms } of ownership) {
+    const slug = name.toLowerCase().replaceAll(' ','-');
+    const root = slug === 'segmented-control' ? 'ui-segmented' : 'ui-' + slug, file = 'styles/components/' + slug + '.css';
+    assert.ok(shared.includes(file),file);
+    assert.ok(terms.includes('.' + root),name);
+    assert.ok(audit.rows.some(r => r.file === file && r.layer === 'components' &&
+      (r.selector === '.' + root || r.selector.startsWith('.' + root + ':'))),file);
+    if (generated[name]) assert.ok(read(generated[name]).includes(root),name);
+    else assert.ok(hosts.has(composed[name] || root),name);
+  }
+});
+
 test('Every component points to real guide and game selectors and examples', () => {
   assert.deepEqual(ownership.map(item => item.name), Object.keys(componentIndex));
   const labels = new Set(components.flatMap(([,members]) => members.map(([label])=>label)));
   for (const item of ownership) {
-    assert.ok(item.shared.length || (item.game.length && item.guide.length),item.name);
     for (const key of ['game','guide','shared']) {
       for (const term of item[key]) {
         assert.ok(audit.rows.some(r => scope(r.file) === key && (key !== 'guide' || r.file.startsWith('standalone')) &&

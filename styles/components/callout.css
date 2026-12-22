@@ -1,0 +1,44 @@
+@layer components {
+  .ui-callout { font: 400 var(--text-m)/var(--control-line) var(--font-ui); }
+  .ui-callout:where([data-variant=steps],[data-variant=lesson]) {
+    background: var(--ivory);
+    color: var(--inverse);
+    border-radius: var(--radius-m);
+    padding: var(--row-pad) 14px;
+    box-shadow: var(--shadow-sheet);
+  }
+  .ui-callout > :where(p) { margin: 0; }
+  .ui-callout:where([data-variant=steps]) {
+    display: grid;
+    gap: var(--seg-pad);
+    box-shadow: var(--shadow-pod);
+  }
+  .ui-callout__header { justify-content: space-between; }
+  .ui-callout__header > :where(strong) { display: flex; align-items: center; gap: var(--seg-pad); }
+  .ui-callout__header svg { width: 1em; height: 1em; }
+  .ui-callout__header > :where(span) {
+    font: 700 var(--text-s)/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .ui-callout:where([data-variant=steps]) > :where(p) { min-height: calc(2 * var(--control-line)); }
+  .ui-callout > :where(.ui-button) { margin-top: var(--seg-pad); justify-self: end; }
+
+  .ui-callout:where([data-variant=hint],[data-variant=warning],[data-variant=tip],[data-variant=contact]) {
+    display: inline-block;
+    padding: 6px var(--row-pad);
+    border-radius: var(--radius-pill);
+    background: var(--bg2);
+    color: var(--ivory);
+  }
+  .ui-callout:where([data-variant=warning]) { background: var(--armed-face); color: var(--accent); }
+  .ui-callout:where([data-variant=contact],[data-variant=tip]) {
+    background: var(--glass-card);
+    color: var(--ink);
+    line-height: var(--caption-line);
+  }
+  .ui-callout:where([data-variant=tip]) {
+    padding-inline: 14px;
+    font-size: var(--text-s);
+    background: var(--glass-legend);
+  }
+}

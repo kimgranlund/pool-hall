@@ -1,0 +1,75 @@
+@layer components {
+  .ui-play-area {
+    touch-action: none;
+    user-select: none;
+  }
+  .ui-play-area:where([data-variant=table]) { cursor: crosshair; }
+  .ui-play-area:where([data-variant=table]:focus) { outline: none; }
+  .ui-play-area:where([data-variant=table]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 4px; }
+  /* The full-bleed table rotates beyond the screen. Its unrotated frame keeps
+     the focus ring inside the visible edge without intercepting touch. */
+  :where([data-bleed]) .ui-play-area:where([data-variant=table]:focus-visible) { outline: none; }
+  :where([data-bleed]) .ui-play-area__frame:where(:has(> .ui-play-area:focus-visible))::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    border: 2px solid var(--focus);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  /* The ball and the orthogonal pad share two keyboard axes and a 16 px tip.
+     Game code supplies the projected tip position as the cue tilts. */
+  .ui-play-area:where([data-variant=tip]) { aspect-ratio: 1; border-radius: 50%; cursor: pointer; }
+  .ui-play-area:where([data-variant=tip]:is(:focus-within,[data-look=focus-visible])) { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .ui-play-area__point {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    box-shadow: var(--shadow-knob);
+  }
+  :where(.ui-play-area[data-variant=tip]) .ui-play-area__point {
+    margin: -8px 0 0 -8px;
+    background: var(--chalk);
+    border-color: var(--chalk-ring);
+  }
+  .ui-play-area:where([data-variant=position]) {
+    position: relative;
+    width: 198px;
+    height: 132px;
+    border: 1px solid var(--sp-track);
+    border-radius: var(--radius-m);
+    background: var(--bg);
+  }
+  .ui-play-area:where([data-variant=position]:not([aria-disabled=true],:active,[data-look=active])) { cursor: grab; }
+  .ui-play-area:where([data-variant=position]) > :where(input) {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ui-play-area:where([data-variant=position]:has(:focus-visible)) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .ui-play-area__field {
+    position: absolute;
+    inset: var(--row-pad);
+    background: radial-gradient(var(--line) 1px,transparent 1px) center/12px 12px;
+  }
+  .ui-play-area__field::before,
+  .ui-play-area__field::after,
+  .ui-play-area__field > :where(.ui-play-area__point) {
+    position: absolute;
+    background: var(--sp-fill);
+  }
+  .ui-play-area__field::before { content: ""; top: var(--sp-y); width: 100%; height: 1px; opacity: .55; }
+  .ui-play-area__field::after { content: ""; left: var(--sp-x); height: 100%; width: 1px; opacity: .55; }
+  .ui-play-area__field > :where(.ui-play-area__point) {
+    left: var(--sp-x);
+    top: var(--sp-y);
+    transform: translate(-50%,-50%);
+    z-index: 1;
+  }
+}

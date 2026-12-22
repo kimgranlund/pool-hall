@@ -1,0 +1,29 @@
+@layer components {
+  .ui-status-message {
+    margin: 0;
+    color: var(--ivory);
+    font: 400 var(--text-m)/var(--control-line) var(--font-ui);
+  }
+  .ui-status-message:where([data-variant=referee]) { min-height: 1.45em; max-width: 80ch; }
+  .ui-status-message:where([data-variant=pending]) {
+    display: inline-block;
+    background: var(--bg2);
+    border-radius: var(--radius-pill);
+    padding: 6px var(--row-pad);
+  }
+  .ui-status-message:where([data-variant=caption]) {
+    font-size: var(--text-s);
+    line-height: var(--caption-line);
+    color: var(--mute);
+  }
+  .ui-status-message:where([data-variant=error]) { color: var(--danger-soft); }
+  .ui-status-message:where([data-variant=success]:empty) { display: none; }
+  .ui-status-message__retry {
+    display: grid;
+    gap: var(--control-inset);
+    align-items: center;
+    grid-template-columns: minmax(0,1fr) auto;
+    width: min(100%,240px);
+    overflow-wrap: anywhere;
+  }
+}

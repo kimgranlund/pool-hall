@@ -65,7 +65,7 @@ const CALL_W = 300, CALL_SHARE = 0.42;
 const CALL_INSET = 10;
 
 const esc = (/** @type {string} */ s) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
-const kbd = (/** @type {string} */ k) => `<kbd data-cap="${esc(k)}">${esc(k)}</kbd>`;
+const kbd = (/** @type {string} */ k) => `<kbd class="ui-keycap" data-variant="lesson" data-cap="${esc(k)}">${esc(k)}</kbd>`;
 /** A row's input as markup: caps, then the gesture. @param {LessonRow} r */
 export const rowInput = r => {
   const keys = (r.keys ?? []).map(kbd).join(r.chord ? ' + ' : ' ');
@@ -215,7 +215,7 @@ export function createOnboardingView(els) {
     stripKey = k;
     strip.hidden = !hints;
     putAttr(strip, 'data-device', device);
-    putHtml(strip, (hints?.strip ?? []).map(s => `<span class="cap${s.lessons.includes(key) ? ' lit' : ''}" data-cap="${esc(s.cap)}">${s.gesture ? `<span class="ges">${esc(s.cap)}</span>` : `<kbd>${esc(s.cap)}</kbd>`}<small>${esc(s.label)}</small></span>`).join(''));
+    putHtml(strip, (hints?.strip ?? []).map(s => `<span class="cap${s.lessons.includes(key) ? ' lit' : ''}" data-cap="${esc(s.cap)}">${s.gesture ? `<span class="ges">${esc(s.cap)}</span>` : `<kbd class="ui-keycap" data-variant="lesson">${esc(s.cap)}</kbd>`}<small>${esc(s.label)}</small></span>`).join(''));
     pressHeld(strip);
   }
 

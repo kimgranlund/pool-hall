@@ -1,12 +1,16 @@
 [hidden] { display:none !important }
-button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)),input,textarea { color:inherit; font:inherit }
-button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)) { padding:0; background:none; border:0; cursor:pointer }
-button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)):disabled { cursor:default }
-a { text-underline-offset:.2em }
+@layer reset {
+  button,input,textarea { color:inherit; font:inherit }
+  button { padding:0; background:none; border:0; cursor:pointer }
+  button:disabled { cursor:default }
+  a { text-underline-offset:.2em }
+  :is(:focus-visible,[data-look=focus]):where(:not(.ui-switch__input,.ui-segmented__input,.ui-select__input,.ui-tabs__tab,.ui-segmented__item,.ui-button)) {
+    outline:3px solid var(--focus); outline-offset:2px
+  }
+}
 h1,h2,h3,p { margin:0 }
 h1,h2 { font:800 var(--text-xl)/var(--title-line) var(--font-display); font-stretch:80%; letter-spacing:-.02em }
 h1 { font-size:var(--text-h1) }
-:is(:focus-visible,[data-look=focus]):where(:not(.ui-switch__input,.ui-segmented__input):not(.ui-select__input):not(.ui-tabs__tab,.ui-segmented__item,.ui-button)) { outline:3px solid var(--focus); outline-offset:2px }
 .section-heading,.restore-one,#restore { display:flex; align-items:center; gap:var(--caption-gap) }
 .section-heading a,#contents a { text-decoration:none; color:inherit }
 #restore,.restore-one { min-height:44px; font:600 var(--text-m)/var(--control-line) var(--font-ui); color:var(--mute) }

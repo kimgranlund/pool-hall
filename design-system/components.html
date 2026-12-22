@@ -32,7 +32,7 @@
     <div class="introduction">
       <h1>UI components</h1>
       <p>28 live components at 100% size. Use Reset to restore the starting states. <a href="playground.html#glass">Compare glass in the game ↗</a></p>
-      <a href="#findings"></a>
+      <a href="#findings">Review geometry changes ↓</a>
     </div>
     <section id="anatomy" aria-labelledby="anatomy-title">
       <div class="drawing">
@@ -71,9 +71,16 @@
       </div>
       <div class="review-index">
         <details id="findings">
-          <summary></summary>
-          <p>Reviewed 278 live examples in 47 groups from 320 to 1440 px. Diamonds mark affected states. Follow a link to see what to try and what to change.</p>
-          <div class="updates"></div>
+          <summary>Geometry changes</summary>
+          <p>Use the phone width setting to compare these examples at their actual size.</p>
+          <div class="updates">
+            <a href="#input-invalid">Input<span>9 px between the field and its error</span></a>
+            <a href="#text-area">Text area<span>Room for the focus ring above the error</span></a>
+            <a href="#dialog">Dialog<span>20 px margins on a 390 px phone</span></a>
+            <a href="#callout">Callout<span>Fixed action width from Next to Start over</span></a>
+            <a href="#scoreboard">Scoreboard<span>Separator centred on the scores</span></a>
+            <a href="#play-area">Play area<span>Independent columns for X and Y</span></a>
+          </div>
         </details>
         <details id="scale">
           <summary>Geometry guidelines</summary>
@@ -81,7 +88,7 @@
           <table>
             <thead><tr><th>Measure</th><th>Rule</th><th>Units</th><th>Pixels</th></tr></thead>
             <tbody>
-              <tr><th>Error gap</th><td>I ÷ 3</td><td>0.5q</td><td>3</td></tr>
+              <tr><th>Error gap</th><td>I</td><td>1.5q</td><td>9</td></tr>
               <tr><th>Icon inset</th><td>I</td><td>1.5q</td><td>9</td></tr>
               <tr><th>Choice gap</th><td>Height ÷ 4</td><td>2q</td><td>12</td></tr>
               <tr><th>Choice mark</th><td>Height ÷ 2</td><td>4q</td><td>24</td></tr>
@@ -95,7 +102,7 @@
           <p>Links use a thicker underline for keyboard focus across both text sizes.</p>
           <p>Outline the group on keyboard focus and use the hover fill on the focused item. Preserve the selected fill. Compact letters and icons share a 40 px circle. Tabs sit in separate chips. Align menu rows and table edges with field text.</p>
           <p>For cards and panels, subtract the padding from the outer radius. Both 36 − 24 px on desktop and 24 − 12 px on phones leave a 12 px inner corner.</p>
-          <p>The current 3 px error gap needs more room for keyboard focus. See the <a href="#input-invalid">invalid fields</a>.</p>
+          <p>Leave 9 px between a field and its error to clear the focus ring. See the <a href="#input-invalid">invalid fields</a>.</p>
         </details>
       </div>
     </section>

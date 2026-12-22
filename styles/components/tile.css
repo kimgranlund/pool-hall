@@ -1,0 +1,39 @@
+@layer components {
+  .ui-tile {
+    display: grid;
+    gap: 6px;
+    text-align: start;
+    align-content: start;
+    min-height: var(--control-h);
+    padding: var(--row-pad);
+    border: 1px solid transparent;
+    border-radius: var(--radius-s);
+    background: var(--face);
+    color: var(--ink);
+    font: 400 var(--text-m)/var(--control-line) var(--font-ui);
+    cursor: pointer;
+  }
+  .ui-tile > :where(svg) {
+    width: 40px;
+    height: 40px;
+    margin-block-start: -4px;
+    margin-inline-start: -2px;
+  }
+  .ui-tile > :where(b) { font: 700 var(--text-body)/var(--title-line) var(--font-display); font-stretch: 88%; }
+  .ui-tile > :where(small) { font-size: var(--text-s); line-height: var(--caption-line); color: var(--tile-note); }
+  .ui-tile:where([aria-pressed=true]) {
+    background: var(--face-hover);
+    box-shadow: inset 0 0 0 2px var(--selection);
+  }
+  @media (hover: hover) {
+    .ui-tile:where(:enabled:hover) { background: var(--face-hover); }
+  }
+  .ui-tile:where([data-look=hover]) { background: var(--face-hover); }
+  .ui-tile:where(:enabled:is(:active,[data-look=active])) { background: var(--face-hover); border-color: var(--ivory); }
+  .ui-tile:where(:focus-visible,[data-look=focus]) { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .ui-tile:where(:disabled) { opacity: .45; cursor: default; }
+  @media (forced-colors: active) {
+    .ui-tile:where([aria-pressed=true]) { border-color: Highlight; }
+    .ui-tile:where(:disabled) { opacity: 1; color: GrayText; }
+  }
+}

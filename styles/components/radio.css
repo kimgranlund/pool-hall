@@ -1,0 +1,18 @@
+@layer components {
+  /* Use the same label and input states as Checkbox, but a circular mark.
+     Segmented choices paint their native radios on the enclosing segment. */
+  .ui-radios {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--group-gap);
+  }
+  .ui-radio { border-radius: var(--radius-pill); }
+  .ui-radio:checked::after {
+    content: "";
+    width: var(--row-pad);
+    height: var(--row-pad);
+    background: var(--inverse);
+    border-radius: var(--radius-pill);
+  }
+}

@@ -1,0 +1,34 @@
+@layer components {
+  /* Help rows and the legend generate inline kbd elements from key bindings. */
+  .ui-keycap, :where(.ui-list,.ui-keycaps) kbd {
+    padding: 0 5px;
+    border: 1px solid var(--edge-strong);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-xs);
+    background: var(--kbd-face);
+    color: var(--ink);
+    font: 600 var(--text-xs)/var(--label-line) var(--font-ui);
+  }
+  .ui-keycap { display: inline-block; }
+  .ui-keycap:where([data-variant=inverse],[data-variant=lesson]) {
+    font-size: var(--text-s);
+    line-height: var(--caption-line);
+    background: var(--ivory);
+    color: var(--inverse);
+  }
+  .ui-keycap:where([data-variant=lesson]) {
+    background: var(--bg);
+    border-color: var(--bg);
+    color: var(--ivory);
+  }
+  /* In a lesson the held state can arrive on the key or its strip item. */
+  .ui-keycap:where(.hit,[data-held]), :where(.cap.hit) > .ui-keycap {
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+    background: var(--accent);
+    color: var(--bg);
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .ui-keycap:where([data-variant=lesson]) { transition: transform .08s; }
+  }
+}

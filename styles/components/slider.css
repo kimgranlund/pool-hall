@@ -1,0 +1,94 @@
+@layer components {
+  /* The range, rotary and two-axis examples use the same pointer states. */
+  .ui-spatial {
+    --sp-track: var(--edge-strong);
+    --sp-fill: var(--ivory);
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+  }
+  .ui-spatial:where(:disabled,[aria-disabled=true]) { opacity: .45; cursor: default; }
+  .ui-spatial:where([data-look=hover]) { --sp-track: var(--mute); --sp-fill: var(--ivory-hover); }
+  @media (hover:hover) {
+    .ui-spatial:where(:hover:not(:disabled,[aria-disabled=true])) {
+      --sp-track: var(--mute);
+      --sp-fill: var(--ivory-hover);
+    }
+  }
+  .ui-spatial:where(:is(:active,[data-look=active]):not(:disabled,[aria-disabled=true])) {
+    --sp-fill: var(--accent);
+    cursor: grabbing;
+  }
+  .ui-spatial:where(:focus-visible,[data-look=focus]) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .ui-slider { touch-action: none; margin: 0; }
+  .ui-slider:where([data-variant=horizontal]) { width: 168px; }
+  .ui-slider:where([data-variant=scrub]) { width: 100%; min-width: 0; }
+  .ui-slider:where([aria-orientation=vertical]) {
+    width: var(--control-h);
+    border-radius: var(--radius-pill);
+    cursor: ns-resize;
+  }
+  .ui-slider:where([data-variant=power]) {
+    position: relative;
+    background: var(--face);
+    border: 1px solid var(--edge);
+    overflow: hidden;
+  }
+  .ui-slider:where([data-variant=power]:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+  .ui-slider:where(.ui-spatial) {
+    appearance: none;
+    padding: 0;
+    border-radius: var(--radius-pill);
+  }
+  .ui-slider:where([data-variant=horizontal],[data-variant=scrub]) {
+    height: 44px;
+    border: 0;
+    background: linear-gradient(to right,var(--sp-fill) var(--sp-level,0%),var(--sp-track) 0) center/100% 4px no-repeat;
+  }
+  .ui-slider:where([data-variant=vertical]) {
+    height: 144px;
+    margin: var(--row-pad) 0;
+    writing-mode: vertical-lr;
+    direction: rtl;
+    border: 1px solid var(--sp-track);
+    background: linear-gradient(to top,var(--sp-fill) var(--sp-level),var(--face) 0);
+  }
+  .ui-slider:where([data-variant=vertical]:disabled) { cursor: default; }
+  .ui-slider:where([data-variant=horizontal],[data-variant=scrub])::-webkit-slider-thumb {
+    appearance: none; width: 16px; height: 16px; border-radius: var(--radius-pill); background: var(--sp-fill); box-shadow: var(--shadow-knob);
+  }
+  .ui-slider:where([data-variant=horizontal],[data-variant=scrub])::-moz-range-thumb {
+    width: 16px; height: 16px; border: 0; border-radius: var(--radius-pill); background: var(--sp-fill); box-shadow: var(--shadow-knob);
+  }
+  .ui-slider:where([data-variant=vertical])::-webkit-slider-thumb { appearance: none; width: 100%; height: 1px; background: transparent; }
+  .ui-slider:where([data-variant=vertical])::-moz-range-thumb { width: 100%; height: 1px; border: 0; background: transparent; }
+
+  /* Focus follows the moving thumb. Keep its travel unchanged while enlarging
+     the vertical range's one-pixel boundary with a painted centre. */
+  .ui-slider:where(.ui-spatial:is(:focus-visible,[data-look=focus])) { outline: none; }
+  .ui-slider:where(:is([data-variant=horizontal],[data-variant=scrub]):is(:focus-visible,[data-look=focus]))::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px var(--bg),0 0 0 5px var(--focus),0 0 0 6px var(--bg);
+  }
+  .ui-slider:where(:is([data-variant=horizontal],[data-variant=scrub]):is(:focus-visible,[data-look=focus]))::-moz-range-thumb {
+    box-shadow: 0 0 0 2px var(--bg),0 0 0 5px var(--focus),0 0 0 6px var(--bg);
+  }
+  .ui-slider:where([data-variant=vertical]:is(:focus-visible,[data-look=focus]))::-webkit-slider-thumb {
+    width: 1px; border-radius: 50%; background: var(--focus);
+    box-shadow: 0 0 0 7.5px var(--focus),0 0 0 9.5px var(--bg),0 0 0 12.5px var(--focus),0 0 0 14px var(--bg);
+  }
+  .ui-slider:where([data-variant=vertical]:is(:focus-visible,[data-look=focus]))::-moz-range-thumb {
+    width: 1px; border-radius: 50%; background: var(--focus);
+    box-shadow: 0 0 0 7.5px var(--focus),0 0 0 9.5px var(--bg),0 0 0 12.5px var(--focus),0 0 0 14px var(--bg);
+  }
+  @media (forced-colors: active) {
+    .ui-slider:where(.ui-spatial:is(:focus-visible,[data-look=focus]))::-webkit-slider-thumb { outline: 3px solid Highlight; outline-offset: 2px; }
+    .ui-slider:where(.ui-spatial:is(:focus-visible,[data-look=focus]))::-moz-range-thumb { outline: 3px solid Highlight; outline-offset: 2px; }
+  }
+}

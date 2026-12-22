@@ -44,8 +44,8 @@ Serve the repository root over HTTP and open [the reference](index.html). Start 
 - `components.html` — Standalone component reference with a searchable index and a mobile jump menu.
 - `standalone.js` — Group and render the standalone states at native size, track navigation and reset controls.
 - `standalone.css` — Page layout, responsive specimen rows and focus previews.
-- `standalone-geometry.js` — Measured anatomy comparisons and findings by component, variant and state.
-- `standalone-geometry.css` — Geometry guides, review links and state markers.
+- `standalone-geometry.js` — Measured anatomy comparisons for starting controls.
+- `standalone-geometry.css` — Geometry guides and review links.
 - `standalone-kit.js` — Shared element, button and icon helpers.
 - `standalone-controls.js` — Independent controls for actions, navigation, choices and fields.
 - `standalone-controls.css` — Control sizing, variants and interaction states.
@@ -56,9 +56,9 @@ Serve the repository root over HTTP and open [the reference](index.html). Start 
 - `standalone-glass.css` — Glass controls, backdrop artwork and accessibility fallbacks for standalone examples.
 - `standalone-glass.js` — Backdrop controls for the menu and toolbar examples.
 - `standalone-surfaces.js` — Cards, dialogs, panels, tables and feedback specimens.
-- `standalone-surfaces.css` — Surface and feedback treatments.
+- `standalone-surfaces.css` — Host sizing and placement for surface and feedback examples.
 - `standalone-spatial.js` — Dial, range, marker and position controls with keyboard and pointer input.
-- `standalone-spatial.css` — Spatial controls, tracks, handles and interaction states.
+- `standalone-spatial.css` — Spatial example placement and axis readings.
 - `geometry.html` — Redirect old sheet links to the component gallery.
 - `components.css` — Native-size examples, responsive columns and optional measurement guides.
 - `component-view.js` — Live game windows, geometry measurements and independent resets.

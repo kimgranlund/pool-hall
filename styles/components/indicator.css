@@ -1,0 +1,38 @@
+@layer components {
+  .ui-indicator:where([data-variant=progress],[data-variant=presence]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mute);
+  }
+  .ui-indicator:where([data-variant=presence]) { font: 400 var(--text-m)/var(--control-line) var(--font-ui); }
+  .ui-indicator:where([data-variant=turn],[data-variant=presence])::before {
+    content: "";
+    flex: none;
+    align-self: center;
+  }
+  .ui-indicator:where([data-variant=turn],[data-variant=presence])::before,
+  .ui-indicator:where([data-variant=progress]) > :where(i) {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--edge-strong);
+  }
+  .ui-indicator:where([data-variant=progress]) > :where([data-filled]) { background: var(--ivory); }
+  .ui-indicator:where([data-variant=turn])::before { background: transparent; }
+  .ui-indicator:where([data-active]) { color: var(--ink); }
+  .ui-indicator:where([data-active],.turn)::before { background: var(--accent); }
+  .ui-indicator:where([data-variant=potted]) > :where(.dot) {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dot);
+    outline: 1px solid var(--fine-line);
+  }
+  .ui-indicator:where([data-variant=potted]) > :where(.dot.stripe) {
+    background: linear-gradient(var(--iv) 0 30%, var(--dot) 0 70%, var(--iv) 0);
+  }
+  .ui-indicator:where([data-variant=attempt]) { color: var(--ink); font-size: var(--text-m); }
+  .ui-indicator:where([data-variant=time]) { font: 600 var(--text-s)/var(--control-line) var(--font-ui); color: var(--mute); }
+}
