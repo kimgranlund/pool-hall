@@ -33,6 +33,8 @@ The start check installs the pinned dependencies, launches Chromium and runs `np
 
 ### Next checks for dialogs
 
+The handoff CI run exposed a timing failure in the Resume test. Delaying the simulation worker reproduced it. The browser test now waits for the shot to settle before checking the restored actions. See [the test decisions](tests/CONTEXT.md).
+
 1. Open [the dialog guide](design-system/patterns.html#dialogs) and compare the desktop and phone previews. Check that each result action fits on one line and that the sentence above the buttons explains which score carries over.
 2. [#157](https://github.com/kimgranlund/pool-hall/issues/157) · Use VoiceOver on iPhone and TalkBack on Android. Check that Welcome and Resume announce the wait once if a shot is moving, keep focus on the chosen action and allow it again at rest. Check the reading order of Match stats and the retry message when copying a game log fails.
 3. [#156](https://github.com/kimgranlund/pool-hall/issues/156) · Reproduce the [remaining interaction issues](design-system/interaction-audit.md#open-issues) in the live game. Start with pointer input behind Welcome. Try a modifier drag on exposed cloth and a tap on the 1. The wait message protects saved progress. The remaining goal is to prevent the underlying shot or aim change.
@@ -57,7 +59,7 @@ Only the primary checkout belongs to this dialog session. No worktrees were remo
 
 | Checkout | Branch | Tip | Changes and upstream | Retention and next use |
 | --- | --- | --- | --- | --- |
-| `pool-hall/` | `claude/dialog-closeout` | Base `9d1e999` plus this handoff commit | Only `HANDOFF.md` changed for publication to `origin/claude/dialog-closeout`. Ignored `.look/trays.png` and `node_modules/` retained. | Keep the primary checkout. Use a fresh clone of `origin/main` for #156. |
+| `pool-hall/` | `claude/dialog-closeout` | Base `9d1e999` plus [PR #160](https://github.com/kimgranlund/pool-hall/pull/160) | Handoff, Resume browser test and test context pushed to `origin/claude/dialog-closeout`. Ignored `.look/trays.png` and `node_modules/` retained. | Keep the primary checkout. Use a fresh clone of `origin/main` for #156. |
 
 Resolve the handoff commit with `git ls-remote origin refs/heads/claude/dialog-closeout`. If the handoff is pending, read it in a fresh clone with `git show origin/claude/dialog-closeout:HANDOFF.md`. The dialog implementation is already on main.
 
