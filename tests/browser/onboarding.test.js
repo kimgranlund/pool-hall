@@ -491,6 +491,39 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
   } finally { await browser.close(); await srv.close(); }
 });
 
+// A shot already in progress cannot consume the first visit or change a saved lesson.
+async function checkMovingWelcome(page, screen) {
+  const before = await state(page);
+  const message = page.locator('#obwline[role=status]');
+  const line = await message.innerText();
+  await page.evaluate(() => {
+    const c = window.__pool.controller;
+    c.setTimeScale(.1); c.setPower(.3); c.fire();
+    document.querySelector('#obwelcome [data-ob=begin]').click();
+  });
+  await frame(page);
+  assert.equal(await message.innerText(), 'Wait for the balls to stop.');
+  const actions = page.locator('#obwelcome .obacts button');
+  assert.equal(await actions.count(), 2);
+  for (const button of await actions.all()) {
+    assert.equal(await button.getAttribute('aria-disabled'), 'true');
+    assert.ok(await button.evaluate(el => Number(getComputedStyle(el).opacity) < 1));
+    await button.evaluate(el => el.click());
+    assert.equal(await shown(page), screen);
+    assert.deepEqual(await state(page), before);
+  }
+  await page.evaluate(() => {
+    const c = window.__pool.controller;
+    c.setTimeScale(1);
+    for (let i = 0; i < 300 && c.model().mode === 'run'; i++) c.tick(.1);
+  });
+  await frame(page);
+  assert.notEqual(await page.evaluate(() => window.__pool.model().mode), 'run');
+  assert.equal(await message.innerText(), line);
+  assert.equal(await actions.evaluateAll(els => els.every(el => !el.hasAttribute('aria-disabled'))), true);
+  assert.equal(await shown(page), screen);
+}
+
 test('onboarding flow: a flow left part way offers to carry on from that lesson', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
@@ -498,6 +531,7 @@ test('onboarding flow: a flow left part way offers to carry on from that lesson'
     await page.addInitScript(() => localStorage.setItem('poolhall.onboarding', JSON.stringify({ v: 1, status: 'started', step: 'lesson-draw', passed: ['lesson-aim', 'lesson-shoot', 'lesson-power'] })));
     await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await frame(page); await frame(page);
     assert.equal(await shown(page), 'resume');
+    await checkMovingWelcome(page, 'resume');
     assert.equal(await page.locator('#obwline').innerText(), 'Spin · Lesson 4 of 6');
     await page.click('#obwelcome [data-ob=begin]'); await frame(page);
     assert.equal(await page.evaluate(() => window.__pool.model().match.drill?.key), 'lesson-draw');
@@ -511,22 +545,7 @@ test('onboarding flow: a game started during a lesson\'s Done is not replaced by
     const page = await firstVisit(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await frame(page);
     assert.ok(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
-    // A shot already in progress must not consume the first visit or skip Aim.
-    await page.evaluate(() => {
-      const c = window.__pool.controller;
-      c.setTimeScale(.1); c.setPower(.3); c.fire();
-      document.querySelector('#obwelcome [data-ob=begin]').click();
-    });
-    await frame(page);
-    assert.equal(await page.textContent('#obwline'), 'Wait for the balls to stop.');
-    assert.equal((await state(page)).status, 'new');
-    await page.evaluate(() => {
-      const c = window.__pool.controller;
-      c.setTimeScale(1);
-      for (let i = 0; i < 300 && c.model().mode === 'run'; i++) c.tick(.1);
-    });
-    await frame(page);
-    assert.equal(await shown(page), 'welcome');
+    await checkMovingWelcome(page, 'welcome');
     await page.tap('#obwelcome [data-ob=device]'); await frame(page);
     assert.match(await page.locator('#obwdev').innerText(), /mouse and keyboard/);
     await page.tap('#obwelcome [data-ob=device]'); await frame(page);

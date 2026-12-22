@@ -956,6 +956,7 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 #obwelcome h2:not(.vh){margin:0 0 8px;font:800 var(--text-xl)/var(--title-line) var(--font-display);font-stretch:80%}
 .obacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 #obwelcome .obacts button{flex:1 1 140px;padding-inline:14px}
+#obwelcome .obacts button[aria-disabled=true]{opacity:.45;cursor:default}
 .obdev{margin:var(--caption-gap) 0 0;font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 @keyframes obin{from{opacity:0;transform:translateY(8px)}}
 /* the veil: a dim over the table with one lit circle, moved and sized by transform (css-motion.md), never a mask on .table */
@@ -1213,7 +1214,7 @@ html:has(#obsetup[open]){overflow:hidden}
   <section id="obwelcome" class="ui-card" data-variant="welcome" role="dialog" aria-labelledby="obwtitle" hidden>
    <p class="lockup"><svg viewBox="0 0 2.695 2.339" aria-hidden="true"><circle class="yellow" cx="1.695" cy="1" r=".97"/><circle class="white" cx="1" cy="1.339" r=".97"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
    <h2 id="obwtitle" class="vh">Pool Hall</h2>
-   <p id="obwline">Learn the controls in six short lessons.</p>
+   <p id="obwline" role="status">Learn the controls in six short lessons.</p>
    <div class="obacts"><button type="button" class="primary ui-button" data-ob="begin" data-variant="primary">Start lessons</button><button type="button" data-ob="skip" class="ui-button" data-variant="secondary">Choose a game</button></div>
    <p class="obdev"><span id="obwdev" aria-live="polite"></span> <button type="button" class="link ui-button" data-ob="device" data-variant="quiet" data-size="short">Change hints</button></p>
    <div class="set"><label for="welcome-room">Pool hall ambience<small data-room-muted hidden>Turn on Sound in Settings → Aim &amp; view to hear ambience.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="welcome-room" data-room></label></div>

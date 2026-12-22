@@ -17,6 +17,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 ## Decisions
 
+- On Welcome and Resume, use aria-disabled during a shot so the focused action keeps keyboard focus. The status line explains the wait and input guards both actions.
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
 
 - Keep result actions on one line. The description above the actions explains who breaks and which score carries forward. Match stats use player and row headers. In short landscape layouts the table disclosure is separate from the guide to its definitions.
