@@ -161,7 +161,10 @@ export function createOnboardingView(els) {
     putText(welcome.querySelector('#obwtitle'), resume ? 'Welcome back.' : 'Pool Hall');
     putAttr(welcome.querySelector('.lockup'), 'hidden', resume ? '' : null);
     putAttr(welcome.querySelector('#obwtitle'), 'class', resume ? '' : 'vh');
-    putText(welcome.querySelector('#obwline'), resume && step ? `${LESSON_COPY[step].name} · Lesson ${ORDER.indexOf(step)+1} of ${ORDER.length}` : 'Learn the controls in six short lessons.');
+    const moving = m.mode === 'run';
+    putAttr(welcome.querySelector('[data-ob=begin]'), 'aria-disabled', moving ? 'true' : null);
+    putAttr(welcome.querySelector('[data-ob=skip]'), 'aria-disabled', moving ? 'true' : null);
+    putText(welcome.querySelector('#obwline'), moving ? 'Wait for the balls to stop.' : resume && step ? `${LESSON_COPY[step].name} · Lesson ${ORDER.indexOf(step)+1} of ${ORDER.length}` : 'Learn the controls in six short lessons.');
     putText(welcome.querySelector('[data-ob=begin]'), resume ? 'Resume lesson' : 'Start lessons');
     putText(welcome.querySelector('#obwdev'), DEVICE_LINE[device]);
     putAttr(welcome.querySelector('.obdev'), 'hidden', resume ? '' : null);

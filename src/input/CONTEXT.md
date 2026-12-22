@@ -12,6 +12,7 @@
 
 ## Decisions
 
+- Welcome and Resume wait for a stationary table before changing the saved lesson record. The controller rejects a new game while the balls move.
 - A live game change in Settings ends the current lesson. Close its card and cancel any scheduled advance so the new game's score and controls are visible.
 - Show me is available after three misses. Lesson examples have no share link. Copy link becomes available again when the player returns to a recorded shot.
 

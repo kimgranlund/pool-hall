@@ -1,6 +1,6 @@
 # Pool Hall handoff — 22 December 2026
 
-Start from the latest `origin/main`. First, check the state of the [dialog draft](https://github.com/kimgranlund/pool-hall/pull/152) and coordinate with its owning session if it is still open. For independent validation, start with the iPhone and Android break in [#4](https://github.com/kimgranlund/pool-hall/issues/4) and record orientation, completion and visible frame drops. In a cloud thread run `tools/start-check.sh`. In a local checkout use `npm ci`, `npm run verify` and `npm run test:browser` with the project’s Chromium setup. GitHub CI provides the reference results for both suites.
+Start from the latest `origin/main`. For independent validation, start with the iPhone and Android break in [#4](https://github.com/kimgranlund/pool-hall/issues/4) and record orientation, completion and visible frame drops. In a cloud thread run `tools/start-check.sh`. In a local checkout use `npm ci`, `npm run verify` and `npm run test:browser` with the project’s Chromium setup. GitHub CI provides the reference results for both suites.
 
 ## Shipped and verified
 
@@ -11,11 +11,14 @@ Start from the latest `origin/main`. First, check the state of the [dialog draft
 
 The four PRs merged automatically. On main, GitHub CI passed and the local Chromium suite passed all 70 tests. Intel Node 22 on macOS passed all 799 tests and the figures and context checks. Apple Silicon Node 22 disagreed with one existing exact comparison in the `break8` fixture. The fixture also differs on the unchanged base.
 
+## Dialog follow-up
+
+[#152](https://github.com/kimgranlund/pool-hall/pull/152) updates the game and the [desktop and phone dialog guide](design-system/patterns.html#dialogs). The 75 moments include the Lessons picker from #151. After three misses, Show me plays the example from #153. The interaction audit covers 140 actions across 169 game states. The remaining device checks below still apply.
+
 ## Pick up next
 
 | GitHub item | Remaining acceptance |
 | --- | --- |
-| [#152](https://github.com/kimgranlund/pool-hall/pull/152) | The dialog branch is maintained in a separate thread. Finish the documented independent review on the current revision and resolve any findings before marking ready. Follow the deep-lane process in `docs/merging.md`. The lesson and Command-drag smoke checks passed in WebKit and Chromium on `ef0e731`. |
 | [#3](https://github.com/kimgranlund/pool-hall/issues/3) | Try Command-drag in native Mac Safari and confirm the shot uses the dragged power, stays in one tab and leaves text unselected. Playwright WebKit passed. |
 | [#4](https://github.com/kimgranlund/pool-hall/issues/4) | Play a full break on iPhone Safari and Android Chrome and record any visible frame drops. |
 | [#6](https://github.com/kimgranlund/pool-hall/issues/6), [#42](https://github.com/kimgranlund/pool-hall/issues/42), [#52](https://github.com/kimgranlund/pool-hall/issues/52) | Check the Claude app viewer and iPhone Safari or home-screen launch on hardware. Record orientation, browser chrome, safe areas, visible controls, VoiceOver and break smoothness. |

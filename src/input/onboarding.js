@@ -143,8 +143,18 @@ export function bindOnboarding(c, view, sh, flow) {
 
   /** @type {Record<string, () => void>} */
   const ACT = {
-    begin() { const r = flow.record; if (ob.screen() === 'resume') r.resume(); else r.begin(); const s = r.state().step; if (s) openLesson(s); },
-    skip() { flow.record.skip(); toSetup(); },
+    begin() {
+      // newGame rejects a moving table. Keep the current record and card intact.
+      if (c.model().mode === 'run') return;
+      const r = flow.record;
+      if (ob.screen() === 'resume') r.resume(); else r.begin();
+      const s = r.state().step;
+      if (s) openLesson(s);
+    },
+    skip() {
+      if (!lessonOn() && c.model().mode === 'run') return;
+      flow.record.skip(); toSetup();
+    },
     showme() {
       const m = c.model(), step = m.onboarding?.step;
       if (!lessonOn() || !step || !m.onboarding?.showMe || m.match.drill?.key !== step ||
