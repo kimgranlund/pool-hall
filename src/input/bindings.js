@@ -94,7 +94,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'controls', keys: ['h'], dt: '[h@], or a tap on the table', help: 'Focus the toolbar. On an upright phone in player mode, toggle the toolbar and score with [h@] or a tap on empty cloth. They hide when you aim, place the cue ball or start a stroke' },
   { ctx: 'sound', keys: ['m'], help: 'Toggle all sound. Set volume and pool hall ambience in Settings, Aim & view' },
   { ctx: 'note', dt: 'Keys button', help: 'Shows the key legend at the top of the window; it also shows by itself while a modifier is held' },
-  { ctx: 'note', dt: 'Toolbar', help: 'Under the table (down the left side on a phone on its side): Settings, Full screen; Keys, Spin and power, Playback speed (steps through the speeds in Settings), Replay, Copy link; Restart, Undo, Redo. Hover or tab to a button to see its name. Holding {stroke} shows the power bar while the spin and power controls are hidden' },
+  { ctx: 'note', dt: 'Toolbar', help: 'Hover or Tab to a button to see its name. On a narrow screen, focus More and press [↓] or [↑] to open at the first or last action. Use the arrows, [Home] or [End] to move. [Esc] returns to More. Fine aim and Live speed keep the menu open. Hold {stroke} to show the power bar when the shot controls are hidden' },
   { ctx: 'note', dt: 'Upright phone or tall window', help: 'The table turns on its side when that makes it at least 15% longer (5% on a tablet held upright, and on a phone held upright unless that makes it more than 15% shorter), with the head end at the bottom; the trays stay under it' },
 ]));
 

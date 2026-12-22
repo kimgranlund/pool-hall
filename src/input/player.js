@@ -61,7 +61,62 @@ export function bindPlayer(view) {
 
   const keys = $('#keysbtn'), legend = $('#legend');
   keys?.addEventListener('click', () => { const open = !legend.classList.contains('open'); legend.classList.toggle('open', open); keys.setAttribute('aria-expanded', String(open)); });
-  bindShotToggle(); bindSpeed();
+  bindMore(); bindShotToggle(); bindSpeed();
+}
+
+// More is a disclosure in a navigation bar. Keep native Tab order and the
+// invoker's Enter/Space toggle. Only the open panel gets row navigation.
+function bindMore() {
+  const bar = $('#gamebar'), trigger = $('#morebtn'), menu = $('#moremenu');
+  const open = () => menu.matches(':popover-open');
+  // Full bleed moves buttons and replay makes some actions unavailable.
+  const rows = () => [...menu.querySelectorAll('button')].filter(b =>
+    b.matches(':enabled') && !b.closest('[inert]') && b.getClientRects().length);
+
+  bar.addEventListener('keydown', e => {
+    if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
+    const fromTrigger = e.target === trigger;
+    if (fromTrigger) {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    } else {
+      if (!(e.target instanceof HTMLButtonElement && menu.contains(e.target) && open())) return;
+      if (!['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+    }
+
+    e.preventDefault();
+    e.stopPropagation(); // An arrow on More must not change shot power.
+    if (!open()) trigger.click();
+    const items = rows();
+    if (!items.length) return;
+    const i = items.findIndex(b => b === e.target);
+    if (e.key === 'Home') items[0].focus();
+    else if (e.key === 'End') items.at(-1)?.focus();
+    else if (e.key === 'ArrowUp') items.at(fromTrigger ? -1 : i - 1)?.focus();
+    else items[(i + 1) % items.length].focus();
+  });
+
+  // Pointer clicks deliberately blur the button. Keep repeatable actions
+  // open until focus actually moves elsewhere or the browser dismisses More.
+  bar.addEventListener('focusout', e => {
+    if (!(e.target instanceof HTMLElement) || !(e.target === trigger || menu.contains(e.target))) return;
+    const next = e.relatedTarget;
+    if (next instanceof Node) {
+      if (open() && next !== trigger && !menu.contains(next)) menu.hidePopover();
+    } else if (!e.target.getClientRects().length && !open()) {
+      // A breakpoint can hide a focused inline action or the trigger itself.
+      if (e.target === trigger) rows()[0]?.focus({ preventScroll:true });
+      else if (!menu.getClientRects().length) trigger.focus({ preventScroll:true });
+    }
+  });
+
+  // Wide layouts reuse the very same buttons outside the top layer.
+  new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width || !open()) return;
+    const focused = document.activeElement;
+    menu.hidePopover();
+    if (focused instanceof HTMLElement && menu.contains(focused)) focused.focus({ preventScroll:true });
+    else if (focused === trigger) rows()[0]?.focus({ preventScroll:true });
+  }).observe(trigger);
 }
 
 /** A touch screen: no modifier keys, so the spin and power controls show unless the player hides them. */
@@ -78,16 +133,9 @@ function bindShotToggle() {
   // Full bleed opens only the face beside the cue ball. Keep its disclosure
   // separate from the standard panel preference when rotating the phone.
   const full = $('#fullbtn'), menu = $('#moremenu'), nudge = $('#gamebar .nudge');
-  // The same actions become inline buttons on a wide bar. Remove the
-  // popover from the top layer as soon as CSS hides its invoker.
-  new ResizeObserver(([entry]) => {
-    if (entry.contentRect.width || !menu.matches(':popover-open')) return;
-    const focused = document.activeElement;
-    menu.hidePopover();
-    if (focused instanceof HTMLElement && menu.contains(focused)) focused.focus({ preventScroll:true });
-  }).observe($('#morebtn'));
   const sync = () => {
     const bleed = game.hasAttribute('data-bleed');
+    if (bleed && game.dataset.controls !== 'shown' && menu.matches(':popover-open')) menu.hidePopover();
     // Reuse the controls across rotation. Full bleed gives the space
     // normally used by player mode to the two fine-aim controls.
     if (bleed && full.parentElement !== menu) {
@@ -102,7 +150,7 @@ function bindShotToggle() {
     if (bleed) btn.setAttribute('aria-expanded', String(game.dataset.face === 'open'));
     else btn.setAttribute('aria-pressed', String(open()));
   };
-  new MutationObserver(sync).observe(game, { attributes:true, attributeFilter:['data-bleed','data-face'] });
+  new MutationObserver(sync).observe(game, { attributes:true, attributeFilter:['data-bleed','data-face','data-controls'] });
   btn.addEventListener('click', () => { game.dataset.shot = open() ? 'closed' : 'open'; sync(); });
   touchQuery?.addEventListener('change', sync);
   sync();

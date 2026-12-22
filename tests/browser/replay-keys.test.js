@@ -53,7 +53,12 @@ test('replay keys', async () => {
     await page.setViewportSize({ width:390, height:844 });
     await page.click('#morebtn');
     await page.waitForSelector('#moremenu:popover-open');
-    await page.focus('#speedbtn');
+    await page.locator('#morebtn').press('ArrowDown');
+    assert.ok(await page.locator('#keysbtn:focus').count(), 'skip inert fine aim during replay');
+    await page.keyboard.press('End');
+    assert.ok(await page.locator('#sharebtn:focus').count(), 'skip disabled Restart during replay');
+    await page.keyboard.press('ArrowUp');
+    assert.ok(await page.locator('#speedbtn:focus').count());
     await page.keyboard.press('p');
     assert.ok((await rs()).active, 'the open menu keeps the key');
     await page.keyboard.down('Escape');
