@@ -29,6 +29,7 @@ test('replay: the last shot plays back on the table and returns to live', async 
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     assert.deepEqual(await visibleDrawing(), ['stop']);
     assert.equal(await replay.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getAttribute('#sharebtn', 'aria-label'), 'Copy replay link');
     const early = await centre(page, '.ball[data-id="0"]');
     assert.ok(Math.hypot(early.x - start.x, early.y - start.y) < 1, `the cue ball is drawn back at the start of the shot: ${JSON.stringify({ start, rest, early })}`);
     // Traverse the speed buttons in both directions without restarting playback.
@@ -94,11 +95,12 @@ test('replay: the last shot plays back on the table and returns to live', async 
         writeText() { return new Promise((resolve, reject) => { window.finishCopy = { resolve, reject }; }); }
       }});
     });
+    assert.equal(await page.getAttribute('#sharebtn', 'aria-label'), 'Copy last shot link');
     await page.click('#sharebtn');
     await page.evaluate(() => { window.oldCopy = window.finishCopy; });
     await page.click('#sharebtn');
     await page.evaluate(() => { window.finishCopy.resolve(); window.oldCopy.reject(); });
-    await page.waitForFunction(() => document.querySelector('#sharenote').textContent.startsWith('Link copied'), null, { timeout:2000 });
+    await page.waitForFunction(() => document.querySelector('#sharenote').textContent.startsWith('Replay link copied'), null, { timeout:2000 });
     await page.click('#spinbtn');
     assert.ok(await page.locator('#pad').isVisible(), 'copy feedback leaves Spin available');
     await page.click('[data-quick="follow"]');
@@ -180,7 +182,7 @@ test('replay speeds: a Thumb segmented control whose segments take a finger, 44 
     await field.waitFor({state:'hidden'});
     const attempts = await page.evaluate(() => window.attempts);
     assert.deepEqual(attempts, [attempts[0], attempts[0]]);
-    assert.match(await page.textContent('#sharenote'), /Link copied/);
+    assert.match(await page.textContent('#sharenote'), /Replay link copied/);
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }

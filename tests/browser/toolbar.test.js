@@ -254,7 +254,7 @@ test('rules text and the choice card: a choice shows whole on desktop, an uprigh
           hint: getComputedStyle(document.querySelector('#hint')).display, hintW: document.querySelector('#hint').getBoundingClientRect().width };
       });
       assert.ok(r.status.t >= r.info.t - 0.5 && r.status.b <= r.info.b + 0.5, `${w}×${h}: the status inside the rules text ${JSON.stringify(r)}`);
-      assert.match(r.prompt, /choose your pocket/, `${w}×${h}: the card says what to choose`);
+      assert.match(r.prompt, /choose your scoring pocket/, `${w}×${h}: the card says what to choose`);
       for (const p of [r.card, ...r.parts]) assert.ok(p.t >= 0 && p.b <= h && p.r <= w && p.l >= 0, `${w}×${h}: ${JSON.stringify(p)} inside the screen`);
       for (const p of r.parts) assert.ok(p.t >= r.card.t - 0.5 && p.b <= r.card.b + 0.5, `${w}×${h}: ${JSON.stringify(p)} inside the card ${JSON.stringify(r.card)}`);
       // a refused shot overwrites the status line, but the card keeps the prompt (Kim, 2026-12-19)

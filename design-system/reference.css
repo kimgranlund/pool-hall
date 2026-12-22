@@ -141,6 +141,21 @@ pre { overflow-wrap: anywhere; white-space: pre-wrap; padding: var(--control-pad
 @media (max-width: 540px) { #live { scroll-margin-top: 9.5rem } }
 
 /* One live pair at a time, always laid out at the native viewport widths. */
+#dialogs { display:flex; flex-wrap:wrap; gap:var(--row-gap); margin-bottom:var(--row-pad); scroll-margin-top:7rem }
+#dialogs a { display:flex; gap:var(--caption-gap); align-items:center; min-height:var(--control-h); color:var(--mute); text-decoration:none; border-bottom:2px solid transparent }
+#dialogs a[aria-current] { color:var(--accent); border-color:currentColor }
+#dialogs a:hover { color:var(--ivory) }
+#dialogs span { font-variant-numeric:tabular-nums; font-size:var(--text-m) }
+#dialog-review, #moment-findings:not(:empty) { margin-bottom:var(--group-gap) }
+#dialog-review :is(ol,ul) { max-width:72ch; padding-inline-start:var(--panel-pad) }
+#dialog-review li { margin-block:var(--caption-gap) }
+#dialog-review h3 { margin-top:var(--panel-pad) }
+#dialog-review p, #moment-findings p { max-width:72ch; color:var(--mute) }
+#dialog-review summary, #moment-findings summary { font:600 var(--text-body)/1.4 var(--font-ui); letter-spacing:normal; padding-block:var(--row-pad) }
+#review-count, #moment-findings summary, #state-list a span { color:var(--accent) }
+#dialog-review details:last-child, #moment-findings details:last-child { border-bottom:1px solid var(--edge) }
+#dialog-review small { float:none }
+#moment-findings p:first-of-type { margin-top:0 }
 #families { display:flex; flex-wrap:wrap; gap:var(--seg-pad); margin-bottom:var(--group-gap) }
 #families button, .view-heading button, .probe button { font-size:var(--text-m); padding-inline:var(--row-pad) }
 #families button { background:var(--bg2); border-color:transparent; color:var(--mute) }
@@ -154,10 +169,10 @@ pre { overflow-wrap: anywhere; white-space: pre-wrap; padding: var(--control-pad
 #ordinal, .view-heading span { color:var(--mute); font-variant-numeric:tabular-nums; font-size:var(--text-m) }
 #open-moment { margin-left:auto }
 #moment-description { color:var(--mute); max-width:80ch; margin-bottom:var(--group-gap) }
-#moment-host { display:grid; grid-template-columns:minmax(0, 2.85fr) minmax(0,1fr); gap:var(--panel-pad); align-items:start }
-#moment-host .review-resize { margin-bottom:var(--row-pad); font-size:var(--text-m) }
+#moment-host { display:grid; grid-template-columns:minmax(0, 2.85fr) minmax(270px,1fr); gap:var(--panel-pad); align-items:start }
+#moment-host :is(.review-resize, .review-rotate) { margin:0 var(--caption-gap) var(--row-pad) 0; font-size:var(--text-m) }
 #moment-host:not(:empty) { margin:0 0 2rem }
-.view-heading { display:flex; gap:var(--row-pad); align-items:center; margin-bottom:var(--caption-gap) }
+.view-heading { display:flex; flex-wrap:wrap; gap:var(--caption-gap); align-items:center; margin-bottom:var(--caption-gap) }
 .view-heading button { margin-left:auto }
 .window { width:100%; overflow:auto; outline:1px solid var(--edge); background:var(--bg2); overscroll-behavior:contain }
 .canvas { overflow:clip; position:relative; margin:auto }
@@ -167,7 +182,7 @@ pre { overflow-wrap: anywhere; white-space: pre-wrap; padding: var(--control-pad
 .probe .ui-select { flex:1 }
 .probe .tools { gap:var(--seg-pad) }
 .probe button { padding-inline:var(--control-inset) }
-.probe dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(130px,45%),1fr)); gap:var(--caption-gap) }
+.probe dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(9em,100%),1fr)); gap:var(--caption-gap) }
 .probe dl div { border-top:1px solid var(--line); padding-top:var(--caption-gap) }
 .probe dd { margin:0; font-weight:600; color:var(--ink); overflow-wrap:anywhere; font-variant-numeric:tabular-nums }
 :is(#component-search,#find-state,#find-type,#colour-search,#review-search) { width:100%; height:var(--control-h); padding-inline:var(--control-pad); background:var(--bg2); color:var(--ink); font:inherit; border:1px solid var(--edge); border-radius:var(--radius-pill) }

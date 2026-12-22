@@ -35,7 +35,7 @@ const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c
   const before = JSON.stringify({ b: c.model().balls, m: c.model().match });
   c.setAim(0); c.beginPull(); c.setPull(0.4); c.endPull(); play(c);
   const undone = c.undo(), after = c.model();
-  check('undo restores balls and match state', () => [undone && JSON.stringify({ b: after.balls, m: { ...after.match, msg: JSON.parse(before).m.msg } }) === before, after.match.msg]);
+  check('undo restores balls and match state', () => [undone && after.match.msg === 'Shot undone.' && JSON.stringify({ b: after.balls, m: { ...after.match, msg: JSON.parse(before).m.msg } }) === before, after.match.msg]);
 }
 { // cue speed: the readout uses the physics launch speed
   const c = createController({ game: 'eight', seed: 6 });
@@ -65,7 +65,12 @@ const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c
   const before = JSON.stringify(c.model().balls);
   c.newGame('straight', 50);
   const undone = c.undo();
-  check('undo after a restart brings back the previous game and table', () => [undone && c.model().match.game === 'eight' && JSON.stringify(c.model().balls) === before, c.model().match.game]);
+  const prior = c.model();
+  const snapshot = c.snapshot(), msg = 'Player 1 pockets the 8.';
+  c.restore({ ...snapshot, match: { ...snapshot.match, winner: 0, msg } });
+  c.nextRack();
+  const restored = c.undo() && c.model().match.msg === msg && c.model().match.winner === 0;
+  check('undo after a restart brings back the previous game, table and ruling', () => [undone && prior.match.game === 'eight' && JSON.stringify(prior.balls) === before && restored, c.model().match.msg]);
 }
 { // loaded power: fire() needs power, and the aim does not move while loading
   const c = createController({ game: 'eight', seed: 11 });

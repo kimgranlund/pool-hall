@@ -3,7 +3,7 @@
 
 import { GAMES } from './games/index.js';
 import { FOOT_POCKETS, footSpot, kitchenX, resetCue, spot } from './layout.js';
-import { TAKE_OR_GIVE, note, other, shooter } from './outcome.js';
+import { note, other, shooter } from './outcome.js';
 import { cloneBall } from '../physics/ball.js';
 import { drillNext, newDrill } from './drills.js';
 
@@ -47,7 +47,7 @@ export const matchOver = st => st.winner != null && (st.game === 'drill' || (st.
 
 /** One-pocket: the breaker picks one of the two foot corners. @param {MatchState} st @param {TableInfo} table */
 function pocketChoice(st, table) {
-  st.choice = { prompt: `${st.players[st.breaker].name}, choose your pocket.`, options: FOOT_POCKETS.map(i => ({ id: /** @type {ChoiceId} */ (`pocket:${i}`), label: table.pockets[i].name })) };
+  st.choice = { prompt: `${st.players[st.breaker].name}, choose your scoring pocket. ${st.players[other(st.breaker)].name} gets the other corner.`, options: FOOT_POCKETS.map(i => ({ id: /** @type {ChoiceId} */ (`pocket:${i}`), label: table.pockets[i].name })) };
 }
 
 /**
@@ -166,5 +166,3 @@ export function resolve(prev, balls, shot, ctx) {
 
 /** Where the cue ball may go with ball in hand. @param {MatchState} st @param {Params} P @returns {PlacementZone} */
 export const placementZone = (st, P) => ({ maxX: st.inHand === 'kitchen' || st.inHand === 'kitchen-rerack' ? kitchenX(P) : P.L });
-
-export { TAKE_OR_GIVE };

@@ -32,8 +32,8 @@ test('drills: stop shot with a ring and a marked pocket, Space for the next shot
 
     await shootAtOne(page); await frame(page);
     m = await match(page);
-    assert.ok(m.drill.tries === 1 && m.choice === 'next,again' && /^(Made it|Missed)\./.test(m.msg), JSON.stringify(m));
-    assert.match(await page.locator('#choice').innerText(), /Next shot[\s\S]*Same shot again/);
+    assert.ok(m.drill.tries === 1 && m.choice === 'next,again' && /^You potted the 1\. The cue ball stopped (inside|outside) the ring/.test(m.msg), JSON.stringify(m));
+    assert.match(await page.locator('#choice').innerText(), /New layout[\s\S]*Repeat layout/);
     assert.equal(await page.locator('#attempt').innerText(), 'Either choice uses shot 2 of 10.');
     assert.equal(await page.locator('#choice button[aria-describedby="attempt"]').count(), 2);
     await page.locator('#table').focus(); await page.keyboard.press('Space'); await frame(page);
@@ -49,12 +49,14 @@ test('drills: stop shot with a ring and a marked pocket, Space for the next shot
     assert.ok(await page.locator('#endcard').isVisible());
     assert.equal(await page.locator('#endkick').innerText(), 'DRILL · STOP SHOT');
     assert.equal(await page.locator('#endtitle').innerText(), 'Drill complete');
-    assert.match(await page.locator('#endscore').innerText(), /^(6|7)\s+of 10$/);
+    assert.match(await page.locator('#endscore').innerText(), /^(6|7)\s+of 10 shots successful$/);
+    assert.doesNotMatch(await page.locator('#endhow').innerText(), /of 10/);
+    assert.equal(await page.locator('#endcap').innerText(), 'Best streak · 4 shots');
     assert.ok(!(await page.locator('#endstats').isVisible()), 'no match stats for a drill');
-    assert.equal(await page.locator('#endnext').innerText(), 'Go again');
+    assert.equal(await page.locator('#endnext').innerText(), 'Repeat drill');
     await page.click('#endnext'); await frame(page);
     m = await match(page);
-    assert.ok(m.drill.key === 'stop' && m.drill.tries === 0 && m.winner === null, 'Go again starts the set over');
+    assert.ok(m.drill.key === 'stop' && m.drill.tries === 0 && m.winner === null, 'Repeat drill starts the set over');
 
     // Line-up gives ball in hand. The return button names the game played before practice.
     await pickGame(page, 'drill:lineup'); await frame(page);
@@ -62,6 +64,7 @@ test('drills: stop shot with a ring and a marked pocket, Space for the next shot
     assert.ok(m.drill.key === 'lineup' && await page.evaluate(() => window.__pool.model().match.inHand) === 'anywhere', JSON.stringify(m));
     assert.ok(!(await page.locator('.drillring').isVisible()), 'no ring in line-up');
     await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.winner = 0; c.restore(s); }); await frame(page);
+    assert.equal(await page.locator('#endcap').innerText(), 'Best run · 0 balls');
     assert.equal(await page.locator('#endnew').innerText(), 'Play 9-ball');
     await page.click('#endnew'); await frame(page);
     m = await match(page);

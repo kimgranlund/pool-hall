@@ -61,14 +61,18 @@ export function win(st, who, msg) { st.winner = who; st.players[who].racks++; no
 /** @param {MatchState} st @param {Seat} who @param {string} prompt @param {ChoiceOption[]} options */
 export function choose(st, who, prompt, options) { st.turn = who; st.inHand = 'none'; st.choice = { prompt, options }; note(st, prompt); }
 
-/** @type {ChoiceOption[]} */
-export const TAKE_OR_GIVE = [{ id: 'take', label: 'Shoot from here' }, { id: 'give', label: 'Hand it back' }];
+/** @param {MatchState} st @param {string} reason */
+export function offerNextShot(st, reason) {
+  const previous = shooter(st).name, incoming = other(st.turn);
+  choose(st, incoming, `${previous} ${reason}. ${st.players[incoming].name}, who shoots next?`,
+    [{ id: 'take', label: 'Shoot from here' }, { id: 'give', label: `Let ${previous} shoot` }]);
+}
 
 /** @param {MatchState} st @param {string} why */
 export function offerRebreak(st, why) {
   const breaker = st.turn;
-  choose(st, other(breaker), `${why}. ${st.players[other(breaker)].name}: accept the table, or have it reracked for ${st.players[breaker].name} to break again?`,
-    [{ id: 'accept', label: 'Accept table' }, { id: 'rerack', label: 'Rerack, they break' }]);
+  choose(st, other(breaker), `${why}. ${st.players[other(breaker)].name}, choose how to continue.`,
+    [{ id: 'accept', label: 'Shoot from here' }, { id: 'rerack', label: `Rerack for ${st.players[breaker].name} to break` }]);
 }
 
 /** Standard legal-shot checks shared by all games. @param {ShotRecord} shot @returns {FoulKind | null} */

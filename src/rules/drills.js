@@ -1,6 +1,6 @@
 // Practice drills: one player, a set layout, a score over a set of attempts. The drill is a game like
 // the others (GameKey 'drill'); which drill is `st.drill.key`. After each attempt the balls stay where they
-// stopped and the player picks Next shot or Same shot again (applyChoice in match.js calls `drillNext`).
+// stopped and the player picks New layout or Repeat layout (applyChoice in match.js calls `drillNext`).
 // The first-run lessons are drills too: one fixed layout, one attempt, a pass test (`judge`); a miss offers Try again.
 
 import { makeBall, randomOrientation } from '../physics/ball.js';
@@ -126,17 +126,17 @@ export const DRILLS = {
   },
   'lesson-aim': {
     name: 'Aim', of: 1, inHand: 'none', judge: judgePot,
-    goal: 'Turn the cue until the aim line runs into the marked corner.',
+    goal: 'Follow the line from the 1. No shot needed.',
     setup(ctx) { const s = cutIn(ctx.params); return { layout: [[0, s.cx, s.cy], [1, s.ox, s.oy]], pocket: 3, target: null }; },
   },
   'lesson-shoot': {
     name: 'Shoot', of: 1, inHand: 'none', judge: judgePot,
-    goal: 'Load some power and pocket the 1 in the marked corner.',
+    goal: 'Your aim resets for this shot.',
     setup(ctx) { const s = cutIn(ctx.params); return { layout: [[0, s.cx, s.cy], [1, s.ox, s.oy]], pocket: 3, target: null }; },
   },
   'lesson-power': {
     name: 'Power', of: 1, inHand: 'none',
-    goal: 'Roll the cue ball softly up the table and stop it in the ring.',
+    goal: 'Try a short stroke.',
     // the cue ball on the head string's middle, the ring two diamonds up table on the centre spot (a diamond is an eighth
     // of the length). Four diamonds needed the speed within about 6% (0.48 to 0.54 m/s, measured); two give about 20%.
     setup(ctx) { const P = ctx.params; return { layout: [[0, P.L/4, P.W/2]], pocket: null, target: { x: P.L/2, y: P.W/2, r: 4*P.R } }; },
@@ -144,33 +144,33 @@ export const DRILLS = {
       if (s.scratch) return { ok: false, msg: 'Scratch.' };
       if (onRing(d, board)) return { ok: true, msg: 'On the ring.' };
       const c = cueOf(board.balls), t = /** @type {NonNullable<DrillState['target']>} */ (d.target);
-      return { ok: false, msg: c.x < t.x ? 'Short of the ring.' : 'Past the ring.' };
+      return { ok: false, msg: c.x < t.x ? 'Short of the ring. Add power.' : 'Past the ring. Use less power.' };
     },
   },
   'lesson-draw': {
     name: 'Draw', of: 1, inHand: 'none',
-    goal: 'Hit the cue ball low, pocket the 1, and draw the cue ball back into the ring.',
+    goal: 'Draw brings the cue ball back.',
     setup(ctx) {
       const P = ctx.params, s = straightIn(P), back = 2*P.R + LESSON_DRAW;
       return { layout: [[0, s.cx, s.cy], [1, s.ox, s.oy]], pocket: 3, target: { x: s.ox + s.u*back, y: s.oy + s.u*back, r: 4*P.R } };
     },
     judge(d, board, s) {
-      if (!made(d, s)) return { ok: false, msg: missed(d, s) };
+      if (!made(d, s)) return { ok: false, msg: missed(d, s) + ' Aim straight at the 1.' };
       if (onRing(d, board)) return { ok: true, msg: 'That\'s draw.' };
       // short of the ring means the cue ball stayed nearer the corner than the ring does
       const c = cueOf(board.balls), t = /** @type {NonNullable<DrillState['target']>} */ (d.target);
-      return { ok: false, msg: c.x + c.y > t.x + t.y ? 'More draw.' : 'Less draw.' };
+      return { ok: false, msg: c.x + c.y > t.x + t.y ? 'Lower the tip for more draw.' : 'Use less draw.' };
     },
   },
   'lesson-angle': {
     name: 'Cue angle', of: 1, inHand: 'none', judge: () => ({ ok: false, msg: 'No stroke needed. Raise the cue into the jump zone.' }),
-    goal: 'Raise the cue into the jump zone. No stroke needed.',
+    goal: 'The jump cue appears in the jump zone.',
     // the cue ball a hand's width off the head cushion, the 1 on the long string at the middle of the table
     setup(ctx) { const P = ctx.params; return { layout: [[0, 0.1 + P.R, P.W/2], [1, P.L/2, P.W/2]], pocket: null, target: null }; },
   },
   'lesson-call': {
     name: 'Ball in hand and calling', of: 1, inHand: 'anywhere', call: 'ball',
-    goal: 'Place the cue ball, call a ball and a pocket, then make it.',
+    goal: 'Aiming does not call the shot.',
     setup(ctx) { const P = ctx.params; return { layout: [[0, P.L/4, P.W/2], [1, P.L*0.7, P.W*0.3], [9, P.L*0.6, P.W*0.7]], pocket: null, target: null }; },
     // buildCall fills in a call from the aim when the player names none, so calledBall and calledPocket are set on
     // almost every stroke; the null case is a stroke with nothing on the aim line. That the player called by hand is
@@ -226,12 +226,12 @@ export function drillNext(st, board, ctx, fresh) {
   note(st, prompt(d, ctx.params));
 }
 
-/** End of the set: the drill is over and the score stands. @param {MatchState} st @param {DrillState} d @param {string} last */
-function finish(st, d, last) {
+/** The end card shows the set score separately from the last attempt. @param {MatchState} st @param {string} last */
+function finish(st, last) {
   st.winner = 0; st.inHand = 'none';
-  note(st, `${last} ${d.key === 'lineup' ? `${d.score} balls in ${d.of} runs` : `${d.score} of ${d.of}`}.`);
+  note(st, last);
 }
-/** @type {ChoiceOption[]} */ const SHOT_NEXT = [{ id: 'next', label: 'Next shot' }, { id: 'again', label: 'Same shot again' }];
+/** @type {ChoiceOption[]} */ const SHOT_NEXT = [{ id: 'next', label: 'New layout' }, { id: 'again', label: 'Repeat layout' }];
 /** @type {ChoiceOption[]} */ const RUN_NEXT = [{ id: 'next', label: 'Next run' }];
 /** @type {ChoiceOption[]} */ const LESSON_AGAIN = [{ id: 'again', label: 'Try again' }];
 
@@ -253,19 +253,19 @@ function judgeShot(st, d, board, shot, ctx) {
   const P = ctx.params, potted = shot.pots.some(p => p.id === 1 && p.pocket === d.pocket);
   const fouled = shot.scratch || shot.jumped.length > 0;
   let ok = potted && !fouled, msg;
-  if (shot.scratch) msg = potted ? 'Pocketed, but the cue ball went in too.' : 'Scratch.';
+  if (shot.scratch) msg = potted ? 'You potted the 1 and scratched.' : 'Scratch.';
   else if (fouled) msg = 'A ball left the table.';
   else if (!potted) msg = shot.pots.length ? 'Wrong pocket.' : shot.first == null ? 'No ball hit.' : 'Missed the pocket.';
   else if (d.target) {
     const c = cueOf(board.balls), miss = Math.hypot(c.x - d.target.x, c.y - d.target.y), balls = (miss/(2*P.R)).toFixed(1);
     ok = miss <= d.target.r;   // fouled shots were caught above
-    msg = ok ? `Stopped ${balls} balls from the spot.` : `Pocketed, but the cue ball stopped ${balls} balls from the spot.`;
+    msg = `You potted the 1. The cue ball stopped ${ok ? 'inside' : 'outside'} the ring, ${balls} ${balls === '1.0' ? 'ball' : 'balls'} from the spot.`;
   } else msg = `Made the ${Math.round(cutAngle(d, P))}° cut.`;
   d.tries++;
   if (ok) { d.score++; d.streak++; d.best = Math.max(d.best, d.streak); } else d.streak = 0;
   st.players[0].score = d.score;
-  if (d.tries >= d.of) return finish(st, d, `${ok ? 'Made it.' : 'Missed.'} ${msg}`);
-  choose(st, 0, `${ok ? 'Made it.' : 'Missed.'} ${msg}`, SHOT_NEXT);
+  if (d.tries >= d.of) return finish(st, msg);
+  choose(st, 0, msg, SHOT_NEXT);
 }
 
 /** Line-up: a pot without a foul keeps the run going; anything else ends it. @param {MatchState} st @param {DrillState} d @param {Board} board @param {ShotRecord} shot */
@@ -276,9 +276,10 @@ function judgeRun(st, d, board, shot) {
     if (objOn(board.balls).length) { keep(st, `${d.streak} in a row.`); return; }
   }
   const cleared = !fouled && objOn(board.balls).length === 0;
-  const msg = cleared ? `Cleared all ${LINEUP_BALLS}.` : `Run over at ${d.streak}: ${shot.scratch ? 'scratch' : fouled ? 'foul' : 'miss'}.`;
+  const reason = shot.scratch ? 'Scratch.' : shot.jumped.length ? 'A ball left the table.' : shot.first == null ? 'No ball hit.' : 'No ball went in.';
+  const msg = cleared ? `Cleared all ${LINEUP_BALLS} balls.` : `${reason} Run ended with ${d.streak} ${d.streak === 1 ? 'ball' : 'balls'}.`;
   d.tries++; d.score += d.streak; st.players[0].score = d.score;
-  if (d.tries >= d.of) return finish(st, d, msg);
+  if (d.tries >= d.of) return finish(st, msg);
   choose(st, 0, msg, RUN_NEXT);
 }
 

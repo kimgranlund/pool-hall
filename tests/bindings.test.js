@@ -10,7 +10,7 @@ const playerJs = readFileSync(new URL('../src/input/player.js', import.meta.url)
 const hudJs = readFileSync(new URL('../src/view/hud.js', import.meta.url), 'utf8');
 
 check('bindings: index.html holds no hand-written key help or legend (both are generated)', () => {
-  const dl = html.match(/<dl [^>]*id="keyhelp"[^>]*>([\s\S]*?)<\/dl>/), lg = html.match(/<p [^>]*id="legend"[^>]*>([\s\S]*?)<\/p>/);
+  const dl = html.match(/<div [^>]*id="keyhelp"[^>]*>([\s\S]*?)<\/div>/), lg = html.match(/<p [^>]*id="legend"[^>]*>([\s\S]*?)<\/p>/);
   const stray = [dl && /<dt/.test(dl[1]) && 'help list', lg && /<span/.test(lg[1]) && 'legend', !dl && 'no #keyhelp', !lg && 'no #legend'].filter(Boolean);
   return [stray.length === 0, stray.join(', ')];
 });
@@ -48,7 +48,7 @@ check('bindings: the help and legend render every key cap and modifier (no raw [
 });
 check('bindings: the step sizes the help prints are the ones the keys use', () => {
   const h = helpHtml();
-  return [/Aim 0\.2° a press \(0\.02° with Shift\)/.test(h) && /1 cm up, left, down or right on the screen \(1 mm with Shift\)/.test(h) && /scrub ¼ s/.test(h), ''];
+  return [/Aim 0\.2° per press \(0\.02° with Shift\)/.test(h) && /1 cm up, left, down or right on the screen \(1 mm with Shift\)/.test(h) && /scrub ¼ s/.test(h), ''];
 });
 check('bindings: the replay answers to exactly the replay keys in the table, both ways', () => {
   const idle = { active: false, t: 0.5, duration: 1, rate: 0.5, paused: false }, running = { ...idle, active: true };
@@ -67,12 +67,13 @@ check('bindings: the sound key is M, read from the table by position', () => {
   const keys = BINDINGS.flatMap(b => b.ctx === 'sound' ? b.keys : []);
   return [keys.length === 1 && keys[0] === 'm' && /SOUND_KEYS\.includes\(keyAt\(e\)\)/.test(soundJs) && !SHOT_KEYS.has('m'), keys.join(' ')];
 });
-check('bindings: the turn note quotes the view\'s turn thresholds, and the view\'s upright query is the single-column layout\'s', () => {
+check('bindings: portrait help describes the layout, and the upright query matches the single-column layout', () => {
   const viewJs = readFileSync(new URL('../src/view/index.js', import.meta.url), 'utf8');
   const g = viewJs.match(/const ROTATE_GAIN = ([\d.]+), ROTATE_GAIN_UPRIGHT = ([\d.]+), ROTATE_GAIN_PHONE = ([\d.]+), PHONE_COLUMN = \d+;/), q = viewJs.match(/const UPRIGHT = '([^']+)';/);
   if (!g || !q) return [false, 'ROTATE_GAIN, ROTATE_GAIN_UPRIGHT, ROTATE_GAIN_PHONE or UPRIGHT not found in src/view/index.js'];
-  const pc = x => `${Math.round((+x - 1)*100)}%`, note = BINDINGS.find(b => b.dt === 'Upright phone or tall window')?.help ?? '';
-  const bad = [!note.includes(`at least ${pc(g[1])} longer (${pc(g[2])} on a tablet held upright, and on a phone held upright unless that makes it more than ${pc(2 - +g[3])} shorter)`) && `note says "${note}"`,
+  const note = BINDINGS.find(b => b.dt === 'Portrait layout')?.help ?? '';
+  const bad = [(!note.includes('head end is at the bottom') || note.includes('%')) && 'describe the layout without thresholds',
+    !(+g[1] === 1.15 && +g[2] === 1.05 && +g[3] === 0.85) && 'rotation thresholds changed',
     !html.includes(`@media${q[1]}{`) && `index.html has no @media${q[1]} rule`].filter(Boolean);
   return [bad.length === 0, bad.join('; ')];
 });

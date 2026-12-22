@@ -14,6 +14,12 @@
 
 - Show me is available after three misses. Lesson examples have no share link. Copy link becomes available again when the player returns to a recorded shot.
 
+- During Call, report the explicit picks after the board updates. Keyboard, touch and pointer changes must replace stale instructions and refusals together. The portrait Player mode gestures require Phone layout, independently of browser full screen.
+
+- Use task headings in [bindings.js](bindings.js) to distinguish shooting from replay and aiming from calling. The first binding of a task starts a group. Keep modifier names platform-specific and cancellation beside release.
+- Keep clipboard retries tied to the original recording or log snapshot. Skip clipboard access for an empty log. The log covers recent shots while a replay link always covers one shot.
+- Settings can stay open during a shot. Recheck eligibility in the change handler and confirm only the change the controller accepted. The game picker edits a draft until the player starts it.
+
 - A press owns its drag until release. Escape, lost capture, cancellation or leaving the page restores the
   shot and clears the press. The first Escape belongs to the innermost control. Keep its repeats there so a
   menu over replay takes one press to dismiss and the recording takes another.
@@ -79,16 +85,17 @@
 - The device the hints are for: the view starts from `(pointer: coarse)`; a mouse press makes it the desk, a finger the
   touch screen, and a shot key makes it the keyboard alone only while no mouse has been used this visit, since the desk's
   hints already list the keys and a desk player who presses an arrow should not lose the drag rows (spec, Device by evidence).
-- A lesson missed is laid out again at once (the rules offer Try again; `onboarding.js` takes it), and a pass shows
-  Done for a second before the next lesson opens; after the last, or on Skip, the setup shelf. Esc in a lesson first
-  does what it always does; a second Esc puts focus on Skip, so Esc never skips by itself (spec, Rules for every step).
-  The next lesson opens only if the passed lesson still shows Done then: a game started inside that second stays.
+- After a miss, [onboarding.js](onboarding.js) takes Try again automatically. After a pass, show the result
+  for a second before opening the next lesson. Advance only if the passed lesson is still active.
+  A second Esc focuses Choose a game. The player must activate the button to leave the lesson.
+  Closing game selection discards the draft. If a lesson remains on the table, the exit must name
+  the fallback game because the player cannot return to a completed or skipped lesson.
 - The flow never opens by itself under automation (`navigator.webdriver`, in `src/main.js`): every browser test and tool
   opens a fresh page, and a welcome holding focus would take their keys. `tests/browser/onboarding.test.js` turns the
   flag off to see the first visit.
-- Change overrides automatic device detection for the lessons. Otherwise the tap that selects a hint style
+- Change hints overrides automatic device detection for the lessons. Otherwise the tap that selects a hint style
   could immediately undo it. The shelf is a modal dialog. More options edits its pending game, length and
-  opponent. Done keeps those edits on the shelf, Escape restores the previous pick and only Start commits it.
+  opponent. Done keeps those edits on the shelf, Escape restores the previous pick and only Start match or Start drill commits it.
   Keep the running match out of this draft so its values cannot replace a pending pick on the next frame.
 
 ## Traps

@@ -20,7 +20,7 @@ export const straight = {
     if (shot.brk) {
       const ok = calledMade(shot) || (shot.first != null && shot.railBalls.length >= 2 && shot.railAfter);
       if (shot.scratch) { st.brk = false; spotAll(board, shot.pots, P); return foul(st, 'break-scratch', 'kitchen', { points: 1 }); }
-      if (!ok) { me.score -= 2; return offerRebreak(st, 'Breaking violation (−2): two object balls must reach a rail'); }
+      if (!ok) { me.score -= 2; return offerRebreak(st, `${me.name} loses 2 points for a breaking violation`); }
       st.brk = false;
     }
     const f = basicFoul(shot);
@@ -33,7 +33,7 @@ export const straight = {
     me.fouls = 0;
     if (calledMade(shot)) {
       me.score += shot.pots.length;
-      if (me.score >= st.goal) return win(st, st.turn, `${me.name} reaches ${st.goal}`);
+      if (me.score >= st.goal) return win(st, st.turn, `${me.name} reaches ${st.goal} points`);
       const racked = rerack14(st, board, ctx), inHand = st.inHand;   // keep() clears inHand, so read it first
       keep(st, `+${shot.pots.length}${racked ? '. Rerack.' : ''}`);
       if (inHand === 'kitchen-rerack') { st.inHand = inHand; note(st, `${st.msg} Ball in hand behind the head string.`); }

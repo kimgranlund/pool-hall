@@ -13,7 +13,7 @@ folder disagree.
 - `replay.js`: keeps the last shots' samples and plays one back at any rate without running physics; opening a shot link re-runs that shot through `shotcode.js`.
 - `shotcode.js`: the shot link: a shot as a short text code, and its format `VERSION`.
 - `cues.js`: the cue rack: whole cues, the four slots they fill, which slot a stroke uses (the jump zone), each cue's metrics, and the experience points that unlock it.
-- `gamelog.js`: the game log: every shot of this visit (who, stroke, call, result, foul, rules text, the computer's plan, a replay link), as text to copy from Settings.
+- `gamelog.js`: the game log: recent shots of this visit (who, stroke, call, result, foul, rules text, the computer's plan, a replay link), as text to copy from Settings.
 - `progress.js`: experience points: what earns them (`XP`, `featsOf`), the profile saved on the device with the cue racks, and the live profile the controller reports each shot to (undo and redo by shot tag).
 - `onboarding.js`: the first-run onboarding: the lesson the player is on, the lessons passed, misses on this step (recovery hint after three), where the page opens (welcome, resume or nothing), and the `poolhall.onboarding` record.
 - `ai-worker.js`: the AI worker's entry: evaluates a batch of candidate strokes.

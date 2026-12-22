@@ -1,4 +1,4 @@
-import { guideStyle } from './guide-style.js';
+import { cssDimensions, guideStyle } from './guide-style.js';
 import { mountGuide, redirectBookmark } from './guide.js';
 import { drawIcon, icons } from '../src/view/icons.js';
 
@@ -39,7 +39,7 @@ async function overview(value) {
       const open = bleed ? game.dataset.face === 'open' : spin.getAttribute('aria-pressed') === 'true';
       const box = spin.getBoundingClientRect();
       $('#layout').textContent = bleed ? 'Full bleed' : 'Standard layout';
-      $('#target').textContent = box.width ? `Spin · ${Math.round(box.width)} × ${Math.round(box.height)} px` : 'Toolbar hidden';
+      $('#target').textContent = box.width ? 'Spin · ' + cssDimensions(Math.round(box.width), Math.round(box.height)) : 'Toolbar hidden';
       const state = open ? 'Spin open' : 'Spin closed';
       if ($('#state').textContent !== state) $('#state').textContent = state;
     }
@@ -157,7 +157,7 @@ function follow() {
   if (!id) return;
   const target = document.getElementById(id) ??
     (page === 'iconography' && /^(icon-|icons-|trial-|revision-|redraw-|recommended-|concepts$)/.test(id) ? $('#iconography') :
-      id.startsWith('try-') ? $('#review-nav') : id.startsWith('state-') ? $('#families') : null);
+      id.startsWith('try-') ? $('#review-nav') : id.startsWith('dialog-') ? $('#dialogs') : id.startsWith('state-') ? $('#families') : null);
   if (!target || target.closest('dialog')) return;
   for (let node = target; node; node = node.parentElement) {
     if (node.matches('details')) node.open = true;

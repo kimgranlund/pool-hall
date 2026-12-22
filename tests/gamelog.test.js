@@ -1,6 +1,7 @@
 // The game log: one entry per settled shot, the replay link matched to its shot whether it comes before or after,
 // and text that parses back to the shots.
-import { createGameLog } from '../src/app/gamelog.js';
+import { readFileSync } from 'node:fs';
+import { createGameLog, LOG_MAX } from '../src/app/gamelog.js';
 import { check } from './helpers.js';
 
 const match = (/** @type {any} */ o = {}) => ({ game: 'nine', foul: null, msg: '', players: [{ name: 'Player 1' }, { name: 'Player 2' }], ...o });
@@ -34,3 +35,12 @@ const settled = (/** @type {[number, number]} */ cue, /** @type {any} */ o = {})
     return [log.shots().length === 3 && log.shots()[0].n === 3 && t.includes('the first 2 dropped'), t.split('\n')[0]];
   });
 }
+
+check('game log: Settings promises exactly the retained shots even when a link is missing', () => {
+  const log = createGameLog();
+  for (let i = 0; i <= LOG_MAX; i++) log.add(/** @type {any} */ (settled([i, 0])), { by: 'Player 1' });
+  const shots = log.shots();
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  return [shots.length === LOG_MAX && shots[0].n === 2 && shots[0].link === null &&
+    html.includes(`up to ${LOG_MAX} recent shots from this visit and available replay links`), String(shots.length)];
+});

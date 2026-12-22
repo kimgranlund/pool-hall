@@ -262,7 +262,7 @@ export function bindPanel(c, view, sh) {
 
   // ---- settings, the toolbar's rack and history buttons, the end card
   const dlg = /** @type {HTMLDialogElement} */ (/** @type {unknown} */ ($('#settings')));
-  // Player 2: a computer opponent, when the page has one (window.__pool.ai, wired in main.js); else Human only
+  // Player 2: a computer opponent, when the page has one (window.__pool.ai, wired in main.js); else Person only
   /** @returns {{ setLevel(level: null | 'club' | 'strong' | 'pro'): void, thinking(): boolean, level?(): null | 'club' | 'strong' | 'pro' } | undefined} */
   const ai = () => /** @type {any} */ (window).__pool?.ai;
   const p2 = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#p2')));
@@ -300,11 +300,22 @@ export function bindPanel(c, view, sh) {
   $('#push').addEventListener('click', () => {
     if (sh.replaying() || !c.model().match.pushAvail) return;
     c.togglePush();
-    view.status(c.model().pushArmed ? 'Push out on for this shot.' : 'Push out cancelled.');
+    const { match, pushArmed } = c.model();
+    const opponent = match.players[match.turn === 0 ? 1 : 0].name;
+    view.status(pushArmed ? `Push out is on for this shot. If legal, ${opponent} chooses who shoots.` : 'Push out cancelled.');
   });
 
   // ---- end of a rack or match: the card over the table
   const wrap2 = $('#tablewrap');
+  $('#statfold').addEventListener('click', () => {
+    const fold = $('#statfold');
+    fold.setAttribute('aria-expanded', String(fold.getAttribute('aria-expanded') !== 'true'));
+  });
+  $('#stathelp').addEventListener('click', () => {
+    const guide = $('#statguide');
+    guide.hidden = !guide.hidden;
+    $('#stathelp').setAttribute('aria-expanded', String(!guide.hidden));
+  });
   $('#endnext').addEventListener('click', () => { c.nextRack(); view.clearTrace(); });
   $('#endundo').addEventListener('click', () => sh.history(false));
   $('#endnew').addEventListener('click', () => {
@@ -354,24 +365,42 @@ export function bindPanel(c, view, sh) {
   });
 
   // ---- settings
-  // a new game starts at its own race (the picker then follows the model); a new race or goal restarts this game with it
-  $('#game').addEventListener('change', () => {
-    const game = /** @type {import('../view/onboarding.js').SetupPick['game']} */ ($('#game').value);
-    if (setup.screen() === 'setup') setup.setPick(pickGame(setup.pick(), game, sh.lengths));
-    else startPicked(game);
+  // An open picker can outlive the start of a shot. Check the model again
+  // when the change arrives, and confirm only a restart the controller took.
+  const resetTarget = () => { $('#gamenote').textContent = $('#racenote').textContent = $('#goalnote').textContent = ''; };
+  dlg.addEventListener('close', resetTarget);
+  for (const id of /** @type {const} */ (['game', 'goal', 'race'])) {
+    const field = $('#' + id);
+    field.addEventListener('change', () => {
+      resetTarget();
+      const game = /** @type {import('../view/onboarding.js').SetupPick['game']} */ ($('#game').value);
+      if (setup.screen() === 'setup') {
+        setup.setPick(id === 'game' ? pickGame(setup.pick(), game, sh.lengths) : { ...setup.pick(), length: +field.value });
+        return;
+      }
+      const { match: before, mode } = c.model();
+      if (mode === 'run') {
+        field.value = id === 'game' ? (before.drill ? `drill:${before.drill.key}` : before.game) : String(before[id]);
+        return;
+      }
+      if (id === 'game') startPicked(game);
+      else c.newGame(before.game, id === 'goal' ? +field.value : before.goal, { race: id === 'race' ? +field.value : before.race });
+      const st = c.model().match;
+      if (st === before) return;
+      if (id !== 'game') view.clearTrace();
+      const unit = ['straight', 'onepocket', 'bank'].includes(st.game) ? 'game' : 'rack';
+      const target = id === 'goal' || (id === 'game' && st.game === 'straight') ? `${st.goal} points per game.`
+        : st.race ? `First to ${st.race} ${unit}${st.race === 1 ? '' : 's'}.` : 'Open play.';
+      const message = st.drill ? 'New drill.' : 'New match. ' + target;
+      $('#' + id + 'note').textContent = message;
+      view.status(message);
+    });
+  }
+  $('#pockets').addEventListener('change', () => {
+    const field = $('#pockets');
+    c.setPockets(/** @type {PocketKey} */ (field.value));
+    field.value = c.model().pockets;
   });
-  $('#goal').addEventListener('change', () => {
-    const st = c.model().match, goal = +$('#goal').value;
-    if (setup.screen() === 'setup') { setup.setPick({ ...setup.pick(), length: goal }); return; }
-    c.newGame(st.game, goal, { race: st.race }); view.clearTrace();
-  });
-  $('#race').addEventListener('change', () => {
-    const st = c.model().match, race = +$('#race').value;
-    if (setup.screen() === 'setup') { setup.setPick({ ...setup.pick(), length: race }); return; }
-    c.newGame(st.game, st.goal, { race }); view.clearTrace();
-    view.status(race ? `New match: first to ${race}.` : 'New match: open play.');
-  });
-  $('#pockets').addEventListener('change', e => c.setPockets(/** @type {PocketKey} */ (/** @type {HTMLSelectElement} */ (e.target).value)));
   // ---- cue rack: four cues per seat; the pickers list the cues each slot may hold, the card shows what each does
   const rack = c.cueRack(), seatSel = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cueseat')));
   const slotSel = (/** @type {CueSlot} */ k) => /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#cue-' + k)));
@@ -379,7 +408,7 @@ export function bindPanel(c, view, sh) {
   const fillOptions = (/** @type {number | null} */ xp) => {
     for (const k of rack.slots) slotSel(k).replaceChildren(...rack.options(k).map(id => {
       const b = rack.sheet(id).build, locked = xp != null && xp < b.unlockXp;
-      const o = new Option(locked ? `${b.name} · ${b.unlockXp} XP` : b.name, id); o.disabled = locked; return o;
+      const o = new Option(locked ? `${b.name} · ${b.unlockXp}\u00a0XP` : b.name, id); o.disabled = locked; return o;
     }));
   };
   const seat = () => /** @type {Seat} */ (+seatSel.value === 1 ? 1 : 0);
@@ -391,7 +420,7 @@ export function bindPanel(c, view, sh) {
     for (const k of rack.slots) slotSel(k).value = l[k];
     const x = m.xp, xpEl = $('#xpline');
     xpEl.hidden = !x;
-    if (x) xpEl.textContent = `${x.xp} XP. ` + (x.next ? `${x.next.name} unlocks at ${x.next.at} XP.` : 'Every cue is unlocked.')
+    if (x) xpEl.textContent = `You have ${x.xp}\u00a0XP. ` + (x.next ? `Earn ${x.next.at - x.xp}\u00a0XP to unlock ${x.next.name}.` : 'Every cue is unlocked.')
       + (x.saved ? '' : ' This device does not let the game save, so points last only for this visit.');
     const names = m.match.players.map((p, i) => p?.name ?? `Player ${i + 1}`);
     [...seatSel.options].forEach((o, i) => { if (names[i]) o.textContent = names[i]; });
@@ -399,7 +428,7 @@ export function bindPanel(c, view, sh) {
       `<td><span class="vh">${what} </span>${v}<small><span class="vh">${score} score </span>${n}<span class="vh"> of 100</span></small></td>`;
     const rows = rack.slots.map(k => {
       const sh = rack.sheet(l[k]), x = sh.metrics, sc = sh.scores, hand = m.match.turn === seat() && m.cueSlot === k;
-      if (k === 'break' || k === 'jump') $('#rating-' + k).textContent = `Rating ${sh.rating[k]} / 100`;
+      if (k === 'break' || k === 'jump') $('#rating-' + k + ' span').textContent = String(sh.rating[k]);
       const est = /^inferred/.test(sh.basis) ? ' Its squirt is an estimate.' : '';
       return `<tr${hand ? ' class="hand"' : ''}><th scope="row">${rack.names[k]}<b>${sh.build.name}${hand ? ' <em>in hand</em>' : ''}</b></th>`
         + cell('squirt', `${fmt(x.squirt, 2)}°`, 'accuracy', sc.accuracy) + cell('spin reach', `${fmt(x.reach, 2)} R`, 'spin', sc.spin)
@@ -407,10 +436,7 @@ export function bindPanel(c, view, sh) {
         + `<td class="rt"><span class="vh">rating </span>${sh.rating[k]}</td></tr>`
         + `<tr class="note"><td colspan="6">${sh.parts}. ${sh.build.blurb}${est}</td></tr>`;
     }).join('');
-    $('#cuecard').innerHTML = `<table class="ui-table" data-variant="metrics"><caption>${who}'s cues</caption><thead><tr><th scope="col">Cue</th><th scope="col">Squirt</th><th scope="col">Spin</th><th scope="col">Power</th><th scope="col">Jump</th><th scope="col">Rating</th></tr></thead><tbody>${rows}</tbody></table>`
-      + '<p>Squirt: how far the cue ball leaves off the aim line with the tip 0.4 R to the side (lower is more accurate). Spin: the largest tip offset before a miscue. '
-      + 'Power: ball speed per unit of cue speed on a centre hit. Jump: peak height of a 45° stroke at 4 m/s. The small numbers are scores out of 100; the rating weighs them for the slot. '
-      + 'Squirt is measured only for plain and low-deflection maple; carbon, kielwood and the other woods are estimates, and the named cues are modelled, not the makers\' specs.</p>';
+    $('#cuemetrics').innerHTML = `<table class="ui-table" data-variant="metrics"><caption>${who}'s cues</caption><thead><tr><th scope="col">Cue</th><th scope="col">Squirt</th><th scope="col">Spin</th><th scope="col">Power</th><th scope="col">Jump</th><th scope="col">Rating</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
   seatSel.addEventListener('change', renderRack);
   for (const k of rack.slots) slotSel(k).addEventListener('change', () => {

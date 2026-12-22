@@ -17,6 +17,7 @@ try {
   for (const {id,state} of placements) {
     await page.goto(server.url+'design-system/iconography.html#iconography');
     await page.click('[data-glyph="'+id+'"]');
+    const name = await page.locator('#icon-name').innerText();
     const proof = await page.locator('[data-glyph="'+id+'"] svg').evaluate(svg => ({
       ink:svg.innerHTML, box:svg.getAttribute('viewBox'), stroke:svg.getAttribute('stroke-width'),
       weight:getComputedStyle(svg).strokeWidth, width:svg.width.baseVal.value, height:svg.height.baseVal.value
@@ -24,6 +25,11 @@ try {
     assert.equal(await page.locator('#icon-live').getAttribute('href'),'patterns.html#state-'+state);
     await page.click('#icon-live');
     await page.waitForFunction(state=>document.querySelectorAll('#moment-host [data-ready="'+state+'"]').length===2,state);
+    if (id === 'restart') {
+      assert.equal(name, 'Restart match at 0–0');
+      for (const frame of await page.locator('#moment-host iframe').all())
+        assert.equal(await frame.contentFrame().locator('#restart').getAttribute('aria-label'), name);
+    }
     const report = await page.evaluate(({id,proof})=>{
       const parts = {enter:['enter','in'],leave:['enter','out'],replay:['replay','play'],stop:['replay','stop']};
       return [...document.querySelectorAll('#moment-host iframe')].map(frame=>{

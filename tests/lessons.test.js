@@ -12,6 +12,11 @@ const PC = { stroke: 'Ctrl' }, MAC = { stroke: 'Cmd' };
 
 test('lessons: the hints cover every lesson on every device, in the rules\' lesson order', () => {
   assert.deepEqual(Object.keys(LESSON_ROWS), [...LESSONS]);
+  assert.deepEqual(LESSON_ROWS['lesson-shoot'].touch.map(row => row.gesture), ['Tap the 1.', 'Pull back on the cue.']);
+  for (const device of /** @type {const} */ (['desk', 'keys'])) {
+    assert.deepEqual(LESSON_ROWS['lesson-draw'][device].slice(-3).map(row => row.keys),
+      [['tipDown'], ['powerUp', 'powerDown'], ['shoot']], 'Spin teaches power before shooting');
+  }
   for (const d of /** @type {const} */ (['desk', 'keys', 'touch'])) {
     const h = lessonHints(d, PC);
     for (const k of LESSONS) assert.ok(h.rows[k].length > 0, `${k} on ${d} lists a way to do it`);

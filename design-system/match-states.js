@@ -182,8 +182,8 @@ export const matchStates = [
       await ctx.wait('#thinking');
     } },
 
-  choice('choice', 'Choose a pocket', 'One-pocket starts with a choice of foot corners. Hide the card to inspect the table.', c => c.restore(rack(c, 'onepocket'))),
-  choice('choice-hidden', 'Choice hidden', 'The pending choice survives while you inspect the table. Tap a marked pocket or bring the card back to answer.', async (c, ctx) => {
+  choice('choice', 'Choose a pocket', 'Player 1 chooses a scoring pocket. Player 2 gets the other corner. Hide the choices to inspect the table.', c => c.restore(rack(c, 'onepocket'))),
+  choice('choice-hidden', 'Choice hidden', 'Hiding the choices leaves the decision open. Tap a marked pocket or select Show choices to answer.', async (c, ctx) => {
     c.restore(rack(c, 'onepocket'));
     await ctx.wait('#choicehide');
     ctx.click('#choicehide');
@@ -194,26 +194,26 @@ export const matchStates = [
     ctx.click('#choicehide');
     ctx.click('#choiceshow');
   }, '#choice button'),
-  choice('choice-rerack', 'Accept or rerack', 'Prepared 8-ball breaking violation. The incoming player can accept this layout or send the breaker back.', c => rule(c, rack(c, 'eight'), { railBalls: [1, 2] })),
-  choice('choice-straight', '14.1 · breaking violation', 'Prepared violation. The longer prompt includes a two-point penalty and offers a rerack.', c => rule(c, rack(c, 'straight'), { railBalls: [1] })),
+  choice('choice-rerack', 'Shoot or rerack', 'Prepared 8-ball breaking violation. Player 2 can shoot from here or rerack for Player 1 to break.', c => rule(c, rack(c, 'eight'), { railBalls: [1, 2] })),
+  choice('choice-straight', '14.1 · breaking violation', 'Prepared violation. Player 1 loses two points. Player 2 can shoot from here or rerack for Player 1 to break.', c => rule(c, rack(c, 'straight'), { railBalls: [1] })),
   choice('push-available', 'Push out available', 'Prepared legal 9-ball break. The player has one shot to declare a push out.', push, '#push'),
-  choice('push-armed', 'Push out armed', 'Prepared break. The button confirms Push out on. Press again to cancel.', async (c, ctx) => {
+  choice('push-armed', 'Push out armed', 'Prepared break. Push out is on for this shot. Press again to cancel. After a legal push out the opponent decides who shoots.', async (c, ctx) => {
     push(c);
     await ctx.wait('#push');
     ctx.click('#push');
   }, '#push[aria-pressed=true]'),
-  choice('choice-push', 'After a push out', 'Prepared push out. Player 2 can shoot or hand the position back to Player 1.', c => {
+  choice('choice-push', 'After a push out', 'Prepared push out. Player 2 can shoot from here or let Player 1 shoot.', c => {
     push(c);
     rule(c, c.snapshot(), { push: true, first: null, railAfter: false });
   }),
-  choice('choice-call', '10-ball · missed call', 'Prepared call. The 1 went down in a different pocket. The incoming player gets the same two options as after a push out.', c => rule(c, openTable(c, 'ten'), {
+  choice('choice-call', '10-ball · missed call', 'Prepared call. The 1 went down in a different pocket. Player 2 can shoot from here or let Player 1 shoot.', c => rule(c, openTable(c, 'ten'), {
     pots: [{ id: 1, pocket: 1 }], calledBall: 1, calledPocket: 2
   })),
-  choice('choice-drill', 'Next shot or repeat', 'Prepared miss. Check the attempt count. Repeating the shot uses another attempt.', c => drill(c, 'stop')),
+  choice('choice-drill', 'New layout or repeat', 'Prepared miss. New layout and Repeat layout both use shot 2 of 10.', c => drill(c, 'stop')),
   choice('choice-run', 'Next run', 'Prepared line-up miss. The end of a run offers just one action.', c => drill(c, 'lineup')),
 
   result('result', 'Rack won', 'The game plays the last shot from a prepared position. Next rack carries the score forward. Undo shot restores the 9.', finish),
-  result('result-hidden', 'Result hidden', 'Prepared final shot. Hide the result to see the table. The pill keeps the winner’s name in view.', async (c, ctx) => {
+  result('result-hidden', 'Result hidden', 'Prepared final shot. Hide the result to see the table. Select Show result to reopen the card.', async (c, ctx) => {
     await finish(c, ctx);
     ctx.click('#endhide');
   }, '#endshow'),
@@ -222,7 +222,7 @@ export const matchStates = [
     ctx.click('#endhide');
     ctx.click('#endshow');
   }, '#endnext'),
-  result('result-match', 'Match won', 'A prepared decider ends a race to three. Rematch starts at zero with the other player breaking.', (c, ctx) => finish(c, ctx, 3)),
+  result('result-match', 'Match won', 'A prepared decider ends a race to three. Rematch and New match reset the score and match stats. Player 2 breaks in a rematch. Player 1 breaks in a new match.', (c, ctx) => finish(c, ctx, 3)),
   result('result-open', 'Open play', 'Prepared final shot. With no race the card counts racks won and offers another rack.', (c, ctx) => finish(c, ctx, 0)),
   result('result-fouls', 'Three consecutive fouls', 'Prepared position. A third foul awards the rack to the other player.', (c, ctx) => {
     const s = openTable(c);
@@ -234,14 +234,14 @@ export const matchStates = [
   ...[1, 3].map(race => result('result-points-' + race, race === 1 ? 'Points · single game' : 'Points · next game',
     race === 1 ? 'Prepared 14.1 finish. The two large figures compare points.' : 'Prepared 14.1 finish. In a race, the card counts games won. Next game preserves the match.',
     (c, ctx) => finish(c, ctx, race, 'straight'))),
-  result('result-drill', 'Drill complete', 'Prepared set. The score and best streak replace the two-player comparison. Try Go again or Play 9-ball.', (c, ctx) => drill(c, 'stop', ctx)),
+  result('result-drill', 'Drill complete', 'Prepared set. The score counts successful shots. Check the best streak, then select Repeat drill or Play 9-ball.', (c, ctx) => drill(c, 'stop', ctx)),
   result('result-lineup', 'Line-up complete', 'Prepared set. The card totals the balls across three runs and calls out the best run.', (c, ctx) => drill(c, 'lineup', ctx)),
   ...[
     ['undo', 'Undo shot', 'The 9 returns to the table, the score rolls back to 2–2 and Redo becomes available.', 5, '#endundo'],
     ['next', 'Next rack', 'Player 2 breaks with the race still at 3–2.', 5, '#endnext'],
     ['new', 'New match', 'The same race starts over at 0–0. Player 1 breaks.', 5, '#endnew'],
     ['rematch', 'Rematch', 'The race resets to 0–0 and the break alternates to Player 2.', 3, '#endnext'],
-    ['again', 'Go again', 'The stop shot set starts again with a fresh layout and no score.', 0, '#endnext'],
+    ['again', 'Repeat drill', 'The stop shot set starts again with a fresh layout and no score.', 0, '#endnext'],
     ['match', 'Play 9-ball', 'The practice set gives way to a two-player 9-ball race.', 0, '#endnew']
   ].map(([id, label, note, race, button]) => result('after-' + id, label, 'After a prepared finish. ' + note, async (c, ctx) => {
     if (race) await finish(c, ctx, race);

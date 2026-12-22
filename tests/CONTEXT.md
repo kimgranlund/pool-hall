@@ -13,6 +13,8 @@
 
 ## Decisions
 
+- Test Undo from both sides of a result. Reversing the last shot changes the outcome, while reversing Next rack must restore the original ruling alongside the score.
+
 - Compare toolbar icons to the nearest opaque background. Selected tools have their own ivory face. Resting icons inherit the surface behind the transparent button.
 
 - Use consecutive presses to exercise aim, placement and calls. Assert the resulting table state and wait for the next render before reading a highlight. Exercise active controls in each layout since a change in panel height can also change the table orientation.

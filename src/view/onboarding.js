@@ -41,17 +41,36 @@ export const SETUP_DEFAULT = /** @type {SetupPick} */ (Object.freeze({ game: 'ni
  * @type {Readonly<Record<LessonKey, { name: string, line: string, retry: string, control?: 'power' | 'pad' | 'angle' }>>}
  */
 export const LESSON_COPY = Object.freeze({
-  'lesson-aim': { name: 'Aim', line: 'Turn the cue until the line meets the pocket.', retry: 'Hold the line in the pocket for half a second.' },
-  'lesson-shoot': { name: 'Shoot', line: 'Load some power and shoot. Halfway is plenty.', retry: 'Line up the 1 with the marked corner. Try half power.', control: 'power' },
-  'lesson-power': { name: 'Power', line: 'Softer. Stop the cue ball in the ring.', retry: 'Past the ring? Use less power. Short? Add a little.', control: 'power' },
-  'lesson-draw': { name: 'Spin', line: 'Hit low on the cue ball. Pot the 1 and draw back into the ring.', retry: 'Aim straight at the 1. Lower the tip for more draw.', control: 'pad' },
-  'lesson-angle': { name: 'Cue angle', line: 'Raise the butt of the cue until the jump cue comes up.', retry: 'Raise the cue angle to 40°. No shot needed.', control: 'angle' },
-  'lesson-call': { name: 'Ball in hand and call', line: 'Place the cue ball, call a ball and a pocket, then pot it.', retry: 'Set up a straight shot. Call both ball and pocket before shooting.' },
+  'lesson-aim': { name: 'Aim', line: 'Aim the 1 at the marked corner. Hold your aim for half a second.', retry: 'No shot needed.' },
+  'lesson-shoot': { name: 'Shoot', line: 'Aim the 1 at the marked corner again. Shoot at half power.', retry: 'Check the path of the 1 before you shoot.', control: 'power' },
+  'lesson-power': { name: 'Power', line: 'Stop the cue ball inside the ring.', retry: 'Check where the cue ball stopped.', control: 'power' },
+  'lesson-draw': { name: 'Spin', line: 'Hit the cue ball low. Pot the 1. Draw the cue ball back into the ring.', retry: 'Aim straight at the 1.', control: 'pad' },
+  'lesson-angle': { name: 'Cue angle', line: 'Raise the cue into the jump zone. Try 40°. No shot needed.', retry: 'Use Raise to 40°.', control: 'angle' },
+  'lesson-call': { name: 'Call', line: 'Call a ball and a pocket. Pot the called ball in that pocket.', retry: 'Try a straight shot.' },
 });
 const ORDER = /** @type {LessonKey[]} */ (Object.keys(LESSON_COPY));
 
+/** The card and the accessible hint follow the lesson still on the table.
+ * @param {LessonKey} key */
+export function lessonResult(key) {
+  const next = ORDER[ORDER.indexOf(key) + 1];
+  if (key === 'lesson-angle') return 'Jump cue ready. The Call lesson starts next.';
+  return LESSON_COPY[key].name + ' complete. ' + (next ? 'Next up is ' + LESSON_COPY[next].name + '.' : 'Choose a game.');
+}
+
+/** Only explicit picks count in Call. The view rotates the pocket name once.
+ * @param {Model} m */
+export function callLessonHint(m) {
+  const { ball, pocket } = m.picks;
+  if (pocket == null) return ball == null ? 'Use Next ball and Next pocket to call the shot.'
+    : `Ball ${ball} selected. Choose Next pocket.`;
+  const name = m.table.pockets[pocket].name;
+  return ball == null ? `Pocket selected · ${name}. Choose Next ball.`
+    : `Called shot · ${ball} in the ${name}. Check your aim, then shoot.`;
+}
+
 /** The welcome's device line. */
-const DEVICE_LINE = { desk: 'You’re on a mouse and keyboard.', keys: 'You’re on a keyboard.', touch: 'You’re on a touch screen.' };
+const DEVICE_LINE = { desk: 'Hints for mouse and keyboard', keys: 'Hints for keyboard only', touch: 'Hints for touch' };
 
 /** The lit circle: its hole is HOLE px across at scale 1 (index.html, .obspot), and never smaller than that. */
 const HOLE = 32;
@@ -95,10 +114,8 @@ export function createOnboardingView(els) {
   /** @type {LessonHints | null} */ let hints = null;
   /** @type {SetupPick} */ let pick = { ...SETUP_DEFAULT };
   /** @type {((p: SetupPick, dir: 1 | -1) => number) | null} */ let lengthStep = null;
-  /** @type {number[] | null} */ let callStart = null;
   /** @type {{x:number, y:number, until:number} | null} */ let lastStop = null;
   /** @type {HTMLElement | null} */ let marker = null;
-  let callAttempt = -1;
   /** the lit circle and its veil, rebuilt with the table */
   /** @type {HTMLElement | null} */ let spot = null;
   /** @type {Mapping | null} */ let M = null;
@@ -128,7 +145,7 @@ export function createOnboardingView(els) {
     putAttr(els.game, 'data-onboard', s);
     if (s !== 'lesson') {
       putAttr(els.game, 'data-lesson', null); putAttr(els.game, 'data-light', null);
-      callStart = lastStop = null;
+      lastStop = null;
       marker?.remove(); marker = null;
     }
     callKey = bodyKey = stripKey = spotKey = '';
@@ -144,8 +161,8 @@ export function createOnboardingView(els) {
     putText(welcome.querySelector('#obwtitle'), resume ? 'Welcome back.' : 'Pool Hall');
     putAttr(welcome.querySelector('.lockup'), 'hidden', resume ? '' : null);
     putAttr(welcome.querySelector('#obwtitle'), 'class', resume ? '' : 'vh');
-    putText(welcome.querySelector('#obwline'), resume && step ? `Carry on from ${LESSON_COPY[step].name}, or skip to a game.` : 'Six short shots, then a game.');
-    putText(welcome.querySelector('[data-ob=begin]'), resume ? 'Carry on' : 'Show me');
+    putText(welcome.querySelector('#obwline'), resume && step ? `${LESSON_COPY[step].name} · Lesson ${ORDER.indexOf(step)+1} of ${ORDER.length}` : 'Learn the controls in six short lessons.');
+    putText(welcome.querySelector('[data-ob=begin]'), resume ? 'Resume lesson' : 'Start lessons');
     putText(welcome.querySelector('#obwdev'), DEVICE_LINE[device]);
     putAttr(welcome.querySelector('.obdev'), 'hidden', resume ? '' : null);
   }
@@ -157,29 +174,25 @@ export function createOnboardingView(els) {
     const c = LESSON_COPY[key], ob = m.onboarding, i = ORDER.indexOf(key), of = ob?.of ?? ORDER.length;
     const passed = m.match.winner === 0, rows = hints?.rows[key] ?? [];
     if (key === 'lesson-call' && !passed && m.mode !== 'run') {
-      const cue = m.balls.find(b => b.id === 0);
-      const attempt = m.match.drill?.tries ?? 0;
-      if (cue && (!callStart || attempt !== callAttempt)) {
-        callStart = [cue.x, cue.y]; callAttempt = attempt;
-      }
-      const placed = cue && callStart && (cue.x !== callStart[0] || cue.y !== callStart[1]);
       const { ball, pocket } = m.picks;
       const name = pocket == null ? null : table?.querySelector(`.pmark[data-pocket="${pocket}"]`)?.getAttribute('title');
-      putText(call.querySelector('.obprogress'), [
-        placed ? 'Placed' : 'Place', ball == null ? 'call a ball' : 'ball ' + ball, name || 'call a pocket'
-      ].join(' · '));
+      const progress = ball != null && name ? `Called shot · ${ball} in the ${name}`
+        : `Ball ${ball ?? '—'} · Pocket ${name ?? '—'}`;
+      putText(call.querySelector('.obprogress'), progress);
       putAttr(call.querySelector('[data-ob=ball]'), 'aria-pressed', String(ball != null));
       putAttr(call.querySelector('[data-ob=pocket]'), 'aria-pressed', String(pocket != null));
-    } else callStart = null;
+    }
     const atZero = key === 'lesson-shoot' && m.mode === 'pull' && !m.stroke.pull;
-    const body = JSON.stringify([key, i, of, passed, !!ob?.showMe, device, rows, atZero]);
+    const feedback = ob?.step === key ? ob.feedback : '';
+    const retry = ob?.showMe && (!feedback || key === 'lesson-shoot') ? c.retry : feedback;
+    const body = JSON.stringify([key, i, of, passed, retry, device, rows, atZero]);
     if (body === bodyKey) return;
     bodyKey = body;
     putText(call.querySelector('.obstep'), `${i + 1} of ${of}`);
     putText(call.querySelector('.obname'), c.name);
     putAttr(call, 'data-passed', passed ? '' : null);
-    const done = key === 'lesson-angle' ? 'Jump cue ready.' : 'Done.';
-    putText(call.querySelector('.obline'), passed ? done : ob?.showMe ? c.retry : c.line);
+    putText(call.querySelector('.obline'), passed ? lessonResult(key) : c.line);
+    putText(call.querySelector('.obretry'), passed ? '' : retry);
     const shoot = !passed && key === 'lesson-shoot' && device !== 'keys';
     putText(call.querySelector('.obrelease'), shoot ? (atZero ? 'At zero, lift to cancel.' : 'Slide back to zero to cancel.') : '');
     putAttr(call.querySelector('[data-ob=showme]'), 'hidden', passed || !ob?.showMe ? '' : null);
@@ -276,8 +289,8 @@ export function createOnboardingView(els) {
     cs.bottom = low ? '' : bottom + CALL_INSET + 'px';
   }
 
-  /** The setup shelf: the pick pressed, the rows a drill has no use for hidden, the length printed. */
-  function renderSetup() {
+  /** The setup shelf: the pick pressed, the rows a drill has no use for hidden, the length printed. @param {boolean} lesson */
+  function renderSetup(lesson) {
     if (!setup) return;
     const drill = pick.game.startsWith('drill:');
     setup.querySelectorAll('[data-game]').forEach(e => putAttr(e, 'aria-pressed', String(e.getAttribute('data-game') === pick.game)));
@@ -290,6 +303,13 @@ export function createOnboardingView(els) {
     }
     putAttr(setup.querySelector('#obopp'), 'hidden', drill ? '' : null);
     putAttr(setup.querySelector('#oblen'), 'hidden', drill ? '' : null);
+    const level = setup.querySelector(`[data-opp="${pick.opponent}"]`)?.textContent;
+    putText(setup.querySelector('#oboppnote'), pick.opponent === 'human' ? 'Two people on this device' : `Computer opponent · ${level}`);
+    const games = pick.game === 'onepocket' || pick.game === 'bank';
+    putText(setup.querySelector('#oblenl'), pick.game === 'straight' ? 'Points to win' : games ? 'Games to win' : 'Racks to win');
+    putText(setup.querySelector('[data-ob=start]'), drill ? 'Start drill' : 'Start match');
+    putText(setup.querySelector('[data-ob=back]'), lesson ? 'Play 9-ball instead' : 'Back to table');
+    putText(setup.querySelector('#obbacknote'), lesson ? 'Back discards your selection and starts 9-ball.' : 'Back discards your selection.');
     putText(setup.querySelector('#oblenv'), lengthText(pick));
   }
 
@@ -310,7 +330,7 @@ export function createOnboardingView(els) {
     render(m) {
       show(screen);
       if (screen === 'welcome' || screen === 'resume') renderWelcome(m);
-      else if (screen === 'setup') renderSetup();
+      else if (screen === 'setup') renderSetup(!!m.match.drill?.key.startsWith('lesson-'));
       else if (screen === 'lesson') {
         const key = m.match.drill?.key;
         if (!key || !(key in LESSON_COPY)) return;
@@ -352,7 +372,7 @@ export function createOnboardingView(els) {
       for (const host of [strip, call]) host?.querySelectorAll('.hit').forEach(e => e.classList.remove('hit'));
     },
     /** @param {boolean} hint */
-    skipHint(hint) { putText(call?.querySelector('[data-ob=skip]') ?? null, hint ? 'Esc again · Skip to a game' : 'Skip to a game'); },
+    skipHint(hint) { putAttr(call?.querySelector('.obescape') ?? null, 'hidden', hint ? null : ''); },
     /** @param {number[] | null} cue */
     markStop(cue) {
       marker?.remove(); marker = null;

@@ -4,6 +4,7 @@
 // and attributes only; input owns the handlers.
 
 import { colorOf, el } from './scene.js';
+import { callLessonHint, lessonResult } from './onboarding.js';
 import { drawIcon, iconMask, icons } from './icons.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
@@ -54,15 +55,15 @@ export function renderBoard(m, game, pocketText, pending = null) {
     const turn = st.turn === i && st.winner == null;
     e.classList.toggle('turn', turn); e.classList.toggle('won', st.winner === i);
     /** @type {HTMLElement} */ (e.querySelector('.nm')).textContent = p.name;
-    /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}, score ${game.points(p)}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
-    pts.textContent = String(game.points(p));
+    const score = String(game.points(p)).replace(/^-/, '−');
+    /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}, score ${score}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
+    pts.textContent = score;
     const detail = /** @type {HTMLElement} */ (e.querySelector('.det'));
     const progress = st.game === 'bank' && p.score < 0 ? `Owes ${-p.score} ball${p.score === -1 ? '' : 's'}`
-      : pocketText(game.scoreLine(p, st, m.table));
-    const unit = st.game === 'straight' || st.game === 'bank' ? 'game' : 'rack';
+      : pocketText(game.scoreLine(p, st, m.table)).replace(/^-/, '−');
     detail.textContent = [progress,
       p.fouls ? `${p.fouls} foul${p.fouls > 1 ? 's' : ''}` : '',
-      game.showRacks && p.racks ? `${p.racks} ${unit}${p.racks > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+      game.showRacks && p.racks ? `${p.racks} ${unit(game)}${p.racks > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
     // Preserve the full assignment for speech when a compact score omits "corner".
     if (p.pocket != null) {
       const [prefix, suffix] = detail.textContent.split(' corner');
@@ -102,17 +103,24 @@ export function renderBoard(m, game, pocketText, pending = null) {
   $('#hinttext').textContent = pocketText(hintText(m, game));
   $('#undo').toggleAttribute('disabled', !m.canUndo);
   $('#redo').toggleAttribute('disabled', !m.canRedo);
-  const restart = st.winner == null ? `Restart the ${drill ? 'drill' : unit(game)}` : drill ? 'Go again' : m.over ? 'Rematch' : `Next ${unit(game)}`;
+  const restart = st.winner == null ? (drill ? 'Restart drill' : 'Restart match at 0–0') : drill ? 'Repeat drill' : m.over ? 'Rematch' : `Next ${unit(game)}`;
   $('#restart').setAttribute('aria-label', restart);
   $('#restart').toggleAttribute('disabled', m.mode === 'run');
   // More options shows the unstarted match. Its length is either points or a race.
   const pick = pending?.game ?? (drill ? `drill:${drill.key}` : st.game);
   const solo = pick.startsWith('drill:'), points = pick === 'straight';
-  syncValue('#game', pick);
-  syncValue('#goal', String(pending && points ? pending.length : st.goal));
-  syncValue('#race', String(pending && !points ? pending.length : st.race));
+  // The controller rejects live match and pocket changes during a shot.
+  // More options edits a draft, but pocket widths always affect the live table.
+  const moving = m.mode === 'run', locked = moving && !pending;
+  syncValue('#game', pick, locked);
+  syncValue('#goal', String(pending && points ? pending.length : st.goal), locked);
+  syncValue('#race', String(pending && !points ? pending.length : st.race), locked);
+  $('#gamehint').hidden = locked;
+  $('#gamewait').hidden = !locked;
+  $('#pocketwait').hidden = !moving;
+  if (pending) putText($('#draftstart'), solo ? 'Start drill' : 'Start match');
   if (pending) syncValue('#p2', pending.opponent === 'human' ? '' : pending.opponent);
-  syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth);
+  syncValue('#pockets', m.pockets, moving); syncValue('#cloth', m.params.cloth);
   const mouth = m.pockets === 'regulation' ? 'regular' : 'tight';
   const label = $('label[for=pockets]'), previous = label.querySelector('svg');
   if (previous?.dataset.icon !== mouth) {
@@ -126,7 +134,7 @@ export function renderBoard(m, game, pocketText, pending = null) {
   $('#p2wrap').hidden = solo;
   const games = pending ? pick === 'onepocket' || pick === 'bank' : game.showRacks;
   putText($('#racelabel'), games ? 'Games to win' : 'Race to');
-  putText($('#racehint'), (games ? 'Games' : 'Racks') + ' to win. Open play has no limit.' + (pending ? '' : ' Changing the target restarts the match.'));
+  putText($('#racehint'), games ? 'Open play has no limit.' : 'Racks to win. Open play has no limit.');
   // Undo can restore the cloth without a change event.
   const cloth = {
     t860: 'Standard speed. Compare the same stroke on faster or worn cloth.',
@@ -142,9 +150,9 @@ const unit = game => game.showRacks ? 'game' : 'rack';
 
 /** Match stats on the end card, one row each: label, then each player's value. @type {[string, (s: import('../contracts').PlayerStats) => string][]} */
 const STAT_ROWS = [
-  ['Balls pocketed', s => String(s.pots)],
-  ['Shots that pocketed', s => `${s.made} of ${s.shots}`],
-  ['Best run', s => String(s.bestRun)],
+  ['Balls credited', s => String(s.pots)],
+  ['Shots with a credited ball', s => `${s.made} of ${s.shots}`],
+  ['Best run (balls)', s => String(s.bestRun)],
   ['Break and runs', s => String(s.breakAndRuns)],
   ['Fouls', s => String(s.fouls)],
 ];
@@ -157,7 +165,7 @@ const STAT_ROWS = [
  */
 function renderEnd(m, game) {
   // a first-run lesson passed is no finished drill: the lesson's callout says Done and the next lesson follows, so no card
-  // shows and nothing takes focus (a hidden Go again under Space would lay the passed lesson out again)
+  // shows and nothing takes focus (a hidden Repeat drill under Space would lay the passed lesson out again)
   const st = m.match, over = st.winner != null && m.mode !== 'run' && !st.drill?.key.startsWith('lesson-');
   const card = $('#endcard'), show = $('#endshow'), wrap = $('#tablewrap');
   // Keep the destination on the button itself. Only a played match changes it,
@@ -168,51 +176,66 @@ function renderEnd(m, game) {
   if (!over) { wrap.classList.remove('endmin'); delete card.dataset.shown; return; }
   const w = st.players[/** @type {0 | 1} */ (st.winner)], d = st.drill, u = unit(game);
   const racks = st.players[0].racks + st.players[1].racks;
-  const sc = $('#endscore'), stats = $('#endstats'); sc.innerHTML = ''; stats.innerHTML = '';
+  const sc = $('#endscore'), stats = $('#statvalues tbody'); sc.innerHTML = ''; stats.innerHTML = '';
   /** @param {string} big @param {string} small @param {boolean} win */
   const cell = (big, small, win) => { const s = el('s', sc); s.classList.toggle('w', win); el('', s, 'b').textContent = big; el('', s, 'span').textContent = small; };
-  sc.classList.toggle('one', !!d); stats.hidden = !!d;
+  sc.classList.toggle('one', !!d); $('#endstats').hidden = !!d;
+  // A rematch alternates the break. When Player 1 is next, New match would do the same thing.
+  fresh.hidden = !d && m.over && st.breaker === 1;
   if (d) {
-    fresh.textContent = 'Play ' + $(`#game option[value="${fresh.value}"]`).textContent;
+    fresh.textContent = 'Play ' + (fresh.value === 'straight' ? '14.1' : $(`#game option[value="${fresh.value}"]`).textContent);
     $('#endkick').textContent = `Drill · ${d.name}`;
     $('#endtitle').textContent = 'Drill complete';
-    cell(String(d.score), d.key === 'lineup' ? `balls in ${d.of} runs` : `of ${d.of}`, true);
-    $('#endcap').textContent = d.key === 'lineup' ? `Best run ${d.best}.` : `Best streak ${d.best}.`;
-    next.textContent = 'Go again';
-    show.textContent = 'Drill complete · show result';
+    const lineup = d.key === 'lineup', unit = lineup ? 'ball' : 'shot';
+    cell(String(d.score), lineup ? `${d.score === 1 ? 'ball' : 'balls'} in ${d.of} runs` : `of ${d.of} shots successful`, true);
+    $('#endcap').textContent = `${lineup ? 'Best run' : 'Best streak'} · ${d.best} ${unit}${d.best === 1 ? '' : 's'}`;
+    next.textContent = 'Repeat drill';
   } else {
     // the big numbers: racks (games) won in a race, the points in a single game of a points game
-    const big = (/** @type {import('../contracts').Player} */ p) => String(game.showRacks && st.race !== 1 ? p.racks : game.points(p));
+    const big = (/** @type {import('../contracts').Player} */ p) => String(game.showRacks && st.race !== 1 ? p.racks : game.points(p)).replace(/^-/, '−');
     const race = st.race > 1 ? ` · race to ${st.race}` : st.race === 0 ? ' · open play' : '';
-    $('#endkick').textContent = m.over ? `${game.name}${race} · match over` : `${game.name} · ${u} ${racks}${race}`;
+    $('#endkick').textContent = m.over ? `${game.name}${race} · match over` : `${game.name} · ${u}\u00a0${racks}${race}`;
     $('#endtitle').textContent = m.over ? `${w.name} wins${st.race > 1 ? ' the match' : ''}` : `${w.name} wins the ${u}`;
     if (st.game === 'straight') el('kick', sc).textContent = st.race === 1 ? 'Points' : 'Games won';
     st.players.forEach((p, i) => { if (i) el('', sc, 'i').textContent = '–'; cell(big(p), p.name, st.winner === i); });
-    el('', stats, 'span');
-    for (const p of st.players) el('h', stats, 'span').textContent = p.name;
-    for (const [label, f] of STAT_ROWS) { el('', stats, 'span').textContent = label; for (const p of st.players) el('n', stats, 'span').textContent = f(p.stats); }
+    document.querySelectorAll('#statvalues .h').forEach((th, i) => { th.textContent = st.players[i].name; });
+    for (const [label, f] of STAT_ROWS) {
+      const row = el('', stats, 'tr'), header = el('', row, 'th');
+      header.setAttribute('scope', 'row');
+      header.textContent = label;
+      for (const p of st.players) el('n', row, 'td').textContent = f(p.stats);
+    }
     const nextBreaker = st.players[st.breaker === 0 ? 1 : 0].name;
-    $('#endcap').textContent = m.over ? 'Both choices reset the score to 0–0.'
-      : `${st.race > 0 ? `First to ${st.race}.` : `${u === 'rack' ? 'Racks' : 'Games'} won.`} ${nextBreaker} breaks the next ${u}.`;
     next.textContent = m.over ? 'Rematch' : `Next ${u}`;
     fresh.textContent = 'New match';
-    el('', next, 'span').textContent = m.over ? `${nextBreaker} breaks` : `Keep ${st.players.map(p => p.racks).join('–')}`;
-    el('', fresh, 'span').textContent = m.over ? `${st.players[0].name} breaks` : 'Reset to 0–0';
-    show.textContent = `${w.name} won · show result`;
+    const score = st.players.map(p => p.racks).join('–');
+    $('#endcap').textContent = m.over
+      ? fresh.hidden
+        ? `Rematch resets the score and match stats. ${nextBreaker} breaks.`
+        : `${nextBreaker} breaks in a rematch. ${st.players[0].name} breaks in a new match. Both reset the score and match stats.`
+      : `Next ${u} keeps ${score}. ${nextBreaker} breaks next. New match resets the score to 0–0.`;
   }
+  show.textContent = 'Show result';
   $('#endhow').textContent = st.msg;
   // experience points this rack (a drill set earns time only) and the next unlock (issue #37)
   const x = m.xp, xpEl = $('#endxp'); xpEl.hidden = !x;
-  if (x) xpEl.textContent = `+${x.rack} XP ${d ? 'this set' : `this ${u}`}. ${x.xp} XP in all.` + (x.next ? ` ${x.next.name} unlocks at ${x.next.at} XP.` : ' Every cue is unlocked.');
+  if (x) xpEl.textContent = (x.rack ? `+${x.rack}\u00a0XP ${d ? 'this set' : `this ${u}`}. ` : '') + `${x.xp}\u00a0XP total.` + (x.next ? ` ${x.next.name} unlocks at ${x.next.at}\u00a0XP.` : ' Every cue is unlocked.');
   const shownKey = `${racks}|${d ? d.tries : ''}`;
   if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
     card.dataset.shown = shownKey;
+    $('#statfold').setAttribute('aria-expanded', 'false');
+    $('#statguide').hidden = true;
+    $('#stathelp').setAttribute('aria-expanded', 'false');
     // Let a short card scroll its primary action into view before Enter can advance.
     if (!(document.activeElement instanceof HTMLElement && document.activeElement.closest('dialog'))) next.focus();
   }
 }
-/** @param {string} sel @param {string} v */
-function syncValue(sel, v) { const e = /** @type {HTMLSelectElement} */ ($(sel)); if (e && e.value !== v && document.activeElement !== e) e.value = v; }
+/** @param {string} sel @param {string} v @param {boolean} [disabled] */
+function syncValue(sel, v, disabled) {
+  const e = /** @type {HTMLSelectElement} */ ($(sel));
+  if (disabled !== undefined && e.disabled !== disabled) e.disabled = disabled;
+  if (e.value !== v && (disabled || document.activeElement !== e)) e.value = v;
+}
 
 /** The key cap for a letter key, by its US position; input sets it from the keyboard's layout (issue #20). */
 let capOf = (/** @type {string} */ k) => k.toUpperCase();
@@ -222,19 +245,25 @@ export function setKeyCaps(f) { capOf = f; }
 /** @param {Model} m @param {GameDef} game */
 function hintText(m, game) {
   const st = m.match, ct = m.callType;
+  const step = st.drill?.key;
+  if (step?.startsWith('lesson-')) {
+    if (st.winner != null) return lessonResult(/** @type {import('../contracts').LessonKey} */ (step));
+    if (st.choice || m.mode === 'run') return '';
+    if (step === 'lesson-call') return callLessonHint(m);
+  }
   if (st.choice) return `${st.choice.prompt} Choose an option.`;
-  if (st.winner != null) return st.drill ? 'Drill complete. Go again, or pick another in Settings.' : m.over ? 'Match over. Play a rematch, or change the game in Settings.' : `${unit(game) === 'rack' ? 'Rack' : 'Game'} over. Press Next ${unit(game)}.`;
+  if (st.winner != null) return st.drill ? 'Drill complete. Repeat the drill or choose another in Settings.' : m.over ? 'Match over. Play a rematch, or change the game in Settings.' : `${unit(game) === 'rack' ? 'Rack' : 'Game'} over. Press Next ${unit(game)}.`;
   const pocketName = (/** @type {number} */ i) => m.table.pockets[i].name;
   const parts = [], [I, J, K, L, O, B, C] = ['i', 'j', 'k', 'l', 'o', 'b', 'c'].map(capOf), ijkl = `${I} ${J} ${K} ${L}`;
   if (st.inHand !== 'none') parts.push(st.inHand === 'anywhere' ? `Ball in hand: drag the cue ball anywhere, or move it with ${ijkl}.` : `Ball in hand: drag the cue ball behind the head string (dashed line), or move it with ${ijkl}.`);
-  const g = game.hint(st, m.legal); if (g) parts.push(g);
+  const g = m.pushArmed ? '' : game.hint(st, m.legal); if (g) parts.push(g);
   if (ct === 'pocket') parts.push(m.picks.pocket == null ? (m.aim.hit == null ? `Kick: click a pocket or press ${O} to call it; the first ball the cue ball hits is the called ball.` : `Pocket is called from your aim (click a pocket or press ${O} to choose another).`) : `Called: ${pocketName(m.picks.pocket)}.`);
   const kick = m.aim.hit == null && m.picks.ball == null;
   if (ct === 'ball') parts.push(kick && game.kickNeedsBall ? `Kick: hold ${C} and click a ball, or press ${B}, and click a pocket or press ${O}, to call it.`
     : kick && m.picks.pocket == null ? `Kick: click a pocket or press ${O} to call it; the first ball the cue ball hits is the called ball.`
     : m.picks.pocket == null && m.picks.ball == null ? `Shot is called from your aim (click a pocket or press ${O}; hold ${C} and click a ball, or press ${B}, to choose another).`
     : `Called: ${m.picks.ball ?? m.aim.hit ?? 'the first ball the cue ball hits'} in the ${m.picks.pocket == null ? 'pocket on the aim line' : pocketName(m.picks.pocket)}.`);
-  if (m.pushArmed) parts.push('Push out armed.');
+  if (m.pushArmed) parts.push('Push out is on for this shot. After a legal push out, your opponent decides who shoots.');
   return parts.join(' ');
 }
 

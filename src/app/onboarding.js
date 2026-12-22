@@ -19,7 +19,7 @@ import { LESSONS } from '../rules/index.js';
 /**
  * What the view reads. status 'new': no record on the device. misses: failed strokes on this step this visit (not
  * saved, never shown as a count); showMe: misses reached SHOW_ME_AFTER, so the retry hint appears.
- * @typedef {{ status: 'new' | OnboardingRecord['status'], step: LessonKey | null, index: number, of: number, passed: readonly LessonKey[], misses: number, showMe: boolean, saved: boolean }} OnboardingState
+ * @typedef {{ status: 'new' | OnboardingRecord['status'], step: LessonKey | null, index: number, of: number, passed: readonly LessonKey[], misses: number, feedback: string, showMe: boolean, saved: boolean }} OnboardingState
  */
 
 export const ONBOARDING_KEY = 'poolhall.onboarding';
@@ -47,7 +47,7 @@ export function parseOnboarding(text) {
 
 /**
  * What the page opens with. welcome: a first visit (no profile, no record) that is not a shot link or player mode;
- * resume: the flow was left part way, so a resume line offers Carry on or Skip; null: straight to the game.
+ * resume: the flow was left part way, so a resume line offers Resume lesson or Choose a game; null: straight to the game.
  * A player with a profile but no record has played before this flow existed, so nothing opens by itself.
  * @param {{ record: OnboardingRecord | null, hasProfile: boolean, link: boolean }} o @returns {'welcome' | 'resume' | null}
  */
@@ -65,7 +65,7 @@ export function entry(o) {
 export function createOnboarding(opts = {}) {
   const store = opts.storage ?? null, warn = opts.warn ?? (m => console.warn(`onboarding: ${m}`));
   /** @type {OnboardingRecord | null} */ let record = null;
-  let saved = !!store, misses = 0;
+  let saved = !!store, misses = 0, feedback = '';
   if (store) {
     try { record = parseOnboarding(store.getItem(ONBOARDING_KEY)); } catch (e) { warn(`cannot read: ${e}`); saved = false; }
   }
@@ -79,7 +79,7 @@ export function createOnboarding(opts = {}) {
   }
   const passedNow = () => record?.passed ?? [];
   /** @param {LessonKey | null} step @param {OnboardingRecord['status']} status */
-  const go = (step, status) => { if (step !== record?.step) misses = 0; put({ v: ONBOARDING_VERSION, status, step, passed: [...passedNow()] }); };
+  const go = (step, status) => { if (step !== record?.step) { misses = 0; feedback = ''; } put({ v: ONBOARDING_VERSION, status, step, passed: [...passedNow()] }); };
 
   return {
     /** @returns {OnboardingRecord | null} */
@@ -88,20 +88,20 @@ export function createOnboarding(opts = {}) {
     state() {
       if (!cached) {
         const step = record?.step ?? null;
-        cached = { status: record?.status ?? 'new', step, index: step ? LESSONS.indexOf(step) : -1, of: LESSONS.length, passed: [...passedNow()], misses, showMe: misses >= SHOW_ME_AFTER, saved };
+        cached = { status: record?.status ?? 'new', step, index: step ? LESSONS.indexOf(step) : -1, of: LESSONS.length, passed: [...passedNow()], misses, feedback, showMe: misses >= SHOW_ME_AFTER, saved };
       }
       return cached;
     },
-    /** Show me on the welcome: the first lesson. */
+    /** Start lessons on the welcome: the first lesson. */
     begin() { go(LESSONS[0], 'started'); },
-    /** Carry on after a resume line: the step saved, unchanged. */
+    /** Resume lesson after a resume line: the step saved, unchanged. */
     resume() { if (record?.step) go(record.step, 'started'); },
     /**
      * Open one lesson (the Lessons page in Settings); the lessons carry on from there. A flow already skipped or done
      * keeps that status, so leaving a replayed lesson part way does not bring the resume line back.
      * @param {LessonKey} key
      */
-    open(key) { if (!isLessonKey(key)) throw new Error(`unknown lesson ${key}`); go(key, record && record.status !== 'started' ? record.status : 'started'); },
+    open(key) { if (!isLessonKey(key)) throw new Error(`unknown lesson ${key}`); feedback = ''; go(key, record && record.status !== 'started' ? record.status : 'started'); },
     /** Skip, from the welcome or any step: the setup screen opens. A finished flow stays done. */
     skip() { if (record?.status !== 'done') go(null, 'skipped'); },
     /**
@@ -113,11 +113,11 @@ export function createOnboarding(opts = {}) {
       const passed = LESSONS.filter(k => k === key || passedNow().includes(k));
       if (!record || record.step !== key) { put({ v: ONBOARDING_VERSION, status: record?.status ?? 'started', step: record?.step ?? null, passed }); return; }
       const i = LESSONS.indexOf(key), next = i + 1 < LESSONS.length ? LESSONS[i + 1] : null;
-      misses = 0;
+      misses = 0; feedback = '';
       put({ v: ONBOARDING_VERSION, status: !next && record.status === 'started' ? 'done' : record.status, step: next, passed });
     },
-    /** The controller reports a missed stroke on the open step. @param {LessonKey} key */
-    missed(key) { if (record?.step === key) { misses++; cached = null; } },
+    /** Keep the verdict for this attempt after the automatic reset clears the choice. @param {LessonKey} key @param {string} [message] */
+    missed(key, message = '') { if (record?.step === key) { misses++; feedback = message; cached = null; } },
   };
 }
 /** @typedef {ReturnType<typeof createOnboarding>} Onboarding */

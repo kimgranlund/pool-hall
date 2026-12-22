@@ -1,4 +1,5 @@
 import { gameFrame, prepareSample } from './moments.js';
+import { cssDimensions } from './guide-style.js';
 import { POCKET_TARGET_PX } from '../src/input/controls.js';
 import { absent } from './component-library.js';
 
@@ -9,7 +10,7 @@ const create = (tag, text = '', cls = '') => {
   return el;
 };
 const px = n => Math.round(n * 10) / 10;
-const size = rect => px(rect.width) + ' × ' + px(rect.height);
+const size = rect => cssDimensions(px(rect.width), px(rect.height));
 const values = str => str.replaceAll('px', '').replaceAll('normal', '0');
 
 // Compute the used radius, including CSS's common scale factor when the

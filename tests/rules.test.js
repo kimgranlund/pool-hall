@@ -20,7 +20,7 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
 { let g = fresh('eight');
   g = res(g, shot({ brk: true, first: 1, railBalls: [2, 3], railAfter: true }));
   const offered = !!g.st.choice && g.st.turn === 1;
-  check('8-ball: break with <4 rails and nothing down offers re-break', () => [offered]);
+  check('8-ball: break with <4 rails and nothing down offers re-break', () => [offered && /^Illegal break\. Fewer than four balls reached a rail\./.test(g.st.msg), g.st.msg]);
   g = choose(g, 'accept'); const accepted = g.st.turn === 1 && !g.st.brk;
   check('8-ball: accepting the table gives the shot to the opponent', () => [accepted]);
   g.st.turn = 0;
@@ -87,29 +87,33 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   check('9-ball: combo on the 9 wins', () => [g.st.winner === 0, g.st.msg]); }
 { let g = fresh('nine'); g.st.brk = false;
   for (let i = 0; i < 3; i++) { g.st.turn = 0; g = res(g, shot({ scratch: true, first: 1, lowestBefore: 1 })); }
-  check('9-ball: three consecutive fouls lose the rack', () => [g.st.winner === 1, g.st.msg]); }
+  check('9-ball: three consecutive fouls lose the rack', () => [g.st.winner === 1 && g.st.msg === 'Player 1 committed three consecutive fouls.', g.st.msg]); }
 { let g = fresh('nine'); g = res(g, shot({ brk: true, first: 1, railBalls: [1, 2, 3, 4], lowestBefore: 1 }));
   g = res(g, shot({ first: 5, railAfter: false, lowestBefore: 1, push: true })); const a = g.st;
-  check('9-ball: push out is not a foul and gives the opponent the choice', () => [!!a.choice && a.turn === 0 && a.players[1].fouls === 0, a.msg]);
+  check('9-ball: push out is not a foul and gives the opponent the choice', () => [a.choice?.prompt === 'Player 2 pushed out. Player 1, who shoots next?' && a.choice.options[1].label === 'Let Player 2 shoot' && a.turn === 0 && a.players[1].fouls === 0, a.msg]);
   g = choose(g, 'give'); check('9-ball: handing back returns the shot to the pusher', () => [g.st.turn === 1]); }
 // --- 10-ball
 { let g = fresh('ten'); g.st.brk = false;
   g = res(g, shot({ first: 1, pots: [pot(g, 1, 4)], calledBall: 1, calledPocket: 0, lowestBefore: 1 })); const a = g.st;
-  check('10-ball: ball in the wrong pocket gives the opponent shoot-or-hand-back', () => [!!a.choice && a.turn === 1, a.msg]);
-  g = choose(g, 'take'); g.st.turn = 1;
+  check('10-ball: ball in the wrong pocket gives the opponent shoot-or-hand-back', () => [a.choice?.prompt === 'Player 1 missed the called shot. Player 2, who shoots next?' && a.choice.options[1].label === 'Let Player 1 shoot' && a.turn === 1 && choose(g, 'give').st.turn === 0 && choose(g, 'take').st.turn === 1, a.msg]);
+  g = choose(g, 'take');
   g = res(g, shot({ first: 2, pots: [pot(g, 10, 2)], calledBall: 4, calledPocket: 2, lowestBefore: 2 }));
   check('10-ball: uncalled 10 is spotted, not a win', () => [g.st.winner == null && ball(g, 10).on, g.st.msg]); }
 // --- 14.1
 { let g = fresh('straight', { goal: 3 });
   g = res(g, shot({ brk: true, first: 1, railBalls: [1], railAfter: true })); const a = g.st;
-  check('14.1: breaking violation costs 2 and offers a re-break', () => [a.players[0].score === -2 && !!a.choice]);
+  const rerack = choose(g, 'rerack').st;
   g = choose(g, 'accept');
+  check('14.1: a breaking violation costs 2 points with either choice', () => [
+    a.choice?.prompt === 'Player 1 loses 2 points for a breaking violation. Player 2, choose how to continue.' &&
+    a.choice.options[1].label === 'Rerack for Player 1 to break' && rerack.brk && rerack.turn === 0 && rerack.players[0].score === -2 &&
+    !g.st.brk && g.st.turn === 1 && g.st.players[0].score === -2, a.msg]);
   const t = g.st.turn;
   g = res(g, shot({ first: 2, pots: [pot(g, 2, 0), pot(g, 7, 1)], calledBall: 2, calledPocket: 0 })); const b = g.st;
   check('14.1: called ball scores every ball made, and the status gives the points alone', () => [b.players[t].score === 2 && b.turn === t && b.msg === '+2', b.msg]);
   for (const x of g.balls) if (x.id !== 0 && x.id !== 15 && x.on) x.on = false;
   g = res(g, shot({ first: 3, pots: [{ id: 3, pocket: 1 }], calledBall: 3, calledPocket: 1 }));
-  check('14.1: reaching the goal wins', () => [g.st.winner === t]); }
+  check('14.1: reaching the goal wins', () => [g.st.winner === t && g.st.msg === 'Player 2 reaches 3 points.', g.st.msg]); }
 { let g = fresh('straight', { goal: 150 }); g.st.brk = false;
   for (const x of g.balls) if (x.id > 2) x.on = false;
   g = res(g, shot({ first: 1, pots: [pot(g, 1, 0)], calledBall: 1, calledPocket: 0 }));

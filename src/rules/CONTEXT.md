@@ -28,10 +28,12 @@
 - The aim and shoot lessons are a 12° cut, not straight in: a straight-in shot hit in the middle follows the 1 into
   the corner at ordinary speeds (measured in `tests/match.test.js`, lessons with real physics), and a first shot should
   not teach a scratch.
-- The calling lesson passes on `calledBall` and `calledPocket`, but `buildCall` fills both from the aim when the player
-  names none, so a stroke that drops the auto-called ball passes too. Requiring a call made by hand is the controller's
-  job, since only it knows which picks the player made; the app-layer onboarding pull request owes that check
-  (review of pull request 112).
+- In the Call lesson, `shoot` in `src/app/controller.js` requires both explicit picks in either order before
+  `buildCall` runs. Only the controller can tell which picks the player made. The reducer receives the completed
+  call and checks the shot. Ordinary games can still infer a call from the aim.
+- In `src/rules/outcome.js`, capture the previous shooter before `choose` changes the turn. The prompt names
+  the player who decides, and the action names the player who would shoot. Keep the option IDs stable because
+  `applyChoice` in `src/rules/match.js` resolves the decision by ID.
 - Every foul has one wording, in `FOUL_TEXT`; a game names the `FoulKind`, never its own text.
 - New or rewritten status lines follow the voice in `docs/brand.md`. The foul wording above is not part of that
   rewrite; the rules tests own it.

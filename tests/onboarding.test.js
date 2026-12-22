@@ -33,7 +33,7 @@ for (const key of LESSONS) {
 { const st = memory(), o = createOnboarding({ storage: st });
   const fresh = o.state();
   o.begin(); const begun = parseOnboarding(st.getItem(ONBOARDING_KEY));
-  check('onboarding: a device with no record is new; Show me saves the first lesson as the step',
+  check('onboarding: a device with no record is new; Start lessons saves the first lesson as the step',
     () => [fresh.status === 'new' && fresh.step == null && begun?.status === 'started' && begun.step === LESSONS[0], JSON.stringify(begun)]);
   for (const k of LESSONS) o.passed(k);
   const done = o.record();
@@ -66,11 +66,11 @@ for (const key of LESSONS) {
   check('onboarding: Skip saves skipped and the welcome does not come back', () => [left.record()?.status === 'skipped' && entry({ record: left.record(), hasProfile: false, link: false }) === null, JSON.stringify(left.record())]); }
 { const o = createOnboarding(); o.begin();
   const seen = [];
-  for (let i = 0; i < SHOW_ME_AFTER; i++) { seen.push(o.state().showMe); o.missed('lesson-aim'); }
+  for (let i = 0; i < SHOW_ME_AFTER; i++) { seen.push(o.state().showMe); o.missed('lesson-aim', 'Wrong pocket.'); }
   const after = o.state(); o.missed('lesson-power'); const other = o.state().misses;
   o.passed('lesson-aim');
   check('onboarding: a retry hint after three misses on the open step; a pass moves on and clears the misses',
-    () => [seen.every(s => !s) && after.showMe && other === SHOW_ME_AFTER && o.state().misses === 0 && !o.state().showMe && o.state().step === 'lesson-shoot', `misses ${after.misses}`]); }
+    () => [seen.every(s => !s) && after.showMe && after.feedback === 'Wrong pocket.' && !o.state().feedback && other === SHOW_ME_AFTER && o.state().misses === 0 && !o.state().showMe && o.state().step === 'lesson-shoot', `misses ${after.misses}`]); }
 { const warned = []; const st = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
   const o = createOnboarding({ storage: st, warn: m => warned.push(m) }); o.begin();
   check('onboarding: storage that refuses keeps the flow for this visit and says it is not saved', () => [o.state().step === LESSONS[0] && !o.state().saved && warned.length === 1, warned.join()]); }
@@ -129,6 +129,12 @@ for (const key of LESSONS) {
   const c = lessonOn('lesson-shoot', ob);
   for (let i = 0; i < SHOW_ME_AFTER; i++) { c.setAim(c.model().stroke.phi + 1.2); c.setPower(0.2); c.fire(); play(c); c.choose('again'); }
   const s = c.model().onboarding;
-  check('lessons: each missed stroke is reported, and a hint is offered after three', () => [s?.misses === SHOW_ME_AFTER && s.showMe && s.step === 'lesson-shoot', JSON.stringify(s)]); }
+  ob.open('lesson-power');
+  c.newGame('drill', undefined, { drill: 'lesson-power' });
+  const power = value => { c.setPower(value); c.fire(); play(c); c.choose('again'); return ob.state().feedback; };
+  const short = power(0.07), rebound = power(0.45);
+  check('lessons: missed strokes keep feedback after reset, including a rebound that finishes short', () =>
+    [s?.misses === SHOW_ME_AFTER && s.showMe && s.feedback && s.step === 'lesson-shoot' && /Add power/.test(short) && /Use less power/.test(rebound),
+      JSON.stringify({ s, short, rebound })]); }
 { const c = createController({ seed: 1 }); c.newGame('drill', undefined, { drill: 'lesson-aim' });
   check('lessons: a controller without onboarding plays them and shows none', () => [c.model().onboarding === null, 'no onboarding']); }

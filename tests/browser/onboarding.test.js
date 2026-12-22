@@ -28,11 +28,11 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
 
     await page.evaluate(() => window.__pool.onboarding.view.show('welcome')); await frame(page); await frame(page);
     assert.ok(await page.locator('#obwelcome').isVisible());
-    assert.equal(await page.locator('#obwline').innerText(), 'Six short shots, then a game.');
-    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-ob')), 'begin', 'focus on Show me (story 1)');
+    assert.equal(await page.locator('#obwline').innerText(), 'Learn the controls in six short lessons.');
+    assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('data-ob')), 'begin', 'focus on Start lessons (story 1)');
     assert.match(await page.locator('#obwdev').innerText(), /mouse and keyboard/);
     const h = await page.locator('#obwelcome [data-ob=begin]').boundingBox();
-    assert.ok(h && h.height >= 48, `Show me is a 48 px Thumb control: ${h?.height}`);
+    assert.ok(h && h.height >= 48, `Start lessons is a 48 px Thumb control: ${h?.height}`);
 
     await lesson(page, 'lesson-aim'); await frame(page);
     assert.ok(!(await page.locator('#obwelcome').isVisible()) && await page.locator('#obcall').isVisible());
@@ -55,14 +55,15 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
 
     await lesson(page, 'lesson-draw'); await frame(page);
     assert.equal(await page.locator('#obcall .obname').innerText(), 'Spin');
+    assert.match(await page.locator('#obcall .obrows').innerText(), /S\s*Lower the tip[\s\S]*↑[\s\S]*Set power.[\s\S]*Space/);
     assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.light), 'pad', 'the spin control is lit');
     const miss = () => page.evaluate(() => window.__pool.onboarding.missed('lesson-draw'));
     await miss(); await miss(); await frame(page);
-    assert.match(await page.locator('#obcall .obline').innerText(), /^Hit low/);
+    assert.match(await page.locator('#obcall .obline').innerText(), /^Hit the cue ball low/);
     const demo = page.locator('#obcall [data-ob=showme]');
     assert.ok(await demo.isHidden(), 'two misses still leave the player to try');
     await miss(); await frame(page);
-    assert.match(await page.locator('#obcall .obline').innerText(), /Lower the tip for more draw/);
+    assert.match(await page.locator('#obcall .obretry').innerText(), /Aim straight at the 1/);
     const live = () => page.evaluate(() => {
       const p = window.__pool;
       return [p.controller.snapshot(), p.model().stroke, p.onboarding.state(), p.log.shots(), p.replay.count()];
@@ -77,6 +78,21 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
     assert.deepEqual(await live(), before, 'the example leaves the lesson and history untouched');
     assert.ok(await page.locator('#obcall [data-ob=skip]').isVisible());
     assert.equal((await state(page)).step, 'lesson-draw', 'the hint leaves the same lesson ready to retry');
+
+    await lesson(page, 'lesson-call'); await frame(page);
+    assert.doesNotMatch(await page.textContent('#hint'), /called from your aim/);
+    await page.locator('.pmark[data-pocket="3"]').click(); await frame(page);
+    assert.match(await page.textContent('#hinttext'), /Choose Next ball/);
+    assert.equal(await page.evaluate(() => {
+      const c = window.__pool.controller;
+      c.setPower(.5);
+      return c.fire();
+    }), false);
+    await frame(page);
+    assert.match(await page.textContent('#status'), /Call a ball/);
+    await page.click('#obcall [data-ob=ball]'); await frame(page);
+    assert.match(await page.textContent('#status'), /Called shot · 1 in the .*Check your aim/);
+    assert.equal(await page.textContent('#hinttext'), await page.textContent('#status'));
 
     await page.evaluate(() => window.__pool.onboarding.view.show(null)); await frame(page);
     for (const id of ['#obwelcome', '#obcall', '#obstrip', '#obsetup', '.obveil']) assert.ok(!(await page.locator(id).isVisible()), `${id} hidden once the flow closes`);
@@ -134,20 +150,37 @@ test('onboarding: the lesson and shot labels stay inside a phone, with and witho
       await lesson(page, 'lesson-aim');
       await checkLessons();
       const action = name => page.tap(`#obcall [data-ob=${name}]`, { timeout:4000 });
+      assert.ok(await page.locator('#obcall .obline').isVisible());
+      const one = await centre(page, '.ball[data-id="1"]');
+      await page.touchscreen.tap(one.x, one.y); await frame(page);
+      assert.equal(await page.locator('#obcall .obprogress').innerText(), 'Ball — · Pocket —');
+      assert.match(await page.locator('#status').textContent(), /Aiming at the 1/);
       await action('place');
       await page.touchscreen.tap(width/2, height*.61);
       await action('ball');
+      await frame(page);
+      assert.match(await page.textContent('#status'), /Choose Next pocket/);
       await action('pocket');
       await frame(page);
-      assert.match(await page.locator('#obcall .obprogress').innerText(), /^Placed · ball 1 · /);
+      assert.match(await page.locator('#obcall .obprogress').innerText(), /^Called shot · 1 in the /);
+      assert.equal(await page.textContent('#hinttext'), await page.textContent('#status'));
+      assert.ok((await page.textContent('#status')).startsWith(await page.textContent('#obcall .obprogress')));
       assert.ok(await page.evaluate(() => {
         const pocket = window.__pool.model().picks.pocket;
         const title = document.querySelector(`.pmark[data-pocket="${pocket}"]`).title;
         return document.querySelector('#obcall .obprogress').textContent.endsWith(title);
       }), 'the explicit pocket name follows the rotated table');
+      await action('ball'); await action('ball'); await frame(page);
+      assert.match(await page.locator('#obcall .obprogress').innerText(), /^Ball — · Pocket /, 'cycling past the last ball clears the call');
+      assert.match(await page.textContent('#status'), /Choose Next ball/);
       await action('skip'); await frame(page);
       await page.tap('#obsetup [data-game=eight]');
-      await page.tap('#obsetup [data-ob=back]'); await frame(page);
+      await frame(page);
+      assert.equal(await page.locator('#obsetup [data-ob=back]').innerText(), 'Play 9-ball instead');
+      if (width === 320) {
+        await page.locator('#obsetup').evaluate(dialog => dialog.requestClose()); // native cancel, same path as system Back
+      } else await page.tap('#obsetup [data-ob=back]');
+      await frame(page);
       assert.equal(await page.evaluate(() => window.__pool.model().match.game), 'nine', 'Back leaves the pending game uncommitted');
       await page.evaluate(() => {
         window.__pool.onboarding.view.show(null);
@@ -240,9 +273,15 @@ test('onboarding: the setup shelf on a phone: 9-ball against the club computer, 
       const step = page.getByRole('button', { name, exact: true });
       assert.ok(await step.locator('svg[aria-hidden=true]').isVisible(), name);
     }
+    assert.equal(await page.locator('#obsetup [data-ob=back]').innerText(), 'Back to table');
+    assert.equal(await page.locator('#obsetup [data-ob=start]').innerText(), 'Start match');
+    await page.tap('[data-opp=human]'); await frame(page);
+    assert.equal(await page.locator('#oboppnote').innerText(), 'Two people on this device');
     await page.tap('[data-opp=club]');
     await page.keyboard.press('ArrowRight');
     assert.ok(await page.getByRole('radio', { name:'Strong' }).isChecked());
+    await frame(page);
+    assert.equal(await page.locator('#oboppnote').innerText(), 'Computer opponent · Strong');
     assert.equal(await page.locator('.obseg input:checked:focus').inputValue(),'strong');
     assert.equal(await page.locator('.obseg').evaluate(group => getComputedStyle(group).outlineStyle),'solid');
     await page.keyboard.press('Tab');
@@ -260,9 +299,14 @@ test('onboarding: the setup shelf on a phone: 9-ball against the club computer, 
     await frame(page);
     assert.equal(await page.locator('#oblenv').innerText(), 'Race to 3');
     await page.evaluate(() => window.__pool.onboarding.view.setPick({ game: 'drill:stop', opponent: 'club', length: 3 })); await frame(page);
+    assert.equal(await page.locator('#obsetup [data-ob=start]').innerText(), 'Start drill');
     assert.ok(!(await page.locator('#obopp').isVisible()) && !(await page.locator('#oblen').isVisible()), 'a drill has no opponent or length');
     await page.evaluate(() => window.__pool.onboarding.view.setPick({ game: 'straight', opponent: 'pro', length: 50 })); await frame(page);
     assert.equal(await page.locator('#oblenv').innerText(), '50 points');
+    for (const key of ['onepocket', 'bank']) {
+      await page.tap(`#obsetup [data-game=${key}]`); await frame(page);
+      assert.equal(await page.locator('#oblenl').innerText(), 'Games to win');
+    }
     await page.tap('#obsetup [data-game=eight]');
     await page.tap('#obsetup [data-opp=human]');
     const more = '#obsetup [data-ob=more]';
@@ -338,9 +382,9 @@ test('onboarding flow: a first visit opens the welcome; Skip leads to the setup,
     assert.equal(await shown(page), 'welcome', 'no profile and no record: the welcome (story 1)');
     assert.ok(await page.locator('#obwelcome').isVisible());
     await page.click('#obwelcome [data-ob=device]'); await frame(page);
-    assert.match(await page.locator('#obwdev').innerText(), /^You’re on a keyboard\./, 'Change moves to the next device');
+    assert.match(await page.locator('#obwdev').innerText(), /^Hints for keyboard only/, 'Change moves to the next device');
     await page.click('#obwelcome [data-ob=device]'); await frame(page);
-    assert.match(await page.locator('#obwdev').innerText(), /touch screen/, 'a mouse can reach touch hints');
+    assert.match(await page.locator('#obwdev').innerText(), /Hints for touch/, 'a mouse can reach touch hints');
     await page.click('#obwelcome [data-ob=device]'); await frame(page);
     assert.match(await page.locator('#obwdev').innerText(), /mouse and keyboard/);
     await page.click('#obwelcome [data-ob=skip]'); await frame(page); await frame(page);
@@ -386,7 +430,7 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
     const initial = await aim();
     await page.keyboard.press('ArrowLeft'); await frame(page);
     assert.deepEqual(await aim(), initial, 'shot keys leave the table still behind the welcome');
-    await page.keyboard.press('Enter');   // Show me has focus
+    await page.keyboard.press('Enter');   // Start lessons has focus
     await frame(page);
     assert.equal(await shown(page), 'lesson');
     assert.equal((await state(page)).step, 'lesson-aim');
@@ -405,7 +449,7 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
     assert.ok(!(await page.locator('#obcall .obrows').innerText()).includes('Drag'), 'no drag named to a keyboard player');
     await aimByKeys(page);
     assert.equal((await state(page)).step, 'lesson-shoot', 'Aim passed from the keys');
-    assert.equal(await page.locator('#obcall .obline').innerText(), 'Done.');
+    assert.equal(await page.locator('#obcall .obline').innerText(), 'Aim complete. Next up is Shoot.');
     // the passed lesson keeps its own place, and no end card shows or takes focus (Kim, 18 Dec: the flow skipped ahead)
     await page.waitForTimeout(600); await frame(page);
     assert.equal(await page.locator('#obcall .obstep').innerText(), '1 of 6', 'Aim\'s Done still says 1 of 6');
@@ -414,6 +458,8 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
     await page.waitForFunction(() => window.__pool.model().match.drill?.key === 'lesson-shoot', null, { timeout: 3000 });
     await frame(page);
     assert.equal(await page.locator('#obcall .obstep').innerText(), '2 of 6');
+    assert.match(await page.locator('#obcall .obline').innerText(), /Aim the 1 at the marked corner again/);
+    assert.match(await page.locator('#obcall .obrows').innerText(), /←\s*→[\s\S]*↑[\s\S]*Space/);
     // a miss: aim well off and shoot; the layout comes back at once, with no choice to make
     const before = await page.evaluate(() => window.__pool.model().balls.map(b => [b.id, b.x, b.y]));
     for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowLeft');
@@ -423,9 +469,12 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
     await page.waitForFunction(() => { const m = window.__pool.model(); return m.mode === 'aim' && !m.match.choice && m.match.drill.tries > 0; }, null, { timeout: 15000 });
     assert.deepEqual(await page.evaluate(() => window.__pool.model().balls.map(b => [b.id, b.x, b.y])), before, 'the same layout again');
     assert.equal(await shown(page), 'lesson');
-    // Esc does what it always does; a second Esc puts focus on Skip
+    assert.ok(await page.locator('#obcall .obline').isVisible());
+    assert.equal(await page.locator('#obcall .obretry').innerText(), (await state(page)).feedback);
+    // A second Escape moves focus to Choose a game.
     await page.keyboard.press('Escape');
-    assert.match(await page.locator('#obcall [data-ob=skip]').textContent(), /Esc again/);
+    assert.ok(await page.locator('#obcall .obescape').isVisible());
+    assert.equal(await page.locator('#obcall [data-ob=skip]').innerText(), 'Choose a game');
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.activeElement?.closest('#obcall') && document.activeElement.getAttribute('data-ob')), 'skip');
     await page.keyboard.press('Enter'); await frame(page);
@@ -444,7 +493,7 @@ test('onboarding flow: a flow left part way offers to carry on from that lesson'
     await page.addInitScript(() => localStorage.setItem('poolhall.onboarding', JSON.stringify({ v: 1, status: 'started', step: 'lesson-draw', passed: ['lesson-aim', 'lesson-shoot', 'lesson-power'] })));
     await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await frame(page); await frame(page);
     assert.equal(await shown(page), 'resume');
-    assert.equal(await page.locator('#obwline').innerText(), 'Carry on from Spin, or skip to a game.');
+    assert.equal(await page.locator('#obwline').innerText(), 'Spin · Lesson 4 of 6');
     await page.click('#obwelcome [data-ob=begin]'); await frame(page);
     assert.equal(await page.evaluate(() => window.__pool.model().match.drill?.key), 'lesson-draw');
     assert.equal(await page.locator('#obcall .obstep').innerText(), '4 of 6');
@@ -461,11 +510,12 @@ test('onboarding flow: a game started during a lesson\'s Done is not replaced by
     assert.match(await page.locator('#obwdev').innerText(), /mouse and keyboard/);
     await page.tap('#obwelcome [data-ob=device]'); await frame(page);
     await page.tap('#obwelcome [data-ob=begin]'); await frame(page);
-    assert.equal(await page.locator('#obstrip').getAttribute('data-device'), 'keys', 'tapping Show me keeps the chosen hints');
+    assert.equal(await page.locator('#obstrip').getAttribute('data-device'), 'keys', 'tapping Start lessons keeps the chosen hints');
     await lesson(page, 'lesson-angle');
     await page.tap('#obcall [data-ob=raise]', { timeout:4000 });
     await page.waitForFunction(() => window.__pool.model().match.winner === 0);   // the cue angle lesson passes with no stroke
-    await page.waitForFunction(() => document.querySelector('#obcall .obline')?.textContent === 'Jump cue ready.');
+    await page.waitForFunction(() => document.querySelector('#obcall .obline')?.textContent === 'Jump cue ready. The Call lesson starts next.');
+    assert.equal(await page.textContent('#hinttext'), await page.textContent('#obcall .obline'));
     await page.waitForTimeout(300);   // input has seen the pass
     await page.evaluate(() => window.__pool.controller.newGame('eight'));   // as Settings or a card would, inside the Done second
     await page.waitForTimeout(1500);

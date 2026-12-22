@@ -1,5 +1,6 @@
 // Run the entire directory against the real game in both device frames.
 import assert from 'node:assert/strict';
+import { changes } from './dialog-review.js';
 import { chromium } from 'playwright';
 import { serve } from '../tests/browser/serve.js';
 
@@ -30,7 +31,33 @@ try {
       return [keys.map(key => style[key]).join(' ')];
     })), keys);
 
-  await page.goto(root + 'patterns.html#moments');
+  // The dialog collection is a view of the existing recipes. Verify the
+  // subset against the panels that actually render during the full pass.
+  await page.goto(root + 'patterns.html#dialogs');
+  await page.waitForSelector('#moment-host [data-ready=welcome]');
+  const dialogIds = await page.locator('#moment option').evaluateAll(opts => opts.map(o => o.value));
+  assert.equal(dialogIds.length, 74);
+  assert.equal(await page.locator('#state-list a[href^="#dialog-"]').count(), dialogIds.length);
+  await page.click('#prev-state');
+  assert.equal(await page.inputValue('#moment'), 'result-lineup');
+  await page.click('#next-state');
+  assert.equal(await page.inputValue('#moment'), 'welcome');
+  assert.equal(changes.length, 13);
+  const flagged = new Set(changes.flatMap(f => f.ids.split(' ')));
+  const marked = await page.locator('#moment option').evaluateAll(opts =>
+    opts.filter(o => o.textContent.endsWith(' · Updated')).map(o => o.value));
+  assert.equal(flagged.size, 43);
+  assert.deepEqual(new Set(marked), flagged, 'Every change maps to a dialog');
+  assert.equal(await page.locator('#state-list a span').count(), flagged.size);
+  await page.click('#review-count');
+  await page.locator('#finding-links a').first().click();
+  assert.equal(await page.inputValue('#moment'), changes[0].ids.split(' ')[0]);
+  assert.ok((await page.innerText('#moment-findings details[open]')).includes(changes[0].check));
+  await page.click('#dialogs a[href="#moments"]');
+  await page.waitForSelector('#moment option[value=play-running]', { state:'attached' });
+  assert.equal(await page.isVisible('#dialog-review'), false);
+  assert.equal(await page.locator('#moment-findings details, #state-list a span').count(), 0);
+  const renderedDialogs = [];
   await page.waitForSelector('#moment option', { state: 'attached', timeout: 8000 });
   const ids = await page.locator('#moment option').evaluateAll(opts => opts.map(o => o.value));
   assert.equal(new Set(ids).size, ids.length);
@@ -65,12 +92,19 @@ try {
     'power-medium': '#shoot:enabled',
     'replay-seek-500': '[data-skip=ArrowRight]',
     'ref-jumped': '.ball[data-id="2"][data-returned]',
-    'result': '#endnext span'
+    'result': '#statvalues th[scope=row]'
   };
   const seen = new Set();
   for (const id of ids) {
     await page.selectOption('#moment', id);
     await page.waitForFunction(id => document.querySelectorAll('#moment-host [data-ready="'+id+'"], #moment-host [data-error]').length === 2, id, { timeout: 15000 });
+    const panels = await page.locator('#moment-host iframe').evaluateAll(frames => frames.map(frame =>
+      [...frame.contentDocument.querySelectorAll('dialog,[role=dialog],#obcall,#endshow,#choiceshow')]
+        .find(el => el.getClientRects().length && el.checkVisibility({ visibilityProperty:true }))?.id || ''));
+    if (panels.some(Boolean)) {
+      renderedDialogs.push(id);
+      assert.equal(panels[0], panels[1], id + ' must present the same dialog on both devices');
+    }
     const rendered = await page.evaluate(q => [...document.querySelectorAll('#moment-host iframe')].flatMap(f =>
       [...f.contentDocument.querySelectorAll(q)].filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => el.id)), controls);
     for (const key of rendered) seen.add(key);
@@ -90,8 +124,23 @@ try {
       return issues.map(s => article.dataset.device + ' ' + s);
     }), required[id]);
     if (failures.length) { console.error(id, failures); errors.push(id); }
+    if (id === 'result') {
+      // Only a short landscape phone folds the stats behind a button.
+      const phone = page.locator('#moment-host [data-device=phone]');
+      const live = phone.frameLocator('iframe');
+      await phone.locator('.review-rotate').click();
+      const fold = live.getByRole('button', { name:'Match stats', exact:true });
+      await fold.click();
+      seen.add(await fold.getAttribute('id'));
+      await live.locator('#statvalues').waitFor();
+      await phone.locator('.review-resize').click();
+      assert.equal(await phone.locator('iframe').evaluate(f => f.contentWindow.innerHeight), 320);
+      await phone.locator('.review-rotate').click();
+      assert.equal(await fold.isVisible(), false);
+    }
     if (ids.indexOf(id) % 20 === 0) console.log(id);
   }
+  assert.deepEqual(renderedDialogs, dialogIds, 'Dialog moments match the game panels');
   assert.deepEqual([...missing], [], 'Unrepresented game typography');
   assert.ok(expected.length > 40);
   assert.deepEqual(expected.filter(id => !seen.has(id)), [], 'Unseen game controls');

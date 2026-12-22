@@ -310,13 +310,21 @@ export function createController(opts = {}) {
     balls = (live ?? balls).map(cloneBall); live = null; mode = 'aim';
     notePots(balls);
     if (match.winner == null && pending) {
-      const before = match, record = shotRecord(sim.events(), match, pending);
+      const before = match, events = sim.events(), record = shotRecord(events, match, pending);
       take(resolve(match, balls, record, ctx()));
       const p = played;
       try { if (p && pending) opts.onSettled?.({ seat: p.seat, record, before, after: match, call: pending, stroke: { phi: p.phi, a: p.a, b: p.b, elevationDeg: p.elevationDeg, V: p.V }, cue: p.start }); }
       catch (e) { console.warn('game log:', e); }
       const key = before.drill && isLesson(before.drill.key) ? before.drill.key : null;
-      if (key && onboarding) { if (match.winner === 0) onboarding.passed(key); else onboarding.missed(key); }
+      if (key && onboarding) {
+        if (match.winner === 0) onboarding.passed(key);
+        else {
+          // Power has no object ball. A cushion rebound can stop short of the ring
+          // even after passing it, and ShotRecord only tracks rails after contact.
+          const rebound = key === 'lesson-power' && !record.scratch && events.some(e => e.type === 'cushion' || e.type === 'jaw');
+          onboarding.missed(key, rebound ? 'The cue ball hit a cushion. Use less power.' : match.choice?.prompt);
+        }
+      }
       try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull, over: p.over }, shooter: p.seat, earning: p.earning, before, after: match }); }
       finally { pending = null; played = null; aimAtNext(); }
       return;
@@ -510,7 +518,8 @@ export function createController(opts = {}) {
       // the calling lesson teaches the call, so the call is made by hand: buildCall would fill a missing one from the
       // aim, and the auto-called ball would pass (src/rules/CONTEXT.md, review of PR 112)
       if (lesson() === 'lesson-call' && (picks.ball == null || picks.pocket == null)) {
-        match = { ...match, msg: picks.ball == null ? 'Call a ball first, then a pocket.' : 'Now call a pocket.' };
+        const msg = picks.ball != null ? 'Now call a pocket.' : picks.pocket != null ? 'Pocket selected. Call a ball.' : 'Call a ball and a pocket first.';
+        match = { ...match, msg };
         return false;
       }
       const V = cueSpeed(stroke.pull, match.brk);
@@ -537,8 +546,12 @@ export function createController(opts = {}) {
     /** Step back one shot or restart. */
     undo() {
       const s = history.at(-1); if (!s || mode === 'run') return false;
-      const tag = tags.get(s), after = snapshot(); future.push(after); history.pop(); api.restore(s); match = { ...match, msg: 'Shot undone.' };
-      if (tag != null) { tags.set(after, tag); progress?.undo(tag); dropLocked(); }
+      const tag = tags.get(s), after = snapshot(); future.push(after); history.pop(); api.restore(s);
+      // Undoing a restart or advancing to the next rack restores the original ruling.
+      if (tag != null) {
+        match = { ...match, msg: 'Shot undone.' };
+        tags.set(after, tag); progress?.undo(tag); dropLocked();
+      }
       const mark = rackMarks.get(s); if (mark != null && progress) { rackMarks.set(after, progress.rackBase()); progress.setRackBase(mark); }
       return true;
     },

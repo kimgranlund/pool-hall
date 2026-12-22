@@ -952,8 +952,8 @@ async function liveComponents(page) {
     const power = await sample('Power steps',device);
     await power.frameLocator('iframe').locator('#power-level').filter({hasText:'45%'}).waitFor();
     const toggle = await sample('Aim guide',device);
-    assert.match(await toggle.innerText(), /Target\s*50 × 48/);
-    assert.match(await toggle.innerText(), /Track\s*50 × 30/);
+    assert.match(await toggle.innerText(), /Target\s*50\s×\s48\sCSS\spx/);
+    assert.match(await toggle.innerText(), /Track\s*50\s×\s30\sCSS\spx/);
     assert.match(await toggle.innerText(), /Track radius\s*15/);
     const cell = await sample('Game',device);
     assert.match(await cell.innerText(), /Radius\s*24/);
@@ -970,7 +970,7 @@ async function liveComponents(page) {
   assert.equal(await length(desktop).textContent(),'Race to 3');
   await phone.getByText('Reset').click();
   await length(phone).filter({hasText:'Race to 3'}).waitFor();
-  assert.match(await phone.innerText(),/Target\s*48 × 48/);
+  assert.match(await phone.innerText(),/Target\s*48\s×\s48\sCSS\spx/);
   for (const sample of [phone,desktop]) {
     assert.equal(await sample.frameLocator('iframe').locator('.obstepper').evaluate(row => row.offsetWidth),208);
   }
@@ -1060,15 +1060,22 @@ async function componentCheck(page) {
   const phone = page.locator('#moment-host [data-device=phone]');
   for (const [width,height] of [[320,640],[390,844]]) {
     await phone.locator('.review-resize').click();
-    assert.equal(await phone.locator('.view-heading span').textContent(),width + ' × ' + height);
+    assert.equal(await phone.locator('.view-heading span').textContent(),width + '\u00a0×\u00a0' + height + '\u00a0CSS\u00a0px');
     await page.waitForFunction(width => {
       const panel = document.querySelector('#moment-host [data-device=phone]');
       const win = panel.querySelector('iframe').contentWindow;
       const field = win.document.querySelector('#cue-jump').getBoundingClientRect();
       return win.innerWidth === width &&
-        [...panel.querySelectorAll('dd')].some(dd => dd.textContent === Math.round(field.width) + ' × 48 px');
+        [...panel.querySelectorAll('dd')].some(dd => dd.textContent === Math.round(field.width) + '\u00a0×\u00a048\u00a0CSS\u00a0px');
     },width);
   }
+  // Preview zoom changes the scale outside the iframe, never its layout measurements.
+  const zoom = phone.locator('.view-heading button');
+  const readouts = phone.locator('.view-heading span, .probe dl div:nth-child(2) dd');
+  const fitted = await readouts.allTextContents();
+  await zoom.click();
+  assert.deepEqual(await readouts.allTextContents(), fitted);
+  await zoom.click();
   assert.equal(await page.locator('#ordinal').textContent(), (ids.indexOf('cues-jump') + 1) + ' / ' + ids.length);
   assert.equal(await page.locator('#moment-host dd').getByText('#cue-jump', {exact:true}).count(), 2);
   await page.click('#component-back');
@@ -1185,7 +1192,7 @@ async function layoutChecks(page) {
   await check('replay-refused/push-out');
   assert.equal(await phone.locator('body').evaluate(el => el.ownerDocument.defaultView.innerWidth),320);
   const resize = panel.locator('[data-device=phone] .review-resize');
-  assert.equal(await resize.textContent(),'Widen to 390 px');
+  assert.equal(await resize.textContent(),'Widen to 390\u00a0CSS\u00a0px');
   await phone.locator('#push').click();
   await phone.locator('#push[aria-pressed=true]').waitFor();
   await check('ref-scratch/place-cue-ball/placing');
@@ -1641,7 +1648,7 @@ async function interfaceCheck(page) {
       const guide = desk.frameLocator('iframe').locator('#guide');
       await guide.focus();
       const box = await guide.evaluate(el => el.getBoundingClientRect().toJSON());
-      await desk.locator('dl').getByText(Math.round(box.width) + ' × ' + Math.round(box.height) + ' px', { exact: true }).waitFor();
+      await desk.locator('dl').getByText(Math.round(box.width) + ' × ' + Math.round(box.height) + ' CSS px', { exact: true }).waitFor();
       await desk.locator('[data-look=focus-visible]').click();
       assert.equal(await guide.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
       await desk.locator('[data-look=""]').click();
