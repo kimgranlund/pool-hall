@@ -85,12 +85,12 @@
 
   /* Pointer hover is transient. A latched choice keeps its selected face. */
   @media (hover: hover) {
-    .ui-button:where(:enabled:hover) { background: var(--face-hover); }
-    .ui-button:where([data-variant=primary]:enabled:hover) { background: var(--ivory-hover); }
-    .ui-button:where([data-variant=icon]:enabled:hover) { background: var(--face); color: var(--ivory); }
-    .ui-button:where([data-variant=inverted]:enabled:hover) { background: var(--face); color: var(--ivory); }
-    .ui-button:where(.link:enabled:hover) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
-    .ui-button:where(.link[data-variant=inverted]:enabled:hover) { color: var(--bg); }
+    .ui-button:where(:enabled:not([aria-disabled=true]):hover) { background: var(--face-hover); }
+    .ui-button:where([data-variant=primary]:enabled:not([aria-disabled=true]):hover) { background: var(--ivory-hover); }
+    .ui-button:where([data-variant=icon]:enabled:not([aria-disabled=true]):hover) { background: var(--face); color: var(--ivory); }
+    .ui-button:where([data-variant=inverted]:enabled:not([aria-disabled=true]):hover) { background: var(--face); color: var(--ivory); }
+    .ui-button:where(.link:enabled:not([aria-disabled=true]):hover) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
+    .ui-button:where(.link[data-variant=inverted]:enabled:not([aria-disabled=true]):hover) { color: var(--bg); }
   }
   .ui-button:where([data-look=hover]) { background: var(--face-hover); }
   .ui-button:where([data-variant=primary][data-look=hover]) { background: var(--ivory-hover); }
@@ -112,11 +112,11 @@
     background: var(--bg);
     color: var(--ivory);
   }
-  .ui-button:where(:enabled:is(:active,[data-look=active])) {
+  .ui-button:where(:enabled:not([aria-disabled=true]):is(:active,[data-look=active])) {
     background: var(--edge);
     color: var(--ivory);
   }
-  .ui-button:where([data-variant=primary]:enabled:is(:active,[data-look=active])) {
+  .ui-button:where([data-variant=primary]:enabled:not([aria-disabled=true]):is(:active,[data-look=active])) {
     background: var(--mute);
     border-color: var(--mute);
     color: var(--inverse);
@@ -126,8 +126,8 @@
     outline-offset: var(--button-focus-offset, 2px);
   }
   .ui-button:where([data-variant=inverted]) { outline-color: var(--bg); }
-  .ui-button:where(:disabled) { opacity: .45; cursor: default; }
-  .ui-button:where([data-variant=icon]:disabled) { color: var(--mute); }
+  .ui-button:where(:disabled,[aria-disabled=true]) { opacity: .45; cursor: default; }
+  .ui-button:where([data-variant=icon]:is(:disabled,[aria-disabled=true])) { color: var(--mute); }
 
   @media (forced-colors: active) {
     .ui-button:where([aria-pressed=true],[aria-expanded=true]) {
@@ -136,7 +136,7 @@
       background: Highlight;
       border-color: Highlight;
     }
-    .ui-button:where(:disabled) { opacity: 1; color: GrayText; border-color: GrayText; }
+    .ui-button:where(:disabled,[aria-disabled=true]) { opacity: 1; color: GrayText; border-color: GrayText; }
     .ui-button:where(:focus-visible,[data-look=focus]) { outline-color: CanvasText; }
   }
 }

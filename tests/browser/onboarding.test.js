@@ -494,6 +494,9 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
 // A shot already in progress cannot consume the first visit or change a saved lesson.
 async function checkMovingWelcome(page, screen) {
   const before = await state(page);
+  assert.equal(before.status, screen === 'welcome' ? 'new' : 'started');
+  const first = page.locator('#obwelcome [data-ob=begin]');
+  await first.focus();
   const message = page.locator('#obwline[role=status]');
   const line = await message.innerText();
   await page.evaluate(() => {
@@ -503,6 +506,9 @@ async function checkMovingWelcome(page, screen) {
   });
   await frame(page);
   assert.equal(await message.innerText(), 'Wait for the balls to stop.');
+  assert.ok(await first.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await state(page), before);
   const actions = page.locator('#obwelcome .obacts button');
   assert.equal(await actions.count(), 2);
   for (const button of await actions.all()) {
