@@ -187,6 +187,26 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     await phone.tap('#tab-play');
     const [lab, sel] = [await phone.locator('label[for=game]').boundingBox(), await phone.locator('#game').boundingBox()];
     assert.ok(lab && sel && sel.y >= lab.y + lab.height - 1, 'on a phone the game picker sits under its label and hint');
+    await phone.setViewportSize({ width:320, height:568 });
+    await phone.tap('#lessonsbtn');
+    const list = phone.locator('#lessonlist');
+    assert.equal(await list.locator('[data-start-lesson]').count(), 6);
+    assert.ok(await list.locator('.setbody').evaluate(el => el.scrollWidth <= el.clientWidth));
+    await phone.keyboard.press('Escape');
+    assert.ok(await phone.locator('#settings[open]').isVisible());
+    await phone.tap('#lessonsbtn');
+    await phone.tap('#start-lesson-angle');
+    await phone.waitForSelector('.game[data-lesson=lesson-angle]');
+    assert.equal(await phone.locator('dialog[open]').count(), 0);
+    await phone.tap('[data-ob=raise]');
+    await phone.waitForSelector('.game[data-lesson=lesson-call]');
+    await phone.tap('#settingsbtn');
+    await phone.tap('#lessonsbtn');
+    assert.match(await list.locator('label[for=start-lesson-angle]').innerText(), /Passed/);
+    assert.match(await list.locator('label[for=start-lesson-call]').innerText(), /In progress/);
+    await phone.tap('#lessonsall');
+    await phone.waitForSelector('.game[data-lesson=lesson-aim]');
+    assert.deepEqual(await phone.evaluate(() => window.__pool.onboarding.state().passed), ['lesson-angle']);
     await ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });

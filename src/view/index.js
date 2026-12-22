@@ -363,6 +363,7 @@ export function createView(els) {
       release: () => ob.release(),
       /** @param {import('./onboarding.js').SetupPick} p */ setPick: p => ob.setPick(p),
       setLengthStep: ob.setLengthStep,
+      listLessons: ob.listLessons,
       skipHint: ob.skipHint,
       markStop: ob.markStop,
       pick: () => ob.pick(),
