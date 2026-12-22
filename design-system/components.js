@@ -290,7 +290,7 @@ const narrow = (id, note) => ({
 const extraStates = new Map([
   ['#obsetup',[narrow('setup-stop','Selecting a drill removes the opponent and match length rows. Scroll through the tiles with the footer in view.')]],
   ['#settings',[narrow('equipment','Compare the compact phone insets with the wider Equipment layout on desktop.')]],
-  ['#keyhelp',[narrow('settings-keys','Long descriptions wrap beside their keys. Scroll up on the phone to see the touch gestures.')]],
+  ['#keyhelp',[narrow('settings-keys','Descriptions stack below their keys on upright phones. Scroll up on the phone to see the touch gestures.')]],
   ['#cuecard tr.hand',[narrow('rack-game','Find the cue in hand and compare its measurements against the other rows at the narrowest width.')]],
   ['#obcall',[narrow('lesson-held','A connected keyboard shows the held arrow in both the lesson text and the input strip.')]],
   ['#shot',[narrow('spin-angle-jump','The phone places the spin panel beside the cue ball. Check the angle and jump cue label at 35°.')]],

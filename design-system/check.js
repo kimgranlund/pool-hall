@@ -343,6 +343,8 @@ async function standaloneCheck(page, touch) {
   await page.waitForSelector('html[data-transmission=opaque]');
   assert.ok(await overlays.evaluateAll(nodes => nodes.every(node =>
     getComputedStyle(node).backdropFilter === 'none' && getComputedStyle(node).boxShadow === 'none')));
+  assert.ok(await page.locator('#slider input[type=range]').evaluateAll(ranges =>
+    ranges.length > 0 && ranges.every(r => getComputedStyle(r).appearance === 'auto')));
   await page.emulateMedia({forcedColors:'none'});
   await page.waitForSelector('html[data-transmission=clear]');
   const grouped = page.locator('#catalog :is(.ui-toolbar,.ui-segmented[role=group],.ui-menu,.ui-stepper[data-variant=value]) > button');
@@ -446,6 +448,17 @@ async function standaloneCheck(page, touch) {
     const centre = el => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
     return scores.length === 2 && scores.every(score =>
       [...score.querySelectorAll('b')].every(n => centre(n) === centre(score.querySelector('i'))));
+  }));
+  const result = first('#scoreboard [data-variant=result]:not(.one)');
+  assert.ok(await result.evaluate(score => {
+    const [name,other] = score.querySelectorAll('.s span');
+    const original = name.textContent;
+    name.textContent = 'North side players with a much longer name';
+    const wrapped = name.scrollHeight > parseFloat(getComputedStyle(other).lineHeight);
+    const centre = el => el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2;
+    const aligned = centre(score.querySelector('i')) === centre(score.querySelector('b'));
+    name.textContent = original;
+    return wrapped && aligned;
   }));
   const nextStep = first('#callout-steps button');
   const actionWidth = await nextStep.evaluate(b => b.offsetWidth);
@@ -582,6 +595,12 @@ async function standaloneCheck(page, touch) {
     card.getBoundingClientRect().top === card.parentElement.getBoundingClientRect().top &&
     card.firstElementChild.getBoundingClientRect().top - card.getBoundingClientRect().top ===
       parseFloat(getComputedStyle(card).paddingTop) + 1)));
+  const stacked = () => first('#list-recessed dl').evaluate(list => {
+    const term = list.querySelector('dt').getBoundingClientRect();
+    const detail = list.querySelector('dd').getBoundingClientRect();
+    return term.left === detail.left && term.bottom < detail.top;
+  });
+  assert.equal(await stacked(),touch);
   if (touch) await page.selectOption('#jump','switch');
   else {
     await page.fill('#find','switch');
@@ -592,7 +611,8 @@ async function standaloneCheck(page, touch) {
   await first('#switch label').click({position:{x:25,y:3}});
   if (!touch) {
     await page.click('#phone-width');
-    assert.equal(await page.locator('#catalog').evaluate(n => n.offsetWidth),354);
+    assert.equal(await page.locator('#catalog').evaluate(n => n.offsetWidth),351);
+    assert.ok(await stacked());
     assert.equal(await first('.ui-card').evaluate(actionGap),12);
     assert.ok(await first('#switch label').evaluate(n => n.getBoundingClientRect().bottom < innerHeight));
     await page.click('#full-width');
@@ -1032,6 +1052,19 @@ async function layoutChecks(page) {
     await page.keyboard.press('Escape');
     await frame.locator('#moremenu:popover-open').waitFor({state:'detached'});
     await sample.locator('.probe dd').getByText('#morebtn',{exact:true}).waitFor();
+  }
+  await check('spin-angle-jump/angle-dial/focus');
+  for (const frame of [desk,phone]) {
+    assert.equal(await frame.locator('#angle').evaluate(n => getComputedStyle(n,'::after').borderTopWidth),'3px');
+  }
+  await check('aim-straight/table/focus');
+  assert.equal(await desk.locator('#table').evaluate(n => getComputedStyle(n).outlineWidth),'2px');
+  assert.equal(await phone.locator('#tablewrap').evaluate(n => getComputedStyle(n,'::after').borderTopWidth),'2px');
+  await check('replay-seek-500/scrubber/focus');
+  for (const frame of [desk,phone]) {
+    assert.ok(await frame.locator('#scrub').evaluate(n => n.dataset.look === 'focus-visible' &&
+      getComputedStyle(n).backgroundImage.includes('linear-gradient') &&
+      getComputedStyle(n).getPropertyValue('--sp-level') === '50%'));
   }
   await check('choice/choice-buttons');
   for (const frame of [desk,phone]) {

@@ -38,10 +38,10 @@ h1 { font-size:var(--text-h1) }
 #no-results { margin:var(--group-gap) auto; font-size:var(--text-m); color:var(--mute) }
 .introduction { padding:0 0 36px; max-width:62ch }
 .introduction p { margin-top:var(--row-pad); color:var(--mute) }
-/* 390 px phone viewport less the same two gutters as the narrow layout. */
+/* Match the guide’s 90% content width on a 390 px phone. */
 #catalog { container:catalog / inline-size }
 @media (width > 940px) {
-  #catalog.phone { max-width:calc(390px - 2 * var(--control-pad)); margin-inline:auto }
+  #catalog.phone { max-width:calc(390px * .9); margin-inline:auto }
 }
 .component { scroll-margin-top:78px; padding:var(--panel-pad) 0 40px; border-top:1px solid var(--edge) }
 .component:focus { outline:none }

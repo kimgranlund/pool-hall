@@ -9,6 +9,12 @@
   @media (width > 940px) {
     :where(.phone) .ss-dialog-wrap .ui-dialog:where(:modal) { max-width:calc(390px - 40px) }
   }
+  /* The desktop Phone preview remains inside a landscape viewport. */
+  @container catalog (max-width:351px) {
+    .ui-list:where([data-variant=recessed]) { grid-template-columns:1fr }
+    .ui-list:where([data-variant=recessed]) :where(dt) { text-align:left }
+    .ui-list:where([data-variant=recessed]) :where(dd + dt) { margin-top:var(--caption-gap) }
+  }
   @container catalog (max-width:552px) {
     .ui-card,.ui-dialog,.ui-panel { --surface-pad:var(--row-pad); border-radius:calc(var(--surface-pad) + var(--radius-s)) }
   }
