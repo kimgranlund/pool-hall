@@ -328,14 +328,14 @@ test('settings: a slow break locks live changes until the balls stop on desktop 
       await page.click('#settingsbtn');
       await page.selectOption('#game', 'straight');
       await page.waitForSelector('#goal');
-      await page.click('#closesettings');
+      // The computer can shoot while a live picker has keyboard focus.
+      await page.focus('#goal');
       await page.evaluate(() => {
         const c = window.__pool.controller;
         c.setTimeScale(.1); c.setPower(.9); c.fire();
       });
-      if (!await page.locator('#settingsbtn').isVisible()) await page.tap('#table');
-      await page.click('#settingsbtn');
       await page.waitForSelector('#gamewait');
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'tab-play');
       const before = await page.evaluate(() => {
         const { match, pockets } = window.__pool.model();
         return { game: match.game, race: String(match.race), goal: String(match.goal), pockets };

@@ -57,7 +57,7 @@ const lessons = [
     note: 'After three misses, select Show me to watch an example. Try the same shot when the example ends.',
     run(ctx) {
       teach(ctx, 'lesson-shoot');
-      for (let i = 0; i < SHOW_ME_AFTER; i++) ctx.p.onboarding.missed('lesson-shoot');
+      for (let i = 0; i < SHOW_ME_AFTER; i++) ctx.p.onboarding.missed('lesson-shoot', 'Missed the pocket.');
     }
   },
   {

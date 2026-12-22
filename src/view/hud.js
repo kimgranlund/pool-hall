@@ -186,9 +186,9 @@ function renderEnd(m, game) {
     fresh.textContent = 'Play ' + (fresh.value === 'straight' ? '14.1' : $(`#game option[value="${fresh.value}"]`).textContent);
     $('#endkick').textContent = `Drill · ${d.name}`;
     $('#endtitle').textContent = 'Drill complete';
-    const lineup = d.key === 'lineup', unit = lineup ? 'ball' : 'shot';
+    const lineup = d.key === 'lineup', runUnit = lineup ? 'ball' : 'shot';
     cell(String(d.score), lineup ? `${d.score === 1 ? 'ball' : 'balls'} in ${d.of} runs` : `of ${d.of} shots successful`, true);
-    $('#endcap').textContent = `${lineup ? 'Best run' : 'Best streak'} · ${d.best} ${unit}${d.best === 1 ? '' : 's'}`;
+    $('#endcap').textContent = `${lineup ? 'Best run' : 'Best streak'} · ${d.best} ${runUnit}${d.best === 1 ? '' : 's'}`;
     next.textContent = 'Repeat drill';
   } else {
     // the big numbers: racks (games) won in a race, the points in a single game of a points game
@@ -233,6 +233,11 @@ function renderEnd(m, game) {
 /** @param {string} sel @param {string} v @param {boolean} [disabled] */
 function syncValue(sel, v, disabled) {
   const e = /** @type {HTMLSelectElement} */ ($(sel));
+  // An opponent can shoot with the picker focused. Move focus before the
+  // browser disables it so the keyboard stays in the selected panel.
+  if (disabled && document.activeElement === e) {
+    $('#settings [role=tab][aria-selected=true]').focus();
+  }
   if (disabled !== undefined && e.disabled !== disabled) e.disabled = disabled;
   if (e.value !== v && (disabled || document.activeElement !== e)) e.value = v;
 }

@@ -57,13 +57,13 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
     assert.equal(await page.locator('#obcall .obname').innerText(), 'Spin');
     assert.match(await page.locator('#obcall .obrows').innerText(), /S\s*Lower the tip[\s\S]*↑[\s\S]*Set power.[\s\S]*Space/);
     assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.light), 'pad', 'the spin control is lit');
-    const miss = () => page.evaluate(() => window.__pool.onboarding.missed('lesson-draw'));
+    const miss = () => page.evaluate(() => window.__pool.onboarding.missed('lesson-draw', 'Lower the tip for more draw.'));
     await miss(); await miss(); await frame(page);
     assert.match(await page.locator('#obcall .obline').innerText(), /^Hit the cue ball low/);
     const demo = page.locator('#obcall [data-ob=showme]');
     assert.ok(await demo.isHidden(), 'two misses still leave the player to try');
     await miss(); await frame(page);
-    assert.match(await page.locator('#obcall .obretry').innerText(), /Aim straight at the 1/);
+    assert.match(await page.locator('#obcall .obretry').innerText(), /Lower the tip for more draw\. Aim straight at the 1/);
     const live = () => page.evaluate(() => {
       const p = window.__pool;
       return [p.controller.snapshot(), p.model().stroke, p.onboarding.state(), p.log.shots(), p.replay.count()];

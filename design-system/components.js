@@ -425,7 +425,7 @@ const extraStates = new Map([
   ]],
   ['#choiceshow', [{
     ...byId.get('choice-hidden'), variant:'controls', label:'Choice hidden · Controls open',
-    note:'Read both names and the score, then tap Choose an option to bring the card back.',
+    note:'Read both names and the score, then tap Show choices to bring the card back.',
     run:ctx => withControls(ctx,'choice-hidden')
   }]],
   ['#endundo', [{
