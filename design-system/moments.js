@@ -416,6 +416,12 @@ export function wireMoments(shortcuts) {
       back.textContent = '↑ ' + item.component;
     }
     $('moment-description').textContent = (item.component ? item.component + ' · ' : '') + item.note;
+    if (item.finding) {
+      const review = node('a','Review · ' + item.finding.title);
+      review.className = 'review-mark review-link';
+      review.href = 'components.html#review-' + item.finding.id;
+      $('moment-description').append(review);
+    }
     for (const [group, b] of buttons) b.setAttribute('aria-pressed', String(item.group === group));
     const selected = buttons.get(item.group);
     families.scrollLeft += selected.getBoundingClientRect().left - families.getBoundingClientRect().left -

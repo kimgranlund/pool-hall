@@ -10,7 +10,7 @@
   .ui-dialog:where([data-variant=sheet],[data-variant=confirmation]) {
     background: var(--bg2);
     color: var(--ink);
-    border: 1px solid var(--line);
+    border: var(--surface-border) solid var(--line);
     border-radius: var(--radius-l);
   }
   .ui-dialog:where([data-variant=sheet]) { padding: 0; }
@@ -38,7 +38,7 @@
     max-width: none;
     max-height: 88dvh;
     overflow: auto;
-    padding: var(--surface-pad);
+    padding: var(--surface-inner);
   }
   .ui-dialog:where([data-variant=confirmation][open]) { display: grid; gap: var(--caption-gap); }
   .ui-dialog:where([data-variant=confirmation]) > :where(p) { font: 400 var(--text-m)/var(--control-line) var(--font-ui); }

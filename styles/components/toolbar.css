@@ -110,6 +110,12 @@
     }
   }
 
+  /* Keep the ring inside when a responsive bar reaches the screen edges. */
+  @media (orientation: portrait) and (max-width: 440px) {
+    .ui-toolbar:where([data-responsive]),
+    :where(.ui-toolbar[data-responsive]) > .ui-toolbar__pair { outline-offset: -3px; }
+  }
+
   @media (forced-colors: active) {
     .ui-toolbar__item:where(:enabled:is([aria-pressed=true],[aria-expanded=true],:focus-visible,[data-look=focus],:active,[data-look=active])) {
       forced-color-adjust: none;

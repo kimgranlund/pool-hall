@@ -55,7 +55,9 @@
   :where(.ui-menu[data-variant=actions]:is(:popover-open,[data-open])) .ui-menu__item {
     width: auto;
     height: var(--control-h);
-    display: flex;
+    display: grid;
+    grid-template-columns: var(--icon) auto;
+    justify-items: center;
     justify-content: start;
     column-gap: var(--control-inset);
     padding: 0 var(--control-pad) 0 var(--control-inset);
