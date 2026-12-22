@@ -25,10 +25,10 @@ const pages = [
   ['components','Components','28 standalone controls and surfaces',[
     ['anatomy','Control anatomy'],['scale','Geometry guidelines','spacing sizing insets focus targets']
   ]],
-  ['patterns','Patterns','130 examples in the game',[
+  ['patterns','Patterns','136 examples in the game',[
     ['components','Component list'],['phone-layouts','Phone layouts','320 px spin push out replay landscape lessons cue angle controls placement 14.1 decision'],
     ['geometry','Usage and geometry','spacing sizes radius'],['component-examples','Live examples'],
-    ['moments','Game states','desktop mobile'],['catalogue','Find a state'],['state-guide','Inspect the game']
+    ['moments','Game states','desktop mobile'],['dialogs','Dialog moments','75 copy language CNL desktop mobile'],['catalogue','Find a state'],['state-guide','Inspect the game']
   ]],
   ['interaction','Interaction','Gestures, shortcuts and feedback',[
     ['review-index','Find an interaction'],['review-nav','Try an action'],['review-method','Usage guidelines'],
@@ -59,7 +59,7 @@ export function redirectBookmark() {
   const routes = [
     ['architecture',/^css-/],
     ['playground',/^glass/],
-    ['patterns',/^(components?$|component-|by-control|state-|moments|geometry|picker-proof|scale|ruler|lengths|field-|wide-inset|rtl|unavailable|catalogue|families|browse|moment|find-state|open-moment|close-moment|ordinal|prev-state|next-state)/],
+    ['patterns',/^(components?$|component-|by-control|state-|dialog-|dialogs|moments|geometry|picker-proof|scale|ruler|lengths|field-|wide-inset|rtl|unavailable|catalogue|families|browse|moment|find-state|open-moment|close-moment|ordinal|prev-state|next-state)/],
     ['foundations',/^(tokens?|groups|count)/],
     ['iconography',/^(icon|glyph-|trial-|revision-|redraw-|recommended-|concepts$)/],
     ['typography',/^(type|typography|role-|find-type)/],

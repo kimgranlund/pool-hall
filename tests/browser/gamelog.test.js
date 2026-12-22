@@ -13,6 +13,11 @@ test('game log: every shot, with who shot, the computer\'s plan and a link that 
     await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');
     await page.evaluate(() => window.__pool.ai.setLevel(null));
     const idle = () => page.waitForFunction(() => window.__pool.model().mode === 'aim' && !window.__pool.ai.thinking(), null, { timeout: 60000 });
+    await page.click('#settingsbtn');
+    await page.click('#logbtn');
+    assert.equal(await page.textContent('#lognote'), 'No shots yet.');
+    assert.ok(await page.locator('#logtext').isHidden());
+    await page.keyboard.press('Escape');
     // the break, by Player 1
     await page.evaluate(() => { const c = window.__pool.controller; c.setPull(0.9); c.fire(); });
     await idle();
@@ -39,7 +44,9 @@ test('game log: every shot, with who shot, the computer\'s plan and a link that 
     await page.click('#settingsbtn'); await page.click('#logbtn'); await page.waitForTimeout(200);
     const note = await page.locator('#lognote').textContent();
     const text = await page.locator('#logtext').isVisible() ? await page.locator('#logtext').inputValue() : await page.evaluate(() => navigator.clipboard.readText());
-    assert.match(String(note), new RegExp(`${shots.length} shot`), `the note counts the shots: ${note}`);
+    assert.equal(note, await page.locator('#logtext').isVisible()
+      ? 'Could not copy the log. Copy the selected text or select Retry.'
+      : `Copied ${shots.length} shots.`);
     const [head, ...rest] = text.split('\n');
     assert.match(head, /^Pool Hall game log · .* · Player 1 v computer \(club\) · \d+ shots/);
     assert.equal(JSON.parse(rest.join('\n')).shots.length, shots.length, 'the copied log parses back to the shots');

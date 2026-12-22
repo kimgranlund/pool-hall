@@ -12,7 +12,7 @@ import { CUES, DEFAULT_PARAMS, TIPS, centreBallSpeed, makeBall, strike, withCueB
 /** @typedef {import('../contracts').Params} Params */
 
 /** Slot labels, in rack order. @type {Readonly<Record<CueSlot, string>>} */
-export const SLOT_NAMES = Object.freeze({ break: 'Break cue', jump: 'Jump cue', game: '8, 9 and 10-ball cue', straight: '14.1 cue' });
+export const SLOT_NAMES = Object.freeze({ break: 'Break cue', jump: 'Jump cue', game: 'Playing cue', straight: '14.1 cue' });
 /** @type {readonly CueSlot[]} */
 export const SLOTS = Object.freeze(['break', 'jump', 'game', 'straight']);
 

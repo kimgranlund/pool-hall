@@ -1,7 +1,7 @@
 // 9-ball and 10-ball: lowest ball first; 10-ball is call-shot. Push out after the break.
 
 import { racks, spot } from '../layout.js';
-import { TAKE_OR_GIVE, basicFoul, calledMade, choose, foul, keep, other, pass, shooter, win } from '../outcome.js';
+import { basicFoul, calledMade, foul, keep, offerNextShot, other, pass, shooter, win } from '../outcome.js';
 import { lowest } from '../layout.js';
 
 /** @typedef {import('../../contracts').GameDef} GameDef */
@@ -28,19 +28,19 @@ export function rotation(n, callShot) {
       if (f) {
         if (pottedN) spot(board, n, ctx.params);
         me.fouls++;
-        if (me.fouls >= 3) { st.foul = f; return win(st, other(st.turn), `${me.name} loses: three consecutive fouls`); }
+        if (me.fouls >= 3) { st.foul = f; return win(st, other(st.turn), `${me.name} committed three consecutive fouls`); }
         st.pushAvail = false;
         return foul(st, f, 'anywhere', { detail });
       }
       me.fouls = 0;
-      if (shot.push) { if (pottedN) spot(board, n, ctx.params); st.pushAvail = false; return choose(st, other(st.turn), `${me.name} pushed out. ${st.players[other(st.turn)].name}: shoot from here, or hand it back?`, TAKE_OR_GIVE); }
+      if (shot.push) { if (pottedN) spot(board, n, ctx.params); st.pushAvail = false; return offerNextShot(st, 'pushed out'); }
       st.pushAvail = wasBreak;   // push out is available on the shot after the break
       if (pottedN && (wasBreak || !callShot || (shot.calledBall === n && calledMade(shot)))) return win(st, st.turn, `${me.name} pockets the ${n}`);
       if (pottedN) spot(board, n, ctx.params);
       if (!shot.pots.length) return pass(st, 'Miss.');
       if (!callShot || wasBreak || calledMade(shot)) return keep(st, '');
       // 10-ball: a ball went in but not as called. Incoming player chooses.
-      return choose(st, other(st.turn), `Ball not pocketed as called. ${st.players[other(st.turn)].name}: shoot from here, or hand it back?`, TAKE_OR_GIVE);
+      return offerNextShot(st, 'missed the called shot');
     },
   };
 }

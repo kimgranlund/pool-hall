@@ -17,6 +17,11 @@
 
 - Show me uses a separate controller with the standard lesson layout and equipment. An example has replay index -1. The two setup lessons only hold the cue in position. A stroke lesson also plays a temporary recording, leaving the live lesson, player history, game log and progress alone.
 
+- Only tagged history entries undo shots. Restoring a restart or moving back from the next rack must preserve the previous ruling because the result card reads match.msg.
+
+- Carry lesson feedback across the automatic reset only for the current step. A rebound in Power can finish short after passing the ring. Check cushion events in [controller.js](controller.js) before recording the shot so the game log and the lesson give the same advice.
+- During a guided lesson, Undo stops at its first attempt so Redo cannot reopen a lesson after its card closes. When leaving lessons, remove lesson snapshots from Undo. The lesson card lives outside the snapshot, so Undo must return to the preceding game with its controls available.
+
 - Restore cancelled placement from the saved coordinates. Dragging back through the safety inset would
   move a ball that started exactly on the head string. Restore cue angle and tip together because the cue
   can constrain the tip. Use the same minimum pull for the speed readout and the decision to fire.

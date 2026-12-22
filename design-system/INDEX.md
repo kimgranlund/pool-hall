@@ -63,7 +63,8 @@ Serve the repository root over HTTP and open [the reference](index.html). Start 
 - `components.css` — Native-size examples, responsive columns and optional measurement guides.
 - `component-view.js` — Live game windows, geometry measurements and independent resets.
 - `components.js` — Component list, example filters and links to paired game states.
-- `moments.js` — Paired game viewports, searchable state index and live component inspector.
+- `dialog-review.js` — Content changes and replay instructions for the affected dialog moments.
+- `moments.js` — Paired game viewports, searchable state index, dialog collection and live component inspector.
 - `setup-states.js` — Welcome, lessons, game shelf and Settings.
 - `play-states.js` — Toolbar, aim, spin, power and replay.
 - `match-states.js` — Score, referee, choices and results.

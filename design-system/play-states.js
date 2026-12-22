@@ -118,7 +118,7 @@ export const playStates = [
     await more(ctx);
     ctx.click('#fullbtn');
   }),
-  bar('play-more', 'More open', 'On the edge-to-edge table, More holds player mode, Live speed, Share and Restart. Desktop keeps these controls in the toolbar.', '#moremenu', more),
+  bar('play-more', 'More open', 'On the edge-to-edge table, More holds player mode, Live speed, Copy last shot link and Restart match at 0–0. Desktop keeps these controls in the toolbar.', '#moremenu', more),
   bar('play-keys', 'Keys open', 'Keys pins the legend above the table. On a phone leave player mode to reach Keys through More.', '#legend.open', async ctx => {
     if (ctx.phone) {
       await more(ctx);
@@ -133,10 +133,10 @@ export const playStates = [
       await more(ctx);
       ctx.change('#speed', rate);
     })),
-  ...[['restart', 'Rack restarted', 'Restart adds the previous rack to history. Undo is now available.'],
-    ['undo', 'Restart undone', 'Undo restores the previous rack and enables Redo.'],
-    ['both', 'Both directions', 'Two restarts followed by Undo leave a rack on either side of the current one.'],
-    ['redo', 'Restart restored', 'Redo restores the new rack and clears the forward history.']].map(([id, label, note]) =>
+  ...[['restart', 'Match restarted', 'Restart match at 0–0 clears the score and match stats. Undo restores the previous match.'],
+    ['undo', 'Restart undone', 'Undo restores the previous match and enables Redo.'],
+    ['both', 'Both directions', 'After two restarts and one Undo, you can restore either match.'],
+    ['redo', 'Restart restored', 'Redo restores the new match and clears the forward history.']].map(([id, label, note]) =>
     bar('play-' + id, label, note, '#gamebar', async ctx => {
       await more(ctx);
       ctx.click('#restart');
@@ -163,12 +163,12 @@ export const playStates = [
   aim('aim-cut', 'Cut with throw', 'The faint line shows the line of centres. The stronger line includes throw at the current cue speed.', '.guide.nothrow', ({ p }) => p.controller.setAim(.03)),
   aim('aim-wrong', 'Wrong first ball', 'The cue ball misses the 1. The warning names the first ball and a dashed red ghost marks the illegal contact.', '.ghost.bad', ({ p }) => p.controller.setAim(.06)),
   aim('aim-rail', 'Cushion first', 'When the line misses every ball, the ghost ends at the cushion and the outgoing object-ball guide disappears.', '.ghost', ({ p }) => p.controller.setAim(.5)),
-  aim('aim-clean', 'All guides off', 'The cue stays in place with both the aim guide and preview switched off.', '#table', ({ click, change }) => {
+  aim('aim-clean', 'All guides off', 'The cue stays in place with both Aim guide and Shot prediction off.', '#table', ({ click, change }) => {
     click('#guide');
     change('#previewlen', 'off');
   }),
-  ...[['off', 'Guide only'], ['short', 'Short preview'], ['full', 'Full preview']].map(([length, label]) =>
-    aim('aim-preview-' + length, label, 'The same cut at 45% power. White follows the cue ball and pale yellow follows the first object ball when the preview is on.', '.ghost', ({ p, change }) => {
+  ...[['off', 'Guide only'], ['short', 'Short prediction'], ['full', 'Full prediction']].map(([length, label]) =>
+    aim('aim-preview-' + length, label, 'The same cut at 45% power. White follows the cue ball and pale yellow follows the first object ball when Shot prediction is on.', '.ghost', ({ p, change }) => {
       p.controller.setAim(.025);
       p.controller.setPower(.45);
       change('#previewlen', length);
@@ -232,7 +232,7 @@ export const playStates = [
       ctx.p.controller.setPower(fraction);
     })),
 
-  replay('replay-ready', 'Shot available', 'Once the break settles, Replay and Share become available. The replay opens at normal speed.', '#sharebtn:enabled', async ctx => {
+  replay('replay-ready', 'Shot available', 'Once the break settles, Replay and Copy last shot link become available. The replay opens at normal speed.', '#sharebtn:enabled', async ctx => {
     await record(ctx);
     if (ctx.phone) ctx.click('#morebtn');
   }),
@@ -248,8 +248,8 @@ export const playStates = [
     await transport(ctx, .5, 500);
     ctx.click('#replaybtn');
   }),
-  replay('replay-copy', 'Link copied', 'The game confirms a successful copy. This example keeps the link in memory and leaves your clipboard alone.', '#sharenote', ctx => share(ctx, false)),
+  replay('replay-copy', 'Replay link copied', 'The game confirms a successful copy. This example keeps the link in memory and leaves your clipboard alone.', '#sharenote', ctx => share(ctx, false)),
   replay('replay-refused', 'Copy unavailable', 'The first copy fails. Copy the selected link yourself or tap Retry to save it in memory inside this example.', '#sharelink', ctx => share(ctx, true)),
   replay('replay-link', 'Shared shot opened', 'The game reads its own shot code and compares the resting positions. The replay is paused at the start.', '#sharenote', ctx => openLink(ctx, false)),
-  replay('replay-invalid', 'Unreadable link', 'A malformed shot code produces a message and leaves the scrubber disabled.', '#sharenote', ctx => openLink(ctx, true))
+  replay('replay-invalid', 'Unreadable link', 'An unreadable shot link leaves replay closed. The message asks you to request a fresh link.', '#sharenote', ctx => openLink(ctx, true))
 ];

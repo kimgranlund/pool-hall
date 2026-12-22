@@ -133,7 +133,7 @@
       "id": "cue-rack",
       "prefLabel": "cue rack",
       "altLabel": ["cues", "loadout"],
-      "definition": "The four cues each player carries: a break cue, a jump cue, an 8, 9 and 10-ball cue and a 14.1 cue. The game hands the shooter one for each stroke: the break cue on a break, the jump cue at a cue angle of 25° up to 60° (the jump zone), otherwise the game's playing cue. Cues past the starting racks unlock with experience points.",
+      "definition": "Each player carries a break cue, a jump cue, a playing cue and a 14.1 cue. Breaks use the break cue. Other shots from 25° to just below 60° use the jump cue. Outside that range, straight pool uses the 14.1 cue and other games use the playing cue. Cues past the starting racks unlock with experience points.",
       "scopeNote": "A cue is a shaft (its end mass sets squirt), a tip (its restitution and miscue limit) and a weight. 'Loadout' is the code's word (CueLoadout); the UI says cue rack.",
       "related": ["squirt", "tip-offset", "cue-elevation", "experience-points", "jump-zone"],
       "scheme": "pool",
@@ -291,9 +291,10 @@
     {
       "id": "shot-link",
       "prefLabel": "shot link",
+      "altLabel": ["replay link"],
       "hiddenLabel": ["shot code"],
       "definition": "A URL that carries one shot, the table before it and the balls' state just after the strike, so another browser can replay it.",
-      "scopeNote": "The module and its tests are named shotcode (one word, an identifier); prose, UI and error text say shot link. The VERSION byte is the shot-link version that a physics change bumps.",
+      "scopeNote": "The module and its tests are named shotcode (one word, an identifier); the replay controls and game log use replay link for a shot link that plays a recording. The VERSION byte is the shot-link version that a physics change bumps.",
       "scheme": "pool",
       "evidence": ["src/app/shotcode.js#encodeShot", "src/app/shotcode.js#VERSION", "src/input/player.js"]
     },
@@ -317,10 +318,11 @@
     {
       "id": "aim-preview",
       "prefLabel": "aim preview",
+      "altLabel": ["shot prediction"],
       "definition": "The simulated paths of the balls if the shot were played now, drawn short or in full, or switched off in Settings.",
       "excludes": [{ "neighbor": "aim-guide", "statement": "The aim preview runs the physics; the aim guide is geometry (the ghost ball and the object ball's line). They are separate settings and must not be merged." }],
       "scheme": "pool",
-      "evidence": ["src/app/preview.js#previewPaths", "index.html: 'Aim preview'"]
+      "evidence": ["src/app/preview.js#previewPaths", "index.html: 'Shot prediction'"]
     },
     {
       "id": "aim-guide",
@@ -361,7 +363,7 @@
     {
       "id": "jump-zone",
       "prefLabel": "jump zone",
-      "definition": "The band of cue angles, 25° up to 60°, that picks up the jump cue, drawn on the cue-angle dial and the pod's rim; labelled 'jump'; inside it the label, the dial's fill and knob and the readout take the accent, as anything live does.",
+      "definition": "The band of cue angles, 25° to just below 60°, that picks up the jump cue, drawn on the cue-angle dial and the pod's rim; labelled 'jump'; inside it the label, the dial's fill and knob and the readout take the accent, as anything live does.",
       "scopeNote": "No control changes cues: raising the cue into the zone picks the jump cue up and leaving it puts it back. The break always uses the break cue.",
       "related": ["cue-rack", "cue-elevation"],
       "scheme": "pool",

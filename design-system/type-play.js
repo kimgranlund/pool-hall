@@ -57,11 +57,11 @@ export const playType = [
   ['Results', 'Player name', 'result', '#endscore .s span'],
   ['Results', 'Score separator', 'result', '#endscore i'],
   ['Results', 'Column heading', 'result', '#endstats .h'],
-  ['Results', 'Statistic label', 'result', '#endstats span:not(.h, .n, :empty)'],
+  ['Results', 'Statistic label', 'result', '#statvalues th[scope=row]'],
   ['Results', 'Statistic value', 'result', '#endstats .n'],
   ['Results', 'Experience points', 'result', '#endxp'],
-  ['Results', 'Next break', 'result', '#endcap'],
+  ['Results', 'Stats guide', 'result', '#stathelp'],
   ['Results', 'Primary action', 'result', '#endnext'],
-  ['Results', 'Action consequence', 'result', '#endnext span'],
+  ['Results', 'Action consequence', 'result', '#endcap'],
   ['Results', 'Secondary action', 'result', '#endundo']
 ];

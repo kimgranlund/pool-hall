@@ -2,6 +2,7 @@
 // own pass tests (aim, cue angle), the hand-made call in the calling lesson, and the passes and misses it reports.
 import { createController, sendsInto, AIM_HOLD } from '../src/app/controller.js';
 import { lessonExample, recordExample, createOnboarding, parseOnboarding, entry, ONBOARDING_KEY, SHOW_ME_AFTER } from '../src/app/onboarding.js';
+import { createProgress } from '../src/app/progress.js';
 import { createReplay } from '../src/app/replay.js';
 import { LESSONS } from '../src/rules/index.js';
 import { check } from './helpers.js';
@@ -33,7 +34,7 @@ for (const key of LESSONS) {
 { const st = memory(), o = createOnboarding({ storage: st });
   const fresh = o.state();
   o.begin(); const begun = parseOnboarding(st.getItem(ONBOARDING_KEY));
-  check('onboarding: a device with no record is new; Show me saves the first lesson as the step',
+  check('onboarding: a device with no record is new; Start lessons saves the first lesson as the step',
     () => [fresh.status === 'new' && fresh.step == null && begun?.status === 'started' && begun.step === LESSONS[0], JSON.stringify(begun)]);
   for (const k of LESSONS) o.passed(k);
   const done = o.record();
@@ -66,11 +67,11 @@ for (const key of LESSONS) {
   check('onboarding: Skip saves skipped and the welcome does not come back', () => [left.record()?.status === 'skipped' && entry({ record: left.record(), hasProfile: false, link: false }) === null, JSON.stringify(left.record())]); }
 { const o = createOnboarding(); o.begin();
   const seen = [];
-  for (let i = 0; i < SHOW_ME_AFTER; i++) { seen.push(o.state().showMe); o.missed('lesson-aim'); }
+  for (let i = 0; i < SHOW_ME_AFTER; i++) { seen.push(o.state().showMe); o.missed('lesson-aim', 'Wrong pocket.'); }
   const after = o.state(); o.missed('lesson-power'); const other = o.state().misses;
   o.passed('lesson-aim');
   check('onboarding: a retry hint after three misses on the open step; a pass moves on and clears the misses',
-    () => [seen.every(s => !s) && after.showMe && other === SHOW_ME_AFTER && o.state().misses === 0 && !o.state().showMe && o.state().step === 'lesson-shoot', `misses ${after.misses}`]); }
+    () => [seen.every(s => !s) && after.showMe && after.feedback === 'Wrong pocket.' && !o.state().feedback && other === SHOW_ME_AFTER && o.state().misses === 0 && !o.state().showMe && o.state().step === 'lesson-shoot', `misses ${after.misses}`]); }
 { const warned = []; const st = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
   const o = createOnboarding({ storage: st, warn: m => warned.push(m) }); o.begin();
   check('onboarding: storage that refuses keeps the flow for this visit and says it is not saved', () => [o.state().step === LESSONS[0] && !o.state().saved && warned.length === 1, warned.join()]); }
@@ -126,9 +127,35 @@ for (const key of LESSONS) {
     () => [g.fire() && t.fire() && t.lastCall()?.ball != null, `14.1 break called the ${t.lastCall()?.ball} from the aim`]); }
 { // misses are reported: an extra hint after three
   const ob = createOnboarding(); ob.open('lesson-shoot');
-  const c = lessonOn('lesson-shoot', ob);
+  const messages = [];
+  const c = createController({ seed: 1, onboarding: ob, onSettled: ({ after }) => messages.push(after.msg) });
+  c.newGame('drill', undefined, { drill: 'lesson-shoot' });
   for (let i = 0; i < SHOW_ME_AFTER; i++) { c.setAim(c.model().stroke.phi + 1.2); c.setPower(0.2); c.fire(); play(c); c.choose('again'); }
   const s = c.model().onboarding;
-  check('lessons: each missed stroke is reported, and a hint is offered after three', () => [s?.misses === SHOW_ME_AFTER && s.showMe && s.step === 'lesson-shoot', JSON.stringify(s)]); }
+  ob.open('lesson-power');
+  c.newGame('drill', undefined, { drill: 'lesson-power' });
+  const power = value => { c.setPower(value); c.fire(); play(c); c.choose('again'); return ob.state().feedback; };
+  const short = power(0.07), rebound = power(0.45);
+  check('lessons: missed strokes keep feedback after reset, including a rebound that finishes short', () =>
+    [s?.misses === SHOW_ME_AFTER && s.showMe && s.feedback && s.step === 'lesson-shoot' && /Add power/.test(short) && /hit a cushion/.test(rebound)
+      && messages.at(-2) === short && messages.at(-1) === rebound,
+      JSON.stringify({ s, short, rebound })]); }
+for (const key of ['lesson-call', 'lesson-angle']) {
+  const ob = createOnboarding();
+  const c = createController({ seed: 1, onboarding: ob, progress: createProgress() });
+  ob.open('lesson-shoot');
+  c.newGame('drill', undefined, { drill: 'lesson-shoot' });
+  const boundary = !c.model().canUndo && !c.undo() && !c.redo();
+  c.setAim(c.model().stroke.phi + 1.2); c.setPower(.2); c.fire(); play(c); c.choose('again');
+  const attempt = c.undo() && c.redo();
+  ob.open(key);
+  c.newGame('drill', undefined, { drill: key });
+  const atStart = !c.model().canUndo && !c.undo();
+  if (key === 'lesson-angle') { c.setElevation(40); hold(c, 1); }
+  ob.skip();
+  c.newGame('nine');
+  check(`lessons: Undo leaves ${key} closed and restores the earlier game`, () =>
+    [boundary && attempt && atStart && c.undo() && c.model().match.game === 'eight' && c.redo() && c.model().match.game === 'nine', c.model().match.game]);
+}
 { const c = createController({ seed: 1 }); c.newGame('drill', undefined, { drill: 'lesson-aim' });
   check('lessons: a controller without onboarding plays them and shows none', () => [c.model().onboarding === null, 'no onboarding']); }

@@ -25,11 +25,16 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     assert.ok(await page.locator('#endcard').isVisible(), 'the card shows when the rack is won');
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 2 wins the rack');
     assert.equal(await page.locator('#endhow').innerText(), 'Player 2 pockets the 9.');
-    assert.equal(await page.locator('#endnext').innerText(), 'Next rack\nKeep 0–1');
-    assert.equal(await page.locator('#endnew').innerText(), 'New match\nReset to 0–0');
+    assert.equal(await page.locator('#endnext').innerText(), 'Next rack');
+    assert.equal(await page.locator('#endnew').innerText(), 'New match');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'endnext', 'focus goes to the next step');
     assert.match(await page.locator('#endscore').innerText(), /0[\s\S]*Player 1[\s\S]*1[\s\S]*Player 2/);
-    assert.match(await page.locator('#endcap').innerText(), /Player 2 breaks the next rack/);
+    assert.equal(await page.locator('#endcap').innerText(), 'Next rack keeps 0–1. Player 2 breaks next. New match resets the score to 0–0.');
+    const xp = await page.locator('#endxp').textContent();
+    assert.match(xp, /\d\u00a0XP total/);
+    assert.doesNotMatch(xp, /\d XP/);
+    await page.locator('#endnew').focus();
+    assert.equal(await page.locator('#endnew').getAttribute('aria-describedby'), 'endcap');
 
     // hide to look at the table, then bring it back; Escape hides too
     await page.click('#endhide');
@@ -46,30 +51,35 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     assert.ok(m.winner === null && m.racks[1] === 1 && m.breaker === 1, `next rack keeps the count: ${JSON.stringify(m)}`);
     assert.ok(!(await page.locator('#endcard').isVisible()) && !(await page.locator('#endshow').isVisible()), 'no card in the new rack');
 
+    await page.click('#undo'); await frame(page);
+    assert.equal(await page.locator('#endhow').innerText(), 'Player 2 pockets the 9.', 'Undo restores the deciding event');
+    await page.click('#endnext'); await frame(page);
+
     // new match: counts go back to zero
     await finish(page, 0, 'Player 1 pockets the 9.'); await frame(page);
     await page.click('#endnew'); await frame(page);
     m = await match(page);
     assert.ok(m.winner === null && m.racks[0] === 0 && m.racks[1] === 0, `new match resets the count: ${JSON.stringify(m)}`);
 
-    // change game opens settings
+    // Settings opens the Play tab
     await finish(page, 0, 'Player 1 pockets the 9.'); await frame(page);
     await page.click('#endchange');
-    assert.ok(await page.locator('#settings').isVisible(), 'Change game opens settings');
+    assert.ok(await page.locator('#settings').isVisible(), 'Settings opens settings');
     await page.keyboard.press('Escape');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'endchange', 'Escape returns to Change game');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'endchange', 'Escape returns to Settings');
     await page.keyboard.press('Enter');
     await page.click('#closesettings');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'endchange', 'Done returns to Change game');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'endchange', 'Done returns to Settings');
 
     // a game played to a goal: the match is over and the next step is to play again
     await pickGame(page, 'straight');
-    await finish(page, 0, 'Player 1 reaches 50.'); await frame(page);
+    await finish(page, 0, 'Player 1 reaches 50 points.'); await frame(page);
     assert.match(await page.locator('#endkick').innerText(), /match over/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins');
     assert.equal(await page.locator('#endscore .kick').textContent(), 'Points');
-    assert.equal(await page.locator('#endnext').innerText(), 'Rematch\nPlayer 2 breaks');
-    assert.equal(await page.locator('#endnew').innerText(), 'New match\nPlayer 1 breaks');
+    assert.equal(await page.locator('#endcap').innerText(), 'Player 2 breaks in a rematch. Player 1 breaks in a new match. Both reset the score and match stats.');
+    assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
+    assert.equal(await page.locator('#endnew').innerText(), 'New match');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
@@ -99,10 +109,21 @@ test('race to N: the card counts the race and shows the match stats; winning the
     assert.equal(await page.evaluate(() => window.resultOpacity), '1', 'the decision is visible when Enter can advance');
     assert.match(await page.locator('#endkick').innerText(), /race to 3/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the rack');
-    assert.equal(await page.locator('#endnext').innerText(), 'Next rack\nKeep 1–0');
-    assert.match(await page.locator('#endcap').innerText(), /First to 3\./);
-    const stats = await page.locator('#endstats').innerText();
-    assert.match(stats, /Balls pocketed\s+7\s+0/); assert.match(stats, /Shots that pocketed\s+6 of 9\s+0 of 0/); assert.match(stats, /Break and runs\s+1\s+0/);
+    assert.equal(await page.locator('#endnext').innerText(), 'Next rack');
+    assert.match(await page.locator('#endcap').innerText(), /Next rack keeps 1–0\./);
+    const table = page.getByRole('table', { name: 'Match stats' });
+    assert.deepEqual(await table.getByRole('columnheader').allTextContents().then(labels => labels.slice(1)), ['Player 1', 'Player 2']);
+    assert.equal(await table.getByRole('rowheader').count(), 5);
+    assert.equal(await table.getByRole('cell').count(), 10);
+    assert.ok(await page.getByRole('button', { name: 'Stats guide' }).isVisible());
+    const stats = await table.innerText();
+    assert.match(stats, /Balls credited\s+7\s+0/); assert.match(stats, /Shots with a credited ball\s+6 of 9\s+0 of 0/); assert.match(stats, /Break and runs\s+1\s+0/);
+
+    await page.locator('#stathelp').press('Space');
+    assert.match(await page.locator('#statguide').innerText(), /21 of your 31 shots/);
+    await page.locator('#stathelp').press('Enter');
+    assert.ok(await page.locator('#statguide').isHidden());
+    await page.locator('#endnext').focus();
 
     // the third rack: the match is over
     await page.keyboard.press('Enter'); await frame(page);
@@ -111,7 +132,9 @@ test('race to N: the card counts the race and shows the match stats; winning the
     assert.match(await page.locator('#endkick').innerText(), /match over/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the match');
     assert.match(await page.locator('#endscore').innerText(), /3[\s\S]*Player 1[\s\S]*0[\s\S]*Player 2/);
-    assert.equal(await page.locator('#endnext').innerText(), 'Rematch\nPlayer 1 breaks');
+    assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
+    assert.ok(await page.locator('#endnew').isHidden(), 'both actions would let Player 1 break');
+    assert.equal(await page.locator('#endcap').innerText(), 'Rematch resets the score and match stats. Player 1 breaks.');
     assert.equal(await page.locator('#restart').getAttribute('aria-label'), 'Rematch');
     await page.keyboard.press('Enter'); await frame(page);
     m = await page.evaluate(() => { const st = window.__pool.model().match; return { race: st.race, racks: st.players.map(p => p.racks), pots: st.players[0].stats.pots, winner: st.winner }; });
@@ -130,13 +153,34 @@ test('a refused stroke brings back the choice and accepting it returns focus to 
       await openTable(page, srv.url + (touch ? '#play' : ''));
       const press = selector => touch ? page.tap(selector) : page.click(selector);
       const active = () => page.evaluate(() => document.activeElement.id);
+      // Restart acts on the entire match. Undo must restore both the score and the stats.
+      await page.evaluate(() => {
+        const c = window.__pool.controller, s = c.snapshot();
+        s.match.players[0].racks = 3;
+        s.match.players[1].racks = 2;
+        s.match.players[0].stats.shots = 27;
+        s.match.breaker = 1;
+        c.restore(s);
+      });
+      const counts = () => page.evaluate(() => {
+        const { players, breaker } = window.__pool.model().match;
+        return [players[0].racks, players[1].racks, players[0].stats.shots, breaker];
+      });
+      assert.equal(await page.locator('#restart').getAttribute('aria-label'), 'Restart match at 0–0');
+      if (touch) await press('#ctrlbtn');
+      if (await page.locator('#restart').isHidden()) await press('#morebtn');
+      await press('#restart');
+      assert.deepEqual(await counts(), [0,0,0,0]);
+      await press('#undo');
+      assert.deepEqual(await counts(), [3,2,27,1]);
+      if (touch) await page.keyboard.press('h');
       await page.evaluate(() => {
         const c = window.__pool.controller, s = c.snapshot();
         s.match.pushAvail = true;
         c.restore(s);
       });
       await press('#push');
-      assert.equal(await page.locator('#status').innerText(), 'Push out on for this shot.');
+      assert.equal(await page.locator('#status').innerText(), 'Push out is on for this shot. If legal, Player 2 chooses who shoots.');
       await press('#push');
       assert.equal(await page.locator('#status').innerText(), 'Push out cancelled.');
       await page.evaluate(() => {
@@ -187,12 +231,30 @@ test('phone results: Next rack is in view and Show result clears the score when 
     for (const [width, height] of [[320, 640], [390, 844], [568, 320]]) {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
       await openTable(page, srv.url + '#play');
+      if (width > height) {
+        await page.evaluate(() => {
+          const c = window.__pool.controller, s = c.snapshot();
+          s.match.pushAvail = true;
+          c.restore(s);
+        });
+        await page.tap('#push');
+        assert.ok(await page.locator('#status').evaluate(el => el.offsetHeight <= el.parentElement.clientHeight), 'the full push out notice fits beside the button');
+        await page.tap('#push');
+      }
       await finish(page, 0, 'Player 1 pockets the 9.');
       await page.waitForSelector('#endnext:focus');
       assert.ok(await page.locator('#endnext').evaluate(button => {
         const rect = button.getBoundingClientRect();
         return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
       }), `Next rack is visible at ${width}px`);
+      assert.ok(await page.locator('.endacts button:visible').evaluateAll(buttons => buttons.every(b =>
+        b.scrollWidth <= b.clientWidth && b.offsetHeight === 48 && !b.querySelector('span'))), 'single-line result actions');
+      if (width > height) {
+        assert.ok(await page.locator('#statvalues').isHidden());
+        await page.tap('#statfold');
+        assert.ok(await page.getByRole('table', { name: 'Match stats' }).isVisible());
+        assert.ok(await page.locator('#statguide').isHidden());
+      }
       if (width < height) {
         await page.tap('#endhide');
         await page.tap('#ctrlbtn');
@@ -224,9 +286,9 @@ test('phone choices: the penalty appears once and the folded choice clears the s
       await openTable(page, srv.url + '#play');
       await page.evaluate(() => {
         const c = window.__pool.controller, s = c.snapshot();
-        const prompt = 'Breaking violation (−2): two object balls must reach a rail. Player 2: accept the table, or have it reracked for Player 1 to break again?';
+        const prompt = 'Player 1 loses 2 points for a breaking violation. Player 2, choose how to continue.';
         s.match.msg = prompt;
-        s.match.choice = {prompt, options:[{id:'take',label:'Accept table'}, {id:'give',label:'Rerack, they break'}]};
+        s.match.choice = {prompt, options:[{id:'accept',label:'Shoot from here'}, {id:'rerack',label:'Rerack for Player 1 to break'}]};
         c.restore(s);
       });
       await page.waitForSelector('#choicecard');

@@ -1,5 +1,5 @@
 // The settings dialog's tabs in a real browser: Play first, one panel at a time, arrow keys and Home and End move
-// between tabs (and never turn the aim), the last tab comes back next visit, Change game on the end card opens Play,
+// between tabs (and never turn the aim), the last tab comes back next visit, Settings on the end card opens Play,
 // and Controls lists the touch gestures on a phone but not with a mouse.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,6 +70,8 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     await page.click('#settingsbtn');
     assert.deepEqual((await shown()).panels, ['set-play'], 'Play opens first, alone');
     assert.ok(await page.locator('#game').isVisible() && await page.locator('#logbtn').isVisible(), 'Play holds the game and the game log');
+    assert.match(await page.textContent('#gamehint'), /To reverse the last restart, close Settings and select Undo\./);
+    assert.equal(await page.textContent('#racehint'), 'Racks to win. Open play has no limit.');
     assert.ok(!(await page.locator('#pockets').isVisible()), 'equipment is on its own tab');
 
     // Opening and closing the native popup, including from the keyboard,
@@ -120,7 +122,7 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     assert.ok(await page.locator('#set-ctl:focus').count(), 'Controls is keyboard scrollable');
     await checkTabScroll(page, false);
     await page.click('#tab-gear');
-    const pockets = page.getByRole('combobox', { name: /Pocket sizes/ });
+    const pockets = page.getByRole('combobox', { name: /Pocket widths/ });
     const mouth = page.locator('label[for=pockets] svg[aria-hidden=true]');
     assert.equal(await pockets.inputValue(), 'regulation');
     const regular = await mouth.innerHTML();
@@ -148,9 +150,9 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     await page.click('#settingsbtn');
     assert.equal((await shown()).tab, 'gear', 'the tab last shown comes back');
     await page.click('#closesettings');
-    // Change game on the end card opens Play, with the game picker focused
+    // Settings on the end card opens Play, with the game picker focused
     await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('#endchange')).click());
-    assert.deepEqual(await shown(), { tab: 'play', panels: ['set-play'], focus: 'game' }, 'Change game opens Play');
+    assert.deepEqual(await shown(), { tab: 'play', panels: ['set-play'], focus: 'game' }, 'Settings opens Play');
     assert.deepEqual(errors, []);
 
     // on a phone, Controls lists the touch gestures
@@ -160,7 +162,13 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     await phone.tap('#tab-ctl');
     assert.ok(await phone.locator('#touchhelp').isVisible(), 'a phone shows the touch gestures');
     assert.match(await phone.locator('#touchhelp').textContent(), /Pull back on the cue/);
-    assert.match(await phone.locator('#touchhelp').textContent(), /Tap empty cloth.*Tap an object ball.*Tap a pocket/);
+    assert.match(await phone.locator('#touchhelp').textContent(), /Tap empty cloth.*Tap an object ball.*Tap a pocket/s);
+    for (const selector of ['#touchhelp', '#keyhelp']) {
+      const help = await phone.textContent(selector);
+      assert.match(help, /Phone layout on, .*?(?:show or hide|tap empty cloth)/i);
+      assert.match(help, /Tap the cue ball.*?Phone layout on, open the spin control/i);
+      assert.match(help, /Show spin, cue angle and power on the toolbar/);
+    }
     const box = await phone.locator('#settings [role=tablist]').boundingBox();
     assert.ok(box && box.width <= 390, `the four tabs fit a phone: ${box?.width}`);
     // the tabs are a Thumb segmented control: 38 px segments whose hit area (::before) reaches into the track, 44 px or more both ways
@@ -223,13 +231,29 @@ test('settings: a delayed log write cannot replace a newer result, and Retry pre
       } });
     });
     await page.click('#settingsbtn');
+    const copy = page.getByRole('button', { name: 'Copy game log', exact: true });
+    assert.equal(await copy.getAttribute('aria-describedby'), 'loghint');
+    assert.match(await page.textContent('#loghint'), /500 recent shots/);
+    await copy.click();
+    assert.match(await page.textContent('#lognote'), /No shots yet/);
+    assert.equal(await page.evaluate(() => window.writes.length), 0);
+    await page.click('#closesettings');
+    await page.evaluate(() => {
+      const c = window.__pool.controller;
+      c.setPower(.3); c.fire();
+      for (let i = 0; i < 120 && c.model().mode === 'run'; i++) c.tick(.1);
+    });
+    await page.waitForFunction(() => window.__pool.log.shots().length === 1);
+    await page.click('#settingsbtn');
     await page.click('#logbtn');
     await page.click('#logbtn');
     await page.evaluate(() => { window.writes[1].resolve(); window.writes[0].reject(); });
-    assert.match(await page.textContent('#lognote'), /Copied 0 shots/);
+    assert.match(await page.textContent('#lognote'), /Copied 1 shot/);
+    assert.ok(await copy.isVisible());
     assert.ok(await page.locator('#logtext').isHidden());
     await page.click('#logbtn');
     await page.evaluate(() => window.writes[2].reject());
+    assert.ok(await copy.isVisible());
     assert.ok(await page.locator('#logtext').evaluate(el => el.value.length && el.selectionStart === 0 && el.selectionEnd === el.value.length));
     await page.click('#retrylog');
     assert.equal(await page.evaluate(() => window.writes[3].text === window.writes[2].text), true);
@@ -248,19 +272,25 @@ test('settings: changing equipment, targets and sound gives feedback without spe
     await openTable(page, srv.url, 'club');
     if (!await page.locator('#settingsbtn').isVisible()) await page.tap('#table');
     await page.tap('#settingsbtn');
+    await page.selectOption('#race', '7');
+    assert.equal(await page.textContent('#racenote'), 'New match. First to 7 racks.');
     await page.selectOption('#game', 'drill:stop');
     await page.waitForSelector('#racewrap', {state:'hidden'});
     assert.ok(await page.locator('#p2').isHidden());
     await page.tap('#tab-gear');
-    assert.match(await page.textContent('#cuecard .hand th'), /^8, 9 and 10-ball cue.*in hand$/, 'Stop shot uses the playing cue');
+    assert.match(await page.textContent('#cuecard .hand th'), /^Playing cue.*in hand$/, 'Stop shot uses the playing cue');
     await page.tap('#tab-play');
     await page.selectOption('#game', 'straight');
     await page.waitForSelector('#goal');
+    assert.equal(await page.textContent('#racelabel'), 'Games to win');
+    assert.equal(await page.textContent('#racehint'), 'Open play has no limit.');
     assert.equal(await page.inputValue('#p2'), 'club');
+    await page.selectOption('#race', '3');
+    assert.equal(await page.textContent('#racenote'), 'New match. First to 3 games.');
     await page.selectOption('#goal', '100');
     assert.match(await page.textContent('#goalnote'), /100 points per game/);
     await page.selectOption('#race', '0');
-    assert.match(await page.textContent('#racenote'), /open play/);
+    assert.match(await page.textContent('#racenote'), /Open play/);
     await page.tap('#tab-gear');
     await page.selectOption('#cloth', 't760');
     await page.waitForFunction(() => document.querySelector('#clothhint').textContent.includes('farther'));
@@ -284,5 +314,64 @@ test('settings: changing equipment, targets and sound gives feedback without spe
     assert.equal(await page.evaluate(() => window.__pool.log.shots().length), 0);
     await page.tap('#sound');
     assert.ok(await page.isDisabled('#teststrike'));
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('settings: a slow break locks live changes until the balls stop on desktop and phone', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const mobile of [false, true]) {
+      const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1300, height: 900 },
+        isMobile: mobile, hasTouch: mobile });
+      await openTable(page, srv.url);
+      if (!await page.locator('#settingsbtn').isVisible()) await page.tap('#table');
+      await page.click('#settingsbtn');
+      await page.selectOption('#game', 'straight');
+      await page.waitForSelector('#goal');
+      // The computer can shoot while a live picker has keyboard focus.
+      await page.focus('#goal');
+      await page.evaluate(() => {
+        const c = window.__pool.controller;
+        c.setTimeScale(.1); c.setPower(.9); c.fire();
+      });
+      await page.waitForSelector('#gamewait');
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'tab-play');
+      await page.click('#closesettings');
+      if (!await page.locator('#settingsbtn').isVisible()) await page.tap('#table');
+      await page.click('#settingsbtn');
+      await page.waitForSelector('#gamewait');
+      const before = await page.evaluate(() => {
+        const { match, pockets } = window.__pool.model();
+        return { game: match.game, race: String(match.race), goal: String(match.goal), pockets };
+      });
+      for (const [id, value] of Object.entries({ game: 'eight', race: '7', goal: '100', pockets: 'matchroom' })) {
+        if (id === 'pockets') await page.click('#tab-gear');
+        const field = page.locator('#' + id);
+        assert.ok(await field.isVisible() && await field.isDisabled(), id);
+        // A queued change from a picker that opened before the shot must also be rejected.
+        await field.evaluate((select, value) => { select.value = value; select.dispatchEvent(new Event('change')); }, value);
+        assert.equal(await field.inputValue(), before[id]);
+      }
+      assert.ok(await page.isVisible('#pocketwait'));
+      assert.deepEqual(await page.locator('#set-play .length-note').allTextContents(), ['', '', '']);
+      assert.deepEqual(await page.evaluate(() => {
+        const { match, pockets } = window.__pool.model();
+        return { game: match.game, race: String(match.race), goal: String(match.goal), pockets };
+      }), before);
+      await page.evaluate(() => {
+        const c = window.__pool.controller;
+        c.setTimeScale(1);
+        for (let i = 0; i < 300 && c.model().mode === 'run'; i++) c.tick(.1);
+      });
+      await page.waitForSelector('#pockets:enabled');
+      assert.ok(await page.isHidden('#pocketwait'));
+      await page.click('#tab-play');
+      assert.ok(await page.isHidden('#gamewait'));
+      for (const id of ['game', 'goal', 'race']) assert.ok(await page.isEnabled('#' + id), id);
+      await page.selectOption('#goal', '100');
+      assert.equal(await page.textContent('#goalnote'), 'New match. 100 points per game.');
+      assert.equal(await page.evaluate(() => window.__pool.model().match.goal), 100);
+      await page.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });

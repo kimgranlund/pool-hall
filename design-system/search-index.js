@@ -1,7 +1,7 @@
 // Imported on first search. Reuse the same catalogues and identifiers as the
 // individual pages without opening their game frames or measuring type again.
 import { components, componentId, componentIndex } from './component-library.js';
-import { states } from './moments.js';
+import { states, dialogStates } from './moments.js';
 import { interactions } from './interaction-review.js';
 import { library } from './icon-library.js';
 import { roles as typeRoles } from './type-measure.js';
@@ -32,8 +32,11 @@ export async function searchIndex(game, manifest) {
         ...names, selector, scenes);
     }
   }
-  for (const { group, label, id, note } of states) {
-    add(label, 'Game states · ' + group, 'patterns.html#state-' + id, id, note);
+  for (const state of states) {
+    const { group, label, id, note } = state;
+    const dialog = dialogStates.includes(state);
+    add(label, (dialog ? 'Dialog moments · ' : 'Game states · ') + group,
+      'patterns.html#' + (dialog ? 'dialog-' : 'state-') + id, id, note, 'game states');
   }
   for (const { group, label, id, desktop, phone } of interactions) {
     add(label, 'Interaction · ' + group, 'interaction.html#try-' + id, id, desktop, phone);

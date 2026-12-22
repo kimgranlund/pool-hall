@@ -174,7 +174,7 @@ function bindSpeed() {
 }
 
 /**
- * The game log button in Settings: copies every shot of this visit (src/app/gamelog.js), or shows it to copy by hand.
+ * The game log button in Settings: copies the recent shots from this visit (src/app/gamelog.js), or shows it to copy by hand.
  * @param {() => { text(): string, shots(): readonly unknown[] } | undefined} get
  */
 export function bindLog(get) {
@@ -201,7 +201,7 @@ export function bindLog(get) {
       await navigator.clipboard.writeText(text);
     } catch {
       if (!current()) return;
-      note.textContent = 'Could not copy ' + shots + '. Copy the selected text or retry.';
+      note.textContent = 'Could not copy the log. Copy the selected text or select Retry.';
       box.value = text;
       box.hidden = retry.hidden = false;
       box.focus();
@@ -217,7 +217,11 @@ export function bindLog(get) {
   btn.addEventListener('click', () => {
     clear();
     const log = get();
-    if (!log) return;
+    if (!log || !log.shots().length) {
+      note.hidden = false;
+      note.textContent = 'No shots yet.';
+      return;
+    }
     // The timestamp and shot count belong to the original copy, even if
     // another shot settles between a refusal and Retry.
     prepared = { text: log.text(), count: log.shots().length };
@@ -281,7 +285,7 @@ export function bindReplay(get, canStart) {
       await navigator.clipboard.writeText(url);
     } catch {
       if (!current()) return;
-      say('Could not copy. Copy the selected link or retry.');
+      say('Could not copy the link. Copy the selected link or select Retry.');
       fallback.hidden = false;
       link.value = url;
       box.toggleAttribute('data-active', true);
@@ -292,7 +296,7 @@ export function bindReplay(get, canStart) {
     if (!current()) return;
     fallback.hidden = true;
     link.value = '';
-    say('Link copied: it replays this shot.');
+    say('Replay link copied.');
   }
   dismiss.addEventListener('click', () => {
     clearCopy();
@@ -389,7 +393,10 @@ export function bindReplay(get, canStart) {
       const label = (seek ? seek.before.paused : s.paused) ? 'Resume' : 'Pause';
       if (pause.textContent !== label) pause.textContent = label;
       dis(btn, !s.active && (!n || !ready));
-      if (share) dis(share, !r.link || n === 0 || (s.active && s.index < 0));
+      if (share) {
+        dis(share, !r.link || n === 0 || (s.active && s.index < 0));
+        at(share, 'aria-label', s.active ? 'Copy replay link' : 'Copy last shot link');
+      }
       const o = r.opened?.();   // a shared shot opened from a link: say so, and warn when this browser plays it differently
       if (o && o !== seen) {
         seen = o;

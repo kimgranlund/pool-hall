@@ -1,6 +1,17 @@
 // Shared by the gallery, state shortcuts and guide search. Existing links
 // include trailing punctuation converted to a hyphen (for example 40°).
-export const componentSlug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+// Keep both card and state links stable when a control gets a new label.
+const controlSlugs = new Map([
+  ['Choose a game', 'skip-to-a-game'],
+  ['Copy game log', 'copy-log'],
+  ['Shot prediction', 'aim-preview'],
+  ['Pocket widths', 'pockets'],
+  ['Copy shot link', 'share'],
+  ['Hide choices', 'hide-choice'],
+  ['Show choices', 'show-choice'],
+  ['Result settings', 'change-game']
+]);
+export const componentSlug = text => controlSlugs.get(text) ?? text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 export const componentId = (family, label) => 'component-' + componentSlug(family) + '-' + componentSlug(label);
 
 // Label, inspection target, states (the first is the default), optional preview
@@ -8,7 +19,7 @@ export const componentId = (family, label) => 'component-' + componentSlug(famil
 export const components = [
   ['Buttons and fields', [
     ['Welcome action', '[data-ob=begin]', 'welcome welcome-back'],
-    ['Skip to a game', '#obwelcome [data-ob=skip]', 'welcome welcome-back'],
+    ['Choose a game', '#obwelcome [data-ob=skip]', 'welcome welcome-back'],
     ['Device hints', '[data-ob=device]', 'welcome welcome-keys', '.obdev'],
     ['Settings', '#settingsbtn', 'toolbar'],
     ['Game', '#game', 'settings-play play-drill play-goal'],
@@ -26,6 +37,7 @@ export const components = [
     ['Lesson callout', '#obcall', 'lesson lesson-shoot lesson-power lesson-draw lesson-angle lesson-call lesson-held lesson-running lesson-miss lesson-done'],
     ['Input strip', '#obstrip', 'lesson lesson-held lesson-running', '#obstrip', true],
     ['Lesson keys', '#obcall kbd.hit', 'lesson-held', '#obcall .obrows'],
+    ['Show me', '[data-ob=showme]', 'lesson-miss'],
     ['Raise to 40°', '[data-ob=raise]', 'lesson-angle'],
     ['Place and call', '[data-ob=place]', 'lesson-call', '.call-steps'],
     ['Skip lesson', '#obcall [data-ob=skip]', 'lesson lesson-shoot lesson-miss'],
@@ -47,10 +59,15 @@ export const components = [
     ['Race to', '#race', 'settings-play play-race play-goal'],
     ['Points', '#goal', 'play-goal'],
     ['Player 2', '#p2', 'settings-play play-computer'],
-    ['Copy log', '#logbtn', 'settings-play log-copied log-manual'],
+    ['Open lessons', '#lessonsbtn', 'settings-play'],
+    ['Lessons dialog', '#lessonlist', 'lesson-list'],
+    ['Back to Play', '#lessonsback', 'lesson-list'],
+    ['Start all lessons', '#lessonsall', 'lesson-list'],
+    ['Start one lesson', '[data-start-lesson]', 'lesson-list', '.set:has([data-start-lesson])'],
+    ['Copy game log', '#logbtn', 'settings-play log-copied log-manual'],
     ['Log feedback', '#lognote', 'log-copied log-manual', '#lognote', true],
     ['Retry log', '#retrylog', 'log-manual'],
-    ['Aim preview', '#previewlen', 'settings view-off view-full'],
+    ['Shot prediction', '#previewlen', 'settings view-off view-full'],
     ['Aim guide', '#guide', 'settings view-off', '.ui-switch:has(#guide)'],
     ['Aim key', '.aim-key', 'settings view-off view-full', '.aim-key', true],
     ['Trace', '#trace', 'view-trace settings', '.ui-switch:has(#trace)'],
@@ -64,7 +81,7 @@ export const components = [
     ['Touch help', '#touchhelp', 'settings-controls', '#touchhelp', true]
   ]],
   ['Equipment', [
-    ['Pockets', '#pockets', 'equipment equipment-tight'],
+    ['Pocket widths', '#pockets', 'equipment equipment-tight'],
     ['Cloth', '#cloth', 'equipment equipment-tight'],
     ['Finish sample', '.finish-sample', 'equipment equipment-rails equipment-metal'],
     ['Rails', '#railfin', 'equipment equipment-rails'],
@@ -92,7 +109,7 @@ export const components = [
     ['Key legend', '#legend', 'play-keys'],
     ['How it works', '.writeup-link', 'play-standard'],
     ['Speed', '#speedbtn', 'play-speed-05 play-speed-1 play-speed-025 play-speed-01'],
-    ['Share', '#sharebtn', 'replay-ready play-more replay-copy replay-refused'],
+    ['Copy shot link', '#sharebtn', 'replay-ready play-more replay-copy replay-refused'],
     ['Restart', '#restart', 'play-more play-running play-restart'],
     ['Undo', '#undo', 'play-both toolbar play-restart play-undo'],
     ['Redo', '#redo', 'play-both toolbar play-undo play-redo']
@@ -143,8 +160,8 @@ export const components = [
     ['Choice card', '#choicecard', 'choice choice-hidden choice-restored choice-rerack choice-push choice-call choice-straight choice-drill choice-run'],
     ['Choice buttons', '#choice button', 'choice choice-rerack choice-push choice-call choice-drill choice-run', '#choice'],
     ['Attempt count', '#attempt', 'choice-drill'],
-    ['Hide choice', '#choicehide', 'choice choice-restored'],
-    ['Show choice', '#choiceshow', 'choice-hidden'],
+    ['Hide choices', '#choicehide', 'choice choice-restored'],
+    ['Show choices', '#choiceshow', 'choice-hidden'],
     ['Result card', '#endcard', 'result result-match result-hidden result-restored result-drill result-lineup result-open result-fouls result-points-1 result-points-3'],
     ['Final score', '#endscore', 'result result-match result-open'],
     ['Match stats', '#endstats', 'result result-match'],
@@ -152,7 +169,7 @@ export const components = [
     ['Next action', '#endnext', 'result result-match result-drill result-points-3 after-undo after-next after-new after-rematch after-again after-match'],
     ['Undo shot', '#endundo', 'result result-match'],
     ['New match', '#endnew', 'result result-drill'],
-    ['Change game', '#endchange', 'result result-match'],
+    ['Result settings', '#endchange', 'result result-match'],
     ['Hide result', '#endhide', 'result result-restored'],
     ['Show result', '#endshow', 'result-hidden']
   ]]
@@ -163,19 +180,19 @@ export const components = [
 const switches = ['Sound', 'Pool hall ambience', 'Setup ambience', 'Aim guide', 'Trace', 'Dots', 'Phone layout'];
 export const componentIndex = {
   Button: [
-    'Welcome action', 'Skip to a game', 'Device hints', 'Settings', 'Raise to 40°', 'Place and call',
-    'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy log', 'Retry log', 'Test strike',
-    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Keys', 'Speed', 'Share',
+    'Welcome action', 'Choose a game', 'Device hints', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
+    'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
+    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
-    'Choice buttons', 'Hide choice', 'Show choice', 'Next action', 'Undo shot', 'New match', 'Change game',
-    'Hide result', 'Show result'
+    'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
+    'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson'
   ],
   Callout: ['Lesson callout', 'Tap hint', 'First contact'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
   Checkbox: switches,
   Dial: ['Angle dial'],
-  Dialog: ['Game selection dialog', 'Settings dialog', 'Choice card', 'Result card'],
+  Dialog: ['Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Choice card', 'Result card'],
   Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
   Input: ['Selected link', 'Game log'],
@@ -189,7 +206,7 @@ export const componentIndex = {
   Radio: ['Opponent'],
   Scoreboard: ['Score', 'Final score'],
   'Segmented control': ['Opponent', 'Speed segments'],
-  Select: ['Game', 'Race to', 'Points', 'Player 2', 'Aim preview', 'Playback', 'Volume', 'Pockets', 'Cloth',
+  Select: ['Game', 'Race to', 'Points', 'Player 2', 'Shot prediction', 'Playback', 'Volume', 'Pocket widths', 'Cloth',
     'Rails', 'Castings', 'Ball set', 'Cue rack', 'Break cue', 'Jump cue', 'Playing cue', '14.1 cue'],
   Slider: ['Scrubber', 'Power bar'],
   'Status message': ['Log feedback', 'Link feedback', 'Referee', 'Computer thinking'],
@@ -208,12 +225,18 @@ function note(labels, text) {
   for (const label of labels) guidance.set(label,text);
 }
 
+note(['Lessons dialog','Open lessons','Back to Play'],
+  'Open Lessons from Play. Back returns to the same tab without starting a lesson.');
+note(['Start all lessons','Start one lesson'],
+  'Start from Aim or choose a lesson by name. Keep progress beside the lesson title.');
 note(['Welcome action','Start'],
   'Use the ivory primary button for the next step. Keep the alternative visible beside it.');
-note(['Skip to a game','Back to table'],
+note(['Choose a game','Back to table'],
   'A secondary button keeps the same height as the main action alongside it.');
 note(['More options'],
-  'The quiet button uses an underline and leaves Start as the main action.');
+  'The quiet button uses an underline. Start match or Start drill stays prominent.');
+note(['Show me'],
+  'After three misses, let the player watch an example and retry the same lesson.');
 note(['Raise to 40°'],
   'The inverted button stands out against the light lesson card. Its focus ring uses the dark ink.');
 note(['Settings'],
@@ -223,13 +246,17 @@ note(['Spin'],
 note(['Keys'],
   'This disclosure toggles the key legend. Compare collapsed and expanded in the standard phone layout.');
 note(['Restart'],
-  'The toolbar shows an icon on desktop. More pairs the same icon with its label on the phone. Restart waits while the balls move.');
+  'The toolbar and More distinguish Restart match at 0–0 from Restart drill. Wait for the balls to stop before restarting.');
 note(['Replay'],
   'Replay is disabled until a shot finishes. Its icon changes to Stop while a recording plays.');
 note(['Shoot'],
   'Load power to enable Shoot. At zero power the button stays in place and cannot fire.');
+note(['Copy shot link'],
+  'Copy last shot link uses the latest shot at the table. During playback, Copy replay link uses the open recording.');
+note(['Match stats'],
+  'Count balls credited to each player and shots with at least one credited ball. Show the best run in balls.');
 note(['Next action'],
-  'Keep the main result action full width. The second line explains what carries over to the next rack.');
+  'Keep the main result action full width. Show the score and next breaker above the buttons.');
 note(['Opponent'],
   'Choose Person, Club, Strong or Pro. The arrow keys move the selection within the group. Each 40 px face has a 44 px target.');
 note(['Match stepper'],
@@ -252,9 +279,9 @@ note(['Game tiles'],
   'The rack diagram identifies the game. The inset ring marks the selection while focus moves to another tile.');
 note(['Drill tiles'],
   'Practice uses text alone. Selecting a drill hides the opponent and match length controls.');
-note(['Done', 'Copy log', 'Test strike'],
+note(['Done', 'Copy game log', 'Test strike'],
   'The 1 px border and 17 px padding put text on the same 18 px edge as the pickers.');
-note(['Pockets'],
+note(['Pocket widths'],
   'Keep both edges aligned with Cloth. Allow the pocket measurements to set the width of the shared column.');
 note(['Cloth'],
   'Keep the cloth description with its label. When the field stacks, align its value with the label above.');
@@ -290,7 +317,7 @@ note(['Score', 'Referee'],
   'The message clears the measured score by 6 px. Tap the 8 in the full tray state and reopen Controls to see both rows.');
 note(['Push out'],
   'Leave 9 px above the copy panel. Open Copy unavailable and try Push out while the link is visible.');
-note(['Show choice', 'Show result'],
+note(['Show choices', 'Show result'],
   'Place the return button below the score when Controls are open. Start its text 18 px inside the edge, including the border.');
 note(['Choice card'],
   'On phones, put the ruling in the prompt once. A 24 px corner and 12 px padding preserve the inner curve when the 14.1 penalty wraps.');
@@ -298,16 +325,16 @@ note(['Result card'],
   'Pair a 36 px corner with 24 px padding on desktop and 24 px with 12 px on phones. Let the card scroll on short screens.');
 note(['Choice buttons'],
   'Outline buttons have a 9 px gap and 18 px text inset. The row can wrap at narrow widths.');
-note(['Hide choice', 'Hide result'],
+note(['Hide choices', 'Hide result'],
   'Close sits 7 px inside the desktop card and 6 px inside the phone card to clear the rounded corner when focused.');
 note(['Undo shot'],
   'Keep the full 48 px row tappable. At 320 px, hide the raised aim buttons while the result is open.');
-note(['New match', 'Change game'],
-  'Two 20 px lines, 3 px padding above and below, and a 1 px border fit the 48 px row. Longer labels can wrap.');
+note(['New match', 'Result settings'],
+  'Use single-line labels. New match resets the score. Settings opens the Play tab. Wrap whole buttons when space is tight.');
 
 for (const [label,text] of Object.entries({
   'Scrubber': 'The thin track has a 44 px input box.',
-  'Device hints': 'The inline Change action keeps a 44 px target inside the hint.',
+  'Device hints': 'The inline Change hints action keeps a 44 px target inside the hint.',
   'Speed segments': 'Switch between 1×, ½× and ¼× without moving the playhead. A 1 px border and 4 px inset leave 38 px faces and 44 px tall targets.',
   'Sound': 'A 30 px switch track is centred in a 48 px target.',
   'Game controls': 'Keep related actions together. In full bleed, eight buttons share the row at 390 px and the aim pair sits above it at 320 px. Turn the phone sideways for a vertical toolbar. More holds the actions that no longer fit.',

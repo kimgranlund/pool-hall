@@ -199,12 +199,12 @@ const menuStates = [
     'The toolbar retains its focus ring while More is open and the trigger has keyboard focus.'),
   menuRow('trigger-press','Expanded trigger · pressed','#morebtn','active',
     'Press the highlighted More button again to close the menu.'),
-  menuRow('hover','Item · hover','#restart','hover','Hover highlights Restart on desktop. The phone keeps the resting row.'),
+  menuRow('hover','Item · hover','#restart','hover','Hover highlights Restart match at 0–0 on desktop. The phone keeps the resting row.'),
   menuRow('focus','Item · keyboard focus','#restart','focus-visible','The ring surrounds the menu. The highlighted row shows which action has focus.'),
-  menuRow('press','Item · pressed','#restart','active','Hold Restart to see the press. Release to restart the rack and dismiss More.'),
-  menuRow('disabled','Share · disabled','#sharebtn',null,'Copy shot link stays unavailable until the first shot settles.'),
-  menuPreview('replay-ready')('enabled','Share · available','#sharebtn',null,
-    'A recorded break enables Copy shot link. The preview keeps the copied link inside this game.'),
+  menuRow('press','Item · pressed','#restart','active','Hold Restart match at 0–0 to see the press. Release to reset the score and match stats and close More.'),
+  menuRow('disabled','Copy last shot link · disabled','#sharebtn',null,'Copy last shot link stays unavailable until the first shot settles.'),
+  menuPreview('replay-ready')('enabled','Copy last shot link · available','#sharebtn',null,
+    'A recorded break enables Copy last shot link. The preview keeps the copied link inside this game.'),
   menuPreview('play-running')('moving','Restart · disabled','#restart',null,
     'Restart becomes available again when the moving balls come to rest.'),
   ...menuSpeeds.map(([id,rate],steps) => menuPreview('play-more',{step:ctx => {
@@ -227,7 +227,7 @@ const menuStates = [
 const toolbarStates = [
   {...previewFor('play-standard',ctx => { if (ctx.phone) ctx.click('#morebtn'); })(
     'compact','Compact desktop · standard phone','#gamebar',null,
-    'A 940 px desktop keeps every action inline at 44 px. On a standard phone, More groups the aim buttons with Keys, Live speed, Share and Restart.'),desktopSize:[940,650]},
+    'A 940 px desktop keeps every action inline at 44 px. On a standard phone, More groups the aim buttons with Keys, Live speed, Copy last shot link and Restart match at 0–0.'),desktopSize:[940,650]},
   toolbarPreview('hover','Hover · Settings','#settingsbtn','hover',
     'Hover reveals the name above the icon. A touch screen keeps the resting face.'),
   toolbarPreview('focus','Keyboard focus · Settings','#settingsbtn','focus-visible',
@@ -242,9 +242,9 @@ const toolbarStates = [
   overflowPreview('focus','More · keyboard focus','#restart','focus-visible',
     'The focus ring follows Restart into the open menu on the phone. Desktop keeps Restart in the row.'),
   overflowPreview('press','More · pressed','#restart','active',
-    'Check the held Restart action in both layouts. Activate it to reset the rack.'),
+    'Check the held Restart action in both layouts. Activate it to reset the match to 0–0.'),
   overflowPreview('disabled','More · disabled','#sharebtn',null,
-    'Share becomes available once there is a shot to copy. The disabled action keeps its label in More.'),
+    'Copy last shot link becomes available once a shot settles. The disabled action keeps its label in More.'),
   {...toolbarPreview('nudge','Raised aim buttons · 320 px','#nudgel',null,
     'The two aim buttons move above the bar at 320 px. Widen the phone to return them to the row.'),narrow:true},
   {...toolbarPreview('nudge-focus','Raised aim buttons · focus','#nudgel','focus-visible',
@@ -321,7 +321,7 @@ const extraStates = new Map([
   ['#cuecard tr.hand',[narrow('rack-game','Find the cue in hand and compare its measurements against the other rows at the narrowest width.')]],
   ['#obcall',[
     narrow('lesson-held','A connected keyboard shows the held arrow in both the lesson text and the input strip.'),
-    lessonSpin('lesson-draw','Lesson 4 · Spin open','Choose Draw on the phone. Check that the lesson and Skip to a game remain in view.'),
+    lessonSpin('lesson-draw','Lesson 4 · Spin open','Choose Draw on the phone. Check that the lesson and Choose a game remain in view.'),
     lessonSpin('lesson-angle','Lesson 5 · Spin open','Use the dial or choose Raise to 40°. The lesson actions should stay clear of Spin.'),
     landscape('lesson-draw','Lesson 4 · landscape','Follow the touch instructions to set Draw. Widen the phone to compare the same lesson at 844 px.'),
     landscape('lesson-angle','Lesson 5 · landscape','Follow the touch instructions to raise the cue. Compare the dial with the desktop layout.')
@@ -425,7 +425,7 @@ const extraStates = new Map([
   ]],
   ['#choiceshow', [{
     ...byId.get('choice-hidden'), variant:'controls', label:'Choice hidden · Controls open',
-    note:'Read both names and the score, then tap Choose an option to bring the card back.',
+    note:'Read both names and the score, then tap Show choices to bring the card back.',
     run:ctx => withControls(ctx,'choice-hidden')
   }]],
   ['#endundo', [{
@@ -440,7 +440,7 @@ const extraStates = new Map([
 
 // Long rows get the full width above their pair of native-size examples.
 const wide = new Set(['Opponent','Tab strip','Game log','Welcome card','Input strip','Game selection dialog',
-  'Settings dialog','Settings header','Log feedback','Aim key','Key list','Rails','Castings','Experience',
+  'Settings dialog','Lessons dialog','Settings header','Log feedback','Aim key','Key list','Rails','Castings','Experience',
   'Cue metrics','Game controls','Key legend','Table','Aim lines','Score','Choice card','Result card']);
 
 export function componentGallery(game) {

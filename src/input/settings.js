@@ -3,7 +3,7 @@
 //
 // The WAI-ARIA tabs pattern with automatic activation: a click or an arrow key shows a tab's panel at once, Home and
 // End go to the first and last tab, and only the chosen tab is in the Tab order. The tab last shown is kept for the
-// next visit; a caller that opens the dialog for one setting (Change game on the end card) shows that setting's tab.
+// next visit; a caller that opens the dialog for one setting (Settings on the result card) shows that setting's tab.
 
 /** localStorage key: the settings tab last shown. */
 const TAB_KEY = 'pool.settingsTab';
@@ -59,25 +59,10 @@ export function bindSettingsTabs(refreshRack) {
   });
 }
 
-// Keep the live explanations inside the modal. A shelf draft has no live
-// match to undo. The table's ordinary status is inert while Settings is open.
+// Keep the aim legend and the cue ball preview hint in step with their controls.
 function bindDescriptions() {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
   const checked = (/** @type {string} */ id) => /** @type {HTMLInputElement} */ (byId(id)).checked;
-  const settings = byId('settings');
-  const resetTarget = () => { byId('racenote').textContent = byId('goalnote').textContent = ''; };
-  settings.addEventListener('close', resetTarget);
-  byId('game').addEventListener('change', resetTarget);
-  for (const id of ['race', 'goal']) {
-    const field = /** @type {HTMLSelectElement} */ (byId(id));
-    field.addEventListener('change', () => {
-      resetTarget();
-      if (byId('obsetup').hasAttribute('open')) return;
-      const target = id === 'goal' ? field.value + ' points per game' : field.value === '0' ? 'open play' : 'first to ' + field.value;
-      byId(id + 'note').textContent = 'New match · ' + target + '. Close Settings to Undo.';
-    });
-  }
-
   const prediction = /** @type {HTMLSelectElement} */ (byId('previewlen'));
   function marks() {
     const path = byId('predictkey'), ghost = byId('ghostkey');
@@ -93,11 +78,4 @@ function bindDescriptions() {
   const dots = () => { byId('sethint').textContent = 'Cue ball dots stay ' + (checked('spots') ? 'on' : 'off') + '. Change them in Aim & view.'; };
   byId('spots').addEventListener('change', dots);
   dots();
-  const phone = () => {
-    byId('bleedhint').textContent = (checked('bleedset') ? 'Fill the screen.' : 'Keep the rails in view.')
-      + ' Saved for portrait phones in full screen.'
-      + (matchMedia('(pointer: coarse)').matches ? ' Tap Done to see the table.' : ' Desktop stays the same.');
-  };
-  byId('bleedset').addEventListener('change', phone);
-  phone();
 }

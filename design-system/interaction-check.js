@@ -50,7 +50,7 @@ export async function reviewCheck(page) {
   };
   await page.locator('#review-nav').scrollIntoViewIfNeeded();
   assert.equal(await page.inputValue('#review-category'), '');
-  assert.equal(await page.locator('#review-action option').count(), 139);
+  assert.equal(await page.locator('#review-action option').count(), 140);
   // The caret and both arrows can fit while the actual group name is clipped.
   const clipped = await page.locator('#review-category').evaluate(async select => {
     await document.fonts.ready;
@@ -62,7 +62,7 @@ export async function reviewCheck(page) {
   });
   assert.deepEqual(clipped, []);
   await page.selectOption('#review-category', 'Replay');
-  assert.ok(await page.locator('#review-action option').count() < 139);
+  assert.ok(await page.locator('#review-action option').count() < 140);
   await page.selectOption('#review-action', 'replay-step-by-a-quarter-second');
   await ready('replay-seek-500');
   // A selected 1:1 button keeps its own face. On touch the resting

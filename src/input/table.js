@@ -55,7 +55,7 @@ export function bindTable(tableEl, c, view, sh) {
       else {
         const i = Number(pm.dataset.pocket), name = m.table.pockets[i].name;
         c.callPocket(i);
-        view.status(m.picks.pocket === i ? 'Released the ' + name + '. Pocket follows your aim.' : 'Called the ' + name + '.');
+        if (m.match.drill?.key !== 'lesson-call') view.status(m.picks.pocket === i ? 'Released the ' + name + '. Pocket follows your aim.' : 'Called the ' + name + '.');
       }
       return;
     }

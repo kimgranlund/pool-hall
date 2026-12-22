@@ -42,6 +42,7 @@ export const setupType = [
   ['Settings', 'Guides off', 'view-off', '#nomarks'],
   ['Settings', 'Experience points', 'equipment', '#xpline'],
 
+  ['Cue rack', 'Selected cue rating', 'equipment', '#rating-break'],
   ['Cue rack', 'Table caption', 'equipment', '#cuecard caption'],
   ['Cue rack', 'Column heading', 'equipment', '#cuecard thead th:nth-child(2)'],
   ['Cue rack', 'Cue slot', 'equipment', '#cuecard .hand th'],

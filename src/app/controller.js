@@ -248,6 +248,10 @@ export function createController(opts = {}) {
 
   /** The lesson being played, or null. */
   const lesson = () => (match.game === 'drill' && match.drill && isLesson(match.drill.key) ? match.drill.key : null);
+  // A lesson snapshot only describes its table. Undo cannot switch the
+  // instruction card or put a closed lesson on the Redo stack.
+  const canUndo = () => mode !== 'run' && history.length > 0 &&
+    (!onboarding || !lesson() || history.at(-1)?.match.drill?.key === match.drill?.key);
   /**
    * The two lessons that pass before any stroke, judged here because the rules never see the aim or the cue angle
    * (src/rules/CONTEXT.md): aim passes once the guide sends the 1 into the marked pocket for AIM_HOLD seconds; cue angle
@@ -310,13 +314,22 @@ export function createController(opts = {}) {
     balls = (live ?? balls).map(cloneBall); live = null; mode = 'aim';
     notePots(balls);
     if (match.winner == null && pending) {
-      const before = match, record = shotRecord(sim.events(), match, pending);
+      const before = match, events = sim.events(), record = shotRecord(events, match, pending);
       take(resolve(match, balls, record, ctx()));
+      const key = before.drill && isLesson(before.drill.key) ? before.drill.key : null;
+      // Power has no object ball, so railAfter misses rebounds. Correct the verdict
+      // before the game log and the automatic reset consume it.
+      if (key === 'lesson-power' && match.choice && !record.scratch && events.some(e => e.type === 'cushion' || e.type === 'jaw')) {
+        const msg = 'The cue ball hit a cushion. Aim at the ring and use less power.';
+        match = { ...match, msg, choice: { ...match.choice, prompt: msg } };
+      }
       const p = played;
       try { if (p && pending) opts.onSettled?.({ seat: p.seat, record, before, after: match, call: pending, stroke: { phi: p.phi, a: p.a, b: p.b, elevationDeg: p.elevationDeg, V: p.V }, cue: p.start }); }
       catch (e) { console.warn('game log:', e); }
-      const key = before.drill && isLesson(before.drill.key) ? before.drill.key : null;
-      if (key && onboarding) { if (match.winner === 0) onboarding.passed(key); else onboarding.missed(key); }
+      if (key && onboarding) {
+        if (match.winner === 0) onboarding.passed(key);
+        else onboarding.missed(key, match.choice?.prompt);
+      }
       try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull, over: p.over }, shooter: p.seat, earning: p.earning, before, after: match }); }
       finally { pending = null; played = null; aimAtNext(); }
       return;
@@ -359,7 +372,7 @@ export function createController(opts = {}) {
         tip: tipContact(params, stroke).r,
         simDt, cuePath, sounds, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, onboarding: onboarding ? onboarding.state() : null, jumpZone: JUMP_ELEVATION,
         trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
-        canUndo: history.length > 0 && mode !== 'run', canRedo: future.length > 0 && mode !== 'run',
+        canUndo: canUndo(), canRedo: future.length > 0 && mode !== 'run',
       };
     },
     /** The call sent to the rules for the last stroke (tests and the HUD read it). */
@@ -510,7 +523,8 @@ export function createController(opts = {}) {
       // the calling lesson teaches the call, so the call is made by hand: buildCall would fill a missing one from the
       // aim, and the auto-called ball would pass (src/rules/CONTEXT.md, review of PR 112)
       if (lesson() === 'lesson-call' && (picks.ball == null || picks.pocket == null)) {
-        match = { ...match, msg: picks.ball == null ? 'Call a ball first, then a pocket.' : 'Now call a pocket.' };
+        const msg = picks.ball != null ? 'Now call a pocket.' : picks.pocket != null ? 'Pocket selected. Call a ball.' : 'Call a ball and a pocket first.';
+        match = { ...match, msg };
         return false;
       }
       const V = cueSpeed(stroke.pull, match.brk);
@@ -536,9 +550,13 @@ export function createController(opts = {}) {
     setTimeScale(s) { scale = s; },
     /** Step back one shot or restart. */
     undo() {
-      const s = history.at(-1); if (!s || mode === 'run') return false;
-      const tag = tags.get(s), after = snapshot(); future.push(after); history.pop(); api.restore(s); match = { ...match, msg: 'Shot undone.' };
-      if (tag != null) { tags.set(after, tag); progress?.undo(tag); dropLocked(); }
+      const s = history.at(-1); if (!s || !canUndo()) return false;
+      const tag = tags.get(s), after = snapshot(); future.push(after); history.pop(); api.restore(s);
+      // Undoing a restart or advancing to the next rack restores the original ruling.
+      if (tag != null) {
+        match = { ...match, msg: 'Shot undone.' };
+        tags.set(after, tag); progress?.undo(tag); dropLocked();
+      }
       const mark = rackMarks.get(s); if (mark != null && progress) { rackMarks.set(after, progress.rackBase()); progress.setRackBase(mark); }
       return true;
     },
@@ -567,7 +585,11 @@ export function createController(opts = {}) {
      */
     newGame(g, goal, more = {}) {
       if (mode === 'run') return;
+      const previousLesson = lesson();
       remember(); potted = []; take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) })); markRack();
+      // The lesson card closes outside the table snapshot. Restore the preceding
+      // game on Undo instead of a lesson with no instructions or controls.
+      if (previousLesson && !lesson()) history = history.filter(s => !s.match.drill || !isLesson(s.match.drill.key));
       mode = 'aim'; stroke.phi = 0; stroke.pull = 0; equip(); aimAtNext();
     },
     /** Start this match (or drill) again from 0–0, keeping its game, goal and race. */

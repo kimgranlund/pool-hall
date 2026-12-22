@@ -210,7 +210,7 @@ export function bindControls(tableEl, c, sh, view) {
     else delete tableEl.dataset.placing;
     for (const b of [place, document.querySelector('#obcall [data-ob=place]')]) {
       if (!b) continue;
-      b.textContent = active ? b === place ? 'Cancel placement' : 'Cancel' : 'Place cue ball';
+      b.textContent = active ? b === place ? 'Cancel placement' : 'Cancel' : b === place ? 'Place cue ball' : 'Move cue ball (optional)';
       b.ariaPressed = String(active);
     }
   }
@@ -243,7 +243,7 @@ export function bindControls(tableEl, c, sh, view) {
     const id = candidate(m), ball = m.balls.find(b => b.id === id && b.on);
     if (!ball) return;
     c.callBallAt(ball.x, ball.y);
-    view.status(c.model().picks.ball === id ? 'Called ball ' + id + '.' : 'Ball called from your aim.');
+    if (m.match.drill?.key !== 'lesson-call') view.status(c.model().picks.ball === id ? 'Called ball ' + id + '.' : 'Ball called from your aim.');
     tableEl.focus({preventScroll:true});
   });
   /** @type {import('../contracts').MatchState | undefined} */
@@ -252,11 +252,20 @@ export function bindControls(tableEl, c, sh, view) {
   let outlined = null;
   /** @type {number | null} */
   let previousTarget = null;
+  /** @type {import('../app/controller.js').Model['picks'] | null} */
+  let lessonPicks = null;
   // Use the model already drawn by the frame. Change the status once per
   // contact transition and leave the referee's message in its own region.
   /** @param {import('../app/controller.js').Model} m */
   function updateAim(m) {
     const active = m.mode === 'aim' && !m.match.choice && m.match.winner == null && !sh.replaying();
+    // Buttons, keys and table taps all replace picks. Report the new pair
+    // after the board refresh so an earlier refusal cannot outlive a pick.
+    const picks = m.match.drill?.key === 'lesson-call' ? m.picks : null;
+    if (active && picks && picks !== lessonPicks && (lessonPicks || picks.ball != null || picks.pocket != null)) {
+      view.status(view.onboarding.callLessonHint(m));
+    }
+    lessonPicks = picks;
     if (!active || m.match !== lastMatch) {
       target = null;
       if (placing()) arm(false);
@@ -292,7 +301,7 @@ export function bindControls(tableEl, c, sh, view) {
       const b = m.balls.find(b => b.id === id);
       if (!b) return false;
       target = id; c.setAim(fullAim(cue, [b.x, b.y]));
-      view.status('Ball ' + id + ' selected. Choose a pocket.');
+      view.status('Aiming at the ' + id + '. ' + (m.match.drill?.key === 'lesson-call' ? view.onboarding.callLessonHint(m) : 'Choose a pocket.'));
       return true;
     }
     const b = target == null ? null : m.balls.find(b => b.id === target && b.on), k = b ? pocketAt(x, y) : null;

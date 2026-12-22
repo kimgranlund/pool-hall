@@ -1,8 +1,14 @@
+import { changes, forMoment } from './dialog-review.js';
 import { setupStates } from './setup-states.js';
+import { cssDimensions, cssPixels } from './guide-style.js';
 import { playStates } from './play-states.js';
 import { matchStates } from './match-states.js';
 
 export const states = [...setupStates, ...playStates, ...matchStates];
+// Include the hidden and reopened cards. Push-out declarations and the
+// table after a result are live play, outside the dialog sequence.
+export const dialogStates = [...setupStates, ...matchStates.filter(({ id }) =>
+  id === 'score-winner' || /^(choice|result)(-|$)/.test(id))];
 const $ = id => document.getElementById(id);
 const controls = 'button,input,textarea,select,.writeup-link,[role=slider],[role=tab],[tabindex="0"]';
 const visible = el => el?.getClientRects().length && el.checkVisibility({ visibilityProperty: true });
@@ -50,14 +56,19 @@ function reveal(el) {
     const y = el.getBoundingClientRect().top - shelf.getBoundingClientRect().top;
     if (y < 0 || y + el.offsetHeight > shelf.clientHeight) shelf.scrollTop += y - shelf.clientHeight / 3;
   }
-  const dialog = el.closest('#settings');
-  if (!dialog) return;
+  const dialog = el.closest('#settings,#lessonlist');
+  if (!dialog || el === dialog) return;
   const top = dialog.querySelector('.sethead').getBoundingClientRect().bottom;
   const bottom = dialog.getBoundingClientRect().bottom;
   const box = el.getBoundingClientRect();
   if (!el.closest('.sethead') && (box.top < top || box.bottom > bottom)) {
     dialog.querySelector('.setbody').scrollTop += box.top - top - Math.max(0, (bottom - top - box.height) / 2);
   }
+}
+
+// Settings can cover the game shelf, and Lessons can cover Settings.
+export function activeDialog(doc) {
+  return doc.querySelector('#lessonlist[open]') || doc.querySelector('#settings[open]') || doc.querySelector('dialog[open]');
 }
 
 // Keep measurements in unscaled game pixels. Exclude controls behind a modal.
@@ -69,7 +80,7 @@ function inspect(article, doc, target) {
   function refresh() {
     pending = false;
     if (!article.isConnected) return;
-    const scope = doc.querySelector('#settings[open]') || doc.querySelector('dialog[open]') || doc;
+    const scope = activeDialog(doc) || doc;
     const found = [...scope.querySelectorAll(controls)].filter(visible);
     if (visible(target) && !found.includes(target) && scope.contains(target)) found.unshift(target);
     if (!found.length) { panel.hidden = true; return; }
@@ -88,10 +99,11 @@ function inspect(article, doc, target) {
     if (active.dataset.look && unavailable(active.dataset.look)) delete active.dataset.look;
     const css = doc.defaultView.getComputedStyle(active), rect = active.getBoundingClientRect();
     const corner = css.borderTopLeftRadius;
-    const radius = corner.endsWith('px') ? Math.min(parseFloat(corner), rect.width / 2, rect.height / 2) + 'px' : corner;
+    const radius = corner.endsWith('px') ? cssPixels(Math.min(parseFloat(corner), rect.width / 2, rect.height / 2)) : corner;
     const metrics = [
-      ['State', describe(active)], ['Box', Math.round(rect.width) + ' × ' + Math.round(rect.height) + ' px'],
-      ['Corner', radius], ['Padding', css.padding], ['Type', css.fontFamily.split(',')[0] + ' · ' + css.fontSize],
+      ['State', describe(active)], ['Box', cssDimensions(Math.round(rect.width), Math.round(rect.height))],
+      ['Corner', radius], ['Padding', cssPixels(css.padding.replaceAll('px', ''))],
+      ['Type', css.fontFamily.split(',')[0] + ' · ' + cssPixels(parseFloat(css.fontSize))],
       ['Source', active.id ? '#' + active.id : active.localName + (active.classList.length ? '.' + active.classList[0] : '')]
     ];
     output.replaceChildren(...metrics.map(([key, value]) => {
@@ -255,7 +267,7 @@ export function deviceView(example, phone, host = $('moment-host'), show = inspe
   function labelViewport() {
     const title = phone && width === 320 ? 'Phone' : initial.title;
     article.querySelector('h3').textContent = title;
-    article.querySelector('.view-heading span').textContent = width + ' × ' + height;
+    article.querySelector('.view-heading span').textContent = cssDimensions(width, height);
     frame.title = title + ' · ' + example.label;
     article.querySelector('select')?.setAttribute('aria-label', title + ' control');
     zoom.setAttribute('aria-label', title + ' at actual size');
@@ -301,23 +313,34 @@ export function deviceView(example, phone, host = $('moment-host'), show = inspe
   // Change the actual viewport without replacing the game or dismissing its menu.
   if (example.resize || (phone && example.compact)) {
     const resize = document.createElement('button');
-    const alternate = example.compact ? phoneSize(Math.min(width,height) !== 320,example.landscape) : phone ? [1280, 800] : [390, 844];
-    const nextSize = () => width === initial.width ? alternate : [initial.width, initial.height];
-    const label = () => (nextSize()[0] < width ? 'Narrow to ' : 'Widen to ') + nextSize()[0] + ' px';
+    const nextSize = () => example.compact
+      ? phoneSize(Math.min(width,height) !== 320, width > height)
+      : width !== initial.width ? [initial.width, initial.height] : phone ? [1280, 800] : [390, 844];
+    const label = () => (nextSize()[0] < width ? 'Narrow to ' : 'Widen to ') + cssPixels(nextSize()[0]);
     resize.className = 'review-resize';
     resize.textContent = label();
     resize.disabled = true;
-    resize.onclick = () => {
-      [width, height] = nextSize();
+    function setSize(size) {
+      [width, height] = size;
       frame.style.width = width + 'px';
       frame.style.height = height + 'px';
       labelViewport();
       resize.textContent = label();
       fit();
       box.scrollTo(0, 0);
-    };
+    }
+    resize.onclick = () => setSize(nextSize());
     article.querySelector('.view-heading').after(resize);
     frame.addEventListener('table-ready', () => { resize.disabled = false; }, { once:true });
+    if (phone && example.rotate) {
+      const rotate = document.createElement('button');
+      rotate.className = 'review-rotate';
+      rotate.textContent = 'Rotate phone';
+      rotate.disabled = true;
+      rotate.onclick = () => setSize([height, width]);
+      resize.after(rotate);
+      frame.addEventListener('table-ready', () => { rotate.disabled = false; }, { once:true });
+    }
   }
   status.textContent = 'Preparing ' + example.label + '…';
   frame.addEventListener('table-ready', async () => {
@@ -371,33 +394,81 @@ export function wireMoments(shortcuts) {
   const menu = $('moment'), families = $('families'), all = $('state-list');
   const buttons = new Map();
   let cleanup = [];
-  for (const group of new Set(states.map(s => s.group))) {
-    const members = states.filter(s => s.group === group);
-    const button = node('button', group);
-    button.append(node('span', members.length));
-    button.onclick = () => open(members[0]);
-    families.append(button);
-    buttons.set(group, button);
-    const options = document.createElement('optgroup');
-    options.label = group;
-    const section = node('div', '');
-    section.append(node('h3', group));
-    for (const item of members) {
-      options.append(new Option(item.label, item.id));
-      const link = node('a', item.label);
-      link.href = '#state-' + item.id;
-      link.dataset.search = (group + ' ' + item.label + ' ' + item.note + ' ' + item.id).toLowerCase();
-      link.onclick = event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-        event.preventDefault();
-        open(item);
-        $('browse').scrollIntoView();
-      };
-      section.append(link);
-    }
-    menu.append(options);
-    all.append(section);
+  let items;
+  const fragment = item => (items === dialogStates ? '#dialog-' : '#state-') + item.id;
+  $('state-total').textContent = states.length;
+  $('dialog-total').textContent = dialogStates.length;
+  const review = $('dialog-review');
+  const updated = dialogStates.filter(item => forMoment(item.id).length);
+  $('review-count').textContent = `Review ${changes.length} fixes across ${updated.length} moments`;
+  for (const f of changes) {
+    const link = node('a', f.title);
+    const id = f.ids.split(' ')[0];
+    link.href = '#dialog-' + id;
+    link.onclick = event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      $('dialog-findings').open = false;
+      open(dialogStates.find(item => item.id === id));
+      const detail = $('moment-findings').children[forMoment(id).indexOf(f)];
+      detail.open = true;
+      detail.querySelector('summary').focus({preventScroll:true});
+      $('browse').scrollIntoView();
+    };
+    const row = node('li', '');
+    row.append(link);
+    if (f.device) row.append(node('small', ' · ' + f.device));
+    $('finding-links').append(row);
   }
+  function populate(list) {
+    if (list === items) return;
+    items = list;
+    menu.replaceChildren();
+    families.replaceChildren();
+    all.replaceChildren();
+    buttons.clear();
+    $('find-state').value = '';
+    review.hidden = items !== dialogStates;
+    for (const link of $('dialogs').children) {
+      if (link.hash === (items === dialogStates ? '#dialogs' : '#moments')) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    }
+    for (const group of new Set(items.map(s => s.group))) {
+      const members = items.filter(s => s.group === group);
+      const button = node('button', group);
+      button.append(node('span', members.length));
+      button.onclick = () => open(members[0]);
+      families.append(button);
+      buttons.set(group, button);
+      const options = document.createElement('optgroup');
+      options.label = group;
+      const section = node('div', '');
+      section.append(node('h3', group));
+      for (const item of members) {
+        const marked = items === dialogStates && updated.includes(item);
+        options.append(new Option(item.label + (marked ? ' · Updated' : ''), item.id));
+        const link = node('a', item.label);
+        if (marked) link.append(node('span', ' · Updated'));
+        link.href = fragment(item);
+        link.dataset.search = (group + ' ' + link.textContent + ' ' + item.note + ' ' + item.id).toLowerCase();
+        link.onclick = event => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+          event.preventDefault();
+          open(item);
+          $('browse').scrollIntoView();
+        };
+        section.append(link);
+      }
+      menu.append(options);
+      all.append(section);
+    }
+  }
+  $('dialog-guide').addEventListener('click', e => {
+    const link = e.target.closest('a');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    $('dialog-guide').open = false;
+    if (link.hash === location.hash) follow();
+  });
   $('find-state').oninput = e => {
     const term = e.target.value.trim().toLowerCase();
     for (const section of all.children) {
@@ -405,10 +476,10 @@ export function wireMoments(shortcuts) {
       section.hidden = !section.querySelector('a:not([hidden])');
     }
   };
-  const current = () => states.find(s => s.id === menu.value);
+  const current = () => items.find(s => s.id === menu.value);
   function describe(item) {
     menu.value = item.id;
-    $('ordinal').textContent = (states.findIndex(s => s.id === item.id) + 1) + ' / ' + states.length;
+    $('ordinal').textContent = (items.findIndex(s => s.id === item.id) + 1) + ' / ' + items.length;
     const back = $('component-back');
     back.hidden = !item.component;
     if (item.component) {
@@ -416,6 +487,13 @@ export function wireMoments(shortcuts) {
       back.textContent = '↑ ' + item.component;
     }
     $('moment-description').textContent = (item.component ? item.component + ' · ' : '') + item.note;
+    const notes = $('moment-findings');
+    notes.replaceChildren();
+    if (items === dialogStates) for (const f of forMoment(item.id)) {
+      const detail = node('details', '');
+      detail.append(node('summary', f.title + (f.device ? ' · ' + f.device : '')), node('p', f.check));
+      notes.append(detail);
+    }
     for (const [group, b] of buttons) b.setAttribute('aria-pressed', String(item.group === group));
     const selected = buttons.get(item.group);
     families.scrollLeft += selected.getBoundingClientRect().left - families.getBoundingClientRect().left -
@@ -430,25 +508,32 @@ export function wireMoments(shortcuts) {
   function open(item) {
     close();
     describe(item);
-    history.replaceState(null, '', item.fragment || '#state-' + item.id);
-    cleanup = [deviceView(item, false), deviceView({...item,compact:true}, true)];
+    history.replaceState(null, '', item.fragment || fragment(item));
+    const rotate = item.id === 'score-winner' || item.id.startsWith('result');
+    cleanup = [deviceView(item, false), deviceView({...item,compact:true,rotate}, true)];
     $('open-moment').textContent = 'Restart pair';
     $('close-moment').hidden = false;
   }
-  const step = n => open(states[(states.indexOf(current()) + n + states.length) % states.length]);
+  const step = n => open(items[(items.indexOf(current()) + n + items.length) % items.length]);
   $('prev-state').onclick = () => step(-1);
   $('next-state').onclick = () => step(1);
-  $('close-moment').onclick = () => { close(); history.replaceState(null, '', '#moments'); };
+  $('close-moment').onclick = () => { close(); history.replaceState(null, '', items === dialogStates ? '#dialogs' : '#moments'); };
   $('open-moment').onclick = () => open(shortcuts.get(location.hash) || current());
   menu.onchange = () => open(current());
   function follow() {
-    const item = shortcuts.get(location.hash) || states.find(s => location.hash === '#state-' + s.id);
-    if (item || location.hash === '#moments') {
-      if (item || !cleanup.length) open(item || current());
-      $(item ? 'families' : 'moments').scrollIntoView();
-    }
+    const hash = location.hash;
+    const dialogs = hash === '#dialogs' || hash.startsWith('#dialog-');
+    const list = dialogs ? dialogStates : states;
+    const start = dialogs ? '#dialogs' : '#moments';
+    const item = shortcuts.get(hash) || list.find(s => hash === (dialogs ? '#dialog-' : '#state-') + s.id);
+    if (!item && hash !== start) return;
+    const changed = items !== list;
+    populate(list);
+    if (item || changed || !cleanup.length) open(item || current());
+    $(dialogs ? 'dialogs' : item ? 'families' : 'moments').scrollIntoView();
   }
-  describe(states[0]);
+  populate(states);
+  describe(items[0]);
   addEventListener('hashchange', follow);
   follow();
 }

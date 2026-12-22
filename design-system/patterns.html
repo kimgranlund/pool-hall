@@ -14,7 +14,7 @@
 <main id="guide-content">
   <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
   <section id="components">
-    <div class="heading"><h1>Patterns</h1><a href="components.html">Standalone components ↗</a><a href="playground.html#glass">Compare glass ↗</a><a href="#moments">Game states ↓</a></div>
+    <div class="heading"><h1>Patterns</h1><a href="components.html">Standalone components ↗</a><a href="playground.html#glass">Compare glass ↗</a><a href="#moments">Game states ↓</a><a href="#dialogs">Dialog moments ↓</a></div>
     <ul id="component-index" aria-label="Component list"></ul>
     <nav id="phone-layouts" class="heading" aria-label="Phone layouts">
       <h3>Phone layouts</h3>
@@ -82,6 +82,32 @@
   <section id="moments">
     <div class="heading"><h2>Game states</h2><a href="#components">UI components ↑</a><a href="#catalogue">Find a state ↓</a></div>
     <p class="intro">Choose a state to open two independent games. Both start at the same moment. Play either one, inspect its controls or restart the pair.</p>
+    <nav id="dialogs" aria-label="Review collection">
+      <a href="#moments">All states <span id="state-total"></span></a>
+      <a href="#dialogs">Dialog moments <span id="dialog-total"></span></a>
+    </nav>
+    <div id="dialog-review" hidden>
+      <details id="dialog-findings">
+        <summary id="review-count"></summary>
+        <p>Choose a fix to try it on desktop and phone. Search for “updated” in Find a state to see every affected moment.</p>
+        <ol id="finding-links"></ol>
+        <h3>Guide updates</h3>
+        <ul>
+          <li>Compare <a href="iconography.html#iconography">Restart match at 0–0</a> with the toolbar. Restart clears the score and match stats.</li>
+          <li>Switch to 1∶1. The viewport and inspector report the same layout size in CSS pixels at either zoom level.</li>
+        </ul>
+      </details>
+      <details id="dialog-guide">
+        <summary>Result actions</summary>
+        <p>Keep each button label on one line. Explain the score and the next break above the buttons. Give each player a column in Match stats.</p>
+        <ul>
+          <li><a href="#dialog-result">Rack won</a> · Next rack keeps 3–2. New match starts at 0–0.</li>
+          <li><a href="#dialog-result-match">Match won</a> · Compare who breaks in a rematch and a new match. Both reset the score and stats.</li>
+          <li><a href="#dialog-result-points-3">14.1 race</a> · Next game keeps the games won and starts the points at zero.</li>
+          <li><a href="#dialog-result-drill">Drill complete</a> · Repeat drill starts a fresh set. Play 9-ball starts a match.</li>
+        </ul>
+      </details>
+    </div>
     <div id="families" role="group" aria-label="Component groups"></div>
     <div class="tools" id="browse">
       <select id="moment" aria-label="Interface moment"></select>
@@ -91,6 +117,7 @@
     </div>
     <a class="caption" id="component-back" hidden></a>
     <p id="moment-description" aria-live="polite"></p>
+    <div id="moment-findings"></div>
     <div id="moment-host"></div>
     <details id="catalogue"><summary>Find a state</summary>
       <input type="search" id="find-state" placeholder="Search by component, action or state" aria-label="Search states">

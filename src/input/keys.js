@@ -34,6 +34,7 @@ export function bindKeys(c, view, sh) {
     const r = c.cycleCall(kind, dir), m = c.model();
     if (r === 'busy') { if (m.mode === 'aim') view.status(busyText()); return; }
     if (r === 'no-call') { view.status(kind === 'ball' ? 'This shot has no ball to call.' : 'This shot has no pocket to call.'); return; }
+    if (m.match.drill?.key === 'lesson-call') return; // updateAim reports both picks together
     const v = kind === 'ball' ? m.picks.ball : m.picks.pocket;
     view.status(v == null ? `${kind === 'ball' ? 'Ball' : 'Pocket'} called from your aim.` : kind === 'ball' ? `Called ball ${v}.` : `Called the ${m.table.pockets[v].name}.`);
   };
@@ -50,6 +51,10 @@ export function bindKeys(c, view, sh) {
       if (next && !m.match.choice?.options.some(o => o.id === 'take' || o.id === 'accept')) { if (!repeat) c.choose('next'); return; }   // a held key never skips the result   // a drill: Space sets up the next attempt
       if (c.fire()) return;
       if (m.match.choice) { sh.showChoice(); return; }
+      if (m.match.drill?.key === 'lesson-call' && c.power().V && (m.picks.ball == null || m.picks.pocket == null)) {
+        view.status(c.model().match.msg);
+        return;
+      }
       view.status(m.stroke.pull && !c.power().V ? 'Below minimum. Add more power to shoot.' : `Load power first: ${sh.names.stroke}-drag on the table, press ${capAt(POWER_KEY)}, or drag the power bar and let go.`); },
     callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
     cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),

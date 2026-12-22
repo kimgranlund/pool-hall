@@ -22,7 +22,28 @@ test('cue rack: the Settings pickers set the cue the strike uses, and the card s
       assert.equal(await dlg.locator('#cuecard tbody th[scope=row]').count(), 4, 'one row per slot');
       assert.match(await dlg.locator('#cuecard tbody tr').first().textContent(), /Break cue.*Predator BK Rush in hand/);
       assert.equal(await dlg.locator('#cuecard tr.hand').count(), 1, 'the cue in hand is marked');
+      assert.match(await dlg.locator('#xpline').textContent(), /Every cue is unlocked/);
+      for (const slot of ['break', 'jump']) {
+        const rating = dlg.locator('#rating-' + slot);
+        assert.match(await rating.textContent(), /^Rating \d+ \/ 100$/);
+        const stable = await rating.evaluate(el => {
+          const value = el.querySelector('span');
+          const range = document.createRange();
+          range.selectNodeContents(el.lastChild);
+          const original = value.textContent;
+          const positions = ['0', '11', '88', '100'].map(n => {
+            value.textContent = n;
+            return range.getBoundingClientRect().left;
+          });
+          value.textContent = original;
+          return getComputedStyle(value).fontVariantNumeric === 'tabular-nums' && new Set(positions).size === 1;
+        });
+        assert.ok(stable, slot + ' rating keeps the denominator in place');
+      }
+      await dlg.locator('#cuecard summary').click();
+      assert.ok(await dlg.locator('#cuecard details p').first().isVisible());
       await dlg.locator('#cue-break').selectOption('brk-hickory');
+      assert.ok(await dlg.locator('#cuecard details p').first().isVisible(), 'the guide stays open while comparing cues');
       assert.match(await dlg.locator('#cuecard tbody tr').first().textContent(), /Hickory break/);
       assert.match(await dlg.locator('#cuecard tbody tr').first().textContent(), /accuracy score \d+ of 100/, 'scores are labelled for a screen reader');
       assert.ok((await dlg.locator('#cue-jump option').count()) >= 2 && (await dlg.locator('#cue-straight option').count()) >= 10, 'the pickers list the cues each slot may hold');
@@ -69,9 +90,9 @@ test('cue unlocks: a fresh profile greys out locked cues with their points, a se
       await settingTab(page, '#cue-break');
       const hick = dlg.locator('#cue-break option[value="brk-hickory"]');
       assert.equal(await hick.getAttribute('disabled'), '', 'a locked cue is listed but cannot be picked');
-      assert.match(await hick.textContent(), /Hickory break · 800 XP/);
+      assert.match(await hick.textContent(), /Hickory break · 800\u00a0XP/);
       assert.equal(await dlg.locator('#cue-break option[value="brk-maple"]').getAttribute('disabled'), null);
-      assert.match(await dlg.locator('#xpline').textContent(), /^0 XP\. .+ unlocks at \d+ XP\./);
+      assert.match(await dlg.locator('#xpline').textContent(), /^You have 0\u00a0XP\. Earn 150\u00a0XP to unlock Leather-tip break\./);
       await dlg.locator('#cue-break').selectOption('brk-maple');
     });
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('poolhall.profile')).loadouts[0].break), 'brk-maple', 'the rack is saved');

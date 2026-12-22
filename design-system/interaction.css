@@ -54,6 +54,8 @@
 #review-tables .view-heading { gap:var(--caption-gap); flex-wrap:wrap }
 #review-tables .view-heading h3 { font-size:var(--text-body) }
 .review-trace { display:grid; grid-template-columns:auto 1fr; gap:var(--seg-pad) var(--row-pad); padding:var(--row-pad) 0; font-size:var(--text-m); font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+/* A measurement can wrap during pointerdown. Keep the game under the finger until click. */
+.review-trace > span:first-of-type { min-height:2lh }
 #review { margin-bottom:var(--panel-pad) }
 #review-total { margin-left:var(--row-pad) }
 #review-search { margin-top:var(--group-gap) }

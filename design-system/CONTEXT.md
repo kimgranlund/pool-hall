@@ -7,6 +7,9 @@ Read [brand](../docs/brand.md), [Thumb](../docs/geometry.md) and the [phone plan
 
 ## Decisions
 
+- Keep dialog review steps separate from the live recipes. Count a shared change once and link every affected moment. The broader state index stays free of review labels. Use cssDimensions in [guide-style.js](guide-style.js) for layout measurements so preview zoom never changes their pixel space.
+- [Dialog moments](patterns.html#dialogs) reuses the game state recipes and both device frames. Keep the two bookmark formats distinct so stepping through dialogs stays in that collection. Include the buttons that reopen decisions and results. Rotate the existing phone frame to check folded match stats without changing the result. Check the collection against visible game panels with `node design-system/states-check.js`.
+
 - Keep the reference static and use relative links. Serve the checkout as the root, as for the game. The guide can load the same origin's HTML, modules and JSON. It has no build step or runtime dependency on another project.
 - The guide reads the production stylesheet, welcome lock-up and token manifest. It renders the mark at its natural size. The tile belongs to the app icon. Keep the existing section IDs stable.
 - Each page declares its key in data-page. Keep the directory, local anchors and old overview bookmark routing in guide.js together. Use sibling links for new cross-page references. The shared search loads search-index.js on demand and uses the source catalogues so pages can link directly to a state without mounting the rest of the guide. Only reference.js starts the current page’s examples.
@@ -88,8 +91,7 @@ Run `npm run verify` and `node design-system/check.js` from the repo root. The l
 
 - [Interaction design](interaction.html#interaction) organises the shipped game by player intent. Keep one action ID per intent. Each row lists group, action, space-separated state IDs (default first), desktop and phone directions, visible result, usage advice and ui-interaction-dev rule references. Preserve old action bookmarks when wording changes.
 - [The action directory](interaction-review.js) loads the same state recipes as States and observes the production game. Only setup may prepare a position. The guide owns the input trace, never the controls. Keep fitting writes outside ResizeObserver delivery to avoid WebKit feedback loops. The refused copy example rejects the first write and stores a retry in memory.
-- Only Settings has a sticky settings header. The game shelf is also a native dialog and scrolls inside
-  its own body. Inspect the top dialog and reveal targets in the correct scroll container.
+- The game shelf can open Settings and Settings can open Lessons. Use `activeDialog` in [moments.js](moments.js) for both control selection and component previews so a covered panel cannot supply the measurements. The Settings and Lessons headers sit above their scrolling bodies. Reveal targets in the body of the top dialog.
 - The two games own their own input. Observe events and status text after setup without intercepting commands or announcing the same message again. In WebKit a frame below the fold can miss animation frames while the parent’s setup timeout keeps running. Defer each review frame until its own window intersects the viewport. Keep it mounted as the reader scrolls to a note.
 - Run `node design-system/interaction-audit.js` to check the directory against every state and load every combination of action and starting state in both layouts. [Test notes](interaction-audit.md) distinguish this coverage from hands-on input tests.
 

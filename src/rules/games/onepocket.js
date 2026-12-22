@@ -30,7 +30,7 @@ export const onepocket = {
     if (op.score >= 8 && me.score >= 8 && !f) return win(st, st.turn, `${me.name} wins`);
     if (op.score >= 8) return win(st, other(st.turn), `${op.name} wins`);
     if (me.score >= 8) return win(st, st.turn, `${me.name} wins`);
-    if (f) { me.fouls++; if (me.fouls >= 3) { st.foul = f; return win(st, other(st.turn), `${me.name} loses: three consecutive fouls`); } return foul(st, f, shot.scratch ? 'kitchen' : 'none', { cost: '−1 ball' }); }
+    if (f) { me.fouls++; if (me.fouls >= 3) { st.foul = f; return win(st, other(st.turn), `${me.name} committed three consecutive fouls`); } return foul(st, f, shot.scratch ? 'kitchen' : 'none', { cost: '−1 ball' }); }
     me.fouls = 0;
     if (!objOn(board.balls).length) rerackSpotted(board, ctx);
     return mine ? keep(st, `+${mine}`) : pass(st, 'No ball in your pocket.');

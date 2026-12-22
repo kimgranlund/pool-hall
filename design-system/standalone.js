@@ -20,7 +20,7 @@ const groups = {
 
 const buttonExamples = {
   Primary:'Start', Secondary:'Done', Quiet:'More options', 'With icon':'Restart', Icon:'Settings',
-  Toggle:'Fine pull', Underlined:'Device hints', Outline:'Choice buttons', Return:'Show choice',
+  Toggle:'Fine pull', Underlined:'Device hints', Outline:'Choice buttons', Return:'Show choices',
   Overlay:'Place cue ball', Inverted:'Raise to 40°', Disclosure:'Keys'
 };
 

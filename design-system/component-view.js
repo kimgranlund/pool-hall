@@ -1,4 +1,5 @@
-import { gameFrame, prepareSample } from './moments.js';
+import { activeDialog, gameFrame, prepareSample } from './moments.js';
+import { cssDimensions } from './guide-style.js';
 import { POCKET_TARGET_PX } from '../src/input/controls.js';
 import { absent } from './component-library.js';
 
@@ -9,7 +10,7 @@ const create = (tag, text = '', cls = '') => {
   return el;
 };
 const px = n => Math.round(n * 10) / 10;
-const size = rect => px(rect.width) + ' × ' + px(rect.height);
+const size = rect => cssDimensions(px(rect.width), px(rect.height));
 const values = str => str.replaceAll('px', '').replaceAll('normal', '0');
 
 // Compute the used radius, including CSS's common scale factor when the
@@ -60,7 +61,7 @@ function measurement(cell, target, el) {
   field('Radius',r.label);
   field('Padding',values(css.padding));
   field('Gap',values(css.gap));
-  if (el.matches('#settings')) {
+  if (el.matches('#settings,#lessonlist')) {
     // The scrollable body and fixed header own the insets, not the dialog.
     const header = win.getComputedStyle(el.querySelector('.sethead'));
     const body = win.getComputedStyle(el.querySelector('.setbody'));
@@ -86,7 +87,7 @@ function measurement(cell, target, el) {
       field('Clearance',px(status.getBoundingClientRect().top - score.getBoundingClientRect().bottom));
   }
   if (el.matches('.pmark')) field('Min target',POCKET_TARGET_PX);
-  if (el.matches('select, #sharelink, #settings button, #choice button, #endshow, #choiceshow, #push')) {
+  if (el.matches('select, #sharelink, #settings button, #lessonlist button, #choice button, #endshow, #choiceshow, #push')) {
     field('Text inset',parseFloat(css.paddingLeft)+parseFloat(css.borderLeftWidth));
   }
   if (el.matches('#retrylog,#dismissshare,.replay-steps,#quick')) {
@@ -226,7 +227,7 @@ async function start(host) {
     function refresh() {
       pending = false;
       if (signal.aborted) return;
-      const el = pick(), dialog = doc.querySelector('dialog:modal');
+      const el = pick(), dialog = activeDialog(doc);
       const visible = el?.checkVisibility({visibilityProperty:true}) && el.offsetWidth &&
         (!dialog || dialog.contains(el));
       // When the action closes the control, follow the game. Restore the

@@ -7,7 +7,7 @@ import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
 import { installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
 import { createTrays } from './tray.js';
-import { createOnboardingView } from './onboarding.js';
+import { callLessonHint, createOnboardingView } from './onboarding.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -354,6 +354,7 @@ export function createView(els) {
     },
     /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap (and letting go of every cap), the setup pick. */
     onboarding: {
+      callLessonHint,
       /** @param {import('./onboarding.js').Screen} s */ show: s => ob.show(s),
       screen: () => ob.screen(),
       /** @param {import('./onboarding.js').LessonDevice} d */ setDevice: d => ob.setDevice(d),

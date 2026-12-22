@@ -143,8 +143,18 @@ export function bindOnboarding(c, view, sh, flow) {
 
   /** @type {Record<string, () => void>} */
   const ACT = {
-    begin() { const r = flow.record; if (ob.screen() === 'resume') r.resume(); else r.begin(); const s = r.state().step; if (s) openLesson(s); },
-    skip() { flow.record.skip(); toSetup(); },
+    begin() {
+      // newGame rejects a moving table. Keep the current record and card intact.
+      if (c.model().mode === 'run') return;
+      const r = flow.record;
+      if (ob.screen() === 'resume') r.resume(); else r.begin();
+      const s = r.state().step;
+      if (s) openLesson(s);
+    },
+    skip() {
+      if (!lessonOn() && c.model().mode === 'run') return;
+      flow.record.skip(); toSetup();
+    },
     showme() {
       const m = c.model(), step = m.onboarding?.step;
       if (!lessonOn() || !step || !m.onboarding?.showMe || m.match.drill?.key !== step ||
@@ -201,9 +211,17 @@ export function bindOnboarding(c, view, sh, flow) {
 
   // the lesson's end: the controller judges it (src/app/controller.js); a pass shows Done, then the next step opens
   setInterval(() => {
-    if (!lessonOn() || settings.open || advancing) return;
+    if (!lessonOn() || settings.open) return;
     const m = c.model(), key = m.match.drill?.key;
-    if (!key?.startsWith('lesson-') || m.mode === 'run') return;
+    if (m.mode === 'run') return;
+    // A live game change in Settings replaces the lesson, even during Done.
+    if (!key?.startsWith('lesson-')) {
+      if (advancing) { clearTimeout(advancing); advancing = null; }
+      flow.record.skip();
+      ob.show(null);
+      return;
+    }
+    if (advancing) return;
     if (m.match.winner === 0) {
       advancing = setTimeout(() => {
         advancing = null;

@@ -1,4 +1,5 @@
 import { deviceView, states } from './moments.js';
+import { cssDimensions } from './guide-style.js';
 import { setupInteractions } from './interaction-setup.js';
 import { playInteractions } from './interaction-play.js';
 import { toolbarInteractions } from './interaction-toolbar.js';
@@ -8,9 +9,20 @@ const $ = id => document.getElementById('review-' + id);
 const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
 const examples = new Map(states.map(state => [state.id, state]));
 const rows = [...playInteractions, ...toolbarInteractions, ...setupInteractions, ...matchInteractions];
+// Keep existing bookmarks when the game renames an action.
+const actionIds = new Map([
+  ['lessons-get-help-after-a-miss', 'lessons-ask-for-a-demonstration'],
+  ['welcome-choose-a-game', 'welcome-skip-to-a-game'],
+  ['toolbar-restart-the-match', 'toolbar-restart-the-rack'],
+  ['match-settings-change-player-2', 'match-settings-hand-over-the-second-seat'],
+  ['equipment-set-pocket-widths', 'equipment-set-pocket-sizes']
+]);
+function actionId(group, label) {
+  const key = slug(group + '-' + label);
+  return actionIds.get(key) ?? key;
+}
 export const interactions = rows.map(([group, label, ids, desktop, phone, response, usage, rules]) => ({
-  // The lesson now offers a hint. Preserve bookmarks to the former demonstration button.
-  id:label === 'Get help after a miss' ? 'lessons-ask-for-a-demonstration' : slug(group + '-' + label),
+  id:actionId(group, label),
   group, label, states:ids.split(' '), desktop, phone, response, usage, rules
 }));
 
@@ -92,7 +104,7 @@ function observe(article, doc, target, item) {
     const el = event.target.closest('button, input, select, textarea, [role=slider], #table') || event.target;
     const name = el.id === 'table' ? 'Pool table' : el.ariaLabel || el.labels?.[0]?.innerText || el.title || (el.matches('button') && el.innerText) || el.id || el.localName;
     const rect = el.getBoundingClientRect();
-    const size = rect.width ? ' · ' + Math.round(rect.width) + ' × ' + Math.round(rect.height) : '';
+    const size = rect.width ? ' · ' + cssDimensions(Math.round(rect.width), Math.round(rect.height)) : '';
     const key = el.matches('input:not([type=range]), textarea, [contenteditable]') ? 'Key' : event.key === ' ' ? 'Space' : event.key;
     const action = event.type === 'keydown' ? key : event.type === 'pointercancel' ? 'Cancelled' : event.pointerType || 'Wheel';
     input.textContent = action + ' · ' + name.trim().replace(/\s+/g, ' ') + size;

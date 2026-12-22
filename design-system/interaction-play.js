@@ -13,7 +13,7 @@ export const playInteractions = [
     'The message names the first ball or cushion. A wrong first ball gets a warning only when the contact changes.',
     'Watch for the red dashed ghost when the cue ball would hit the wrong ball first. Stop turning as soon as the intended number returns.', 'announce.on-change testing.coarse-pointer'],
   ['Aim', 'Compare guide and preview', 'aim-preview-short aim-preview-full aim-preview-off aim-clean',
-    'Open Aim & view in Settings. Change Prediction from Short to Full, then Off. Clear Aim guide.', 'Open Settings from the toolbar. In Aim & view turn off the prediction, then the guide.',
+    'Open Aim & view in Settings. Change Shot prediction from Short to Full, then Off. Turn off Aim guide.', 'Open Settings from the toolbar. In Aim & view turn off the prediction, then the guide.',
     'White tracks the cue ball and pale yellow tracks the first object ball. The ghost can stay on by itself.',
     'Leave the guide on and switch the prediction off to practise reading the path after contact.', 'form.visible-control testing.real-input'],
   ['Aim', 'Make a fine adjustment', 'aim-straight aim-fine',

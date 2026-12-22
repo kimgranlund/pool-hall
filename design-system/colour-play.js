@@ -16,7 +16,7 @@ for (const id of ['rack', 'table']) scenes.set(id, {
 });
 scenes.set('article', articleExample);
 scenes.set('primary-hover', { ...scenes.get('welcome'), id:'primary-hover', label:'Primary action hover',
-  target:'#obwelcome .primary', note:'Show me uses the lighter ivory when the pointer rests on it.',
+  target:'#obwelcome .primary', note:'Start lessons uses the lighter ivory when the pointer rests on it.',
   async run(ctx) {
     await scenes.get('welcome').run(ctx);
     if (!ctx.phone) ctx.doc.querySelector('#obwelcome .primary').dataset.look = 'hover';

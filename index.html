@@ -330,7 +330,8 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 #tablewrap>*{grid-area:1/1}
 /* end of a rack or match: a card over the table, shown once the balls stop; hide it to look at the table */
 #endcard,#choicecard{position:relative;z-index:30;max-height:100%}
-#endcard{width:min(400px,92%);container-type:inline-size}
+/* Use the space reserved above the desktop table before the result needs to scroll. */
+#endcard{width:min(400px,92%);container-type:inline-size;max-height:calc(100% + var(--lift));margin-top:calc(0px - var(--lift))}
 /* Next rack takes focus immediately. Keep the decision opaque from the first frame. */
 @keyframes endin{from{transform:translateY(6px) scale(.99)}}
 @media(prefers-reduced-motion:no-preference){#endcard,#choicecard{animation:endin .16s ease-out}}
@@ -342,16 +343,19 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 /* match stats under the score: a label, then one column per player */
 /* a drill's target: where the cue ball should stop */
 .drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
-.endstats{margin:12px 0 10px}
+.endstats{margin:12px 0 10px;font-size:var(--text-s);line-height:var(--caption-line)}
+#statfold{display:none}
+#stathelp,#statfold{padding-inline:0;font-size:inherit;line-height:inherit}
+.endstats button svg{width:1em;height:1em}
+.endstats button[aria-expanded=true] svg{transform:rotate(180deg)}
+#statguide{text-align:left}
+#statguide p{margin:var(--caption-gap) 0 0}
 .endcap{margin:0 0 var(--row-pad);font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 .endxp{margin:0 0 6px;font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
-.endacts{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--control-inset)}
-/* The table column shrinks on landscape phones too. Give New match room for its second line. */
-@container (max-width:320px){.endacts{grid-template-columns:1fr 1.3fr 1fr}}
-.endacts button{display:block}
-.endacts button:not(.primary){padding:calc((var(--control-h) - 2 * var(--control-line))/2 - 1px) var(--seg-pad)}
-.endacts .primary{grid-column:1/-1}
-.endacts button span{display:block;font-size:var(--text-s);font-weight:400}
+.endacts{display:flex;flex-wrap:wrap;gap:var(--control-inset)}
+.endacts button{flex:1 0 auto;white-space:nowrap;padding-inline:var(--caption-gap)}
+.endacts .primary{flex-basis:100%}
+@container (max-width:300px){.endacts button{padding-inline:var(--seg-pad)}}
 /* On the 36 px card, allow an extra pixel for the focus ring along the diagonal. */
 .endx{position:absolute;top:7px;right:7px}
 #tablewrap.endmin #endcard{display:none}#tablewrap:not(.endmin) #endshow{display:none}
@@ -360,7 +364,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 #choiceprompt{margin:4px var(--control-h) 16px;font:700 var(--text-l)/var(--title-line) var(--font-display);font-stretch:88%;color:var(--ink);text-wrap:balance}
 #attempt{margin:0 0 var(--row-pad)}
 #choice{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--control-inset)}
-#choice button{flex:1 1 auto;white-space:nowrap}
+#choice button{flex:1 1 auto;text-wrap:balance;max-width:100%}
 #tablewrap.choicemin #choicecard{display:none}#tablewrap:not(.choicemin) #choiceshow{display:none}
 #choiceshow,#endshow{align-self:start;justify-self:center;z-index:30;margin-top:10px}
 /* the score line: each player's name and detail at the ends of the trays' label row, the score and the game between them */
@@ -520,7 +524,8 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 #lessonlist{width:min(480px,94vw);max-height:88dvh}
 #lessonlist .set{grid-template-columns:minmax(0,1fr) auto}
 html:has(#settings[open]){overflow:hidden}
-#settings .rating{color:var(--ink)}
+#settings .rating{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rating>span{display:inline-block;width:3ch;text-align:end}
 .length-note,#teststrike{grid-column:1/-1}
 .length-note:empty{display:none}
 #teststrike{justify-self:end}
@@ -539,8 +544,9 @@ html:has(#settings[open]){overflow:hidden}
 .sethead h2{margin:0;font-size:var(--text-xl);font-stretch:80%}
 /* the four tabs: what you play, what you play with, what the screen shows, how you drive it */
 .settabs{flex:1 0 100%;margin:var(--group-gap) 0 0}
-#touchhelp+.touchonly{margin-top:var(--group-gap)}
-.xpline+.keys{margin-top:var(--caption-gap)}
+#keyhelp h3:first-child{margin-top:0}
+@media (hover:none), (pointer:coarse){#touchhelp + #keyhelp h3:first-child{margin-top:var(--group-gap)}}
+.keys dt{white-space:normal;overflow-wrap:anywhere}
 @media (hover:hover) and (pointer:fine){#touchhelp,.touchonly{display:none}}
 .setbody h3{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute);font-family:var(--font-ui);font-weight:600;text-transform:uppercase;letter-spacing:var(--caps-space);margin:var(--group-gap) 0 var(--caption-gap)}
 .setbody section>h3:first-child{margin-top:0}
@@ -549,7 +555,7 @@ html:has(#settings[open]){overflow:hidden}
 .rows+.rows,.xpline+.rows{margin-top:var(--group-gap)}
 .rows>:not(:first-child){border-top:1px solid var(--line)}
 .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:var(--row-gap);align-items:center;padding:var(--row-pad) 0}
-.set label{font-size:var(--text-body);line-height:var(--reading-line)}
+.set label,.set .loginfo{font-size:var(--text-body);line-height:var(--reading-line)}
 .set small{display:block;color:var(--mute);font-size:var(--text-m);line-height:var(--control-line);margin-top:2px}
 .set .ui-select{min-width:min(220px,40vw)}
 .xpline{margin:var(--caption-gap) 0 0;font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
@@ -564,6 +570,7 @@ html:has(#settings[open]){overflow:hidden}
  .finishes,#cuecard{grid-column:1/-1}
 }
 .cuecard{padding:var(--row-pad) 0;container:metrics / inline-size}
+.cuecard summary{cursor:pointer;padding-block:var(--row-pad);font-size:var(--text-m);line-height:var(--control-line);font-weight:600}
 .cuecard p{margin:6px 0 0;color:var(--mute);font-size:var(--text-s);line-height:var(--caption-line);max-width:70ch}
 /* short screens (a phone on its side): drop the lines a player can do without */
 /* a narrow column wraps a long status (a scratch, a foul) to two lines: room for both lines and the choice buttons */
@@ -571,7 +578,9 @@ html:has(#settings[open]){overflow:hidden}
 @media(max-height:520px) and (orientation:landscape){
  /* the toolbar runs down the left column, so the table keeps the height */
  .game{grid-template-columns:auto minmax(0,1fr) minmax(108px,124px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar center right" "bar info right";padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));column-gap:10px;row-gap:4px}
- .left,.writeup-link,.endstats,.endxp{display:none}   /* the points line goes with the stats: the card is already taller than a phone on its side and scrolls; the points are in Settings, Cues */
+ #statfold{display:inline-flex}
+ #statfold[aria-expanded=false] + #statbody{display:none}
+ .left,.writeup-link,.endxp{display:none}   /* On a short phone, collapse the stats and leave the XP total in Settings. */
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window gives no room above the table to centre it (the gap under it is the view's: 6 px on a touch phone, 24 px otherwise) */
  .toolbar{align-self:center;justify-self:start}
  /* seven buttons down the side: 48 px tall where the height allows, never under 44 (two dividers, padding and border besides) */
@@ -614,6 +623,15 @@ html:has(#settings[open]){overflow:hidden}
  #endtitle{font-size:var(--text-l)}.endscore{margin:8px 0 0}.endscore .s b{font-size:var(--text-xl)}.endstats{margin:8px 0 6px}.endcap{margin:0 0 10px}.endxp{margin:0 0 4px}
 }
 
+/* The result already gives the ruling. Save one status line for feedback. */
+@media(orientation:landscape) and (max-height:520px){
+ .game:has(#tablewrap:not(.endmin) #endcard:not([hidden])){--info-h:var(--panel-pad)}
+ .endstats{margin:0}
+ .endcap{margin-bottom:var(--caption-gap)}
+ #endtitle{margin:2px 0}
+ .endscore{margin-top:2px}
+}
+
 /* In a short table column, scroll only the ruling. Keep both decisions
    available and retain the duplicate live announcement for screen readers. */
 @media(orientation:landscape) and (max-height:520px) and (max-width:999px){
@@ -628,7 +646,7 @@ html:has(#settings[open]){overflow:hidden}
 /* Stacked rows put the label on the value's text edge, including when a
    long hint or cue name needs the entire row in a narrow landscape window. */
 @media(orientation:portrait) and (max-width:900px),(max-width:650px){
- .set:has(select):has(small){grid-template-columns:minmax(0,1fr);gap:var(--caption-gap)}
+ .set:has(#logbtn), .set:has(select):has(small){grid-template-columns:minmax(0,1fr);gap:var(--caption-gap)}
  .set:has(small) .ui-select{width:100%;min-width:0}
  .set:has(select):has(small) label{padding-inline-start:var(--control-pad)}
 }
@@ -957,10 +975,12 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 #obcall .obacts{justify-content:end;margin-top:8px}
 #obcall button{padding:0 var(--bar-pad)}
 #obcall .call-steps{display:flex;gap:var(--seg-pad);margin-top:var(--caption-gap);flex-wrap:wrap}
-#obcall .call-steps button{flex:1 0 auto;min-width:44px}
-#obcall[data-narrow] .call-steps button{font-size:var(--text-s);padding-inline:var(--seg-pad)}
+#obcall .call-steps button{flex:1 0 auto;min-width:44px;padding-inline:var(--seg-pad);font-size:var(--text-s)}
 #obcall .obstep{white-space:nowrap}
-.game[data-lesson=lesson-call] :is(#placecue,#callball,#obcall .obrows,#obcall:not([data-passed]) .obline){display:none}
+#obcall :is(.obprogress,.obretry,.obescape){margin:var(--seg-pad) 0 0;font-size:var(--text-s);line-height:var(--caption-line);font-weight:600}
+#obcall .obretry:empty{display:none}
+#obcall .call-steps [data-ob=place]{flex-basis:100%}
+.game[data-lesson=lesson-call] :is(#placecue,#callball,#obcall .obrows){display:none}
 /* A lesson needs both balls and the entire pull. On upright phones outside full bleed,
    give the instructions their own row, leaving the measured table column to the game. */
 @media(orientation:portrait) and (max-width:900px){
@@ -980,20 +1000,31 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
  .game[data-onboard=lesson] #quick [data-quick]{flex-basis:30%}
  .game[data-onboard=lesson] #tipv{min-height:var(--label-line)}
 }
+/* On the cropped phone table, give the call actions the strip's space so the
+   goal, verdict and chosen pocket stay above both object balls. */
+.game[data-bleed][data-lesson=lesson-call] #obstrip{visibility:hidden}
+.game[data-bleed][data-lesson=lesson-call] #obcall{
+ display:grid;grid-template-columns:1fr auto;align-items:center;transform:none;padding:var(--seg-pad) var(--caption-gap) var(--caption-gap)}
+.game[data-bleed][data-lesson=lesson-call] #obcall .obhead{justify-content:start;margin:0}
+.game[data-bleed][data-lesson=lesson-call] #obcall .obacts{grid-area:1/2;margin:0}
+.game[data-bleed][data-lesson=lesson-call] #obcall :is(.obline,.obcalls,.obretry,.obescape){grid-column:1/-1}
+.game[data-bleed][data-lesson=lesson-call] #obcall .call-steps{
+ position:fixed;bottom:calc(100% - var(--nose-bottom) + 8px);left:50%;transform:translateX(-50%);
+ display:grid;grid-template-columns:1.4fr 1fr 1fr;width:min(400px,calc(100% - 16px));
+ padding:var(--seg-pad);background:var(--ivory);border-radius:var(--radius-pill)}
+.game[data-bleed][data-lesson=lesson-call] #obcall .call-steps button{line-height:var(--caption-line)}
 @media(max-width:360px){
- .game[data-lesson=lesson-call] #obcall{padding:var(--seg-pad) var(--bar-pad)}
- #obcall .obprogress{font-size:var(--text-s)}
- #obcall .obcalls:not([hidden]) ~ .obacts{margin-top:0}
+ .game[data-bleed][data-lesson=lesson-call] #obcall :is(.obline,.obacts button){font-size:var(--text-s);line-height:var(--caption-line)}
 }
 @media(min-width:1000px){
  .game[data-lesson=lesson-call] .center{z-index:2}
  .game[data-lesson=lesson-call] #obcall{position:fixed;left:var(--row-pad)!important;width:216px!important;top:var(--row-pad)!important;bottom:auto!important}
- #obcall .call-steps [data-ob=place]{flex-basis:100%}
 }
 .last-stop{position:absolute;left:0;top:0;pointer-events:none;z-index:7;width:calc(var(--r)*2);height:calc(var(--r)*2);margin:calc(-1*var(--r));border-radius:var(--radius-pill);box-sizing:border-box;border:2px dashed var(--ivory)}
 .game[data-bleed][data-onboard=lesson] #taphint:not([hidden]){display:none}
 .game[data-bleed][data-onboard=lesson] #ctrlbtn:not(:focus){display:none}
-.game[data-bleed][data-lesson=lesson-shoot] .info>#status:not(:empty){top:50%}
+/* Keep the referee above the Shoot retry hint on a short phone. */
+.game[data-bleed][data-lesson=lesson-shoot] .info>#status:not(:empty){top:40%}
 .game[data-bleed][data-lesson=lesson-power] .info>#status:not(:empty){top:auto;bottom:calc(100% - var(--nose-bottom) + 8px)}
 .game[data-bleed]:is([data-lesson=lesson-angle],[data-lesson=lesson-call]) .info>#status:not(:empty){top:auto;bottom:calc(100% - var(--nose-bottom) + 76px)}
 .game[data-bleed]:is([data-lesson=lesson-power],[data-lesson=lesson-shoot],[data-lesson=lesson-angle],[data-lesson=lesson-draw]) :has(> #obcall:not([data-run])) #obstrip{visibility:hidden}
@@ -1043,8 +1074,10 @@ html:has(#obsetup[open]){overflow:hidden}
 .obrow{display:grid;gap:var(--caption-gap)}
 .obrow[hidden]{display:none}
 .obstepper{justify-self:start;--stepper-surface:var(--bg)}
-.obfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:var(--row-pad) var(--surface-inner) calc(var(--row-pad) - var(--surface-border));border-top:1px solid var(--line);background:var(--bg2)}
-.obfoot button{padding-inline:var(--seg-pad)}
+.obfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:var(--row-pad) var(--surface-inner) calc(var(--row-pad) - var(--surface-border));border-top:1px solid var(--line);background:var(--bg2)}
+#oboppnote,#obbacknote{font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
+#obbacknote{flex-basis:100%}
+.obfoot button{padding-inline:var(--bar-pad)}
 .obfoot .primary{min-width:160px}
 .obfoot .link{margin-right:auto}
 @media(max-width:600px){
@@ -1052,8 +1085,9 @@ html:has(#obsetup[open]){overflow:hidden}
  .obpanel{--surface-border:0px;width:100%;height:100%;border-radius:0}
  .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
  .obfoot{padding-bottom:max(var(--row-pad),env(safe-area-inset-bottom))}
- .obfoot .primary{flex:1;min-width:72px}
- .obfoot{padding-inline:clamp(var(--bar-pad),calc((100vw - 310px)/2),var(--panel-pad))}
+ .obfoot button{padding-inline:var(--seg-pad);flex:1;min-width:0}
+ .obfoot .primary{min-width:0}
+ .obfoot{padding-inline:clamp(var(--caption-gap),calc((100vw - 310px)/2),var(--panel-pad))}
 }
 @media(prefers-reduced-motion:reduce){.surface,.jz,.marks{transition:none}#obwelcome,.obpanel{animation:none}#obcall,#obstrip .cap{transition:none}#obcall[data-run]{transform:none}}
 @media(prefers-reduced-motion:reduce){.ball.sink{transition:none}}
@@ -1119,17 +1153,19 @@ html:has(#obsetup[open]){overflow:hidden}
   <section id="obcall" class="ui-callout" data-variant="lesson" role="status" aria-live="polite" aria-label="Lesson" hidden>
    <p class="obhead"><b class="obname"></b><span class="obstep"></span></p>
    <p class="obline"></p>
+   <p class="obretry"></p>
+   <p class="obescape" hidden>Press Esc again to focus Choose a game.</p>
    <strong class="obrelease"></strong>
    <div class="obcalls" hidden>
     <p class="obprogress"></p>
     <div class="call-steps">
-     <button type="button" data-ob="place" aria-pressed="false" class="ui-button" data-variant="inverted" data-size="short">Place cue ball</button>
-     <button type="button" data-ob="ball" aria-pressed="false" class="ui-button" data-variant="inverted" data-size="short">Ball</button>
-     <button type="button" data-ob="pocket" aria-pressed="false" class="ui-button" data-variant="inverted" data-size="short">Pocket</button>
+     <button type="button" data-ob="place" aria-pressed="false" class="ui-button" data-variant="inverted" data-size="short">Move cue ball (optional)</button>
+     <button type="button" data-ob="ball" aria-pressed="false" class="ui-button" data-variant="inverted" data-size="short">Next ball</button>
+     <button type="button" data-ob="pocket" aria-pressed="false" class="ui-button" data-variant="inverted" data-size="short">Next pocket</button>
     </div>
    </div>
    <ul class="obrows" aria-label="Ways to do it"></ul>
-   <div class="obacts"><button type="button" data-ob="showme" hidden class="ui-button" data-variant="inverted" data-size="short">Show me</button><button type="button" data-ob="raise" hidden class="ui-button" data-variant="inverted" data-size="short">Raise to 40°</button><button type="button" class="link ui-button" data-ob="skip" data-variant="inverted" data-size="short">Skip to a game</button></div>
+   <div class="obacts"><button type="button" data-ob="showme" hidden class="ui-button" data-variant="inverted" data-size="short">Show me</button><button type="button" data-ob="raise" hidden class="ui-button" data-variant="inverted" data-size="short">Raise to 40°</button><button type="button" class="link ui-button" data-ob="skip" data-variant="inverted" data-size="short">Choose a game</button></div>
   </section>
  <div id="tablewrap" class="ui-play-area__frame"><div id="table" class="table ui-play-area" data-variant="table" tabindex="0" aria-label="Pool table. Shot keys: left and right arrows aim, up and down arrows power, Space shoots" data-tool="aim" data-fine="false"></div>
   <section id="endcard" class="ui-card ui-dialog" role="dialog" aria-labelledby="endtitle" hidden>
@@ -1137,16 +1173,32 @@ html:has(#obsetup[open]){overflow:hidden}
    <h2 id="endtitle"></h2>
    <p id="endhow"></p>
    <div class="endscore ui-scoreboard" data-variant="result" id="endscore"></div>
-   <div class="endstats ui-table" data-variant="stats" id="endstats" role="group" aria-label="Match stats"></div>
+   <div class="endstats" id="endstats">
+    <button class="link ui-button" id="statfold" data-variant="quiet" data-size="short" aria-expanded="false" aria-controls="statbody" data-icon="caret">Match stats</button>
+    <div id="statbody">
+     <table class="ui-table" data-variant="stats" id="statvalues" aria-label="Match stats">
+      <thead><tr>
+       <th scope="col" aria-label="Statistic"><button class="link ui-button" id="stathelp" data-variant="quiet" data-size="short" aria-expanded="false" aria-controls="statguide" data-icon="caret">Stats guide</button></th>
+       <th scope="col" class="h"></th><th scope="col" class="h"></th>
+      </tr></thead>
+      <tbody></tbody>
+     </table>
+     <div id="statguide" hidden>
+      <p>A ball counts if it stays down in a rack game or adds to your score in a points game. A foul counts as a shot and earns no balls.</p>
+      <p>“21 of 31” means you earned credit for at least one ball on 21 of your 31 shots.</p>
+      <p>Your best run counts the most balls credited in one turn. A break and run means you won on the break or before your opponent took a shot.</p>
+     </div>
+    </div>
+   </div>
    <p class="endxp" id="endxp" hidden></p>
    <p class="endcap" id="endcap"></p>
    <div class="endacts">
-    <button id="endnext" class="primary ui-button" data-variant="primary"></button>
+    <button id="endnext" aria-describedby="endcap" class="primary ui-button" data-variant="primary"></button>
     <button id="endundo" class="ui-button" data-variant="secondary">Undo shot</button>
-    <button id="endnew" value="nine" class="ui-button" data-variant="secondary">New match</button>
-    <button id="endchange" class="ui-button" data-variant="secondary">Change game</button>
+    <button id="endnew" aria-describedby="endcap" value="nine" class="ui-button" data-variant="secondary">New match</button>
+    <button id="endchange" class="ui-button" data-variant="secondary">Settings</button>
    </div>
-   <button id="endhide" class="endx ui-button" aria-label="Hide, to see the table" data-icon="close" data-variant="icon"></button>
+   <button id="endhide" class="endx ui-button" aria-label="Hide result and view table" data-icon="close" data-variant="icon"></button>
   </section>
   <button id="endshow" hidden class="ui-button" data-variant="return"></button>
   <!-- a pending choice (take or give, accept or rerack, the one-pocket pocket, a drill's next shot): a card over the table that waits for an answer; hide it to look at the table -->
@@ -1154,17 +1206,17 @@ html:has(#obsetup[open]){overflow:hidden}
    <h2 id="choiceprompt"></h2>
    <p id="attempt" class="ui-indicator" data-variant="attempt" hidden></p>
    <div id="choice"></div>
-   <button id="choicehide" class="endx ui-button" aria-label="Hide, to see the table" data-icon="close" data-variant="icon"></button>
+   <button id="choicehide" class="endx ui-button" aria-label="Hide choices and view table" data-icon="close" data-variant="icon"></button>
   </section>
-  <button id="choiceshow" hidden class="ui-button" data-variant="return">Choose an option</button>
+  <button id="choiceshow" hidden class="ui-button" data-variant="return">Show choices</button>
   <!-- first-run onboarding (src/view/onboarding.js writes these; input wires each data-ob button): the welcome or resume card, the lesson's callout and key strip -->
   <section id="obwelcome" class="ui-card" data-variant="welcome" role="dialog" aria-labelledby="obwtitle" hidden>
    <p class="lockup"><svg viewBox="0 0 2.695 2.339" aria-hidden="true"><circle class="yellow" cx="1.695" cy="1" r=".97"/><circle class="white" cx="1" cy="1.339" r=".97"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
    <h2 id="obwtitle" class="vh">Pool Hall</h2>
-   <p id="obwline">Six short shots, then a game.</p>
-   <div class="obacts"><button type="button" class="primary ui-button" data-ob="begin" data-variant="primary">Show me</button><button type="button" data-ob="skip" class="ui-button" data-variant="secondary">Skip to a game</button></div>
-   <p class="obdev"><span id="obwdev"></span> <button type="button" class="link ui-button" data-ob="device" data-variant="quiet" data-size="short">Change</button></p>
-   <div class="set"><label for="welcome-room">Pool hall ambience<small data-room-muted hidden>Sound is muted</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="welcome-room" data-room></label></div>
+   <p id="obwline" role="status">Learn the controls in six short lessons.</p>
+   <div class="obacts"><button type="button" class="primary ui-button" data-ob="begin" data-variant="primary">Start lessons</button><button type="button" data-ob="skip" class="ui-button" data-variant="secondary">Choose a game</button></div>
+   <p class="obdev"><span id="obwdev" aria-live="polite"></span> <button type="button" class="link ui-button" data-ob="device" data-variant="quiet" data-size="short">Change hints</button></p>
+   <div class="set"><label for="welcome-room">Pool hall ambience<small data-room-muted hidden>Turn on Sound in Settings → Aim &amp; view to hear ambience.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="welcome-room" data-room></label></div>
   </section>
   <div id="obstrip" aria-hidden="true" hidden></div>
   <div id="trays" role="group" aria-label="Potted balls"></div>
@@ -1258,8 +1310,8 @@ html:has(#obsetup[open]){overflow:hidden}
  </div>
   <button id="keysbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Keys" aria-expanded="false" aria-controls="legend" data-icon="keys" data-variant="icon"></button>
   <button id="speedbtn" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Live speed 1×" data-icon="speed" data-variant="icon"><span class="badge" aria-hidden="true"></span></button>
-  <button id="sharebtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Copy shot link" disabled data-icon="share" data-variant="icon"></button>
-  <button id="restart" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Restart the rack" data-icon="restart" data-variant="icon"></button>
+  <button id="sharebtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Copy last shot link" disabled data-icon="share" data-variant="icon"></button>
+  <button id="restart" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Restart match at 0–0" data-icon="restart" data-variant="icon"></button>
  </div>
  <div class="grp ui-toolbar__group">
   <button id="undo" class="ic ui-button ui-toolbar__item" aria-label="Undo" data-icon="undo" data-variant="icon"></button>
@@ -1272,32 +1324,32 @@ html:has(#obsetup[open]){overflow:hidden}
 <dialog id="obsetup" class="ui-dialog" data-variant="fullscreen" aria-labelledby="obsetuptitle" hidden>
  <div class="obpanel ui-panel" data-variant="sheet">
   <div class="obscroll">
-   <div class="obtitle"><h2 id="obsetuptitle">Pick a game</h2>
-    <div class="set"><label for="setup-room">Pool hall ambience<small data-room-muted hidden>Sound is muted</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="setup-room" data-room></label></div>
+   <div class="obtitle"><h2 id="obsetuptitle">Choose a game</h2>
+    <div class="set"><label for="setup-room">Pool hall ambience<small data-room-muted hidden>Turn on Sound in Settings → Aim &amp; view to hear ambience.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="setup-room" data-room></label></div>
    </div>
    <div class="shelf" role="group" aria-label="Games">
-    <button type="button" class="tile ui-tile" data-game="eight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>8-ball</b><small>Solids or stripes, then the 8.</small></button>
-    <button type="button" class="tile ui-tile" data-game="nine" aria-pressed="true"><span class="rack" aria-hidden="true"></span><b>9-ball</b><small>Lowest ball first; the 9 wins the rack.</small></button>
-    <button type="button" class="tile ui-tile" data-game="ten" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>10-ball</b><small>As 9-ball, but every shot is called.</small></button>
-    <button type="button" class="tile ui-tile" data-game="straight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>14.1 straight pool</b><small>Call every ball; first to the points wins.</small></button>
-    <button type="button" class="tile ui-tile" data-game="onepocket" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>One-pocket</b><small>One foot corner pocket is yours.</small></button>
-    <button type="button" class="tile ui-tile" data-game="bank" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>Bank pool</b><small>Only a clean bank counts.</small></button>
+    <button type="button" class="tile ui-tile" data-game="eight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>8-ball</b><small>Call each pocket after the break. Pot the 8 last.</small></button>
+    <button type="button" class="tile ui-tile" data-game="nine" aria-pressed="true"><span class="rack" aria-hidden="true"></span><b>9-ball</b><small>Hit the lowest ball first. Pot the 9 to win.</small></button>
+    <button type="button" class="tile ui-tile" data-game="ten" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>10-ball</b><small>Hit the lowest ball first. Call the ball and pocket except on breaks and push outs.</small></button>
+    <button type="button" class="tile ui-tile" data-game="straight" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>14.1 straight pool</b><small>Call a ball and pocket. Reach the points target first.</small></button>
+    <button type="button" class="tile ui-tile" data-game="onepocket" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>One-pocket</b><small>Score 8 balls in your corner pocket.</small></button>
+    <button type="button" class="tile ui-tile" data-game="bank" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>Bank pool</b><small>Score 5 clean banks in called pockets.</small></button>
    </div>
    <h3 id="obdrillsl">Practice alone</h3>
    <div class="shelf" role="group" aria-labelledby="obdrillsl">
-    <button type="button" class="tile ui-tile" data-game="drill:stop" aria-pressed="false"><b>Stop shot</b><small>Pot it straight in and stop the cue ball.</small></button>
-    <button type="button" class="tile ui-tile" data-game="drill:cut" aria-pressed="false"><b>Cut shots</b><small>Pot cuts into a corner.</small></button>
-    <button type="button" class="tile ui-tile" data-game="drill:lineup" aria-pressed="false"><b>Line-up</b><small>Run the balls on the long string.</small></button>
+    <button type="button" class="tile ui-tile" data-game="drill:stop" aria-pressed="false"><b>Stop shot</b><small>Pot the 1. Stop the cue ball in the ring.</small></button>
+    <button type="button" class="tile ui-tile" data-game="drill:cut" aria-pressed="false"><b>Cut shots</b><small>Cut the 1 into the marked corner.</small></button>
+    <button type="button" class="tile ui-tile" data-game="drill:lineup" aria-pressed="false"><b>Line-up</b><small>Pot all 9 balls in any order.</small></button>
    </div>
-   <div class="obrow" id="obopp"><h3 id="oboppl">Opponent</h3><div class="obseg ui-segmented" data-variant="borderless" role="radiogroup" aria-labelledby="oboppl">
+   <div class="obrow" id="obopp"><h3 id="oboppl">Opponent · Person or computer</h3><div class="obseg ui-segmented" data-variant="borderless" role="radiogroup" aria-labelledby="oboppl">
     <label class="ui-segmented__item" data-opp="human"><input class="ui-segmented__input" type="radio" name="opponent" value="human">Person</label>
     <label class="ui-segmented__item" data-opp="club"><input class="ui-segmented__input" type="radio" name="opponent" value="club" checked>Club</label>
     <label class="ui-segmented__item" data-opp="strong"><input class="ui-segmented__input" type="radio" name="opponent" value="strong">Strong</label>
     <label class="ui-segmented__item" data-opp="pro"><input class="ui-segmented__input" type="radio" name="opponent" value="pro">Pro</label>
-   </div></div>
+   </div><span id="oboppnote" role="status"></span></div>
    <div class="obrow" id="oblen"><h3 id="oblenl">Match length</h3><div class="obstepper ui-stepper" data-variant="value" role="group" aria-labelledby="oblenl"><button type="button" class="ui-button" data-size="compact" data-variant="icon" data-len="-1" aria-label="Shorter" data-icon="minus"></button><output id="oblenv" aria-live="polite">Race to 3</output><button type="button" class="ui-button" data-size="compact" data-variant="icon" data-len="1" aria-label="Longer" data-icon="plus"></button></div></div>
   </div>
-  <div class="obfoot"><button type="button" class="link ui-button" data-ob="more" data-variant="quiet">More options</button><button type="button" data-ob="back" class="ui-button" data-variant="secondary">Back to table</button><button type="button" class="primary ui-button" data-ob="start" autofocus data-variant="primary">Start</button></div>
+  <div class="obfoot"><span id="obbacknote"></span><button type="button" class="link ui-button" data-ob="more" data-variant="quiet">More options</button><button type="button" data-ob="back" aria-describedby="obbacknote" class="ui-button" data-variant="secondary">Back to table</button><button type="button" class="primary ui-button" data-ob="start" autofocus data-variant="primary">Start match</button></div>
  </div>
 </dialog>
 <dialog id="settings" class="ui-dialog" data-variant="sheet" aria-labelledby="settingstitle">
@@ -1307,12 +1359,12 @@ html:has(#obsetup[open]){overflow:hidden}
  <div class="setbody ui-panel" data-variant="body">
   <section role="tabpanel" id="set-play" aria-labelledby="tab-play" data-tab="play">
    <div class="rows">
-   <div class="set"><label for="game">Game<small class="match-now">Changing the game, race or points starts a new match or drill immediately. Closing keeps changes. Undo restores the previous match.</small><small class="match-later">Done returns to the shelf. Start begins the game.</small></label><span class="ui-select"><select class="ui-select__input" id="game"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></span></div>
+   <div class="set"><label for="game"><span id="gamelabel">Game</span><span id="gamehelp"><small id="gamehint" class="match-now">Changing the game or target restarts play immediately. Your score resets. To reverse the last restart, close Settings and select Undo.</small><small id="gamewait" hidden>Wait for the balls to stop before changing the game, match target or pocket widths.</small><small id="drafthelp" class="match-later">Done keeps your choices. In Choose a game, select <span id="draftstart">Start match</span> to play. Esc discards changes to the game, opponent and target.</small></span></label><span class="ui-select"><select class="ui-select__input" id="game" aria-labelledby="gamelabel" aria-describedby="gamehelp"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></span><small id="gamenote" class="length-note" role="status"></small></div>
    <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small id="racehint"></small></label><span class="ui-select"><select class="ui-select__input" id="race" aria-labelledby="racelabel" aria-describedby="racehint"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></span><small id="racenote" class="length-note" role="status"></small></div>
-   <div class="set" id="p2wrap"><label for="p2">Player 2<small>Who plays the second seat</small></label><span class="ui-select"><select class="ui-select__input" id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></span></div>
+   <div class="set" id="p2wrap"><label for="p2"><span id="p2label">Player 2</span><small id="p2hint">Choose a person or a computer opponent. <span class="match-now">The computer can take its turn while Settings is open.</span></small></label><span class="ui-select"><select class="ui-select__input" id="p2" aria-labelledby="p2label" aria-describedby="p2hint"><option value="">Person</option><option value="club">Club</option><option value="strong">Strong</option><option value="pro">Pro</option></select></span></div>
    <div class="set" id="goalwrap" hidden><label for="goal"><span id="goallabel">Points per game</span><small id="goalhint">Set the target for each game. <span class="match-now">Changing it restarts the match.</span></small></label><span class="ui-select"><select class="ui-select__input" id="goal" aria-labelledby="goallabel" aria-describedby="goalhint"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></span><small id="goalnote" class="length-note" role="status"></small></div>
    <div class="set"><label for="lessonsbtn">Practice<small>Choose a lesson or play through all six.</small></label><button type="button" id="lessonsbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Lessons</button></div>
-   <div class="set"><label for="logbtn">Game log<small>Every shot this visit, each with a link that replays it: copy it and paste it to report how a game went</small></label><button id="logbtn" type="button" class="ui-button" data-variant="secondary">Copy</button></div>
+   <div class="set"><div class="loginfo">Game log<small id="loghint">Includes up to 500 recent shots from this visit and available replay links.</small></div><button id="logbtn" aria-describedby="loghint" type="button" class="ui-button" data-variant="secondary">Copy game log</button></div>
    </div>
    <p id="lognote" class="xpline ui-status-message" role="status" hidden></p>
    <textarea id="logtext" class="logtext ui-text-area" data-variant="copy" readonly hidden aria-label="Game log, to copy by hand"></textarea>
@@ -1321,7 +1373,7 @@ html:has(#obsetup[open]){overflow:hidden}
   <section role="tabpanel" id="set-gear" aria-labelledby="tab-gear" data-tab="gear" hidden>
    <h3>Table</h3>
    <div class="rows">
-   <div class="set"><label for="pockets">Pocket sizes<small>Corner / side mouth, jaw to jaw</small></label><span class="ui-select"><select class="ui-select__input" id="pockets"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></span></div>
+   <div class="set"><label for="pockets"><span id="pocketlabel">Pocket widths</span><span id="pockethelp"><small>Corner first, then side. Measure between the jaws.</small><small id="pocketwait" hidden>Wait for the balls to stop before changing pocket widths.</small></span></label><span class="ui-select"><select class="ui-select__input" id="pockets" aria-labelledby="pocketlabel" aria-describedby="pockethelp"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></span></div>
    <div class="set"><label for="cloth"><span id="clothlabel">Cloth</span><small id="clothhint" role="status"></small></label><span class="ui-select"><select class="ui-select__input" id="cloth" aria-labelledby="clothlabel" aria-describedby="clothhint"><option value="t860">Simonis 860</option><option value="t760">Simonis 760 (fast)</option><option value="worn">Worn or humid</option></select></span></div>
    <div class="finishes"><div>
    <div class="set"><label for="railfin">Rails</label><span class="ui-select"><select class="ui-select__input" id="railfin"><option value="walnut">Walnut</option><option value="black">Black</option></select></span></div>
@@ -1330,16 +1382,26 @@ html:has(#obsetup[open]){overflow:hidden}
    </div>
    <h3>Cues</h3>
    <div class="rows">
-   <div class="set"><label for="cueseat">Cue rack<small>Each player carries four cues; the game picks one for each stroke</small></label><span class="ui-select"><select class="ui-select__input" id="cueseat"><option value="0">Player 1</option><option value="1">Player 2</option></select></span></div>
+   <div class="set"><label for="cueseat">Cue rack<small>Choose whose cues to edit. The game picks a cue for each shot.</small></label><span class="ui-select"><select class="ui-select__input" id="cueseat"><option value="0">Player 1</option><option value="1">Player 2</option></select></span></div>
    </div>
    <p id="xpline" class="xpline" hidden></p>
    <p class="xpline">Experience points come from time at the table, racks and matches won, and english, kicks, banks, combinations, jumps and massés on legal shots. They unlock more cues. The computer earns none.</p>
    <div class="rows">
-   <div class="set"><label for="cue-break"><span id="breaklabel">Break cue</span><small id="rating-break" class="rating" role="status"></small></label><span class="ui-select"><select class="ui-select__input" id="cue-break" aria-labelledby="breaklabel" aria-describedby="rating-break" data-slot="break"></select></span></div>
-   <div class="set"><label for="cue-jump"><span id="jumplabel">Jump cue</span><small id="jumphint">For cue angles from 25° to 60°. A massé uses the playing cue.</small><small id="rating-jump" class="rating" role="status"></small></label><span class="ui-select"><select class="ui-select__input" id="cue-jump" aria-labelledby="jumplabel" aria-describedby="rating-jump jumphint" data-slot="jump"></select></span></div>
-   <div class="set"><label for="cue-game">Playing cue<small>8-ball, 9-ball, 10-ball, one-pocket and bank pool.</small></label><span class="ui-select"><select class="ui-select__input" id="cue-game" data-slot="game"></select></span></div>
-   <div class="set"><label for="cue-straight">14.1 cue<small>Every other stroke in straight pool</small></label><span class="ui-select"><select class="ui-select__input" id="cue-straight" data-slot="straight"></select></span></div>
-   <div id="cuecard" class="cuecard"><!-- generated: the four cues' metrics and scores (src/input/panel.js) --></div>
+   <div class="set"><label for="cue-break"><span id="breaklabel">Break cue</span><small id="breakhint">All breaks.</small><small id="rating-break" class="rating" role="status">Rating <span></span> / 100</small></label><span class="ui-select"><select class="ui-select__input" id="cue-break" aria-labelledby="breaklabel" aria-describedby="rating-break breakhint" data-slot="break"></select></span></div>
+   <div class="set"><label for="cue-jump"><span id="jumplabel">Jump cue</span><small id="jumphint">Other shots from 25° to just below 60°.</small><small id="rating-jump" class="rating" role="status">Rating <span></span> / 100</small></label><span class="ui-select"><select class="ui-select__input" id="cue-jump" aria-labelledby="jumplabel" aria-describedby="rating-jump jumphint" data-slot="jump"></select></span></div>
+   <div class="set"><label for="cue-game">Playing cue<small>All remaining shots in other games and drills.</small></label><span class="ui-select"><select class="ui-select__input" id="cue-game" data-slot="game"></select></span></div>
+   <div class="set"><label for="cue-straight">14.1 cue<small>All remaining straight pool shots.</small></label><span class="ui-select"><select class="ui-select__input" id="cue-straight" data-slot="straight"></select></span></div>
+   <div id="cuecard" class="cuecard">
+    <div id="cuemetrics"><!-- generated: the four cues' metrics and scores (src/input/panel.js) --></div>
+    <p>R is the cue ball radius. Each score is out of 100. The rating weights the scores for that cue’s role.</p>
+    <details><summary>How cue ratings work</summary>
+     <p><strong>Squirt</strong> measures how far the cue ball turns from the aim line when the tip hits 0.4 R off centre. Less squirt means higher accuracy.</p>
+     <p><strong>Spin</strong> measures how far the tip can move from the centre before a miscue.</p>
+     <p><strong>Power</strong> compares ball speed with cue speed on a centre hit.</p>
+     <p><strong>Jump</strong> measures the peak height of a 45° stroke at 4 m/s.</p>
+     <p>Only plain and low-deflection maple have measured squirt values. Other shafts use estimates. Values for named cues come from game models and may differ from the manufacturers’ specifications.</p>
+    </details>
+   </div>
    </div>
    <h3>Balls</h3>
    <div class="rows">
@@ -1348,23 +1410,31 @@ html:has(#obsetup[open]){overflow:hidden}
   </section>
   <section role="tabpanel" id="set-view" aria-labelledby="tab-view" data-tab="view" hidden>
    <div class="rows">
-   <div class="set"><label for="previewlen">Prediction before release<small>Dashed paths show where the balls will go if you shoot now.</small></label><span class="ui-select"><select class="ui-select__input" id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></span></div>
-   <div class="set"><label for="guide">Aim guide<small>Ghost ball and the object ball's path</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="guide" checked></label></div>
+   <div class="set"><label for="previewlen">Shot prediction<small>Dashed lines predict the paths of the cue ball and the first ball it hits. Set power to update them.</small></label><span class="ui-select"><select class="ui-select__input" id="previewlen"><option value="off">Off</option><option value="short" selected>Short</option><option value="full">Full</option></select></span></div>
+   <div class="set"><label for="guide">Aim guide<small>The ghost ball marks contact.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="guide" checked></label></div>
    <div class="aim-key ui-panel" data-variant="legend" role="status"><span id="predictkey"></span><span id="ghostkey">Ghost ball</span><b id="nomarks" hidden>No aim marks</b></div>
-   <div class="set"><label for="trace">Trace after release<small>Follow the cue ball’s actual path as it rolls.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="trace"></label></div>
+   <div class="set"><label for="trace">Trace<small>Show the cue ball’s actual path.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="trace"></label></div>
    <div class="set"><label for="spots">Dotted cue ball<small>Shows the cue ball's spin</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="spots" checked></label></div>
-   <div class="set"><label for="speed">Live speed</label><span class="ui-select"><select class="ui-select__input" id="speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">1/10 speed</option></select></span></div>
+   <div class="set"><label for="speed">Live speed<small>Replay has its own speed.</small></label><span class="ui-select"><select class="ui-select__input" id="speed"><option value="1">Real time</option><option value="0.5">½ speed</option><option value="0.25">¼ speed</option><option value="0.1">1/10 speed</option></select></span></div>
    <div class="set"><label for="sound">Sound<small>All table sounds and pool hall ambience</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="sound" checked></label></div>
-   <div class="set"><label for="room">Pool hall ambience<small>On the welcome and game selection screens only</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="room" data-room></label></div>
+   <div class="set"><label for="room">Pool hall ambience<small>Plays only on the welcome and game selection screens.</small><small data-room-muted hidden>Turn on Sound to hear ambience.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="room" data-room></label></div>
    <div class="set"><label for="volume"><span id="volumelabel">Volume</span><small id="testnote" role="status"></small></label><span class="ui-select"><select class="ui-select__input" id="volume" aria-labelledby="volumelabel"><option value="1" selected>Full</option><option value="0.5">Medium</option><option value="0.25">Soft</option></select></span><button type="button" id="teststrike" class="ui-button" data-variant="secondary">Test strike</button></div>
-   <div class="set"><label for="bleedset"><span id="bleedlabel">Phone layout</span><small id="bleedhint"></small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="bleedset" aria-labelledby="bleedlabel" aria-describedby="bleedhint" checked></label></div>
+   <div class="set"><label for="bleedset"><span id="bleedlabel">Phone layout</span><small id="bleedhint">Fill the screen in Player mode when your phone is upright. Turn this off to keep the rails in view.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="bleedset" aria-labelledby="bleedlabel" aria-describedby="bleedhint" checked></label></div>
    </div>
   </section>
   <section role="tabpanel" id="set-ctl" aria-labelledby="tab-ctl" data-tab="ctl" tabindex="0" hidden>
-   <p class="xpline touchonly">On a phone in full screen:</p>
-   <dl class="keys ui-list" data-variant="recessed" id="touchhelp"><dt>Tap empty cloth</dt><dd>Show or hide the score and toolbar</dd><dt>Tap the cue ball</dt><dd>Open the spin control beside it</dd><dt>Tap an object ball</dt><dd>Aim at it full. Tap a pocket to aim the cut</dd><dt>Drag on the table</dt><dd>Turn the aim finely; the farther from the cue ball, the finer</dd><dt>◀ ▶</dt><dd>Nudge the aim a twentieth of a degree; hold to repeat</dd><dt>Pull back on the cue</dt><dd>Load power; let go to shoot, or slide back to the start to call it off</dd><dt>Drag the cue ball</dt><dd>Place it, with ball in hand</dd></dl>
-   <p class="xpline touchonly">Mouse, touch and keyboard</p>
-   <dl class="keys ui-list" data-variant="recessed" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
+   <h3 class="touchonly">Touch in portrait Player mode</h3>
+   <dl class="keys ui-list" data-variant="recessed" id="touchhelp">
+    <dt>Tap empty cloth</dt><dd>With Phone layout on, show or hide the score and toolbar.</dd>
+    <dt>Tap an object ball</dt><dd>Aim at its centre. Tap a pocket to aim the cut.</dd>
+    <dt>Call a shot</dt><dd>Use the call control to name the ball. Tap a pocket ring to call the pocket.</dd>
+    <dt>Drag on the table</dt><dd>Turn the cue. Drag farther from the cue ball for finer aim.</dd>
+    <dt>◀ ▶</dt><dd>Adjust aim by 0.05°. Hold to repeat.</dd>
+    <dt>Tap the cue ball</dt><dd>With Phone layout on, open the spin control. Stop centres the tip. Tap Draw, Follow, Left or Right again to switch strength. With Phone layout off, use the panel below the table. If hidden, select Show spin, cue angle and power on the toolbar.</dd>
+    <dt>Pull back on the cue</dt><dd>Pull farther for more power. Release to shoot. Slide back to the start to cancel.</dd>
+    <dt>Drag the cue ball</dt><dd>Place the cue ball when you have ball in hand.</dd>
+   </dl>
+   <div id="keyhelp"><!-- generated from src/input/bindings.js --></div>
   </section>
  </div>
 </dialog>

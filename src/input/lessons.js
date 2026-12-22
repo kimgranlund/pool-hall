@@ -5,7 +5,7 @@
 // each row does, and the touch gestures, are the lessons' own copy. Spec: the onboarding Claude Doc, Lesson catalogue.
 
 import { BINDINGS, SHOT_KEYS, capAt } from './bindings.js';
-import { STEP } from './gestures.js';
+import { FINE, STEP } from './gestures.js';
 
 /** @typedef {import('../contracts').LessonKey} LessonKey */
 /** @typedef {import('./bindings.js').ShotAction} ShotAction */
@@ -25,39 +25,50 @@ import { STEP } from './gestures.js';
 
 const num = (/** @type {number} */ x) => String(Number(x.toPrecision(3)));
 const POWER = /** @type {const} */ (['powerUp', 'powerDown']), SHOOT = /** @type {const} */ (['shoot']);
-const deg = num(STEP.aim*180/Math.PI);
+const deg = num(STEP.aim*180/Math.PI), fine = num(STEP.aim*FINE*180/Math.PI);
+const AIM_KEYS = /** @type {const} */ ([
+  { keys: ['aimLeft','aimRight'], what: `Turn the cue ${deg}° per press.` },
+  { keys: ['shift'], gesture: 'arrows', what: `Turn the cue ${fine}° per press.` },
+]);
+const AIM_TAPS = { gesture: 'Tap the 1.', chip: 'Tap the 1', what: 'Tap the marked corner.' };
+const SHOOT_KEYS = /** @type {const} */ ([
+  { keys: ['aimLeft','aimRight'], what: 'Aim.' }, { keys: POWER, what: 'Set power.' }, { keys: SHOOT, what: 'Shoot.' },
+]);
+const DRAW_KEYS = /** @type {const} */ ([
+  { keys: ['tipDown'], what: 'Lower the tip.' }, { keys: POWER, what: 'Set power.' }, { keys: SHOOT, what: 'Shoot.' },
+]);
 
 /** Each lesson's rows, by device (spec, Lesson catalogue; desk lists the pointer way first, then its keys). @type {Readonly<Record<LessonKey, Readonly<Record<LessonDevice, readonly RowSpec[]>>>>} */
 export const LESSON_ROWS = Object.freeze({
   'lesson-aim': {
-    desk: [{ gesture: 'Drag on the table', what: 'turns the cue round the cue ball' }, { keys: ['aimLeft', 'aimRight'], what: `turn it ${deg}° a press` }, { keys: ['shift'], gesture: 'drag or arrows', what: 'one tenth as far' }],
-    keys: [{ keys: ['aimLeft', 'aimRight'], what: `turn the cue ${deg}° a press` }, { keys: ['shift'], gesture: 'arrows', what: 'one tenth as far' }],
-    touch: [{ gesture: 'Tap the 1 ball', chip: 'Tap the 1', what: 'aims straight at it' }, { gesture: 'Then tap the pocket', chip: 'Tap the pocket', what: 'cuts it in there' }],
+    desk: [{ gesture: 'Drag on the table', what: 'Aim.' }, ...AIM_KEYS],
+    keys: AIM_KEYS,
+    touch: [AIM_TAPS],
   },
   'lesson-shoot': {
-    desk: [{ keys: ['stroke'], gesture: 'drag away', what: 'the distance is the power; let go to shoot' }, { gesture: 'Drag the power bar down', what: 'the same, on the bar' }, { keys: POWER, what: 'load more or less power' }, { keys: SHOOT, what: 'shoot' }],
-    keys: [{ keys: POWER, what: 'load more or less power' }, { keys: SHOOT, what: 'shoot' }],
-    touch: [{ gesture: 'Pull back on the cue', chip: 'Pull back', what: 'the pull is the power; let go to shoot' }],
+    desk: [{ keys: ['stroke'], gesture: 'drag away', what: 'Release to shoot.' }, ...SHOOT_KEYS],
+    keys: SHOOT_KEYS,
+    touch: [AIM_TAPS, { gesture: 'Pull back on the cue.', chip: 'Pull back', what: 'Release to shoot.' }],
   },
   'lesson-power': {
-    desk: [{ keys: ['stroke'], gesture: 'drag away', what: 'a short drag for a soft stroke' }, { keys: POWER, what: 'load more or less power' }, { keys: SHOOT, what: 'shoot' }],
-    keys: [{ keys: POWER, what: 'load more or less power' }, { keys: SHOOT, what: 'shoot' }],
-    touch: [{ gesture: 'A short pull on the cue', chip: 'Pull back', what: 'a soft stroke' }],
+    desk: [{ keys: ['stroke'], gesture: 'drag away', what: 'Drag less for a softer shot.' }, { keys: POWER, what: 'Set power.' }, { keys: SHOOT, what: 'Shoot.' }],
+    keys: [{ keys: POWER, what: 'Set power.' }, { keys: SHOOT, what: 'Shoot.' }],
+    touch: [{ gesture: 'Pull back a little.', chip: 'Pull back', what: 'Release to shoot.' }],
   },
   'lesson-draw': {
-    desk: [{ keys: ['stroke', 'shift'], chord: true, gesture: 'drag down', what: 'moves the tip low on the ball' }, { gesture: 'Press low on the spin control', what: 'the same, on the control' }, { keys: ['tipDown'], what: 'tip down a step' }, { keys: SHOOT, what: 'shoot' }],
-    keys: [{ keys: ['tipDown'], what: 'tip down a step' }, { keys: POWER, what: 'load more or less power' }, { keys: SHOOT, what: 'shoot' }],
-    touch: [{ gesture: 'Tap the cue ball, then Draw', chip: 'Tap the cue ball', what: 'the tip goes low' }, { gesture: 'Pull back on the cue', chip: 'Pull back', what: 'shoot' }],
+    desk: [{ keys: ['stroke', 'shift'], chord: true, gesture: 'drag down', what: 'Lower the tip.' }, { gesture: 'Spin control', what: 'Press below centre.' }, ...DRAW_KEYS],
+    keys: DRAW_KEYS,
+    touch: [{ gesture: 'Tap the cue ball.', chip: 'Tap the cue ball', what: 'Tap Draw.' }, { gesture: 'Pull back on the cue.', chip: 'Pull back', what: 'Release to shoot.' }],
   },
   'lesson-angle': {
-    desk: [{ keys: ['hold:angle'], gesture: 'drag up', what: 'raises the butt of the cue' }, { gesture: 'Drag the knob on the spin control’s rim', what: 'the same, on the dial' }, { keys: ['angleUp', 'angleDown'], what: `raise or lower ${num(STEP.elevation)}° a press` }],
-    keys: [{ keys: ['angleUp', 'angleDown'], what: `raise or lower the cue ${num(STEP.elevation)}° a press` }],
-    touch: [{ gesture: 'Tap the cue ball', chip: 'Tap the cue ball', what: 'opens the spin control' }, { gesture: 'Drag the knob on its rim', chip: 'Rim knob', what: 'raises the cue' }],
+    desk: [{ keys: ['hold:angle'], gesture: 'drag up', what: 'Raise the cue.' }, { gesture: 'Drag the knob on the spin control’s rim', what: 'Adjust the cue angle.' }, { keys: ['angleUp', 'angleDown'], what: `Adjust by ${num(STEP.elevation)}° per press.` }],
+    keys: [{ keys: ['angleUp', 'angleDown'], what: `Adjust by ${num(STEP.elevation)}° per press.` }],
+    touch: [{ gesture: 'Tap the cue ball', chip: 'Tap the cue ball', what: 'Open the spin control.' }, { gesture: 'Drag the knob on its rim', chip: 'Rim knob', what: 'Raise the cue.' }],
   },
   'lesson-call': {
     desk: [{ gesture: 'Drag the cue ball', what: 'place it' }, { keys: ['hold:call'], gesture: 'click a ball', what: 'call it' }, { gesture: 'Click a pocket ring', what: 'call the pocket' }],
-    keys: [{ keys: ['cueUp', 'cueLeft', 'cueDown', 'cueRight'], what: 'move the cue ball' }, { keys: ['callBall'], what: 'call the next ball' }, { keys: ['callPocket'], what: 'call the next pocket' }, { keys: SHOOT, what: 'shoot' }],
-    touch: [{ gesture: 'Drag the cue ball', chip: 'Drag the cue ball', what: 'place it' }, { gesture: 'Tap a ball, then a pocket mark', chip: 'Tap a pocket', what: 'call them' }],
+    keys: [{ keys: ['cueUp', 'cueLeft', 'cueDown', 'cueRight'], what: 'move the cue ball' }, { keys: ['callBall'], what: 'call the next ball' }, { keys: ['callPocket'], what: 'call the next pocket' }, { keys: SHOOT, what: 'Shoot.' }],
+    touch: [{ gesture: 'Drag the cue ball', chip: 'Drag the cue ball', what: 'place it' }, { gesture: 'Next ball', chip: 'Next ball', what: 'Call the ball.' }, { gesture: 'Next pocket', chip: 'Next pocket', what: 'Call the pocket.' }],
   },
 });
 

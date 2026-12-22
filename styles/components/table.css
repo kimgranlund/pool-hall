@@ -100,22 +100,15 @@
     .ui-table:where([data-variant=metrics]) :where(tr.note,tr.note td) { display: block; }
   }
 
-  /* Compact summary grids use two right-aligned columns with a shared label. */
-  .ui-table:where([data-variant=stats]) {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) auto auto;
-    gap: 1px 16px;
-    padding-top: 8px;
-    border-top: 1px solid var(--line);
-    text-align: left;
-  }
-  .ui-table:where([data-variant=stats]) :where(span) { color: var(--mute); }
-  .ui-table:where([data-variant=stats]) :where(.h,.n) { color: var(--ink); font-weight: 600; text-align: right; }
-  .ui-table:where([data-variant=stats]) :where(.h) {
-    max-width: 9em;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  /* Keep native table layout so each result retains its row and player headers. */
+  .ui-table:where([data-variant=stats]) { border-top: 1px solid var(--line); }
+  .ui-table:where([data-variant=stats]) :where(th,td) { padding: 1px 0; }
+  .ui-table:where([data-variant=stats]) :where(th[scope=row]) { font-weight: 400; }
+  .ui-table:where([data-variant=stats]) :where(.h,.n) {
+    color: var(--ink);
+    font-weight: 600;
+    padding-inline-start: var(--row-pad);
     white-space: nowrap;
   }
-  .ui-table:where([data-variant=stats]) :where(.n) { font-family:var(--font-display); font-stretch: 88%; }
+  .ui-table:where([data-variant=stats]) :where(.n) { font-family:var(--font-display); font-stretch:88%; }
 }

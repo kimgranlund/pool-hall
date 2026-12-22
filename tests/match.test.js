@@ -93,16 +93,16 @@ check('race: a race that is not a whole number of racks is refused', () => { try
   let h = toG({ state: structuredClone(g.st), balls: structuredClone(g.balls) });
   Object.assign(ball(h, 0), { x: d.target.x + 0.3*P.R, y: d.target.y });
   h = res(h, shot({ first: 1, pots: [pot(h, 1, d.pocket)] }));
-  check('stop shot: pocketed and stopped on the ring is made; the player then picks Next shot or Same shot again',
+  check('stop shot: pocketed and stopped on the ring is made; the player then picks New layout or Repeat layout',
     () => [h.st.drill.score === 1 && h.st.drill.tries === 1 && h.st.drill.streak === 1 && h.st.players[0].score === 1 && h.st.choice?.options.map(o => o.id).join() === 'next,again' && h.st.turn === 0, h.st.msg]);
   const layout = JSON.stringify(h.st.drill.layout);
   const again = choose(h, 'again');
-  check('stop shot: Same shot again lays out the same balls', () => [JSON.stringify(again.balls.map(b => [b.id, b.x, b.y])) === layout && !again.st.choice && again.balls.every(b => b.on), again.st.msg]);
+  check('stop shot: Repeat layout lays out the same balls', () => [JSON.stringify(again.balls.map(b => [b.id, b.x, b.y])) === layout && !again.st.choice && again.balls.every(b => b.on), again.st.msg]);
   // rolled past the ring: pocketed but missed
   let k = toG({ state: structuredClone(g.st), balls: structuredClone(g.balls) });
   Object.assign(ball(k, 0), { x: d.target.x + 4*P.R, y: d.target.y });
   k = res(k, shot({ first: 1, pots: [pot(k, 1, d.pocket)] }));
-  check('stop shot: pocketed but the cue ball rolled off the ring is a miss and says how far', () => [k.st.drill.score === 0 && k.st.drill.tries === 1 && /2\.0 balls from the spot/.test(k.st.msg), k.st.msg]);
+  check('stop shot: pocketed but the cue ball rolled off the ring is a miss and says how far', () => [k.st.drill.score === 0 && k.st.drill.tries === 1 && /^You potted the 1\. The cue ball stopped outside the ring, 2\.0 balls from the spot/.test(k.st.msg), k.st.msg]);
   let w = toG({ state: structuredClone(g.st), balls: structuredClone(g.balls) });
   w = res(w, shot({ first: 1, pots: [pot(w, 1, (d.pocket + 1) % 4)] }));
   let j = toG({ state: structuredClone(g.st), balls: structuredClone(g.balls) });
@@ -116,9 +116,9 @@ check('race: a race that is not a whole number of racks is refused', () => { try
   cuts.push(RU.cutAngle(g.st.drill, P));
   g = res(g, shot({ first: 1, pots: [pot(g, 1, g.st.drill.pocket)] }));
   check('cut shots: every layout is a cut between 15° and 55°', () => [cuts.every(a => a > 14.9 && a < 55.1), cuts.map(a => a.toFixed(0)).join(' ')]);
-  check('cut shots: the tenth attempt ends the set with the score', () => [g.st.winner === 0 && g.st.drill.tries === 10 && g.st.drill.score === 1 && /1 of 10/.test(g.st.msg) && RU.matchOver(g.st), g.st.msg]);
+  check('cut shots: the tenth attempt ends the set with the score', () => [g.st.winner === 0 && g.st.drill.tries === 10 && g.st.drill.score === 1 && /^Made the \d+° cut\.$/.test(g.st.msg) && RU.matchOver(g.st), g.st.msg]);
   g = next(g);
-  check('cut shots: Go again starts the same drill from 0', () => [g.st.game === 'drill' && g.st.drill.key === 'cut' && g.st.drill.tries === 0 && g.st.winner == null]); }
+  check('cut shots: Repeat drill starts the same drill from 0', () => [g.st.game === 'drill' && g.st.drill.key === 'cut' && g.st.drill.tries === 0 && g.st.winner == null]); }
 { let g = fresh('drill', { drill: 'lineup' });
   check('line-up: nine balls on the long string, ball in hand anywhere', () => [g.balls.filter(b => b.id).length === 9 && g.balls.filter(b => b.id).every(b => Math.abs(b.y - P.W/2) < 1e-12) && g.st.inHand === 'anywhere', g.st.msg]);
   for (const id of [1, 2, 3]) g = res(g, shot({ first: id, pots: [pot(g, id, 0)] }));
@@ -128,10 +128,10 @@ check('race: a race that is not a whole number of racks is refused', () => { try
   g = choose(g, 'next');
   check('line-up: the next run racks all nine again with ball in hand', () => [g.balls.every(b => b.on) && g.st.inHand === 'anywhere' && g.st.drill.streak === 0, g.st.msg]);
   g = res(g, shot({ first: 1, scratch: true, pots: [pot(g, 1, 0)] }));
-  check('line-up: a scratch ends the run and its ball does not count', () => [g.st.drill.score === 3 && g.st.drill.tries === 2 && /scratch/.test(g.st.msg), g.st.msg]);
+  check('line-up: a scratch ends the run and its ball does not count', () => [g.st.drill.score === 3 && g.st.drill.tries === 2 && /Scratch\. Run ended with 0 balls/.test(g.st.msg), g.st.msg]);
   g = choose(g, 'next');
   for (let id = 1; id <= 9; id++) g = res(g, shot({ first: id, pots: [pot(g, id, 2)] }));
-  check('line-up: clearing all nine ends the run; the third run ends the set', () => [g.st.winner === 0 && g.st.drill.score === 12 && g.st.drill.best === 9 && /12 balls in 3 runs/.test(g.st.msg), g.st.msg]); }
+  check('line-up: clearing all nine ends the run; the third run ends the set', () => [g.st.winner === 0 && g.st.drill.score === 12 && g.st.drill.best === 9 && /Cleared all 9 balls/.test(g.st.msg), g.st.msg]); }
 
 // --- drills with real physics: the layouts can be played as set
 /** Play one stroke on a drill layout to rest and referee it. */
@@ -145,7 +145,7 @@ function play(g, stroke) {
 { const r = seeded(5); let potted = 0, makeable = 0; const n = 12, miss = [];
   for (let i = 0; i < n; i++) {
     const g = toG(RU.newGame('drill', { params: P, rng: r }, table, { drill: 'stop' })), c = ball(g, 0), o = ball(g, 1), phi = Math.atan2(o.y - c.y, o.x - c.x);
-    if (/^Made|^Missed\. Pocketed/.test(play(g, { phi, b: -0.25, V: 1.6 }).st.msg)) potted++;
+    if (/^You potted the 1\. The cue ball stopped/.test(play(g, { phi, b: -0.25, V: 1.6 }).st.msg)) potted++;
     // a stop shot needs the draw matched to the distance: some stroke in a small grid must stop on the ring
     const ok = [-0.1, -0.2, -0.3, -0.4, -0.5].some(b => [1.4, 2.2].some(V => play(g, { phi, b, V }).st.drill.score === 1));
     if (ok) makeable++; else miss.push(`layout ${i}`);
@@ -197,7 +197,7 @@ function play(g, stroke) {
   const stun = (() => { const k = placed(lesson('lesson-draw'), o0.x - 3*P.R, o0.y - 3*P.R); return res(k, shot({ first: 1, pots: [pot(k, 1, 3)] })); })();
   const over = (() => { const k = placed(lesson('lesson-draw'), dt.x - 3*dt.r, dt.y - 3*dt.r); return res(k, shot({ first: 1, pots: [pot(k, 1, 3)] })); })();
   const dmiss = res(lesson('lesson-draw'), shot({ first: 1 }));
-  check('lessons: draw needs the pot and the ring; short asks for more draw, past for less, no pot says so', () => [between && drawn(lesson('lesson-draw')).st.winner === 0 && /More draw/.test(stun.st.msg) && /Less draw/.test(over.st.msg) && /Missed the pocket/.test(dmiss.st.msg), `${stun.st.msg} | ${over.st.msg} | ${dmiss.st.msg}`]);
+  check('lessons: draw needs the pot and the ring; short asks for more draw, past for less, no pot says so', () => [between && drawn(lesson('lesson-draw')).st.winner === 0 && /Lower the tip for more draw/.test(stun.st.msg) && /Use less draw/.test(over.st.msg) && /Missed the pocket/.test(dmiss.st.msg), `${stun.st.msg} | ${over.st.msg} | ${dmiss.st.msg}`]);
   // cue angle: a stroke never passes it (the controller judges the cue angle before any stroke)
   const an = res(lesson('lesson-angle'), shot({ first: 1 }));
   check('lessons: a stroke in the cue angle lesson does not pass it', () => [an.st.winner == null && an.st.choice?.options[0].id === 'again', an.st.msg]);

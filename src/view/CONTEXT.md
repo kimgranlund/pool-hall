@@ -17,7 +17,15 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 ## Decisions
 
+- On Welcome and Resume, use aria-disabled during a shot so the focused action keeps keyboard focus. The status line explains the wait and input guards both actions.
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
+
+- Keep result actions on one line. The description above the actions explains who breaks and which score carries forward. Match stats use player and row headers. In short landscape layouts the table disclosure is separate from the guide to its definitions.
+- Disabling a focused picker drops keyboard focus. Move focus to the selected Settings tab first and leave it there when the shot ends.
+- Use game.showRacks for game and rack units across setup, score and results. Format score signs only for display. Keep the game log description separate from the button name so the action stays in the accessible name.
+
+- Aiming and calling are separate actions. Keep the Call goal and explicit picks visible together, including after a miss. Reserve enough cloth to select the ball on narrow screens.
+- Result actions explain whether the next game keeps the score and who breaks. Only offer a second reset when it produces a different outcome. Match stats use credited balls, which can differ from the balls that fell.
 
 - Render the race as text on both layouts. Use games for 14.1 totals and explain bank debt beside the score. The thinking indicator remains visible in full bleed. Only a returned ball listed by the referee receives a temporary outline. The next press removes it. The Equipment sample renders a static corner at the visible size of its container.
 
@@ -94,7 +102,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - On desktop and full bleed the callout is placed once per lesson, build and device, in the table's corner farthest from the lesson's target (or
   across the table's top or bottom edge on a table under 520 px), with one layout read then, never per frame.
   Use the intersection of the table and its wrapper. Full bleed can crop both sides and either end, taking the lesson
-  name, counter or Skip action offscreen if the callout follows the outside rail.
+  name, counter or Choose a game action offscreen if the callout follows the outside rail.
 - During a lesson the key strip takes the score line's row and the score line and trays hide: a lesson has no score.
 - A lesson passed sets the drill's winner, but it is no finished drill: the end card does not show or take focus for
   it (`renderEnd`), and the callout counts the lesson's own place, not the record's step, which moves on at the pass.

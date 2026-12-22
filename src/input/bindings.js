@@ -19,13 +19,13 @@ import { CUE_STEP, FINE, REPLAY_RATES, REPLAY_SCRUB, STEP } from './gestures.js'
 /** @typedef {'pause' | 'back' | 'forward' | 'stop'} ReplayingAction what a key does while a replay runs */
 /** @typedef {import('../contracts').ToolState['tool'] | 'fine'} LegendKey */
 /**
- * @typedef {{ ctx: 'shot', keys: Readonly<Record<string, ShotAction>>, help: string, dt?: string }
+ * @typedef {({ ctx: 'shot', keys: Readonly<Record<string, ShotAction>>, help: string, dt?: string }
  *   | { ctx: 'mod', keys: Readonly<Record<string, ModAction>>, help: string, dt?: string, notMac?: readonly string[] }
  *   | { ctx: 'replay', keys: Readonly<Record<string, ReplayAction>>, help: string, dt?: string }
  *   | { ctx: 'replaying', keys: Readonly<Record<string, ReplayingAction>>, help: string, dt?: string }
  *   | { ctx: 'cancel' | 'player' | 'controls' | 'sound', keys: readonly string[], help: string, dt?: string }
  *   | { ctx: 'hold', keys: readonly string[], help: string, dt: string, legend: { k: LegendKey, text: string } }
- *   | { ctx: 'pointer' | 'note', dt: string, help: string, legend?: { k: LegendKey, text: string } }} Binding
+ *   | { ctx: 'pointer' | 'note', dt: string, help: string, legend?: { k: LegendKey, text: string } }) & {topic?: string}} Binding
  */
 
 /** KeyboardEvent.key, lower-cased for letters, as the table writes it; ' ' is Space. */
@@ -62,40 +62,40 @@ const FRACTION = /** @type {Record<number, string>} */ ({ 0.25: '¼', 0.5: '½',
 
 /** @type {readonly Binding[]} */
 export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
-  { ctx: 'pointer', dt: 'Drag on the table', help: 'Drag to turn the cue around the cue ball. Move farther from the cue ball for finer aim. A click or tap on empty cloth leaves the aim where it is', legend: { k: 'aim', text: 'Drag: turn the aim' } },
-  { ctx: 'pointer', dt: 'Click or tap an object ball', help: 'Aim at the ball full. Then click or tap a pocket to aim the cut. In a called shot, a pocket ring calls the pocket' },
-  { ctx: 'pointer', dt: '{shift} + drag', help: 'Fine: one tenth of the pointer\'s movement for aim, cue angle and the spin and power controls; press it during a stroke drag for a fine stroke', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
-  { ctx: 'note', dt: 'Hold {stroke} + {shift}', help: 'Show the cue ball face and cue angle beside the cue ball. Option (Alt) is not used: in Claude\'s artifact viewer it opens commenting' },
-  { ctx: 'pointer', dt: '{stroke} + {shift} + drag', help: 'Spin: where the tip meets the ball', legend: { k: 'spin', text: '{stroke}+{shift} spin' } },
-  { ctx: 'hold', keys: ['v'], dt: '[v@] + drag', help: 'Cue angle: drag up to raise the butt ([q@] and [e@] step it too)', legend: { k: 'angle', text: '[v@]+drag: cue angle' } },
-  { ctx: 'pointer', dt: '{stroke} + drag', help: 'Stroke: drag away from where you pressed, in any direction; the distance is the power. Release to shoot; back to the start, Esc or letting go of {stroke} first cancels', legend: { k: 'power', text: '{stroke} drag: stroke, release to shoot' } },
-  { ctx: 'pointer', dt: 'Touch: pull back on the cue', help: 'On a touch screen, press on the cue behind the cue ball and pull back along it; the pull is the power. Let go to shoot; slide back to the start to call it off' },
-  { ctx: 'hold', keys: ['c'], dt: '[c@] + click a ball', help: 'Call that ball; click a pocket ring to call the pocket', legend: { k: 'call', text: '[c@]+click: call a ball' } },
-  { ctx: 'pointer', dt: 'Touch: tap the cue ball', help: 'On a phone in full screen, open the spin control beside the cue ball, with Stop, Follow, Draw, Left and Right (tap one again for more); tap anywhere else to close it' },
-  { ctx: 'pointer', dt: 'Ball in hand: drag the cue ball', help: 'Place it anywhere the rules allow; it never lands on another ball' },
-  { ctx: 'shot', keys: { arrowleft: 'aimLeft', arrowright: 'aimRight' }, help: `Aim ${deg(STEP.aim)}° a press (${deg(STEP.aim*FINE)}° with Shift)` },
-  { ctx: 'shot', keys: { w: 'tipUp', a: 'tipLeft', s: 'tipDown', d: 'tipRight' }, help: 'Move the cue tip on the ball' },
-  { ctx: 'shot', keys: { q: 'angleDown', e: 'angleUp' }, help: `Lower or raise the cue ${num(STEP.elevation)}° (${num(STEP.elevation*FINE)}° with Shift)` },
-  { ctx: 'shot', keys: { r: 'powerUp', f: 'powerDown', arrowup: 'powerUp', arrowdown: 'powerDown' }, help: 'More or less power' },
-  { ctx: 'pointer', dt: 'Power bar', help: 'Drag down to load power, release to shoot. A click alone does nothing; Esc or a push back to the top calls it off' },
-  { ctx: 'shot', keys: { ' ': 'shoot', enter: 'shoot' }, dt: '[Space] or [Enter]', help: 'Shoot at the loaded power. In a drill, after a shot, set up the next one' },
-  { ctx: 'cancel', keys: ['escape'], help: 'Call off a stroke being loaded' },
-  { ctx: 'shot', keys: { b: 'callBall' }, help: 'Call the next ball by number (with Shift, the one before) when the game asks for a called ball. After the last comes "from your aim" again' },
-  { ctx: 'shot', keys: { o: 'callPocket' }, help: 'Call the next pocket clockwise round the table (with Shift, back the other way). After the last comes "from your aim" again' },
-  { ctx: 'shot', keys: { i: 'cueUp', j: 'cueLeft', k: 'cueDown', l: 'cueRight' }, help: `Ball in hand: move the cue ball ${num(CUE_STEP*100)} cm up, left, down or right on the screen (${num(CUE_STEP*FINE*1000)} mm with Shift)` },
-  { ctx: 'pointer', dt: 'Spin control (spin button)', help: 'Shown by the spin button in the toolbar, and from the start on a touch screen. The cue ball seen down the cue: press or drag on it for the tip. Drag the knob on its rim, or scroll with two fingers over it (two fingers on a touch screen), to raise or lower the cue; the ball tilts with the angle. The cloth shows while you hover or swipe' },
-  { ctx: 'note', dt: 'End of a rack or match', help: 'A card over the table gives the result, the score in the race and each player\'s match stats, with Next rack (Rematch once the race is won, Go again after a drill), Undo shot, New match and Change game. Enter takes the next step; Esc or × hides the card so you can look at the table' },
-  { ctx: 'note', dt: 'After each shot', help: 'Spin returns to a centre hit; the cue angle stays' },
-  { ctx: 'mod', keys: { z: 'undo', y: 'redo' }, notMac: ['y'], dt: '{stroke} + [Z]', help: 'Undo; add Shift to redo (Ctrl + Y also redoes off a Mac)' },
-  { ctx: 'replay', keys: { p: 'toggle' }, help: 'Replay the last shot; again to stop. The Replay button in the toolbar does the same; the scrub bar and speeds show beside the table while a replay runs' },
+  { topic: 'Aim and place the cue ball', ctx: 'pointer', dt: 'Click or tap an object ball', help: 'Aim at the centre of the ball. Click or tap a pocket to aim the cut. Use the call controls to call the shot.' },
+  { ctx: 'pointer', dt: 'Drag on the table', help: 'Turn the cue. Drag farther from the cue ball for finer aim. A click or tap on empty cloth leaves the aim unchanged.', legend: { k: 'aim', text: 'Drag: turn the aim' } },
+  { ctx: 'shot', keys: { arrowleft: 'aimLeft', arrowright: 'aimRight' }, help: `Aim ${deg(STEP.aim)}° per press (${deg(STEP.aim*FINE)}° with Shift).` },
+  { ctx: 'pointer', dt: '{shift} + drag', help: 'Move one tenth as far to adjust aim, spin, cue angle or power.', legend: { k: 'fine', text: '{shift} fine ×0.1' } },
+  { ctx: 'pointer', dt: 'Drag the cue ball', help: 'With ball in hand, place the cue ball where the rules allow.' },
+  { ctx: 'shot', keys: { i: 'cueUp', j: 'cueLeft', k: 'cueDown', l: 'cueRight' }, help: `With ball in hand, move the cue ball ${num(CUE_STEP*100)} cm up, left, down or right on the screen (${num(CUE_STEP*FINE*1000)} mm with Shift).` },
+  { topic: 'Call a shot', ctx: 'hold', keys: ['c'], dt: '[c@] + click a ball', help: 'Call the ball. Click a pocket ring to call the pocket.', legend: { k: 'call', text: '[c@]+click: call a ball' } },
+  { ctx: 'shot', keys: { b: 'callBall' }, help: 'Call the next ball by number. Hold Shift to go back. Cycle past the last ball to clear the selection.' },
+  { ctx: 'shot', keys: { o: 'callPocket' }, help: 'Call the next pocket. Hold Shift to go back. Cycle past the last pocket to clear the selection.' },
+  { topic: 'Power and shooting', ctx: 'pointer', dt: '{stroke} + drag', help: 'Drag farther for more power. Release the mouse button to shoot. Release {stroke} first to cancel. For finer power, press {shift} after the cue starts moving.', legend: { k: 'power', text: '{stroke} drag: stroke, release to shoot' } },
+  { ctx: 'pointer', dt: 'Pull back on the cue', help: 'Pull farther for more power. Release to shoot. Slide back to the start to cancel.' },
+  { ctx: 'shot', keys: { r: 'powerUp', f: 'powerDown', arrowup: 'powerUp', arrowdown: 'powerDown' }, help: 'Increase or decrease power.' },
+  { ctx: 'shot', keys: { ' ': 'shoot', enter: 'shoot' }, dt: '[Space] or [Enter]', help: 'Shoot at the set power. After a drill shot, advance to the next shot.' },
+  { ctx: 'pointer', dt: 'Power bar', help: 'Drag down to set power. Release to shoot. Drag back to the top to cancel.' },
+  { ctx: 'cancel', keys: ['escape'], help: 'Cancel the stroke before you release.' },
+  { topic: 'Spin and cue angle', ctx: 'note', dt: 'Hold {stroke} + {shift}', help: 'Show the cue ball and cue angle beside the shot.' },
+  { ctx: 'pointer', dt: '{stroke} + {shift} + drag', help: 'Move the cue tip to set spin. Hold both keys before you drag.', legend: { k: 'spin', text: '{stroke}+{shift} spin' } },
+  { ctx: 'shot', keys: { w: 'tipUp', a: 'tipLeft', s: 'tipDown', d: 'tipRight' }, help: 'Move the cue tip on the cue ball.' },
+  { ctx: 'hold', keys: ['v'], dt: '[v@] + drag', help: 'Drag up to raise the cue. Drag down to lower it.', legend: { k: 'angle', text: '[v@]+drag: cue angle' } },
+  { ctx: 'shot', keys: { q: 'angleDown', e: 'angleUp' }, help: `Lower or raise the cue by ${num(STEP.elevation)}° (${num(STEP.elevation*FINE)}° with Shift).` },
+  { ctx: 'pointer', dt: 'Spin control', help: 'If the panel is hidden, select Show spin, cue angle and power on the toolbar. Drag on the ball to set spin. Drag the handle on the rim or scroll over the ball to change the cue angle.' },
+  { ctx: 'pointer', dt: 'Tap the cue ball', help: 'In portrait Player mode with Phone layout on, open the spin control. Stop centres the tip. Tap Draw, Follow, Left or Right again to switch strength. Tap outside to close.' },
+  { ctx: 'note', dt: 'After each shot', help: 'Spin returns to a centre hit. The cue angle stays set.' },
+  { topic: 'Results and history', ctx: 'note', dt: 'Results', help: 'Press [Enter] for the main action. Press [Esc] or select × to hide the result and inspect the table.' },
+  { ctx: 'mod', keys: { z: 'undo', y: 'redo' }, notMac: ['y'], dt: '{stroke} + [Z]', help: 'Restore the previous table and score. Add {shift} to redo. Outside macOS, you can also redo with [Ctrl] + [Y].' },
+  { topic: 'Replay', ctx: 'replay', keys: { p: 'toggle' }, help: 'Replay the last shot. Press again to stop.' },
   { ctx: 'replay', keys: { '[': 'slower', ']': 'faster' }, dt: '[[] []]', help: `Replay speed (${REPLAY_RATES.map(r => `${FRACTION[r] ?? num(r)}×`).join(', ')})` },
-  { ctx: 'replaying', keys: { ' ': 'pause', arrowleft: 'back', arrowright: 'forward', escape: 'stop' }, dt: 'During a replay', help: `[Space] pauses, [←] [→] scrub ${FRACTION[REPLAY_SCRUB] ?? num(REPLAY_SCRUB)} s, [Esc] returns to the table` },
-  { ctx: 'player', keys: ['\\'], dt: '[\\] or the player mode button', help: 'Player mode: the game alone, full screen where the browser allows it (on an iPhone it fills the window). [Esc] leaves browser full screen; [\\] or the button leaves player mode. A link ending in #play opens in it' },
-  { ctx: 'controls', keys: ['h'], dt: '[h@], or a tap on the table', help: 'Focus the toolbar. On an upright phone in player mode, toggle the toolbar and score with [h@] or a tap on empty cloth. They hide when you aim, place the cue ball or start a stroke' },
-  { ctx: 'sound', keys: ['m'], help: 'Toggle all sound. Set volume and pool hall ambience in Settings, Aim & view' },
-  { ctx: 'note', dt: 'Keys button', help: 'Shows the key legend at the top of the window; it also shows by itself while a modifier is held' },
-  { ctx: 'note', dt: 'Toolbar', help: 'Hover or Tab to a button to see its name. On a narrow screen, focus More and press [↓] or [↑] to open at the first or last action. Use the arrows, [Home] or [End] to move. [Esc] returns to More. Fine aim and Live speed keep the menu open. Hold {stroke} to show the power bar when the shot controls are hidden' },
-  { ctx: 'note', dt: 'Upright phone or tall window', help: 'The table turns on its side when that makes it at least 15% longer (5% on a tablet held upright, and on a phone held upright unless that makes it more than 15% shorter), with the head end at the bottom; the trays stay under it' },
+  { ctx: 'replaying', keys: { ' ': 'pause', arrowleft: 'back', arrowright: 'forward', escape: 'stop' }, dt: 'During a replay', help: `[Space] pauses or resumes. [←] and [→] scrub ${FRACTION[REPLAY_SCRUB] ?? num(REPLAY_SCRUB)} s. [Esc] returns to the table.` },
+  { topic: 'Table and toolbar', ctx: 'player', keys: ['\\'], dt: '[\\] or the player mode button', help: 'Enter or leave Player mode. [Esc] exits browser full screen.' },
+  { ctx: 'controls', keys: ['h'], dt: '[h@]', help: 'Focus the toolbar. In portrait Player mode with Phone layout on, press [h@] or tap empty cloth to show or hide the toolbar and score.' },
+  { ctx: 'sound', keys: ['m'], help: 'Turn all sound on or off. Adjust volume and ambience in Settings → Aim & view.' },
+  { ctx: 'note', dt: 'Keys button', help: 'Show the keyboard shortcuts. Holding a modifier key also shows them.' },
+  { ctx: 'note', dt: 'Toolbar', help: 'Focus More and press [↓] or [↑] to open the menu. Use the arrows, [Home] or [End] to move. Press [Esc] to return to More.' },
+  { ctx: 'note', dt: 'Portrait layout', help: 'When the table turns, the head end is at the bottom. In the standard layout, ball trays stay below the table.' },
 ]));
 
 /**
@@ -158,7 +158,22 @@ export function termOf(b) {
   return letters.length && rest.length ? `${letters.join(' ')} or ${rest.join(' ')}` : caps.join(' ');
 }
 
-/** The Settings help list, as `<dt>`/`<dd>` markup. @param {readonly Binding[]} [rows] */
-export const helpHtml = (rows = BINDINGS) => rows.map(b => `<dt>${keyMarkup(termOf(b))}</dt><dd>${keyMarkup(b.help)}</dd>`).join('');
+/**
+ * The first binding in each task starts a new list. Keep the heading outside
+ * the list so every term still has exactly one action.
+ * @param {readonly Binding[]} [rows]
+ */
+export function helpHtml(rows = BINDINGS) {
+  let html = '';
+  for (const b of rows) {
+    if (b.topic || !html) {
+      if (html) html += '</dl>';
+      if (b.topic) html += '<h3>' + esc(b.topic) + '</h3>';
+      html += '<dl class="keys ui-list" data-variant="recessed">';
+    }
+    html += `<dt>${keyMarkup(termOf(b))}</dt><dd>${keyMarkup(b.help)}</dd>`;
+  }
+  return html ? html + '</dl>' : '';
+}
 /** The key legend at the top of the window: the rows that name a drag tool. @param {readonly Binding[]} [rows] */
 export const legendHtml = (rows = BINDINGS) => rows.flatMap(b => 'legend' in b && b.legend ? [`<span data-k="${b.legend.k}">${keyMarkup(b.legend.text)}</span>`] : []).join('\n');

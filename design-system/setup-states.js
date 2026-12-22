@@ -11,12 +11,12 @@ function teach({ p }, key) {
 const firstVisit = [
   {
     group: 'Welcome', id: 'welcome', label: 'First visit', target: '#obwelcome',
-    note: 'Show me starts the lessons. Skip goes to the game shelf. Change cycles through mouse, keyboard and touch hints.',
+    note: 'Start lessons opens the first of six lessons. Choose a game skips the lessons.',
     run: ({ p }) => p.onboarding.view.show('welcome')
   },
   {
     group: 'Welcome', id: 'welcome-keys', label: 'Keyboard only', target: '#obwelcome [data-ob=device]',
-    note: 'Change chooses a hint style. The next tap or key press keeps your choice.',
+    note: 'Change hints cycles through mouse, keyboard and touch instructions. The next tap or key press keeps your choice.',
     run({ p }) {
       p.onboarding.view.setDevice('keys');
       p.onboarding.view.show('welcome');
@@ -24,7 +24,7 @@ const firstVisit = [
   },
   {
     group: 'Welcome', id: 'welcome-back', label: 'Resume a lesson', target: '#obwelcome [data-ob=begin]',
-    note: 'An unfinished lesson replaces the mark and device hint with a reminder. Carry on resumes Spin.',
+    note: 'Resume lesson opens Spin, lesson 4 of 6. Choose a game opens game selection.',
     run({ p }) {
       p.onboarding.open('lesson-draw');
       p.onboarding.view.show('resume');
@@ -36,10 +36,10 @@ const lessons = [
   ...Object.entries(LESSON_COPY).map(([key, { name, line }], i) => ({
     group: 'Lessons', id: i ? key : 'lesson', label: (i + 1) + ' · ' + name, target: '#obcall',
     note: line + ' ' + ({
-      'lesson-shoot': 'Slide the cue back to zero before lifting to cancel the stroke.',
+      'lesson-shoot': 'To cancel, slide back to the starting point before you release.',
       'lesson-power': 'After a miss the marker shows where the cue ball stopped.',
       'lesson-angle': 'Use Raise to 40° or adjust the angle on the dial.',
-      'lesson-call': 'Use the card to place the cue ball, then check both calls before shooting.'
+      'lesson-call': 'Moving the cue ball is optional. Use Next ball and Next pocket to set the call.'
     }[key] ?? 'The spotlight follows the balls. The strip highlights the available inputs.'),
     run: ctx => teach(ctx, key)
   })),
@@ -53,11 +53,11 @@ const lessons = [
     }
   },
   {
-    group: 'Lessons', id: 'lesson-miss', label: 'After missed shots', target: '#obcall .obline',
-    note: 'After three misses the lesson gives a more specific hint. Try the shot or choose Skip to a game.',
+    group: 'Lessons', id: 'lesson-miss', label: 'After missed shots', target: '#obcall .obretry',
+    note: 'After three misses, select Show me to watch an example. Try the same shot when the example ends.',
     run(ctx) {
       teach(ctx, 'lesson-shoot');
-      for (let i = 0; i < SHOW_ME_AFTER; i++) ctx.p.onboarding.missed('lesson-shoot');
+      for (let i = 0; i < SHOW_ME_AFTER; i++) ctx.p.onboarding.missed('lesson-shoot', 'Missed the pocket.');
     }
   },
   {
@@ -72,7 +72,7 @@ const lessons = [
   },
   {
     group: 'Lessons', id: 'lesson-done', label: 'Done → next lesson', target: '#obcall',
-    note: 'At 40° the jump cue comes into use. Jump cue ready appears before Ball in hand and call opens.',
+    note: 'At 40° the lesson confirms the jump cue is ready. Call opens next. No shot is needed.',
     async run(ctx) {
       teach(ctx, 'lesson-angle');
       await ctx.wait('#obcall');
@@ -96,15 +96,15 @@ function shelf(id, label, target, note, game, opponent, steps = 0) {
 }
 
 const games = [
-  shelf('setup', 'Pick a game', '#obsetup', '9-ball, Club and a race to three are selected on entry. Start stays visible as you scroll. More options opens Settings. Back to table closes the shelf without starting.'),
+  shelf('setup', 'Choose a game', '#obsetup', '9-ball, Club and a race to three are selected on entry. Start match stays visible as you scroll. More options opens Settings. Back to table discards the selection.'),
   shelf('setup-eight', '8-ball · person', '[data-opp=human]', 'Pick Person to share the table. Move through the opponents with the arrow keys. Tab leaves the group.', 'eight', 'human'),
-  shelf('setup-ten', '10-ball · strong', '[data-opp=strong]', 'The opponent selector keeps the same four segments across match games. Start plays 10-ball against Strong.', 'ten', 'strong'),
-  shelf('setup-straight', '14.1 · points', '#oblenv', 'Choose 25, 50, 100 or 150 points. Switching games keeps the points and race targets separate until the shelf closes.', 'straight'),
+  shelf('setup-ten', '10-ball · strong', '[data-opp=strong]', 'The opponent selector keeps the same four segments across match games. Start match begins a 10-ball match against the Strong computer opponent.', 'ten', 'strong'),
+  shelf('setup-straight', '14.1 · points', '#oblenv', 'Choose 25, 50, 100 or 150 points. Switching games keeps the points and race targets separate until you leave game selection.', 'straight'),
   shelf('setup-one', 'One-pocket · open play', '[data-len="-1"]', 'At Open play, Shorter is unavailable. Longer returns to a race.', 'onepocket', 'club', -2),
   shelf('setup-bank', 'Bank pool · longest race', '[data-len="1"]', 'The longest race is 11. Longer dims at this limit. Shorter steps back to 9.', 'bank', 'pro', 4),
   ...[['stop', 'Stop shot'], ['cut', 'Cut shots'], ['lineup', 'Line-up']].map(([key, name]) =>
     shelf('setup-' + key, name + ' · solo', '[data-game="drill:' + key + '"]',
-      'A practice tile has no rack diagram. The opponent and match length rows disappear when you select a drill.', 'drill:' + key))
+      'Select a practice tile to see the task. The opponent and match length disappear. Select Start drill to practise.', 'drill:' + key))
 ];
 
 // Drive native controls. Rows that depend on a game change update on the next render.
@@ -157,14 +157,15 @@ function gameLog(success) {
 }
 
 const play = [
-  setting('play', 'settings-play', 'Play tab', '#game', 'The game menu groups matches and solo drills. Changes start a fresh match and Undo restores the previous game.'),
+  setting('play', 'settings-play', 'Play tab', '#game', 'Changing the game or target resets the score immediately. Close Settings and select Undo to reverse the last restart. Open Lessons to check progress. Back returns to Play.'),
   setting('play', 'play-race', 'Race · open play', '#race', 'Open play removes the race limit. Pick a number to bring it back.', ({ change }) => change('#race', '0')),
   setting('play', 'play-goal', 'Games and points', '#goal', '14.1 has two targets, the number of games to win and the points in each game.', ({ change }) => {
     change('#game', 'straight');
     change('#goal', '100');
   }),
   setting('play', 'play-drill', 'Drill selected', '#game', 'A solo drill hides the race, points and Player 2 settings.', ({ change }) => change('#game', 'drill:lineup')),
-  setting('play', 'play-computer', 'Computer opponent', '#p2', 'Choose a level for the second seat. A computer earns no experience points.', ({ change }) => change('#p2', 'strong')),
+  setting('play', 'play-computer', 'Computer opponent', '#p2', 'Choose Person or a computer level for Player 2. The computer can take its turn while Settings is open.', ({ change }) => change('#p2', 'strong')),
+  setting('play', 'lesson-list', 'Lessons', '#lessonlist', 'Start from Aim or choose a lesson. Completed lessons keep their progress. Back returns to Play.', ({ click }) => click('#lessonsbtn')),
   gameLog(true), gameLog(false)
 ];
 
@@ -180,7 +181,7 @@ function inHand(slot, label, game, angle) {
 }
 
 const equipment = [
-  setting('gear', 'equipment', 'Table finishes', '#pockets', 'Choose the pocket mouths and cloth. Rails and castings change the finish independently.'),
+  setting('gear', 'equipment', 'Table finishes', '#pockets', 'Read the corner width first and the side width second under Pocket widths. Rails and castings change the finish independently.'),
   setting('gear', 'equipment-tight', 'Tight pockets · fast cloth', '#cloth', 'Pro tight pockets and Simonis 760 use a different mouth width and friction. Check the black rails and nickel castings in the corner preview.', ({ change }) => {
     change('#pockets', 'protight');
     change('#cloth', 't760');
@@ -191,11 +192,11 @@ const equipment = [
   setting('gear', 'equipment-metal', 'Nickel castings', '#metal', 'Nickel replaces bronze at the corners and side pockets. The rails stay walnut.', ({ change }) => change('#metal', 'nickel')),
   setting('gear', 'cues', 'Cue rack · locked', '#cue-break', 'Open a cue menu. Locked builds show the experience points needed and cannot be selected.'),
   { ...setting('gear', 'cues-unlocked', 'Cue rack · unlocked', '#cue-break', 'A temporary profile with 400 racks won opens every build. The break cue is set to Hickory break.', ({ change }) => change('#cue-break', 'brk-hickory')), unlocked: true },
-  setting('gear', 'cues-second', 'Player 2 rack', '#cueseat', 'The second seat has its own four cues. Switch back to compare with Player 1.', ({ change }) => change('#cueseat', '1')),
+  setting('gear', 'cues-second', 'Player 2 rack', '#cueseat', 'Player 2 has four separate cue choices. Switch back to compare with Player 1.', ({ change }) => change('#cueseat', '1')),
   setting('gear', 'cues-jump', 'Jump cue · maple', '#cue-jump', 'Changing a jump cue updates its rating beside the menu and its measurements in the table.', ({ change }) => change('#cue-jump', 'jmp-maple')),
   setting('gear', 'cues-game', 'Playing cue · practice', '#cue-game', 'The no-squirt practice cue has a long name and zero squirt. Compare it with the measured builds in the table.', ({ change }) => change('#cue-game', 'pl-nosquirt')),
   setting('gear', 'cues-straight', '14.1 cue · house', '#cue-straight', 'Both playing slots list the same builds. Choosing House cue here only changes the 14.1 slot.', ({ change }) => change('#cue-straight', 'pl-house')),
-  setting('gear', 'rack-break', 'Break cue in hand', '#cuecard tr.hand', 'The comparison table pairs each physical measurement with its score. The final column weights them for each slot.'),
+  setting('gear', 'rack-break', 'Break cue in hand', '#cuecard tr.hand', 'The break cue handles all breaks. Open How cue ratings work to compare the scores out of 100 and the rating for each role.'),
   inHand('game', 'Playing cue in hand', 'nine', 0),
   inHand('straight', '14.1 cue in hand', 'straight', 0),
   inHand('jump', 'Jump cue in hand', 'nine', 35),
@@ -203,14 +204,14 @@ const equipment = [
 ];
 
 const view = [
-  setting('view', 'settings', 'Aim & view tab', '#previewlen', 'The preview, guide and trace each have their own setting. Use the arrow keys on a tab to change panels.'),
+  setting('view', 'settings', 'Aim & view tab', '#previewlen', 'Shot prediction, Aim guide and Trace work independently. Use the arrow keys on a tab to change panels.'),
   setting('view', 'view-trace', 'Trace on', '#trace', 'The trace records the cue ball’s path. Close Settings and play a shot to see it.', ({ click }) => click('#trace')),
-  setting('view', 'view-off', 'Preview and guide off', '#guide', 'Turning off the prediction and the dashed guide leaves the cue ball trace independently available.', ({ click, change }) => {
+  setting('view', 'view-off', 'Prediction and guide off', '#guide', 'Trace shows the cue ball’s actual path even with Shot prediction and Aim guide off.', ({ click, change }) => {
     change('#previewlen', 'off');
     click('#guide');
     click('#trace');
   }),
-  setting('view', 'view-full', 'Full preview · plain ball', '#spots', 'The preview can show the full path even when the cue ball dots are hidden.', ({ click, change }) => {
+  setting('view', 'view-full', 'Full prediction · plain ball', '#spots', 'Full prediction shows the paths of the cue ball and the first ball it hits, even with the dots off.', ({ click, change }) => {
     change('#previewlen', 'full');
     click('#spots');
   }),
@@ -221,7 +222,7 @@ const view = [
     click('#room');
     change('#volume', '0.25');
   }),
-  setting('view', 'view-bleed', 'Phone layout off', '#bleedset', 'Close Settings to see the standard phone layout. On desktop this preference applies the next time you use a phone layout.', ({ click }) => click('#bleedset')),
+  setting('view', 'view-bleed', 'Phone layout off', '#bleedset', 'Turn off Phone layout to keep the rails visible in portrait player mode. Close Settings to check the table.', ({ click }) => click('#bleedset')),
   setting('ctl', 'settings-controls', 'Controls tab', '#tab-ctl', 'Touch gestures appear before the key list on phones. Arrow keys move across the tabs. Home and End go to the first and last.'),
   setting('ctl', 'settings-keys', 'Key bindings', '#keyhelp', 'The keyboard list comes from the same bindings as the game shortcuts and lesson hints.')
 ];
