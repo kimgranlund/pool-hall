@@ -86,7 +86,16 @@ test('player mode: button, backslash and #play; Keys shows the legend', async ()
       assert.ok(lg.top >= 4 && lg.top <= 12 && lg.bottom < lg.table && lg.l >= lg.cl && lg.r <= lg.cr, `${w}x${h}: the legend sits at the top of the window, above the table, in its column ${JSON.stringify(lg)}`);
       await pg.close();
     }
-    await page.goto(srv.url + '#play'); await page.waitForSelector('.ball[data-id="0"]');
+    // A home-screen launch should use the same #play entry point under the Pages subdirectory.
+    const href = await page.locator('link[rel=manifest]').getAttribute('href');
+    const manifest = await (await page.request.get(new URL(href, srv.url).href)).json();
+    const base = new URL(href, 'https://kimgranlund.github.io/pool-hall/');
+    assert.equal(new URL(manifest.scope, base).href, 'https://kimgranlund.github.io/pool-hall/');
+    assert.equal(new URL(manifest.start_url, base).href, 'https://kimgranlund.github.io/pool-hall/#play');
+    assert.equal(new URL(manifest.icons[0].src, base).href, 'https://kimgranlund.github.io/pool-hall/icon.svg');
+    assert.equal(manifest.display, 'standalone');
+    await page.goto(new URL(manifest.start_url, new URL(href, srv.url)).href);
+    await page.waitForSelector('.ball[data-id="0"]');
     assert.equal(await on(), true, '#play opens in player mode');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }

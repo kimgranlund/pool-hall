@@ -1,6 +1,6 @@
 # Plan: full-bleed upright phone UI
 
-Status: Kim approved the plan on 16 Dec 2026. Steps 1 to 4 are built (step 3 in part, as its entry under Order of work says) and the layout is on by default on phones; what is left is Kim's check on an iPhone (#52) and the open questions in #51. The sections below are the plan as written, so "today" in them means before the build; the code's own record is in `src/view/CONTEXT.md` and `src/input/CONTEXT.md`. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
+Status: Kim approved the plan on 16 Dec 2026. Steps 1 to 4 are built with the decisions in #51. Upright touch phones use full bleed by default in player mode. Home-screen launches request a standalone window and open in player mode through `#play`. The remaining iPhone checks are in #52 and #6. The sections below are the plan as written, so "today" in them means before the build; the code's own record is in `src/view/CONTEXT.md` and `src/input/CONTEXT.md`. Kim's mockup of 16 Dec 2026 is the source: two Pro Max frames,
 one with a bare table and one with the score line and toolbar shown. Tracking is issue #50, Kim's decisions are #51 and the device
 check is #52. "Controls layer" below means the layer that a tap shows and hides. The word overlay already names the on-table guides
 in `src/view/overlay.js`.
@@ -323,7 +323,7 @@ step 4d the controls bring only the score line and the toolbar.
 1. **Built.** Crop geometry: `fit()` with the viewport size, `viewport-fit=cover` while it shows, the bleed layout with the layer hidden, the pocket
    mark clamp, and the geometry part of `bleed.test.js`.
 2. **Built** (the button is named Score and toolbar; in this step the controls are today's score line and toolbar). Tap detection with pointer ids, the toggle, the H key and its binding context, the Score and toolbar button, hiding rules and the first-run hint.
-3. The layer's content. **Built in part.** The score line shows each player's potted balls as dots under the name (stripes
+3. The layer's content. **Built with the revised controls approved in #51.** The score line shows each player's potted balls as dots under the name (stripes
    banded), and a static shade (`--scrim-table`) sits behind the score line and toolbar while the controls show. The
    toolbar took the Thumb geometry in PRs 94 and 95 (a More menu where the bar has no room) instead of the 8 buttons, and
    the spin and replay sheets came with step 4. The referee's message shows as a pill under the score line while the

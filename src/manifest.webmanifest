@@ -1,0 +1,11 @@
+{
+  "name": "Pool Hall",
+  "short_name": "Pool Hall",
+  "id": "../",
+  "scope": "../",
+  "start_url": "../#play",
+  "display": "standalone",
+  "icons": [
+    { "src": "../icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

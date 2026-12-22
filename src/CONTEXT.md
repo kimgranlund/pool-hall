@@ -10,6 +10,7 @@
 
 ## Decisions
 
+- Pages copies `src/` as a directory, so the web app manifest travels with the game. Its relative URLs resolve to the game root even under the repository path. Only home-screen launches start at `#play` automatically.
 - During a lesson example, render its own power and suspend the live controller. Otherwise the aim hold can pass while the player watches.
 
 - Copy link and the game log share the published game address in `main.js` (see README). A viewer can intercept the shot fragment before it reaches the game.
