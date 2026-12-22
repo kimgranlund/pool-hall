@@ -36,7 +36,7 @@ try {
   await page.goto(root + 'patterns.html#dialogs');
   await page.waitForSelector('#moment-host [data-ready=welcome]');
   const dialogIds = await page.locator('#moment option').evaluateAll(opts => opts.map(o => o.value));
-  assert.equal(dialogIds.length, 74);
+  assert.equal(dialogIds.length, 75);
   assert.equal(await page.locator('#state-list a[href^="#dialog-"]').count(), dialogIds.length);
   await page.click('#prev-state');
   assert.equal(await page.inputValue('#moment'), 'result-lineup');
@@ -84,6 +84,7 @@ try {
     'setup-one': '[data-len="-1"][aria-disabled=true]',
     'setup-bank': '[data-len="1"][aria-disabled=true]',
     'log-manual': '#retrylog',
+    'lesson-list': '#lessonlist[open] #lessonsall',
     'view-sound': '#teststrike:enabled',
     'aim-place': '#placecue',
     'aim-call': '#callball',
@@ -124,15 +125,15 @@ try {
       return issues.map(s => article.dataset.device + ' ' + s);
     }), required[id]);
     if (failures.length) { console.error(id, failures); errors.push(id); }
-    if (id === 'settings-play') {
+    if (id === 'lesson-list') {
       // The Lessons picker opens above Play. Back must leave Play in place.
       for (const device of ['desktop', 'phone']) {
         const live = page.frameLocator(`#moment-host [data-device="${device}"] iframe`);
-        await live.locator('#lessonsbtn').click();
         const list = live.locator('#lessonlist[open]');
         await list.waitFor();
         assert.equal(await list.locator('[data-start-lesson]:visible').count(), 6);
-        for (const key of await list.locator('button:visible').evaluateAll(buttons => buttons.map(b => b.id))) seen.add(key);
+        const options = page.locator(`#moment-host [data-device=${device}] .probe select option`);
+        assert.ok((await options.allTextContents()).includes('Start Aim'), 'Inspect Lessons above Play');
         await list.locator('#lessonsback').click();
         await live.locator('#settings[open] #tab-play[aria-selected=true]').waitFor();
       }

@@ -2,6 +2,8 @@
 
 ## Ownership
 
+- Inspect the top dialog in the same order the game opens them. The game shelf can open Settings and Settings can open Lessons. Use `activeDialog` in [moments.js](moments.js) for both control selection and component previews so a covered panel cannot supply the measurements.
+
 The game owns how it looks and behaves. The guide owns navigation, explanations and the choice of examples.
 Read [brand](../docs/brand.md), [Thumb](../docs/geometry.md) and the [phone plan](../docs/mobile-full-bleed.md) alongside the relevant implementation. When they disagree, record the difference in the [source map](PLAN.md) before changing a rule. Show the adopted drawings in the icon gallery.
 

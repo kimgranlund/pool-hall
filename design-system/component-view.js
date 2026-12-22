@@ -1,4 +1,4 @@
-import { gameFrame, prepareSample } from './moments.js';
+import { activeDialog, gameFrame, prepareSample } from './moments.js';
 import { cssDimensions } from './guide-style.js';
 import { POCKET_TARGET_PX } from '../src/input/controls.js';
 import { absent } from './component-library.js';
@@ -61,7 +61,7 @@ function measurement(cell, target, el) {
   field('Radius',r.label);
   field('Padding',values(css.padding));
   field('Gap',values(css.gap));
-  if (el.matches('#settings')) {
+  if (el.matches('#settings,#lessonlist')) {
     // The scrollable body and fixed header own the insets, not the dialog.
     const header = win.getComputedStyle(el.querySelector('.sethead'));
     const body = win.getComputedStyle(el.querySelector('.setbody'));
@@ -227,7 +227,7 @@ async function start(host) {
     function refresh() {
       pending = false;
       if (signal.aborted) return;
-      const el = pick(), dialog = doc.querySelector('dialog:modal');
+      const el = pick(), dialog = activeDialog(doc);
       const visible = el?.checkVisibility({visibilityProperty:true}) && el.offsetWidth &&
         (!dialog || dialog.contains(el));
       // When the action closes the control, follow the game. Restore the

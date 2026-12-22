@@ -58,6 +58,11 @@ export const components = [
     ['Race to', '#race', 'settings-play play-race play-goal'],
     ['Points', '#goal', 'play-goal'],
     ['Player 2', '#p2', 'settings-play play-computer'],
+    ['Open lessons', '#lessonsbtn', 'settings-play'],
+    ['Lessons dialog', '#lessonlist', 'lesson-list'],
+    ['Back to Play', '#lessonsback', 'lesson-list'],
+    ['Start all lessons', '#lessonsall', 'lesson-list'],
+    ['Start one lesson', '[data-start-lesson]', 'lesson-list', '.set:has([data-start-lesson])'],
     ['Copy game log', '#logbtn', 'settings-play log-copied log-manual'],
     ['Log feedback', '#lognote', 'log-copied log-manual', '#lognote', true],
     ['Retry log', '#retrylog', 'log-manual'],
@@ -180,13 +185,13 @@ export const componentIndex = {
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
-    'Hide result', 'Show result'
+    'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson'
   ],
   Callout: ['Lesson callout', 'Tap hint', 'First contact'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
   Checkbox: switches,
   Dial: ['Angle dial'],
-  Dialog: ['Game selection dialog', 'Settings dialog', 'Choice card', 'Result card'],
+  Dialog: ['Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Choice card', 'Result card'],
   Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
   Input: ['Selected link', 'Game log'],
@@ -219,6 +224,10 @@ function note(labels, text) {
   for (const label of labels) guidance.set(label,text);
 }
 
+note(['Lessons dialog','Open lessons','Back to Play'],
+  'Open Lessons from Play. Back returns to the same tab without starting a lesson.');
+note(['Start all lessons','Start one lesson'],
+  'Start from Aim or choose a lesson by name. Keep progress beside the lesson title.');
 note(['Welcome action','Start'],
   'Use the ivory primary button for the next step. Keep the alternative visible beside it.');
 note(['Choose a game','Back to table'],

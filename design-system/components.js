@@ -440,7 +440,7 @@ const extraStates = new Map([
 
 // Long rows get the full width above their pair of native-size examples.
 const wide = new Set(['Opponent','Tab strip','Game log','Welcome card','Input strip','Game selection dialog',
-  'Settings dialog','Settings header','Log feedback','Aim key','Key list','Rails','Castings','Experience',
+  'Settings dialog','Lessons dialog','Settings header','Log feedback','Aim key','Key list','Rails','Castings','Experience',
   'Cue metrics','Game controls','Key legend','Table','Aim lines','Score','Choice card','Result card']);
 
 export function componentGallery(game) {
