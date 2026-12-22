@@ -274,7 +274,8 @@ async function standaloneCheck(page, touch) {
   const solidMenus = await menuSizes();
   assert.equal(solidMenus.length,25);
   assert.ok(await panels.evaluateAll(nodes => nodes.every(n =>
-    getComputedStyle(n).backdropFilter === 'none' && n.scrollWidth <= n.clientWidth &&
+    getComputedStyle(n).backdropFilter === 'none' && getComputedStyle(n).borderRadius === '29px' &&
+    n.scrollWidth <= n.clientWidth &&
     [...n.children].every(row => row.matches('.ui-menu__item.ui-button') &&
       row.offsetHeight === 48 && row.scrollWidth <= row.clientWidth))));
   const finishMenu = menu.getByRole('switch',{name:'Liquid glass'});

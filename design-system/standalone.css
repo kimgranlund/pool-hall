@@ -56,8 +56,8 @@ h1 { font-size:var(--text-h1) }
 .menu-example > [role=menu] { width:100% }
 .menu-example output { align-self:center; color:var(--mute); font-variant-numeric:tabular-nums }
 .menu-actions { display:flex; gap:var(--row-pad) }
+.toolbar-disclosure,.menu-example { --bar-h:calc(var(--control-h) + 2 * var(--bar-pad) + 2px) }
 .toolbar-disclosure {
-  --bar-h:calc(var(--control-h) + 2 * var(--bar-pad) + 2px);
   display:grid; justify-items:start; gap:var(--caption-gap)
 }
 .button-disclosure { display:grid; justify-items:start; gap:var(--row-pad); align-self:start }

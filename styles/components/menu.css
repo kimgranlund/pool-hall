@@ -22,7 +22,7 @@
     padding: var(--bar-pad);
     background: var(--bg2);
     border: 1px solid var(--line);
-    border-radius: calc(var(--control-h)/2 + var(--bar-pad) + 1px);
+    border-radius: calc(var(--bar-h)/2);
     box-shadow: var(--shadow-pod);
   }
   .ui-menu:where(:popover-open,[data-open]):where(:has(:is(:focus-visible,[data-look=focus]))) {
