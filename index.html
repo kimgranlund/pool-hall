@@ -512,7 +512,9 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 /* settings: Thumb geometry (docs/geometry.md). A 36 px panel with 24 px padding; the rows sit in inset lists whose 12 px
    corner is the panel's less its padding, so they nest concentric. Controls are 48 px pills; the shared Tabs track
    extends each hit area to 44 px. */
-#settings{width:min(760px,94vw);max-height:88vh}
+#settings,#lessonlist{width:min(760px,94vw);max-height:88vh}
+#lessonlist{width:min(480px,94vw);max-height:88dvh}
+#lessonlist .set{grid-template-columns:minmax(0,1fr) auto}
 html:has(#settings[open]){overflow:hidden}
 #settings .rating{color:var(--ink)}
 .length-note,#teststrike{grid-column:1/-1}
@@ -1305,6 +1307,7 @@ html:has(#obsetup[open]){overflow:hidden}
    <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small id="racehint"></small></label><span class="ui-select"><select class="ui-select__input" id="race" aria-labelledby="racelabel" aria-describedby="racehint"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></span><small id="racenote" class="length-note" role="status"></small></div>
    <div class="set" id="p2wrap"><label for="p2">Player 2<small>Who plays the second seat</small></label><span class="ui-select"><select class="ui-select__input" id="p2"><option value="">Human</option><option value="club">Computer: club</option><option value="strong">Computer: strong</option><option value="pro">Computer: pro</option></select></span></div>
    <div class="set" id="goalwrap" hidden><label for="goal"><span id="goallabel">Points per game</span><small id="goalhint">Set the target for each game. <span class="match-now">Changing it restarts the match.</span></small></label><span class="ui-select"><select class="ui-select__input" id="goal" aria-labelledby="goallabel" aria-describedby="goalhint"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></span><small id="goalnote" class="length-note" role="status"></small></div>
+   <div class="set"><label for="lessonsbtn">Practice<small>Choose a lesson or play through all six.</small></label><button type="button" id="lessonsbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Lessons</button></div>
    <div class="set"><label for="logbtn">Game log<small>Every shot this visit, each with a link that replays it: copy it and paste it to report how a game went</small></label><button id="logbtn" type="button" class="ui-button" data-variant="secondary">Copy</button></div>
    </div>
    <p id="lognote" class="xpline ui-status-message" role="status" hidden></p>
@@ -1359,6 +1362,17 @@ html:has(#obsetup[open]){overflow:hidden}
    <p class="xpline touchonly">Mouse, touch and keyboard</p>
    <dl class="keys ui-list" data-variant="recessed" id="keyhelp"><!-- generated from src/input/bindings.js --></dl>
   </section>
+ </div>
+</dialog>
+<dialog id="lessonlist" class="ui-dialog" data-variant="sheet" aria-labelledby="lessonstitle">
+ <div class="sethead ui-panel" data-variant="header"><h2 id="lessonstitle">Lessons</h2><button id="lessonsback" type="button" class="ui-button" data-variant="secondary">Back</button></div>
+ <div class="setbody ui-panel" data-variant="body">
+  <div class="rows">
+   <div class="set"><label for="lessonsall">All lessons<small>Start from Aim. Keep your progress.</small></label><button id="lessonsall" type="button" class="ui-button" data-variant="primary">Start</button></div>
+  </div>
+  <h3>Start from a lesson</h3>
+  <div class="rows" id="lessonitems"></div>
+  <p id="lessonwait" role="status" class="xpline" hidden>Wait for the balls to stop.</p>
  </div>
 </dialog>
 <!-- The write-up lives in doc.html only; it is loaded here so the page reads as one. -->

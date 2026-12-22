@@ -77,6 +77,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 - The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
   Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
+- Build the Settings lesson list when opened using the callout titles and order. Rebuilding every frame would lose keyboard focus.
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
   `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title, instruction and recovery hint
   (`LESSON_COPY`). Without a source the callout shows its sentence alone and the strip stays hidden.

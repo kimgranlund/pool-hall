@@ -19,7 +19,7 @@ import { capOfEvent, lessonHints } from './lessons.js';
  * What input needs of the flow: the app's onboarding record (src/app/onboarding.js), the computer opponent, and the
  * screen entry() chose for this visit.
  * @typedef {object} FlowPorts
- * @property {Pick<import('../app/onboarding.js').Onboarding, 'state' | 'begin' | 'resume' | 'skip'>} record
+ * @property {Pick<import('../app/onboarding.js').Onboarding, 'state' | 'begin' | 'resume' | 'skip' | 'open'>} record
  * @property {(level: null | 'club' | 'strong' | 'pro') => void} setOpponent
  * @property {'welcome' | 'resume' | null} first
  */
@@ -70,6 +70,31 @@ export function bindOnboarding(c, view, sh, flow) {
   /** The setup closes without Start: a lesson left on the table gives way to the default game. */
   const closeSetup = () => { sh.lengths = {}; ob.show(null); if (c.model().match.drill?.key.startsWith('lesson-')) { c.newGame('nine'); view.clearTrace(); } };
   const lessonOn = () => ob.screen() === 'lesson';
+
+  const list = /** @type {HTMLDialogElement} */ (document.querySelector('#lessonlist'));
+  const wait = /** @type {HTMLElement} */ (document.querySelector('#lessonwait'));
+  document.getElementById('lessonsbtn')?.addEventListener('click', () => {
+    ob.listLessons(flow.record.state());
+    wait.hidden = true;
+    list.showModal();
+    list.querySelector('.setbody')?.scrollTo(0, 0);
+  });
+  list.addEventListener('click', e => {
+    const button = e.target instanceof Element ? e.target.closest('button') : null;
+    if (e.target === list || button?.id === 'lessonsback') { list.close(); return; }
+    if (!button) return;
+    if (c.model().mode === 'run') { wait.hidden = false; wait.scrollIntoView({ block: 'nearest' }); return; }
+    const key = /** @type {LessonKey | undefined} */ (button.dataset.startLesson);
+    if (key) flow.record.open(key);
+    else if (button.id === 'lessonsall') flow.record.begin();
+    else return;
+    if (advancing) { clearTimeout(advancing); advancing = null; }
+    list.close();
+    settings.close();
+    const step = flow.record.state().step;
+    if (step) openLesson(step);
+    requestAnimationFrame(() => document.getElementById('table')?.focus({ preventScroll: true }));
+  });
 
   // Native cancel also covers the system Back gesture. Only the top dialog receives it.
   setup.addEventListener('cancel', e => { e.preventDefault(); closeSetup(); });
@@ -168,7 +193,7 @@ export function bindOnboarding(c, view, sh, flow) {
 
   // the lesson's end: the controller judges it (src/app/controller.js); a pass shows Done, then the next step opens
   setInterval(() => {
-    if (!lessonOn() || advancing) return;
+    if (!lessonOn() || settings.open || advancing) return;
     const m = c.model(), key = m.match.drill?.key;
     if (!key?.startsWith('lesson-') || m.mode === 'run') return;
     if (m.match.winner === 0) {
@@ -176,7 +201,7 @@ export function bindOnboarding(c, view, sh, flow) {
         advancing = null;
         // only from the lesson that passed, still showing Done: anything that replaced it meanwhile (a new game) stays
         const now = c.model().match;
-        if (!lessonOn() || now.drill?.key !== key || now.winner !== 0) return;
+        if (!lessonOn() || settings.open || now.drill?.key !== key || now.winner !== 0) return;
         const next = flow.record.state().step;
         if (next && next !== key) openLesson(next); else toSetup();
       }, DONE_MS);

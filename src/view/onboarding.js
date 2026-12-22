@@ -320,6 +320,16 @@ export function createOnboardingView(els) {
         putAttr(call, 'inert', m.mode === 'run' ? '' : null);
       }
     },
+    /** Build the Lessons page when opened. Use the same titles and order as the callout.
+     * @param {NonNullable<Model['onboarding']>} state */
+    listLessons(state) {
+      putHtml($('#lessonitems'), ORDER.map((key, i) => {
+        const status = state.passed.includes(key) ? 'Passed' : state.step === key ? 'In progress' : 'Not started';
+        const title = esc(LESSON_COPY[key].name);
+        return `<div class="set"><label for="start-${key}">${i + 1}. ${title}<small>${status}</small></label>
+          <button type="button" id="start-${key}" data-start-lesson="${key}" class="ui-button" data-variant="secondary" aria-label="Start ${title}">Start</button></div>`;
+      }).join(''));
+    },
     /** Show a screen of the flow, or none. @param {Screen} s */
     show(s) { screen = s; },
     /** The screen shown. @returns {Screen} */
