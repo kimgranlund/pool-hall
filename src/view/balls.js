@@ -58,7 +58,6 @@ export function makeBallView(id, M, SET, ambGroup, lampGroups) {
     const t = tile(ori, 'num', r*1.02, r*1.02, [0, 0, s], [s, 0, 0], r*1.006); tiles.push({ u: [0, 0, s], e: t });
     t.textContent = String(id); t.style.fontSize = (r*0.6) + 'px';
     if (id === 6 || id === 9) t.classList.add('und');   // WPA spec 16: 6 and 9 are underscored
-    if (SET.ring) t.classList.add('rimmed');   // not 'ring': that is the motion-blur trail's class
   }
   if (id === 0) {
     const dots = el('dots', ori);

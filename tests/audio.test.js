@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAudio, MAX_VOICES, LOOKAHEAD, KNOCK, PAN, MASTER } from '../src/audio/index.js';
-import { RECIPES, pulseGain, pulseLength, voiceOf, levelOf } from '../src/audio/voices.js';
+import { RECIPES, pulseGain, pulseLength, voiceOf, levelOf, contact } from '../src/audio/voices.js';
 
 /** A fake context: every node is a plain object; started sources land in `started` with their start time. */
 function fakeContext() {
@@ -16,11 +16,11 @@ function fakeContext() {
     suspend() { c.suspended++; c.state = 'suspended'; return Promise.resolve(); },
     createGain() { const g = node({ gain: param(1) }); c.gains.push(g); return g; },
     createStereoPanner() { const p = node({ pan: param(0), cut: false, disconnect() { p.cut = true; } }); c.panners.push(p); return p; },
+    createConvolver() { c.reflections = node({ normalize: true, buffer: null }); return c.reflections; },
     createDynamicsCompressor() { c.limiter = node({ threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003), release: param(0.25) }); return c.limiter; },
     createBiquadFilter() { return node({ type: '', frequency: param(350), Q: param(1) }); },
     createBuffer(ch, n) { const d = new Float32Array(n); return { getChannelData: () => d }; },
-    createOscillator() { const o = node({ frequency: param(440), start(t) { c.started.push({ kind: 'osc', f: o.frequency.value, t }); }, stop(t) { o.stopped = t; }, onended: null }); c.sources.push(o); return o; },
-    createBufferSource() { const s = node({ buffer: null, loop: false, start(t = 0) { c.started.push({ kind: 'noise', loop: s.loop, t }); }, stop(t) { s.stopped = t; }, onended: null }); c.sources.push(s); return s; },
+    createBufferSource() { const s = node({ buffer: null, loop: false, start(t = 0) { c.started.push({ kind: 'buffer', loop: s.loop, t }); }, stop(t) { s.stopped = t; }, onended: null }); c.sources.push(s); return s; },
   };
   return c;
 }
@@ -38,18 +38,29 @@ test('audio: nothing is made or played before the first gesture unlocks it', () 
 
 test('audio: the master runs into a fast compressor set as a limiter', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
+  assert.equal(c.gains[0].gain.value, 0.5, '6 dB of output headroom');
   assert.ok(c.limiter && c.limiter.threshold.value <= -1 && c.limiter.ratio.value >= 20 && c.limiter.attack.value <= 0.002, JSON.stringify(c.limiter?.threshold));
+});
+
+test('audio: room reflections leave the direct attack clear and decay after the first taps', () => {
+  const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
+  const response = c.reflections.buffer.getChannelData(0);
+  const peak = samples => Math.max(...samples.map(Math.abs));
+  assert.equal(c.reflections.normalize, false);
+  assert.equal(peak(response.slice(0, .006*c.sampleRate)), 0);
+  assert.ok(peak(response) > .1 && peak(response) < .25);
+  assert.ok(peak(response.slice(.25*c.sampleRate)) < .005);
 });
 
 test('audio: an event plays at its own time inside the frame, stretched by the time scale', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
   const base = c.started.length;
   a.play(frame([click(0.010)], { playhead: 0.016 }));
-  const t1 = c.started.slice(base).filter(s => s.kind === 'osc').map(s => s.t);
+  const t1 = c.started.slice(base).map(s => s.t);
   assert.ok(t1.length > 0 && t1.every(t => Math.abs(t - (10 + LOOKAHEAD - 0.006)) < 1e-12), `${t1}`);
   const at = c.started.length;
   a.play(frame([click(0.010)], { playhead: 0.016, timeScale: 0.5 }));
-  const t2 = c.started.slice(at).filter(s => s.kind === 'osc').map(s => s.t);
+  const t2 = c.started.slice(at).map(s => s.t);
   assert.ok(t2.every(t => Math.abs(t - (10 + LOOKAHEAD - 0.012)) < 1e-12), `half speed: ${t2}`);
   // a sound from long ago is not scheduled in the past
   const late = c.started.length;
@@ -84,7 +95,9 @@ test('audio: no more than the voice cap sound at once, and the quietest are the 
 test('audio: a voice lasts as long as its longest partial, and its nodes go only when that one ends', () => {
   for (const kind of ['ball', 'cushion', 'pocket', 'miscue']) {
     const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
-    const from = c.sources.length; a.play(frame([click(0.01, 2, kind)]));
+    const from = c.sources.length;
+    const event = { ...click(0.01, 2, kind), depth: 1 };
+    a.play(frame([event]));
     const mine = c.sources.slice(from), longest = Math.max(...mine.map(s => s.stopped));
     const hooked = mine.filter(s => s.onended);
     assert.equal(hooked.length, 1, `${kind}: one source frees the voice`);
@@ -98,9 +111,10 @@ test('audio: a voice ends at its own time, and hush stops every voice now', () =
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
   a.play(frame([click(0.01), click(0.012)]));
   assert.equal(a.state().voices, 2);
+  const from = c.sources.length;
   c.currentTime += 1; a.play(frame([click(0.01)]));
   assert.equal(a.state().voices, 1, 'the two from a second ago have ended');
-  const from = c.sources.length - 4; a.hush();
+  a.hush();
   assert.equal(a.state().voices, 0);
   assert.ok(c.sources.slice(from).every(s => s.stopped <= c.currentTime + 0.02), 'stopped within a fade of now');
 });
@@ -112,7 +126,7 @@ test('audio: a pocket that holds balls knocks after the drop; pan follows the ta
   assert.ok(empty.every(s => Math.abs(s.t - at) < 1e-12), 'an empty pocket: the drop only');
   assert.ok(full.some(s => Math.abs(s.t - (at + KNOCK)) < 1e-12) && full.length > empty.length, 'a ball already there: a knock after it');
   assert.ok(Math.abs(c.panners.at(-1).pan.value - PAN) < 1e-12, 'the foot end pans right');
-  const master = c.gains[0];
+  const master = c.gains[1];
   a.setVolume(0.5); assert.ok(Math.abs(master.gain.calls.at(-1)[1] - MASTER*0.5) < 1e-12);
   a.setEnabled(false); assert.equal(master.gain.calls.at(-1)[1], 0);
 });
@@ -128,11 +142,29 @@ test('audio: off, hidden or muted schedules nothing; hidden suspends the context
   a.play(frame([click(0.01)])); assert.ok(c.started.length > n, 'shown again');
   n = c.started.length; a.setVolume(0); a.play(frame([click(0.01)]));
   assert.ok(c.started.length > n, 'volume 0 still schedules (the master gain is 0); only off skips');
+
+  a.setRoom(true);
+  assert.equal(a.state().room, false, 'zero volume avoids starting the room');
+  a.setVolume(1);
+  assert.equal(a.state().room, true);
+  const room = c.sources.slice(-3);
+  n = c.started.length;
+  a.setRoom(true); a.unlock();
+  assert.equal(c.started.length, n, 'repeated gestures do not layer rooms');
+  a.setHidden(true);
+  assert.equal(a.state().room, false);
+  assert.ok(room.every(s => s.stopped <= c.currentTime + .05));
+  for (const source of room) source.onended();
+  assert.equal(c.started.length, n, 'no next shot after stopping');
+  a.setHidden(false);
+  assert.equal(a.state().room, true, 'the visible welcome screen resumes');
+  a.setRoom(false);
+  assert.equal(a.state().room, false);
 });
 
 test('audio: rolling noise follows the balls\' speed, and is silent at rest', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
-  const roll = c.gains[1];
+  const roll = c.gains[2];
   a.play(frame([], { rolling: 2 })); const loud = roll.gain.calls.at(-1)[1];
   a.play(frame([], { rolling: 0 })); const rest = roll.gain.calls.at(-1)[1];
   assert.ok(loud > 0 && rest === 0, `${loud} then ${rest}`);
@@ -153,4 +185,24 @@ test('voices: a harder hit is shorter, brighter and louder; the cue strike is du
   assert.ok(centroid(hard) > centroid(soft) + 200, `brighter: centroid ${centroid(soft).toFixed(0)} Hz soft, ${centroid(hard).toFixed(0)} Hz hard`);
   assert.ok(share(voiceOf('strike', 3)) < share(voiceOf('ball', 3)), 'the strike has less above 2 kHz');
   assert.ok(levelOf(RECIPES.ball, 50) === 1 && levelOf(RECIPES.ball, 1e-9) === Math.pow(10, RECIPES.ball.floor/20), 'clamped');
+});
+
+test('generated contacts: replay repeats a hit, other hits vary and the pocket settles after the crack', () => {
+  for (const rate of [44100, 48000]) {
+    const hit = (kind, seed = 17) => contact(kind, 4, rate, seed);
+    const rms = (data, start, end) => {
+      const span = data.slice(start*rate, end*rate);
+      return Math.sqrt(span.reduce((sum, x) => sum + x*x, 0)/span.length);
+    };
+    for (const kind of Object.keys(RECIPES)) {
+      const a = hit(kind);
+      assert.ok(a.every(Number.isFinite) && rms(a, 0, .003) > .05, kind);
+      assert.deepEqual(a, hit(kind));
+      assert.notDeepEqual(a, hit(kind, 18));
+    }
+    const ball = hit('ball'), pocket = hit('pocket');
+    assert.ok(rms(ball, 0, .003) > 6*rms(ball, .008, .012), 'short direct ball crack');
+    assert.ok(rms(pocket, .072, .08) > 5*rms(pocket, .058, .068), 'liner rebound');
+    assert.ok(rms(ball, 0, .003) > rms(contact('ball', 1, rate, 17), 0, .003)*2);
+  }
 });

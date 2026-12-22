@@ -1,14 +1,17 @@
-// tokens.json is the design-token contract: the :root rule of index.html declares exactly its tokens, the chrome
+// tokens.json is the design-token contract: the shared :root rule declares exactly its tokens, the chrome
 // uses them instead of literal colours, fonts, radii and font sizes, and every custom property in play is either
 // a token or a listed runtime property. The last tests plant a fault of each kind and check that the audit reports it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { gameSheet } from '../design-system/css-inventory.js';
+import { sharedFiles } from '../design-system/style-sources.js';
 
 const root = new URL('../', import.meta.url);
 const read = (/** @type {string} */ p) => readFileSync(new URL(p, root), 'utf8');
 const page = read('index.html');
-const css = page.slice(page.indexOf('<style>') + 7, page.indexOf('</style>'));
+const shared = sharedFiles(read('styles/shared.css')).map(read);
+const css = [...shared, gameSheet(page)].join('\n');
 const doc = read('doc.html');
 /** @type {{ groups: { id: string, panel: string | null }[], tokens: { name: string, group: string, value: string, role: string }[], runtime: { name: string, set: string, role: string }[], material: { selectors: string[] } }} */
 const manifest = JSON.parse(read('tokens.json'));
@@ -22,7 +25,7 @@ const PANEL = ['chart colours', 'page colour', 'font', 'corners', 'text size'];
 const LITERAL = [
   [/#[0-9a-fA-F]{3,8}\b/, 'a hex colour'], [/\b(rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\(/, 'a colour function'],
   [/(?<![\w-])(white|black|red|green|blue|yellow|orange|gray|grey|silver|gold|navy|teal|purple|pink|brown|cyan|magenta)(?![\w-])/i, 'a named colour'],
-  [/\b(Archivo|Inter|JetBrains|system-ui|sans-serif|serif|monospace)\b/, 'a font family'], [/font-family\s*:\s*(?!var\()/, 'a font family'],
+  [/\b(Archivo|Inter|Paper Mono|JetBrains|system-ui|sans-serif|serif|monospace)\b/, 'a font family'], [/font-family\s*:\s*(?!var\()/, 'a font family'],
   [/border(-\w+)*-radius\s*:[^;]*\d(px|rem)/, 'a length corner radius'], [/font-size\s*:[^;]*\d(px|rem)/, 'a length font size'],
   [/(^|;)\s*font\s*:[^;]*\d(px|rem)/, 'a length font size'],
 ];
@@ -48,14 +51,18 @@ function audit(css, doc, m, js, html = page) {
   for (const p of PANEL) if (m.groups.filter(g => g.panel === p).length !== 1) out.push(`tokens.json: panel setting "${p}" needs exactly one group`);
 
   // :root declares exactly the manifest
-  const rootRule = /(?:^|\})\s*:root\s*,\s*::backdrop\s*\{([^}]*)\}/.exec(clean);
+  const roots = [...clean.matchAll(/(?:^|(?<=[{};]))\s*:root\s*,\s*::backdrop\s*\{([^}]*)\}/g)];
+  if (roots.length !== 1) out.push('game CSS must declare exactly one :root,::backdrop rule');
   /** @type {Map<string, string>} */ const declared = new Map();
-  for (const [, n, v] of (rootRule?.[1] ?? '').matchAll(/(--[\w-]+)\s*:([^;]*)/g)) declared.set(n, v.trim());
-  for (const t of m.tokens) {
-    if (!declared.has(t.name)) out.push(`index.html :root: ${t.name} is in tokens.json but not declared`);
-    else if (declared.get(t.name) !== t.value) out.push(`index.html :root: ${t.name} is ${declared.get(t.name)}, tokens.json says ${t.value}`);
+  for (const [, n, v] of (roots[0]?.[1] ?? '').matchAll(/(--[\w-]+)\s*:([^;]*)/g)) {
+    if (declared.has(n)) out.push(`:root: ${n} is declared twice`);
+    declared.set(n, v.trim());
   }
-  for (const n of declared.keys()) if (!tokens.has(n)) out.push(`index.html :root: ${n} is declared but not in tokens.json`);
+  for (const t of m.tokens) {
+    if (!declared.has(t.name)) out.push(`:root: ${t.name} is in tokens.json but not declared`);
+    else if (declared.get(t.name) !== t.value) out.push(`:root: ${t.name} is ${declared.get(t.name)}, tokens.json says ${t.value}`);
+  }
+  for (const n of declared.keys()) if (!tokens.has(n)) out.push(`:root: ${n} is declared but not in tokens.json`);
 
   // every token is used, every var() names a token or a runtime property, every property set at runtime is listed
   const body = clean.replace(/:root\s*,\s*::backdrop\s*\{[^}]*\}/, '') + '\n' + doc + '\n' + js;
@@ -73,13 +80,14 @@ function audit(css, doc, m, js, html = page) {
   const material = new Set(m.material.selectors), seen = new Set();
   for (const [, rawSel, decls] of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const sel = rawSel.trim();
-    if (/^@property|^:root\s*,\s*::backdrop$/.test(sel) || !decls.trim()) continue;
+    // A font-face descriptor declares the source. The token rule applies to its consumers.
+    if (/^@font-face$|^@property|^:root\s*,\s*::backdrop$/.test(sel) || !decls.trim()) continue;
     const parts = sel.split(',').map(s => s.trim());
     parts.forEach(p => material.has(p) && seen.add(p));
     if (parts.every(p => material.has(p))) continue;
-    for (const [re, what] of LITERAL) { const hit = /** @type {RegExp} */ (re).exec(decls); if (hit) out.push(`index.html ${sel} uses ${what} (${hit[0].replace(/^;?\s*/, '')}): use a token, or list the rule under material in tokens.json`); }
+    for (const [re, what] of LITERAL) { const hit = /** @type {RegExp} */ (re).exec(decls); if (hit) out.push(`game CSS ${sel} uses ${what} (${hit[0].replace(/^;?\s*/, '')}): use a token, or list the rule under material in tokens.json`); }
   }
-  for (const s of material) if (!seen.has(s)) out.push(`tokens.json material: no rule in index.html has selector ${s}`);
+  for (const s of material) if (!seen.has(s)) out.push(`tokens.json material: no rule in game CSS has selector ${s}`);
 
   // the write-up's inline styles use tokens too
   const body2 = html.slice(html.indexOf('</style>'));
@@ -90,7 +98,7 @@ function audit(css, doc, m, js, html = page) {
   return out;
 }
 
-test('index.html, doc.html and the scripts agree with tokens.json', () => {
+test('shared styles, index.html, doc.html and the scripts agree with tokens.json', () => {
   assert.deepEqual(audit(css, doc, manifest, js), []);
 });
 
@@ -104,6 +112,7 @@ const findings = o => audit(o.css ?? css, o.doc ?? doc, o.m ?? manifest, o.js ??
 const clone = () => /** @type {typeof manifest} */ (JSON.parse(JSON.stringify(manifest)));
 
 test('audit reports a literal colour, font, radius or font size in a chrome rule', () => {
+  assert.match(findings({ css: css + '@layer components { .ui-switch{color:#123456} }' }), /\.ui-switch uses a hex colour/);
   assert.match(findings({ css: css + '.x{color:#123456}' }), /\.x uses a hex colour/);
   assert.match(findings({ css: css + '.x{background:rgba(0,0,0,.5)}' }), /\.x uses a colour function/);
   assert.match(findings({ css: css + '.x{font:600 15px Inter,sans-serif}' }), /\.x uses a font family/);
@@ -117,6 +126,8 @@ test('audit reports a literal colour, font, radius or font size in a chrome rule
 });
 
 test('audit reports :root and the manifest disagreeing', () => {
+  assert.match(findings({ css: css + ':root,::backdrop{--accent:#000;}' }), /exactly one :root/);
+  assert.match(findings({ css: css.replace('--accent:', '--accent:#000;--accent:') }), /--accent is declared twice/);
   assert.match(findings({ css: css.replace('--accent:#f6b40e', '--accent:#f6b40f') }), /--accent is #f6b40f, tokens\.json says #f6b40e/);
   assert.match(findings({ css: css.replace(':root,::backdrop{', ':root,::backdrop{--stray:1px;') }), /--stray is declared but not in tokens\.json/);
   const m = clone(); m.tokens.push({ name: '--ghost', group: 'page', value: '#000', role: 'x' });
@@ -135,7 +146,7 @@ test('audit reports unused tokens, unknown var() names, fallbacks and unlisted r
   assert.match(findings({ html: page.replace('</body>', '<b style="font-size:13px"></b></body>') }), /index\.html style="font-size:13px" uses a length font size/);
   assert.match(findings({ html: page.replace('</body>', '<b style="--zz2:1"></b></body>') }), /--zz2 is set outside :root/);
   const m = clone(); m.material.selectors.push('.gone');
-  assert.match(findings({ m }), /no rule in index\.html has selector \.gone/);
+  assert.match(findings({ m }), /no rule in game CSS has selector \.gone/);
 });
 
 // The text and corner groups are scales, not a list of every size in use: fixed steps sit far enough apart to read
@@ -180,6 +191,10 @@ function brandAudit(m) {
   const value = (/** @type {string} */ n) => m.tokens.find(t => t.name === n)?.value.toLowerCase();
   if (value('--accent') !== modern.one) out.push(`--accent is ${value('--accent')}, the 1 ball is ${modern.one}`);
   if (value('--ivory') !== modern.ivory) out.push(`--ivory is ${value('--ivory')}, the cue ball's ivory is ${modern.ivory}`);
+  for (const name of ['--selection', '--segment', '--focus', '--inverse']) {
+    const source = name === '--inverse' ? '--bg' : '--ivory';
+    if (value(name) !== `var(${source})`) out.push(`${name} must follow ${source}`);
+  }
   for (const t of m.tokens) if (CHROME.has(t.group) && t.name !== '--accent')
     for (const [hex] of t.value.toLowerCase().matchAll(/#[0-9a-f]{6}\b/g)) if (balls.has(hex)) out.push(`${t.name} borrows the ball colour ${hex}; ball colours are for balls, players and data`);
   return out;
@@ -193,6 +208,19 @@ test('the chrome takes its accent and ivory from the ball set and borrows no oth
   assert.match(brandAudit(a).join('\n'), /--accent is #ffe08a, the 1 ball is #f6b40e/);
   const i = clone(); /** @type {any} */ (i.tokens.find(t => t.name === '--ivory')).value = '#efe4c8';
   assert.match(brandAudit(i).join('\n'), /--ivory is #efe4c8/);
+});
+
+test('setup selection and focus follow cue ball ivory, with page ink for inverse text', () => {
+  assert.deepEqual(brandAudit(manifest), []);
+  const m = clone();
+  for (const t of m.tokens) {
+    if (['--selection', '--segment', '--focus'].includes(t.name)) t.value = 'var(--accent)';
+    if (t.name === '--inverse') t.value = 'var(--bg2)';
+  }
+  assert.deepEqual(brandAudit(m), [
+    '--selection must follow --ivory', '--segment must follow --ivory',
+    '--focus must follow --ivory', '--inverse must follow --bg',
+  ]);
 });
 
 test('the favicon draws in the brand fields: ink tile, the 1-ball accent, the ivory cue disc on top', () => {

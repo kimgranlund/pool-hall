@@ -1,0 +1,92 @@
+/* Measure both game layouts at their native widths without moving the page. */
+.type-source { position:fixed; inset:0 auto auto 0; margin:0; opacity:0; pointer-events:none; z-index:-1 }
+#typography span.caption { margin:0 }
+#typography :is(h2, .heading h3) { margin-right:auto }
+#typography .intro { margin-top:0 }
+#type-live, #type-usage, #type-examples { border-top:1px solid var(--edge); scroll-margin-top:9rem }
+#type-rules { margin:0 0 var(--panel-pad) }
+#type-rules > div { border:0; padding:0 }
+#type-rules h3 { font:600 var(--text-body)/var(--reading-line) var(--font-ui) }
+#type-rules p { margin-top:var(--caption-gap); font:var(--text-m)/var(--control-line) var(--font-ui) }
+#type-tokens { margin-top:var(--row-pad) }
+#type-tools .ui-select { flex:1 1 200px; min-width:0 }
+#type-tools select, #type-role { width:100%; text-overflow:ellipsis }
+#find-type { flex:2 1 260px; min-width:0 }
+#type-status { font-variant-numeric:tabular-nums; margin:var(--row-pad) 0 }
+.type-row { display:grid; grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,2fr)); width:100%; gap:var(--group-gap); padding:var(--group-gap) var(--row-pad); border:none; border-radius:0; border-top:1px solid var(--line); background:none; text-align:left; align-items:center; overflow-wrap:anywhere }
+@media (hover:hover) { .type-row:hover:is(button) { background:var(--bg2) } }
+@media (hover:hover) { .type-row:hover .type-name > :nth-child(2) { color:var(--accent) } }
+.type-head { color:var(--mute); font:var(--text-m)/var(--control-line) var(--font-ui); padding-block:var(--row-pad) }
+.type-name, .type-cell, #type-tokens .type-row > div { display:grid; min-width:0; gap:var(--seg-pad) }
+.type-cell { gap:var(--caption-gap); align-content:center }
+.type-cell .type-device { display:none }
+.type-text { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; color:var(--ink) }
+.type-device, .type-values { color:var(--mute); font:var(--text-s)/1.5 var(--font-ui); font-variant-numeric:tabular-nums }
+.styles .type-values { font-size:var(--text-m); text-wrap:balance }
+
+/* The fitted views share a height on wide screens. Show the selected text
+   without scaling above each game, including when the game is zoomed in. */
+#type-studio .ui-select { flex:1 1 260px; min-width:0 }
+#type-devices { margin-right:0 }
+#type-host { display:grid; gap:var(--group-gap); margin:0 auto var(--panel-pad) }
+#type-host[data-view=both] { grid-template-columns:minmax(0,3.46fr) minmax(0,1fr); column-gap:var(--panel-pad); row-gap:0 }
+#type-host[data-view=phone] { max-width:390px }
+#type-host article { display:grid; grid-template-rows:subgrid; grid-row:span 3; position:relative; min-width:0; row-gap:0 }
+#type-host h3 { font:600 var(--text-body)/var(--reading-line) var(--font-ui) }
+#type-host .view-heading { gap:var(--caption-gap) }
+#type-host .type-text { align-self:center; margin-bottom:var(--row-pad); overflow-wrap:anywhere; min-width:0 }
+#type-host [role=status] { position:absolute; bottom:0; padding:var(--caption-gap); background:var(--bg) }
+#type-inspect .heading { display:none }
+#type-spacing { margin-bottom:var(--row-pad) }
+#type-metrics { margin:var(--group-gap) 0; overflow-wrap:anywhere }
+#type-metrics table { table-layout:fixed }
+#type-metrics td { font:var(--text-m)/1.45 var(--font-mono) }
+#type-detail { width:min(1180px,96vw); padding:0 var(--panel-pad); max-height:94dvh; overscroll-behavior:contain; color:var(--ink); background:var(--bg); border:1px solid var(--edge); border-radius:var(--radius-m) }
+#type-detail::backdrop { background:var(--scrim) }
+#type-detail > .heading { position:sticky; top:0; background:var(--bg); z-index:1; padding:var(--row-pad) 0; flex-wrap:nowrap; gap:var(--caption-gap) }
+#type-detail h3 { flex:1; min-width:0 }
+#type-position { white-space:nowrap; margin:0 var(--seg-pad) }
+#type-prev, #type-next { width:var(--control-h); padding:0 }
+@media(max-width:1080px) {
+  #type-host[data-view=both] { grid-template-columns:minmax(0,2.5fr) minmax(0,1fr) }
+  #type-host [data-device=phone] .view-heading { flex-wrap:wrap }
+  #type-host [data-device=phone] .view-heading span { order:1; width:100% }
+}
+@media(max-width:900px) {
+  #type-studio .ui-select { flex-basis:100% }
+  .type-row { padding-inline:0 }
+}
+@media(max-width:520px) {
+  #typography > .heading h2 { flex-basis:100% }
+  #typography > .heading { gap:var(--row-pad); justify-content:start }
+}
+@media(max-width:720px) {
+  #type-tools .ui-select { flex:1 1 45% }
+  #type-tools select, #find-type { font-size:var(--text-m) }
+  #find-type { flex:1 1 160px }
+  .type-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--row-pad); align-items:start }
+  .styles .type-row { grid-template-columns:minmax(0,1fr) }
+  .type-name { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:var(--caption-gap); align-items:baseline }
+  .type-name .type-device { margin-left:auto }
+  .type-cell .type-device:not(:empty) { display:block }
+  .type-head { display:none }
+  .styles .type-values { font-size:var(--text-s) }
+  #type-tokens .type-row > div:first-child { grid-column:1/-1 }
+  #type-host[data-view=both] { display:block }
+  #type-host[data-view=both] article { max-width:100%; margin:0 auto var(--group-gap) }
+  #type-host[data-view=both] [data-device=phone] { max-width:390px }
+  #type-host [data-device=phone] .view-heading span { order:0; width:auto }
+  #type-detail { padding-inline:var(--row-pad) }
+  #type-metrics :is(th,td) { padding:var(--caption-gap) var(--seg-pad); font-size:var(--text-s) }
+  #type-devices { flex:auto }
+  #type-devices button { padding-inline:var(--caption-gap); font-size:var(--text-m) }
+  #type-detail > .heading { gap:var(--seg-pad) }
+  #type-title { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  #type-done { margin-left:auto; padding-inline:var(--row-pad) }
+  #type-restart { padding-inline:var(--row-pad); font-size:var(--text-m) }
+}
+@media(max-width:380px) {
+  #typography > .heading { gap:var(--caption-gap) }
+  #typography > .heading a { font-size:var(--text-s) }
+  #type-tools .ui-select { flex-basis:100% }
+}

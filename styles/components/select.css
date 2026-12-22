@@ -1,0 +1,70 @@
+@layer components {
+  /* The browser owns the popup. The same slot sets the caret position and
+     reserves space at the end of the selected value, including in RTL. */
+  .ui-select {
+    --caret-inset: var(--control-inset);
+    --caret-slot: calc(var(--control-h) - 2 * var(--control-inset));
+    position: relative;
+    display: inline-grid;
+    vertical-align: middle;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .ui-select__input {
+    width: 100%;
+    min-width: 0;
+    height: var(--control-h);
+    padding: 0 calc(var(--control-pad) - 1px);
+    border: 1px solid var(--edge-strong);
+    border-radius: var(--radius-pill);
+    font: 600 var(--text-body)/var(--reading-line) var(--font-ui);
+    color: var(--ink);
+    background: var(--face);
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  .ui-select__input:where(:required:invalid) { color: var(--mute); }
+  @media (hover: hover) {
+    .ui-select__input:enabled:where(:hover) { background-color: var(--face-hover); }
+  }
+  .ui-select__input:enabled:where([data-look=hover], :open, [data-look=open]) {
+    background-color: var(--face-hover);
+  }
+  .ui-select__input:enabled:where(:active, [data-look=active]):not(:where(:open)) {
+    background-color: var(--edge);
+  }
+  .ui-select__input:is(:focus-visible, [data-look=focus]) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ui-select__input:disabled { opacity: .45; cursor: default; }
+
+  /* In forced colours keep the platform indicator and its own text inset. */
+  @media (forced-colors: none) {
+    .ui-select__input {
+      appearance: none;
+      padding-inline-end: calc(var(--caret-inset) + var(--caret-slot) + var(--control-inset) - 1px);
+    }
+    .ui-select::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      top: 50%;
+      inset-inline-end: var(--caret-inset);
+      width: var(--caret-slot);
+      height: var(--caret-slot);
+      transform: translateY(-50%);
+      background: var(--ink);
+      mask: var(--caret-mask);
+    }
+    .ui-select:has(> :disabled)::after { opacity: .45; }
+    .ui-select:has(> :is(:open, [data-look=open]))::after {
+      transform: translateY(-50%) rotate(180deg);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ui-select::after { transition: transform 140ms ease; }
+    }
+  }
+}

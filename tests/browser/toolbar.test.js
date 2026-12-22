@@ -13,10 +13,17 @@ const contrastIn = page => page.evaluate(() => {
   const rgb = s => s.match(/[\d.]+/g).slice(0, 3).map(Number);
   const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v/12.92 : ((v + 0.055)/1.055)**2.4; }); return 0.2126*r + 0.7152*g + 0.0722*b; };
   const ratio = (a, b) => { const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p); return (x + 0.05)/(y + 0.05); };
-  const bg = getComputedStyle(document.body).backgroundColor;
+  // Selected tools have an opaque face. Idle icons sit on the toolbar.
+  const backdrop = el => {
+    for (let node = el; node; node = node.parentElement) {
+      const colour = getComputedStyle(node).backgroundColor;
+      if (colour.startsWith('rgb(')) return colour;
+    }
+    return getComputedStyle(document.body).backgroundColor;
+  };
   return [...document.querySelectorAll('#scoreline .nm, #scoreline .det:not(:empty), #scoreline .pts, #scoreline .gm, .toolbar button.ic:not(:disabled)')]
     .filter(e => e.getClientRects().length)
-    .map(e => ({ who: e.id || e.className, ratio: ratio(getComputedStyle(e).color, bg) }));
+    .map(e => ({ who: e.id || e.className, ratio: ratio(getComputedStyle(e).color, backdrop(e)) }));
 });
 
 test('toolbar: every button is named and big enough; the score line reads; shot controls hide until asked for', async () => {
@@ -64,9 +71,29 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
       assert.ok(b.name.trim().length > 2, `${b.id} has a name`);
       assert.ok(b.w >= 24 && b.h >= 24, `${b.id} is at least 24 px (WCAG 2.5.8): ${b.w}×${b.h}`);
     }
+    // The button supplies the name. Scaling the 32-unit icon to its actual slot must preserve its stroke.
+    const broken = await page.locator('.toolbar button.ic:visible').evaluateAll(bs => bs.filter(b => {
+      const svg = b.querySelector('svg'), r = svg?.getBoundingClientRect();
+      return svg?.ariaHidden !== 'true' || svg.getAttribute('viewBox') !== '0 0 32 32' ||
+        r.width !== 28 || r.height !== 28 || getComputedStyle(svg).strokeWidth !== '2px';
+    }).map(b => b.id));
+    assert.deepEqual(broken, []);
+    assert.ok(await page.locator('#replaybtn').evaluate(button => {
+      const icon = button.querySelector('svg').getBoundingClientRect(), box = button.getBoundingClientRect();
+      return Math.abs(icon.y + icon.height / 2 - box.y - box.height / 2) < .5;
+    }), 'an empty speed badge leaves Replay centred');
+    assert.equal(await page.locator('#gamebar.ui-toolbar .ui-toolbar__item').count(),13);
+    assert.equal(await page.locator('#gamebar .ui-toolbar__group').count(),5);
     // the tooltip prints the name on keyboard focus too, not only on mouse hover
-    await page.focus('#settingsbtn'); await page.keyboard.press('Tab'); await page.waitForTimeout(250);   // reached by Tab: focus-visible
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#fullbtn'), '::after').content), '"Full screen (\\\\)"');
+    await page.focus('#table');
+    await page.keyboard.press('h');
+    assert.ok(await page.locator('#settingsbtn:focus').count(), 'H reaches the toolbar');
+    await page.keyboard.press('Tab'); await page.waitForTimeout(250);   // reached by Tab: focus-visible
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#fullbtn'), '::after').content), '"Enter player mode (\\\\)"');
+    assert.deepEqual(await page.evaluate(() => {
+      const item = getComputedStyle(document.activeElement);
+      return [getComputedStyle(document.querySelector('#gamebar')).outlineWidth, item.outlineStyle, item.borderWidth];
+    }), ['3px','none','0px'], 'one keyboard ring around the bar');
     // the fade-in may still be running on a slow runner: wait for it to finish, and fail if it never does
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#fullbtn'), '::after').opacity === '1', null, { timeout: 2000 })
       .catch(() => assert.fail('the tooltip shows on focus'));
@@ -83,20 +110,32 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
 
     // the shot controls: hidden; the stroke key shows the power bar; power loaded by key keeps it; the spin button pins both
     assert.equal(await page.locator('#power').isVisible(), false);
-    await page.keyboard.down('Control'); await page.mouse.move(640, 300); await page.waitForTimeout(100);
+    await page.keyboard.down('ControlOrMeta'); await page.mouse.move(640, 300); await page.waitForTimeout(100);
     assert.equal(await page.locator('#power').isVisible(), true, 'holding the stroke key shows the power bar');
     assert.equal(await page.locator('#pad').isVisible(), false, 'but not the spin control');
-    await page.keyboard.up('Control'); await page.mouse.move(640, 310); await page.waitForTimeout(100);
+    await page.keyboard.up('ControlOrMeta'); await page.mouse.move(640, 310); await page.waitForTimeout(100);
     assert.equal(await page.locator('#power').isVisible(), false);
     await page.locator('#table').focus(); await page.keyboard.press('r'); await page.waitForTimeout(100);
     assert.equal(await page.locator('#power').isVisible(), true, 'power loaded by key shows the bar');
     for (let i = 0; i < 20 && await page.evaluate(() => window.__pool.controller.power().fraction) > 0; i++) await page.keyboard.press('f');
     await page.waitForTimeout(100);
     assert.equal(await page.locator('#power').isVisible(), false, 'no power loaded: the bar hides again');
+    await page.keyboard.press('Shift+r');
+    await page.waitForFunction(() => document.querySelector('#power').hasAttribute('data-loaded'));
+    assert.equal(await page.locator('#pwv').textContent(), 'Below minimum');
+    assert.equal(await page.locator('#power').getAttribute('aria-valuenow'), '0.2');
+    assert.match(await page.locator('#power').getAttribute('aria-valuetext'), /below minimum/i);
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'aim');
+    await page.keyboard.press('r');
+    await page.waitForFunction(() => document.querySelector('#pwv').textContent.includes('mph'));
+    await page.keyboard.press('f');
+    await page.keyboard.press('f');
     const tableBox = () => page.evaluate(() => { const r = document.querySelector('#table').getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(); });
     const before = await tableBox();
     await page.click('#spinbtn');
     assert.equal(await page.locator('#spinbtn').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#spinbtn').getAttribute('aria-label'), 'Hide spin, cue angle and power');
     assert.ok(await page.locator('#pad').isVisible() && await page.locator('#power').isVisible(), 'the spin button shows spin and power');
     assert.equal(await tableBox(), before, 'the table does not move or resize when they show');
     await page.click('#spinbtn');
@@ -105,10 +144,10 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     // speed: steps the playback speed in Settings and says which
     await page.click('#speedbtn');
     assert.equal(await page.locator('#speed').inputValue(), '0.5');
-    assert.equal(await page.locator('#speedbtn').getAttribute('aria-label'), 'Playback speed: ½ speed');
+    assert.equal(await page.locator('#speedbtn').getAttribute('aria-label'), 'Live speed ½×');
     // a game with no race to show (14.1 plays one game to its points) puts a dash between the scores instead
     await pickGame(page, 'straight');
-    const mid = await page.evaluate(() => ({ rv: document.querySelector('#gamerace .rv').textContent, dash: getComputedStyle(document.querySelector('#gamerace .rv'), '::before').content }));
+    const mid = await page.evaluate(() => ({ rv: document.querySelector('#gamerace').textContent, dash: getComputedStyle(document.querySelector('#gamerace'), '::before').content }));
     assert.ok(mid.rv === '' && mid.dash === '"–"', `no race: a dash between the scores ${JSON.stringify(mid)}`);
     await pickGame(page, 'nine');
     assert.deepEqual(errors, []);
@@ -120,7 +159,7 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.ok(await phone.locator('#pad').isVisible() && await phone.locator('#power').isVisible(), 'touch: spin and power show');
     assert.equal(await phone.locator('#spinbtn').getAttribute('aria-pressed'), 'true');
     const sizes = await phone.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()));
-    // Thumb (docs/geometry.md): seven 48 px buttons across 390 px, four more behind More (WCAG 2.5.5 asks 44)
+    // Thumb (docs/geometry.md): seven 48 px buttons across 390 px, six more behind More (WCAG 2.5.5 asks 44)
     assert.equal(sizes.length, 7, 'seven buttons in the bar on a phone');
     for (const r of sizes) { assert.ok(r.height >= 44 && r.width >= 44, `touch target ${r.width}×${r.height}`); assert.ok(r.left >= 0 && r.right <= 390, 'inside the screen'); }
     // 9-ball: the racks won are the big numbers, so no "0 racks" label repeats them between the names (Kim, 16 Dec 2026)
@@ -137,14 +176,37 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     const dets = await phone.evaluate(() => [...document.querySelectorAll('#scoreline .det')].map(e => e.scrollWidth - e.clientWidth));
     assert.equal(dets.length, 2);
     for (const d of dets) assert.equal(d, 0, 'phone: each player\'s detail (fouls) shows whole');
-    // a phone has no room for "(5)": a dash stands between the scores, the race is for screen readers, and no game name shows
-    const pm = await phone.evaluate(() => ({ dash: getComputedStyle(document.getElementById('gamerace'), '::before').content, sr: document.querySelector('#gamerace .vh').textContent }));
-    assert.ok(pm.dash === '"–"' && pm.sr === 'race to 5' && !(await phone.locator('#gamerace .rv').isVisible()), `phone: dash between the scores ${JSON.stringify(pm)}`);
+    assert.equal(await phone.locator('#gamerace').innerText(), 'race to 5');
+    assert.ok((await phone.locator('#gamerace').boundingBox()).width > 20, 'race is visible on phones');
     assert.ok((await phone.locator('#gamename').boundingBox())?.width <= 1, 'phone: no game name');
     const pBox = () => phone.evaluate(() => { const r = document.querySelector('#table').getBoundingClientRect(); return [r.width, r.height].map(Math.round).join(); });
     const pb = await pBox(); await phone.click('#spinbtn'); await phone.waitForTimeout(100);
     assert.equal(await phone.locator('#pad').isVisible(), false, 'touch: the spin button hides them');
     assert.equal(await pBox(), pb, 'touch: the table keeps its size when they hide');
+    await phone.locator('#fullbtn').tap();
+    await phone.waitForSelector('.game[data-bleed]');
+    const spin = phone.locator('#spinbtn');
+    const handle = phone.getByRole('button', { name:'Controls', exact:true });
+    assert.ok((await handle.boundingBox()).height >= 44);
+    await handle.tap();
+    await phone.waitForSelector('#settingsbtn:focus');
+    const targets = await phone.locator('#gamebar button:visible').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()));
+    assert.equal(targets.length, 8);
+    for (const r of targets) assert.ok(r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= 390, JSON.stringify(r));
+    assert.equal(await spin.getAttribute('aria-label'), 'Spin and cue angle');
+    assert.equal(await spin.getAttribute('aria-expanded'), 'false');
+    assert.equal(await spin.getAttribute('aria-pressed'), null);
+    await spin.tap();
+    await phone.waitForSelector('.game[data-face=open]');
+    assert.equal(await spin.getAttribute('aria-expanded'), 'true');
+    await phone.keyboard.press('Escape');
+    assert.equal(await spin.getAttribute('aria-expanded'), 'false');
+    await phone.keyboard.press('h');
+    await phone.tap('#morebtn');
+    await phone.locator('#moremenu #fullbtn').tap();
+    await phone.waitForSelector('.game:not([data-bleed])');
+    assert.equal(await spin.getAttribute('aria-pressed'), 'false', 'standard view retains its panel preference');
+    assert.equal(await spin.getAttribute('aria-expanded'), null);
     await ctx.close();
 
     // a phone on its side: the toolbar runs down the left, the status line shows whole inside the rules text, the table keeps most of the height
@@ -200,11 +262,13 @@ test('rules text and the choice card: a choice shows whole on desktop, an uprigh
         const q = await page.evaluate(() => {
           document.getElementById('choice').replaceChildren(); document.getElementById('push').hidden = false;
           document.getElementById('status').textContent = 'Scratch on the break. Player 2 has ball in hand behind the head string.';
-          const R = e => { const b = e.getBoundingClientRect(); return { t: b.top, b: b.bottom }; };
+          const R = e => { const b = e.getBoundingClientRect(); return { t: b.top, b: b.bottom, l: b.left, r: b.right }; };
           const st = document.getElementById('status'), info = document.querySelector('.info');
           return { stOver: st.scrollHeight - st.clientHeight, info: R(info), status: R(st), push: R(document.querySelector('#push button') ?? document.getElementById('push')), scrolled: info.scrollHeight - info.clientHeight };
         });
-        assert.ok(q.stOver <= 1 && q.status.b <= q.push.t + 0.5 && q.scrolled <= 0 && q.push.b <= q.info.b + 0.5, `${w}×${h}: long status and Push out ${JSON.stringify(q)}`);
+        assert.ok(q.stOver <= 1 && q.status.r <= q.push.l + 0.5 && q.scrolled <= 0 &&
+          q.push.b <= q.info.b + 0.5 && q.push.r <= q.info.r + 0.5 && q.push.b - q.push.t >= 44,
+          `${w}×${h}: long status beside Push out ${JSON.stringify(q)}`);
       }
       await ctx.close();
     }
@@ -241,13 +305,13 @@ test('score line: potted balls line up with each player\'s text, the same distan
 });
 
 // Thumb on a phone (docs/geometry.md; Kim, 2026-12-18: an overflow menu): the bar keeps seven buttons of 44 to 48 px and
-// Keys, Speed, Share and the rack go behind More, a menu of 48 px rows inside the screen. A row closes the menu, but
-// Speed steps, so it stays open. On a wide window the four are a group in the bar and More hides.
-test('toolbar: the More menu holds four 48 px rows on a phone; a wide window shows all ten', async () => {
+// Fine aim, Keys, Speed, Share and the rack go behind More, a menu of 48 px rows inside the screen. A row closes the menu, but
+// Speed and fine aim step, so they stay open. The wide toolbar shows all actions.
+test('toolbar: the More menu holds six 48 px rows on a phone; a wide window shows all twelve', async () => {
   const srv = await serve(), browser = await chromium.launch();
-  const MORE = ['keysbtn', 'speedbtn', 'sharebtn', 'restart'];
+  const MORE = ['nudgel', 'nudger', 'keysbtn', 'speedbtn', 'sharebtn', 'restart'];
   try {
-    for (const [w, h] of [[360, 780], [390, 844], [844, 390], [667, 375]]) {
+    for (const [w, h] of [[320, 640], [360, 780], [390, 844], [844, 390], [667, 375], [667, 320]]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
       const page = await ctx.newPage();
       await openTable(page, srv.url);
@@ -255,6 +319,15 @@ test('toolbar: the More menu holds four 48 px rows on a phone; a wide window sho
       assert.deepEqual(bar.map(b => b.id), ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', 'undo', 'redo', 'morebtn'], `${w}x${h}: the bar`);
       for (const b of bar) assert.ok(b.w >= 44 && b.h >= 44 && b.w <= 48.5 && b.h <= 48.5 && b.l >= 0 && b.r <= w && b.t >= 0 && b.b <= h, `${w}x${h}: ${JSON.stringify(b)}`);
       await page.click('#morebtn');
+      assert.ok(await page.locator('#moremenu').evaluate(menu => {
+        const css = getComputedStyle(menu);
+        return menu.matches('.ui-menu[data-variant=actions]:popover-open') &&
+          menu.scrollWidth <= menu.clientWidth && menu.scrollHeight <= menu.clientHeight &&
+          css.padding === '4px' && css.borderRadius === '29px' &&
+          [...menu.querySelectorAll('button')].every(b => b.matches('.ui-menu__item') && getComputedStyle(b).borderWidth === '0px') &&
+          [...menu.querySelectorAll('button')].every(button =>
+            button.scrollWidth <= button.clientWidth && button.querySelector('svg').getBoundingClientRect().width === 28);
+      }), `${w}x${h}: More shows entire labels and keeps the icon slot`);
       const rows = await page.evaluate(ids => ids.map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom, label: getComputedStyle(document.getElementById(id), '::after').content }; }), MORE);
       for (const r of rows) {
         assert.ok(Math.abs(r.h - 48) < 0.5 && r.l >= 0 && r.r <= w && r.t >= 0 && r.b <= h, `${w}x${h}: a 48 px row inside the screen ${JSON.stringify(r)}`);
@@ -266,11 +339,29 @@ test('toolbar: the More menu holds four 48 px rows on a phone; a wide window sho
       await page.click('#keysbtn');
       assert.equal(await page.locator('#sharebtn').isVisible(), false, `${w}x${h}: Keys closes the menu`);
       assert.equal(await page.locator('#keysbtn').getAttribute('aria-expanded'), 'true', 'and does its own job');
+      if (w === 390) {
+        await page.tap('#morebtn');
+        await page.focus('#speedbtn');
+        await page.keyboard.press('Tab');
+        assert.deepEqual(await page.evaluate(() => ['#gamebar','#moremenu','#restart'].map(q =>
+          getComputedStyle(document.querySelector(q)).outlineStyle)), ['none','solid','none'], 'focus follows the More surface');
+        await page.focus('#speedbtn');
+        await page.keyboard.press('Enter');
+        await page.setViewportSize({ width:1280, height:800 });
+        await page.waitForSelector('#morebtn', { state:'hidden' });
+        await page.waitForFunction(() => !document.querySelector('#moremenu:popover-open'), null, { timeout:2000 });
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'speedbtn');
+        const obscured = await page.locator('.toolbar button:visible').evaluateAll(bs => bs.filter(b => {
+          const r = b.getBoundingClientRect();
+          return document.elementFromPoint(r.left + r.width/2, r.top + r.height/2)?.closest('button') !== b;
+        }).map(b => b.id));
+        assert.deepEqual(obscured, [], 'each inline button owns its centre after More closes');
+      }
       await ctx.close();
     }
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await openTable(page, srv.url);
     const wide = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return `${b.id}:${r.width}x${r.height}`; }));
-    assert.deepEqual(wide, ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', ...MORE, 'undo', 'redo'].map(id => `${id}:48x48`), 'desktop: ten 48 px buttons, no More');
+    assert.deepEqual(wide, ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', ...MORE, 'undo', 'redo'].map(id => `${id}:48x48`), 'desktop: twelve 48 px buttons, no More');
   } finally { await browser.close(); await srv.close(); }
 });

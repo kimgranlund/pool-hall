@@ -1,0 +1,122 @@
+.ui-field :is(input,textarea):disabled,
+.ui-link[aria-disabled=true],.ui-check:has(:disabled) { opacity:.45; cursor:default }
+.ui-link { display:inline-flex; align-items:center; min-height:44px; border-radius:var(--radius-xs); font:600 var(--text-m)/var(--control-line) var(--font-ui); text-decoration:underline; color:var(--mute) }
+.ui-link.inline { font:var(--text-body)/var(--reading-line) var(--font-body); color:var(--ivory) }
+.ui-link[data-look=hover] { color:var(--ivory-hover); text-decoration-thickness:2px }
+.ui-link:is([data-look=active],:active) { color:var(--accent) }
+.ui-stepper {
+  display:flex; gap:var(--bar-gap); padding:var(--bar-pad); align-items:center;
+  border:1px solid var(--line); border-radius:calc(var(--control-h)/2 + var(--bar-pad) + 1px); background:var(--bg2)
+}
+/* The frame owns the border. Its children use fill for selection and press. */
+.ui-stepper > button { position:relative; border:0 }
+.ui-group { width:min(100%,264px) }
+.ui-stepper { height:var(--control-h); padding:var(--seg-pad); gap:var(--seg-pad); border-radius:var(--radius-pill) }
+.ui-stepper .icon-only { position:relative; min-height:0; height:100%; flex:1; background:transparent; color:var(--ink); padding:0 }
+.ui-stepper .icon-only::before { content:""; position:absolute; inset:-3px -2px }
+.tab-sample { width:100% }
+.ui-tabpanel { margin:var(--caption-gap) var(--control-pad) 0; font-size:var(--text-m); color:var(--mute) }
+.ui-stepper { border:0; width:208px }
+.ui-stepper .icon-only { flex:none; width:40px }
+.ui-stepper .icon-only::before { inset:-3px }
+.ui-stepper .icon-only[data-look=hover] { background:var(--face) }
+.ui-stepper output { flex:1; text-align:center; font:700 var(--text-body)/1 var(--font-display); font-variant-numeric:tabular-nums }
+.ui-field { width:min(100%,300px); align-self:start; display:grid; gap:calc(var(--caption-gap)/3) }
+.ui-field .ui-error { padding-inline:var(--control-pad) }
+/* The first row paints a single pill. The message shares the value column
+   even when a fixed label, currency symbol or icon precedes the editor. */
+#input .examples { grid-template-columns:repeat(auto-fit,minmax(min(100%,max(var(--minimum),30%)),1fr)) }
+#input .ui-field,.ui-entry { width:100% }
+.ui-entry {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-rows:var(--control-h); row-gap:calc(var(--caption-gap)/3);
+  align-self:start; align-items:center; isolation:isolate;
+  font:500 var(--text-m)/var(--control-line) var(--font-ui)
+}
+.ui-entry::before {
+  content:''; grid-area:1/1/2/-1; align-self:stretch; z-index:-1;
+  background:var(--bg); border:1px solid var(--edge); border-radius:var(--radius-pill)
+}
+.ui-entry input {
+  grid-area:1/2; width:100%; min-width:0; height:100%; padding:0; background:transparent;
+  border:none; outline:none; font-weight:600
+}
+.ui-entry label {
+  grid-area:1/1; display:flex; align-items:center; height:100%; cursor:text;
+  padding-inline:var(--control-pad) var(--caption-gap); color:var(--mute)
+}
+.ui-entry .entry-label::after {
+  content:''; height:var(--control-line); margin-inline-start:var(--caption-gap);
+  border-inline-end:1px solid var(--line)
+}
+.ui-entry .entry-icon { width:var(--control-h); justify-content:center; padding:0 }
+.entry-icon svg { width:var(--panel-pad); height:var(--panel-pad) }
+.ui-entry .entry-suffix { grid-area:1/3; padding-inline:var(--caption-gap) var(--control-pad) }
+.ui-entry .entry-clear {
+  grid-area:1/3; width:44px; min-height:44px; margin-inline-end:2px; outline-offset:-4px
+}
+.ui-entry:not(:has(.entry-suffix,.entry-clear:not([hidden]))) input { padding-inline-end:var(--control-pad) }
+.ui-entry:not(:has(label:not(.entry-suffix))) :is(input,.ui-error) { padding-inline-start:var(--control-pad) }
+.ui-entry .ui-error { grid-area:2/2/3/-1 }
+.ui-entry:has([readonly])::before { background:var(--bg2) }
+.ui-entry input[readonly] { color:var(--mute) }
+.ui-entry:has(input:disabled) { opacity:.45 }
+.ui-entry:has(input:disabled) :is(label,button) { cursor:default; opacity:1 }
+.ui-entry:has([data-look=hover])::before { border-color:var(--ivory) }
+@media(hover:hover) {
+  .ui-entry:hover:has(input:enabled)::before { border-color:var(--ivory) }
+}
+.ui-entry:has([aria-invalid=true])::before { border-color:var(--danger-soft) }
+.ui-entry:has(input:focus-visible,[data-look=focus])::before { outline:3px solid var(--focus); outline-offset:2px }
+.ui-field input,.ui-field textarea {
+  min-width:0; width:100%; border:1px solid var(--edge); border-radius:var(--radius-pill); background:var(--bg);
+  font:600 var(--text-m)/var(--control-line) var(--font-ui); padding:0 calc(var(--control-pad) - 1px); height:var(--control-h)
+}
+.ui-field textarea { border-radius:var(--radius-s); height:96px; padding:var(--row-pad) calc(var(--control-pad) - 1px); resize:vertical; font:var(--text-m)/var(--control-line) var(--font-ui) }
+.ui-field :is(input,textarea)[data-look=hover] { border-color:var(--ivory) }
+.ui-field [readonly] { color:var(--mute); background:var(--bg2) }
+.ui-field [aria-invalid=true] { border-color:var(--danger-soft) }
+.ui-error { color:var(--danger-soft); font:var(--text-m)/var(--control-line) var(--font-ui) }
+/* A wrapped state caption shares its row with the other captions. */
+:is(#checkbox,#radio,#switch) .example {
+  display:grid; grid-row:span 2; grid-template-rows:subgrid
+}
+.ui-check,.ui-radios { display:flex; gap:var(--row-pad); align-items:center; min-height:var(--control-h); cursor:pointer; font-size:var(--text-m) }
+.ui-radios { gap:var(--group-gap); flex-wrap:wrap }
+.ui-check input {
+  appearance:none; width:calc(var(--control-h)/2); height:calc(var(--control-h)/2); flex:none; margin:0; cursor:inherit; border:1px solid var(--edge-strong);
+  background:var(--face); border-radius:var(--radius-xs); display:grid; place-content:center
+}
+.ui-check input[type=radio] { border-radius:var(--radius-pill) }
+/* An unselected radio group also matches :indeterminate in the browser. */
+.ui-check input:is(:checked,[type=checkbox]:indeterminate) { background:var(--ivory); border-color:var(--ivory) }
+.ui-check input:checked::after { content:""; width:10px; height:5px; border:solid var(--inverse); border-width:0 0 2px 2px; rotate:-45deg; margin-top:-3px }
+.ui-check input[type=radio]:checked::after { width:12px; height:12px; margin:0; border:none; background:var(--inverse); border-radius:var(--radius-pill) }
+.ui-check input[type=checkbox]:indeterminate::after { content:""; background:var(--inverse); width:12px; height:2px }
+.ui-check input[data-look=hover] { border-color:var(--ivory) }
+.ui-check input[data-look=active],.ui-check:active input:enabled { background-color:var(--edge-strong); border-color:var(--ivory) }
+@media(hover:hover) {
+  .ui-link[href]:hover { color:var(--ivory-hover); text-decoration-thickness:2px }
+  .ui-field :is(input,textarea):enabled:hover:not([aria-invalid=true]),.ui-check:hover input:enabled { border-color:var(--ivory) }
+}
+.ui-link[href]:is(:focus-visible,[data-look=focus]) {
+  outline:none; color:var(--ivory); text-decoration-color:var(--accent);
+  text-decoration-thickness:3px; text-underline-offset:.24em; text-decoration-skip-ink:none
+}
+/* A grouped control has one focus ring. The active item uses its hover fill. */
+.ui-stepper:has(> button:is(:focus-visible,[data-look=focus])) {
+  outline:3px solid var(--focus); outline-offset:2px
+}
+.ui-stepper > button:is(:focus-visible,[data-look=focus]) {
+  outline:none
+}
+.ui-stepper > button:is(:focus-visible,[data-look=focus]):where(:not([aria-pressed=true],:active)) {
+  background:var(--face); color:var(--ivory)
+}
+@media(forced-colors:active) {
+  .ui-stepper > button:is(:focus-visible,[data-look=focus]) {
+    forced-color-adjust:none; background:Highlight; color:HighlightText
+  }
+  .ui-check input { appearance:auto }
+  .ui-link[href]:is(:focus-visible,[data-look=focus]) { text-decoration-color:Highlight; text-decoration-style:double }
+}

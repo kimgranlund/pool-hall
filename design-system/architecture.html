@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>CSS Architecture · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="architecture.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="architecture">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t read the stylesheets. Serve the repository root over HTTP and reload.</p>
+  <section id="css-overview">
+    <div class="heading"><h1>CSS Architecture</h1><a href="#css-layers">Cascade layers ↓</a><a href="#css-conventions">Conventions ↓</a></div>
+    <p class="intro">The game and component library share one Menu stylesheet. Compare <a href="components.html#menu">menu variants and states</a>, try <a href="patterns.html#state-play-more/more-menu/open">More on desktop and phone</a> or inspect the <a href="?file=shared&amp;filter=Menu#css-rules">shared selectors</a>.</p>
+    <div class="audit">
+      <div class="audit__head"><h2>Selector specificity</h2><span class="audit__meta" id="audit-source">Reading stylesheets…</span></div>
+      <div id="audit-chart"></div>
+      <div class="audit__legend" id="audit-legend"></div>
+      <p class="audit__meta">Choose a band to inspect its selectors. Each selector in a comma list counts separately.</p>
+    </div>
+    <div class="audit__stats" id="audit-stats"></div>
+    <details id="css-sources">
+      <summary>Breakdown by stylesheet</summary>
+      <p class="audit__meta">Counts are rule blocks. Choose a file to see its selectors or a count to narrow the list.</p>
+      <table class="audit__sources" aria-label="Rule blocks by source">
+        <thead><tr><th>Source</th><th>Rules</th><th>IDs</th><th>Copies</th><th>Overrides</th></tr></thead>
+        <tbody id="audit-sources"></tbody>
+      </table>
+    </details>
+    <details>
+      <summary>Scope and counting rules</summary>
+      <p id="audit-scope"></p>
+      <p>Specificity reads left to right as IDs, classes and types. Attributes and pseudo-classes count with classes. Pseudo-elements count with types. The strongest argument of <code>:is()</code>, <code>:has()</code> or <code>:not()</code> contributes its weight. <code>:where()</code> contributes zero.</p>
+      <p>We compare ordered declaration lists of two or more properties for duplicates. An override candidate sets a different value or priority for the same selector and property in one file. Conditions can be mutually exclusive. Check the matched rules in the browser before removing either declaration.</p>
+      <p>Counts include conditional and browser-specific selectors. They exclude keyframe steps, font definitions, inline styles, JavaScript writes and third-party stylesheets. Each local file counts once, even when several pages import it.</p>
+    </details>
+  </section>
+  <section id="css-rules">
+    <div class="heading"><h2>Selector inventory</h2><a href="#css-owners">Find a component ↓</a></div>
+    <form class="audit__filters" id="audit-filters" role="search" aria-label="Selector inventory">
+      <input type="search" id="audit-query" aria-label="Search CSS" placeholder="Selector, property or token" autocomplete="off">
+      <select id="audit-file" aria-label="Stylesheet"></select>
+      <select id="audit-filter" aria-label="Review filter"></select>
+      <select id="audit-sort" aria-label="Sort selectors">
+        <option value="weight">Highest weight</option><option value="source">Source order</option>
+      </select>
+    </form>
+    <div class="audit__head"><span class="audit__meta" id="audit-count" role="status"></span><button class="audit__reset" id="audit-reset">Reset filters</button></div>
+    <div class="audit__columns" aria-hidden="true"><span>Selector</span><span>Source</span><span>Weight</span></div>
+    <div id="audit-list"></div>
+    <div class="audit__head audit__pagination" id="audit-pager">
+      <button type="button" id="audit-prev">← Previous</button>
+      <span class="audit__meta" id="audit-page"></span>
+      <button type="button" id="audit-next">Next →</button>
+    </div>
+  </section>
+  <section id="css-findings">
+    <div class="heading"><h2>Review findings</h2><a href="patterns.html#state-view-sound">View game settings ↗</a></div>
+    <div class="audit__notes">
+      <div><h3>01 &nbsp; Shared foundations</h3>
+        <p>The game and guide load <a href="../styles/shared.css">one stylesheet</a> for cascade order, design tokens, base styles and shared controls. The <a href="style-sources.js">source reader</a> follows its imports so inspectors can trace a rule to its original file.</p>
+        <p>Keep the import order intact in game previews. Test both desktop and phone media queries when moving a rule out of the inline stylesheet.</p>
+      </div>
+      <div><h3>02 &nbsp; Shared controls in Settings</h3>
+        <p><a href="?file=shared&amp;filter=Select#css-rules">Select</a> owns the value inset, caret and focus ring. The browser opens the option list. Settings decides when the field stacks under its label.</p>
+        <p><a href="components.html#select">Select states ↗</a> · <a href="patterns.html#component-select">All game selects ↗</a></p>
+        <p><a href="?file=shared&amp;filter=Switch#css-rules">Switch</a> keeps a 48 px target on the label and focuses the 30 px track. The focus ring spans 40 px in both views.</p>
+        <p><a href="components.html#switch">Switch states ↗</a> · <a href="patterns.html#state-view-off">Aim &amp; view ↗</a></p>
+      </div>
+      <div><h3>03 &nbsp; One tab list, two layouts</h3>
+        <p>Use <code>data-variant="track"</code> to group the four Settings tabs under one focus ring. With <code>data-variant="chips"</code>, the ring follows the focused chip. Both read <code>aria-selected</code> from each tab.</p>
+        <p>Settings places the list in its header. The <a href="../styles/components/tabs.css">Tabs stylesheet</a> sizes the targets and adjusts the track labels to the available width.</p>
+        <p><a href="components.html#tabs">Tab states ↗</a> · <a href="patterns.html#state-settings-play/tab-strip">Play tab in Settings ↗</a></p>
+      </div>
+      <div><h3>04 &nbsp; Segmented control</h3>
+        <p>Use one track for a single choice. Opponent uses native radios and reads <code>:checked</code>. Replay speed reads <code>aria-pressed</code> on its buttons. The <a href="../styles/components/segmented-control.css">shared stylesheet</a> draws the selected segment and a single focus ring around the track.</p>
+        <p>Try the arrow keys in <a href="patterns.html#state-setup/opponent">Opponent</a>. In <a href="patterns.html#state-replay-seek-500/speed-segments">Replay speed</a>, use <code>[</code> to slow down and <code>]</code> to speed up.</p>
+        <p><a href="components.html#segmented-control">Segment states ↗</a> · <a href="patterns.html#component-segmented-control">Both game controls ↗</a></p>
+      </div>
+      <div><h3>05 &nbsp; Button sizes and states</h3>
+        <p>The <a href="../styles/components/button.css">Button stylesheet</a> sets the face, label, icon and focus ring. Standard buttons are 48 px tall. Use <code>data-size="short"</code> for a 44 px row. With <code>data-size="compact"</code>, the face is 40 px tall and the target still reaches 48 px.</p>
+        <p>Use <code>:active</code> for the duration of a press, <code>aria-pressed</code> for a toggle that stays on and <code>aria-expanded</code> for a button that opens a menu.</p>
+        <p><a href="patterns.html#state-setup/start">Start ↗</a> · <a href="patterns.html#state-power-medium/fine-pull">Fine pull ↗</a> · <a href="patterns.html#state-play-more/more">More ↗</a></p>
+        <p>The <a href="patterns.html#state-choice-hidden/show-choice">choice</a> and <a href="patterns.html#state-result-hidden/show-result">result</a> buttons share <code>data-variant="return"</code>. Each card decides when its button appears. The game positions it below the score on a phone.</p>
+        <p><a href="components.html#button">Button states ↗</a> · <a href="patterns.html#component-button">Game buttons ↗</a> · <a href="?file=shared&amp;filter=Button#css-rules">Button selectors ↑</a></p>
+      </div>
+      <div><h3>06 &nbsp; Toolbar groups and focus</h3>
+        <p>Load <a href="../styles/components/toolbar.css">Toolbar</a> after Button. Each <code>.ui-toolbar__item</code> keeps its button states. Keyboard focus highlights the tool with its hover fill and draws one ring around the visible group. Selected tools keep their fill.</p>
+        <p>Compact toolbars use 44 px buttons. The game uses <code>data-responsive</code> to switch to a column in short landscape views. On narrow screens, <a href="patterns.html#state-play-more/more-menu">More</a> opens a panel with 48 px rows. Each row displays its button’s accessible name.</p>
+        <p><a href="patterns.html#state-toolbar/game-controls/focus">Keyboard focus ↗</a> · <a href="patterns.html#state-toolbar/game-controls/vertical">Landscape phone ↗</a> · <a href="patterns.html#state-toolbar/game-controls/nudge">320 px phone ↗</a></p>
+      </div>
+      <div><h3>07 &nbsp; Menu choices and actions</h3>
+        <p>Load <a href="../styles/components/menu.css">Menu</a> after Toolbar. The open panel owns one focus ring. Its 48 px rows share the Button states. Reserve the checkmark slot and the longest trigger label to keep choices aligned.</p>
+        <p>Use <code>aria-checked</code> for a choice. In More, the game moves the same buttons between the toolbar and a native popover. A wide toolbar keeps its inline layout until space runs out.</p>
+        <p><a href="components.html#menu">Menu states ↗</a> · <a href="patterns.html#component-menu">More in play ↗</a> · <a href="?file=shared&amp;filter=Menu#css-rules">Menu selectors ↑</a></p>
+      </div>
+      <div><h3>08 &nbsp; Keep phone layout out of controls</h3>
+        <p id="audit-bleed"></p>
+        <p>Keep placement in the game layout. Give components a local size property and put contextual conditions inside <code>:where()</code>. Test the score line, decision cards and ball placement together on a narrow table.</p>
+        <a href="architecture.html?q=data-bleed&amp;file=game#css-rules">Inspect full-bleed rules ↑</a>
+      </div>
+      <div><h3>09 &nbsp; Preserve deliberate fallbacks</h3>
+        <p>The game sets the viewport height twice. Browsers that understand <code>100dvh</code> use the second value and older engines keep <code>100vh</code>. The rail also sets its background twice. Check whether the inherited paint is still needed before changing the grain.</p>
+        <a href="?file=game&amp;filter=repeated#css-rules">Inspect repeated properties ↑</a>
+      </div>
+    </div>
+  </section>
+  <section id="css-owners">
+    <div class="heading"><h2>Component ownership</h2><a href="components.html">Standalone library ↗</a></div>
+    <p class="intro">Trace each family to its selectors and live examples. These starting points can overlap. Shared base rules, inherited properties and layout conditions also affect the result.</p>
+    <div class="audit__owners" id="audit-owners"></div>
+  </section>
+  <section id="css-layers">
+    <div class="heading"><h2>Cascade layers</h2><a href="../styles/layers.css">Layer order ↗</a></div>
+    <p class="intro">The game and guide use the same layer order. Later layers take precedence for normal declarations. Existing unlayered rules still outrank normal layered styles.</p>
+    <ol class="audit__layers" id="audit-layers"></ol>
+    <details>
+      <summary>Where new styles belong</summary>
+      <p>Load <code>styles/shared.css</code> before local styles. Its first import sets the layer order. Give each rule one owner and keep media queries beside the rule they change.</p>
+      <dl class="audit__examples">
+        <dt><code>styles/foundations/</code></dt><dd>Reset, tokens and base styles. Keep token values aligned with the manifest.</dd>
+        <dt><code>styles/components/</code></dt><dd>One file per reusable control, shared between the library and game.</dd>
+        <dt><code>styles/patterns/</code></dt><dd>Composition rules for settings, onboarding, replay and scoring.</dd>
+        <dt><code>styles/materials/</code></dt><dd>Rendering rules for the table, balls and equipment.</dd>
+        <dt><code>styles/game/</code></dt><dd>Game layout, control placement and full-bleed adaptations.</dd>
+        <dt><code>styles/themes/</code></dt><dd>Optional finishes and accessibility fallbacks.</dd>
+        <dt><code>design-system/</code></dt><dd>Guide navigation, documentation, example scaffolding and inspectors.</dd>
+      </dl>
+      <p>Foundations, Switch, Select, Tabs, Segmented control, Button, Toolbar and Menu have moved. Remaining game rules live in <code>index.html</code>.</p>
+    </details>
+    <h3>Migration order</h3>
+    <p>Follow the <a href="../styles/components/switch.css">Switch</a>, <a href="../styles/components/select.css">Select</a>, <a href="../styles/components/tabs.css">Tabs</a>, <a href="../styles/components/segmented-control.css">Segmented control</a>, <a href="../styles/components/button.css">Button</a>, <a href="../styles/components/toolbar.css">Toolbar</a> and <a href="../styles/components/menu.css">Menu</a> examples. Move one control and all its states together, then remove the old declarations from the game and guide. Move game patterns, responsive layout and optional finishes after their controls. Keep the table’s moving layers separate from control styling.</p>
+    <p>Compare computed styles, hit areas and keyboard focus in both <a href="patterns.html#moments">game layouts</a>. Use the <a href="playground.html#glass">glass comparison</a> to check that a finish leaves geometry intact.</p>
+  </section>
+  <section id="css-conventions">
+    <div class="heading"><h2>Selector conventions</h2><a href="../tests/css-architecture.test.js">Architecture checks ↗</a></div>
+    <p class="intro">For new UI rules, use a named layer, no ID selectors, at most two class weights and no <code>!important</code>. Older rules stay visible in the audit as migration candidates.</p>
+    <dl class="audit__examples">
+      <dt><code>.ui-button</code></dt><dd>Name the component once. Use lower-case words separated by hyphens.</dd>
+      <dt><code>.ui-tabs__tab</code></dt><dd>Name a part directly so an extra wrapper cannot break the rule.</dd>
+      <dt><code>.ui-button:where([data-variant=primary])</code></dt><dd>Use data attributes for visual variants and sizes. Wrap them in <code>:where()</code> to keep the weight of a single class.</dd>
+      <dt><code>.ui-button:where([aria-pressed=true])</code></dt><dd>Read the accessible state. Use native <code>:disabled</code> and <code>:focus-visible</code> where available. Reserve <code>data-look</code> for examples.</dd>
+      <dt><code>:where([data-bleed]) .ui-button</code></dt><dd>Keep layout context at zero weight. Reserve IDs for links, semantics and JavaScript.</dd>
+      <dt><code>--button-height</code></dt><dd>Derive local properties from a <a href="foundations.html#tokens">design token</a>. Keep the override on the smallest relevant host.</dd>
+      <dt><code>:where([data-material="glass"]) .ui-button</code></dt><dd>Change the finish in the theme layer. Preserve geometry, focus and hit area.</dd>
+    </dl>
+    <h3>Button sizing and focus</h3>
+    <p>This excerpt from <a href="../styles/components/button.css">button.css</a> shows how a size can change without changing the focus ring.</p>
+    <pre class="audit__code"><code>@layer components {
+  .ui-button {
+    --button-height: var(--control-h);
+    min-height: var(--button-height);
+  }
+
+  .ui-button:where([data-size=compact]) {
+    --button-height: calc(var(--control-h) - 2 * var(--seg-pad));
+    position: relative;
+  }
+
+  .ui-button:where(:focus-visible,[data-look=focus]) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}</code></pre>
+  </section>
+</main>
+</body>
+</html>

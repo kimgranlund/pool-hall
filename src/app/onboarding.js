@@ -15,13 +15,13 @@ import { LESSONS } from '../rules/index.js';
  */
 /**
  * What the view reads. status 'new': no record on the device. misses: failed strokes on this step this visit (not
- * saved, never shown as a count); showMe: misses reached SHOW_ME_AFTER, so Show me is offered.
+ * saved, never shown as a count); showMe: misses reached SHOW_ME_AFTER, so the retry hint appears.
  * @typedef {{ status: 'new' | OnboardingRecord['status'], step: LessonKey | null, index: number, of: number, passed: readonly LessonKey[], misses: number, showMe: boolean, saved: boolean }} OnboardingState
  */
 
 export const ONBOARDING_KEY = 'poolhall.onboarding';
 export const ONBOARDING_VERSION = 1;
-/** Misses on one step before Show me is offered (spec, story 3). */
+/** Misses on one step before the extra hint appears. */
 export const SHOW_ME_AFTER = 3;
 
 /** @param {unknown} k @returns {k is LessonKey} */

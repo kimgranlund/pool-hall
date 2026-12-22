@@ -1,0 +1,142 @@
+@layer components {
+  /* The host positions the action. Keep the border in the box in every state. */
+  .ui-button {
+    --button-height: var(--control-h);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--caption-gap);
+    min-height: var(--button-height);
+    padding: 0 calc(var(--control-pad) - 1px);
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-pill);
+    color: var(--ink);
+    background: var(--button-rest,var(--face));
+    font: 600 var(--text-m)/var(--control-line) var(--font-ui);
+    cursor: pointer;
+  }
+  .ui-button:where([data-size=short]) { --button-height: 44px; }
+
+  /* The compact face occupies the middle 40 px of a 48 px action slot. */
+  .ui-button:where([data-size=compact]) {
+    --button-height: calc(var(--control-h) - 2 * var(--seg-pad));
+    position: relative;
+  }
+  .ui-button:where([data-size=compact])::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1px - var(--seg-pad)) -1px;
+  }
+  .ui-button:where([data-size=compact][data-variant=icon])::before {
+    inset-inline: calc(-1px - var(--seg-pad));
+  }
+  .ui-button:where([data-variant=icon]) {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    gap: 0;
+    width: var(--button-height);
+    padding: 0;
+  }
+  /* Respect smaller intrinsic glyphs such as Close inside the same target. */
+  .ui-button:where([data-variant=icon]) svg { max-width: var(--icon); max-height: var(--icon); }
+  .ui-button:where(.with-icon) {
+    padding-inline: calc(var(--button-height) / 4 - 1px) calc(var(--button-height) / 2 - 1px);
+    gap: calc(var(--button-height) / 4);
+  }
+  .ui-button:where(.with-icon,[data-size=compact][data-variant=icon]) svg {
+    width: calc(var(--button-height) / 2);
+    height: calc(var(--button-height) / 2);
+  }
+  /* Reserve the longest label to prevent adjacent controls from shifting. */
+  .ui-button .ui-label { display: grid; text-align: center; }
+  .ui-button:where(.with-icon) .ui-label { text-align: start; }
+  .ui-button .ui-label > span, .ui-button .ui-label::after { grid-area: 1/1; }
+  .ui-button .ui-label::after { content: attr(data-reserve); visibility: hidden; }
+
+  .ui-button:where([data-variant=primary]) {
+    background: var(--ivory);
+    border-color: var(--ivory);
+    color: var(--inverse);
+  }
+  .ui-button:where([data-variant=quiet],[data-variant=icon]) {
+    background: transparent;
+    border-color: transparent;
+    color: var(--tool-ink);
+  }
+  .ui-button:where(.link) {
+    border-color: transparent;
+    color: var(--mute);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    padding-inline: 8px;
+  }
+  .ui-button:where([data-variant=outline]) { border-color: var(--ivory); }
+  .ui-button:where([data-variant=overlay],[data-variant=return]) { background: var(--glass-card); }
+  .ui-button:where([data-variant=return]) { color: var(--accent); border-color: var(--accent); }
+  .ui-button:where([data-variant=inverted]) {
+    background: var(--bg);
+    color: var(--ivory);
+  }
+  .ui-button:where([data-variant=inverted]:is(.link,[aria-pressed=false])) {
+    background: transparent;
+    color: var(--bg);
+  }
+
+  /* Pointer hover is transient. A latched choice keeps its selected face. */
+  @media (hover: hover) {
+    .ui-button:where(:enabled:hover) { background: var(--face-hover); }
+    .ui-button:where([data-variant=primary]:enabled:hover) { background: var(--ivory-hover); }
+    .ui-button:where([data-variant=icon]:enabled:hover) { background: var(--face); color: var(--ivory); }
+    .ui-button:where([data-variant=inverted]:enabled:hover) { background: var(--face); color: var(--ivory); }
+    .ui-button:where(.link:enabled:hover) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
+    .ui-button:where(.link[data-variant=inverted]:enabled:hover) { color: var(--bg); }
+  }
+  .ui-button:where([data-look=hover]) { background: var(--face-hover); }
+  .ui-button:where([data-variant=primary][data-look=hover]) { background: var(--ivory-hover); }
+  .ui-button:where([data-variant=icon][data-look=hover],[data-variant=inverted][data-look=hover]) {
+    background: var(--face);
+    color: var(--ivory);
+  }
+  .ui-button:where(.link[data-look=hover]) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
+  .ui-button:where([aria-pressed=true]) {
+    background: var(--segment);
+    color: var(--inverse);
+  }
+  .ui-button:where([aria-expanded=true],[data-variant=icon][aria-pressed=true]) {
+    background: var(--face-hover);
+    border-color: var(--edge-strong);
+    color: var(--ivory);
+  }
+  .ui-button:where([data-variant=inverted][aria-pressed=true]) {
+    background: var(--bg);
+    color: var(--ivory);
+  }
+  .ui-button:where(:enabled:is(:active,[data-look=active])) {
+    background: var(--edge);
+    color: var(--ivory);
+  }
+  .ui-button:where([data-variant=primary]:enabled:is(:active,[data-look=active])) {
+    background: var(--mute);
+    border-color: var(--mute);
+    color: var(--inverse);
+  }
+  .ui-button:where(:focus-visible,[data-look=focus]) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ui-button:where([data-variant=inverted]) { outline-color: var(--bg); }
+  .ui-button:where(:disabled) { opacity: .45; cursor: default; }
+  .ui-button:where([data-variant=icon]:disabled) { color: var(--mute); }
+
+  @media (forced-colors: active) {
+    .ui-button:where([aria-pressed=true],[aria-expanded=true]) {
+      forced-color-adjust: none;
+      color: HighlightText;
+      background: Highlight;
+      border-color: Highlight;
+    }
+    .ui-button:where(:disabled) { opacity: 1; color: GrayText; border-color: GrayText; }
+    .ui-button:where(:focus-visible,[data-look=focus]) { outline-color: CanvasText; }
+  }
+}

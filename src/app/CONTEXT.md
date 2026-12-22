@@ -15,6 +15,14 @@
 
 ## Decisions
 
+- Restore cancelled placement from the saved coordinates. Dragging back through the safety inset would
+  move a ball that started exactly on the head string. Restore cue angle and tip together because the cue
+  can constrain the tip. Use the same minimum pull for the speed readout and the decision to fire.
+- Single-axis tip adjustments stop at the grip circle without changing the other coordinate. The panel,
+  cloth and keyboard share `setTipAxis`. Diagonal moves and explicit placements use the radial `setTip`.
+- Replay history is read-only even when paused. The replay revision identifies the current recording and
+  playback session. Index and count repeat once the buffer fills and cannot identify a delayed copy or seek.
+
 - The game log (`gamelog.js`, Kim 2026-12-17: "a game-log ... so we can review the session") takes each shot as the
   rules settle it (`onSettled`) and its replay link from the worker's finished tape. The two arrive in either order, so
   the link is matched to its shot by the cue ball's start. The log keeps text, not tapes (a tape is 1 to 5 MB), so a

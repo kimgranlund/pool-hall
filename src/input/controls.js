@@ -1,12 +1,12 @@
 // The controls in the full-bleed layout (docs/mobile-full-bleed.md): the score line and the toolbar are hidden until a tap
 // on the table, the H key or the Score and toolbar button shows them, and they get out of the way when a press on the table does
 // something (aims, places the cue ball, begins a stroke, calls). The state is data-controls="shown" on .game; index.html's
-// [data-bleed] rules do the showing. Outside the full-bleed layout nothing here acts.
+// [data-bleed] rules do the showing. Ball and pocket taps also work with a mouse in the standard layout.
 // A tap on the cue ball opens the spin face instead (step 4b): the spin control, beside the ball, with the named spins;
 // data-face="open" on .game, placed by --fx and --fy. A tap anywhere else on the table, a press that does something, H,
 // Escape or the controls showing close it.
 // A tap on an object ball aims at it full ball, and a tap on a pocket after that aims the cut that pots it (step 4c). The
-// tap's meaning goes by what is under it, in this order: a pocket mark (it calls; table.js), the cue ball, an object ball,
+// tap's meaning goes by what is under it, in this order: a callable pocket mark (table.js), the cue ball, an object ball,
 // a pocket once a ball was tapped, bare cloth (docs/mobile-full-bleed.md section 10).
 
 import { BINDINGS, keyAt } from './bindings.js';
@@ -21,18 +21,33 @@ export const CONTROL_KEYS = BINDINGS.flatMap(b => b.ctx === 'controls' ? b.keys 
 /** localStorage key: the first-run hint ("Tap the table for controls") has been seen. */
 const HINT_SEEN = 'pool.tapHint';
 
+/** Minimum on-screen diameter of a pocket call, independent of the drawn ring. */
+export const POCKET_TARGET_PX = 44;
+
 /**
- * The pocket mark a press lands on: its target, or a shown mark whose circle holds the point. A touch screen may retarget
- * a finger near a side pocket's mark (cut by the screen edge) to the cushion beside it, so the target alone is not enough.
- * Reads layout, once per press. @param {HTMLElement} tableEl @param {PointerEvent} e @returns {HTMLElement | null}
+ * Use the press position since touch can retarget a cropped mark to a cushion.
+ * Keep the whole ring active and slide the minimum target in at screen edges.
+ * @param {HTMLElement} tableEl @param {PointerEvent} e @param {import('../app/controller.js').Model} model
+ * @param {[number, number]} point  press on the cloth in table coordinates
+ * @returns {HTMLElement | null}
  */
-export function markAt(tableEl, e) {
-  const t = e.target instanceof Element ? e.target.closest('.pmark') : null;
-  if (t instanceof HTMLElement) return t;
+export function markAt(tableEl, e, model, point) {
+  // A drill can light a target without asking for a call. Leave that ring to aimTap.
+  if (model.callType === 'none' && !model.match.choice) return null;
+  // Only the visible part of the table receives pointer events.
+  const reach = POCKET_TARGET_PX/2, box = tableEl.getBoundingClientRect();
+  const left = Math.max(0, box.left), right = Math.min(innerWidth, box.right);
+  const top = Math.max(0, box.top), bottom = Math.min(innerHeight, box.bottom);
   for (const m of /** @type {NodeListOf<HTMLElement>} */ (tableEl.querySelectorAll('.pmark'))) {
     if (m.style.display === 'none') continue;
-    const r = m.getBoundingClientRect();
-    if (Math.hypot(e.clientX - (r.left + r.width/2), e.clientY - (r.top + r.height/2)) <= r.width/2) return m;
+    const r = m.getBoundingClientRect(), x = r.left + r.width/2, y = r.top + r.height/2;
+    if (Math.hypot(e.clientX - x, e.clientY - y) <= r.width/2) return m;
+    const tx = Math.max(left + reach, Math.min(right - reach, x));
+    const ty = Math.max(top + reach, Math.min(bottom - reach, y));
+    if (Math.hypot(e.clientX - tx, e.clientY - ty) > reach) continue;
+    // The extra reach must leave a ball hanging in the jaws selectable.
+    if (!model.match.choice && model.balls.some(b => b.on && Math.hypot(b.x - point[0], b.y - point[1]) <= model.params.R)) return null;
+    return m;
   }
   return null;
 }
@@ -49,10 +64,38 @@ export function facePlace(ball, face, screen) {
   return [x, Math.max(8, Math.min(screen.h - face.h - 8, y))];
 }
 
+/** @param {import('../app/controller.js').Model} m */
+const kitchen = m => m.match.inHand === 'kitchen' || m.match.inHand === 'kitchen-rerack';
+
+/** A tap and a released drag must both put the centre at the requested
+ * point. A clamped or occupied point restores the saved start.
+ * @param {Controller} c @param {InputView} view @param {[number, number]} point @param {boolean} tap */
+export function dropCue(c, view, [x, y], tap) {
+  const before = c.cuePos();
+  if (!before || (tap && !c.beginPlace(...before))) return false;
+  c.dragCue(x, y);
+  const cue = c.cuePos();
+  // The break starts exactly on the string. A sideways drag there lands
+  // within one rounded screen pixel of it, just over dragCue's tiny inset.
+  const m = c.model(), { L, W, R } = m.params;
+  const start = view.toWorld(0, 0), end = view.toWorld(1, 0);
+  const px = Math.hypot(end[0] - start[0], end[1] - start[1]);
+  const alongString = !tap && cue && kitchen(m) && Math.abs(cue[0] - (L/4 - R*.01)) < 1e-6 &&
+    Math.abs(x - L/4) <= px && Math.abs(y - cue[1]) < 1e-6;
+  const refused = !cue || !alongString && Math.hypot(x - cue[0], y - cue[1]) > 1e-6;
+  c.endPlace(refused);
+  if (refused) {
+    const why = kitchen(m) && x >= L/4 - R*.01 ? 'Stay behind the head string.' :
+      Math.min(x,y,L-x,W-y) < R ? 'Leave room by the cushion.' : 'Another ball is in the way.';
+    view.status(why + (tap ? ' Choose another spot.' : ' Placement restored.'));
+  } else view.status(kitchen(m) ? 'Cue ball placed behind the head string.' : 'Cue ball placed on the cloth.');
+  return !refused;
+}
+
 /** @param {HTMLElement} tableEl @param {Controller} c @param {Shared} sh @param {InputView} view */
 export function bindControls(tableEl, c, sh, view) {
   const game = /** @type {HTMLElement | null} */ (document.querySelector('.game'));
-  if (!game) return;
+  if (!game) return () => {};
   const btn = document.getElementById('ctrlbtn'), hint = document.getElementById('taphint');
   const bleeding = () => game.hasAttribute('data-bleed');
   const shown = () => game.dataset.controls === 'shown';
@@ -105,19 +148,119 @@ export function bindControls(tableEl, c, sh, view) {
   };
   /** The ball last tapped, which a tap on a pocket cuts in. @type {number | null} */
   let target = null;
+  const place = /** @type {HTMLButtonElement} */ (document.getElementById('placecue'));
+  const call = /** @type {HTMLButtonElement} */ (document.getElementById('callball'));
+  const contact = /** @type {HTMLElement} */ (document.getElementById('firstcontact'));
+  const guide = /** @type {HTMLInputElement} */ (document.getElementById('guide'));
+  const placing = () => tableEl.hasAttribute('data-placing');
+  // Placement commits on pointerup. A synthesized click can then land on
+  // Place cue ball or another control that just returned under the finger.
+  tableEl.addEventListener('touchstart', e => {
+    if (placing() && e.cancelable) e.preventDefault();
+  }, { passive:false });
+  /** @param {boolean} active */
+  function arm(active) {
+    if (active) tableEl.dataset.placing = c.model().match.inHand;
+    else delete tableEl.dataset.placing;
+    for (const b of [place, document.querySelector('#obcall [data-ob=place]')]) {
+      if (!b) continue;
+      b.textContent = active ? b === place ? 'Cancel placement' : 'Cancel' : 'Place cue ball';
+      b.ariaPressed = String(active);
+    }
+  }
+  document.addEventListener('click', e => {
+    if (!(e.target instanceof Element && e.target.closest('#placecue, #obcall [data-ob=place]'))) return;
+    arm(!placing());
+    target = null;
+    const where = kitchen(c.model()) ? 'behind the head string' : 'on the cloth';
+    view.status(placing() ? 'Choose a clear spot ' + where + '.' : 'Placement cancelled.');
+  });
+  const cancel = () => {
+    if (!placing()) return;
+    arm(false); press = null;
+    view.status('Placement cancelled.');
+  };
+  addEventListener('keydown', e => {
+    if (!placing() || e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); cancel();
+    tableEl.focus({preventScroll:true});
+  }, true);
+  addEventListener('blur', cancel);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
+
+  // The explicit call stays pinned even when the next adjustment changes the first hit.
+  /** @param {import('../app/controller.js').Model} m */
+  const candidate = m => m.callType === 'ball' ? target ?? m.picks.ball ?? m.aim.hit : null;
+  call.addEventListener('click', () => {
+    const m = c.model();
+    if (sh.replaying() || m.mode !== 'aim' || m.match.choice) return;
+    const id = candidate(m), ball = m.balls.find(b => b.id === id && b.on);
+    if (!ball) return;
+    c.callBallAt(ball.x, ball.y);
+    view.status(c.model().picks.ball === id ? 'Called ball ' + id + '.' : 'Ball called from your aim.');
+    tableEl.focus({preventScroll:true});
+  });
+  /** @type {import('../contracts').MatchState | undefined} */
+  let lastMatch;
+  /** @type {HTMLElement | null} */
+  let outlined = null;
+  /** @type {number | null} */
+  let previousTarget = null;
+  // Use the model already drawn by the frame. Change the status once per
+  // contact transition and leave the referee's message in its own region.
+  /** @param {import('../app/controller.js').Model} m */
+  function updateAim(m) {
+    const active = m.mode === 'aim' && !m.match.choice && m.match.winner == null && !sh.replaying();
+    if (!active || m.match !== lastMatch) {
+      target = null;
+      if (placing()) arm(false);
+      lastMatch = m.match;
+    }
+    const canPlace = active && m.match.inHand !== 'none';
+    if (place.hidden !== !canPlace) place.hidden = !canPlace;
+    if (target !== previousTarget || !outlined?.isConnected && target !== null) {
+      outlined?.classList.remove('aim-target');
+      outlined = target === null ? null : tableEl.querySelector('.ball[data-id="' + target + '"]');
+      outlined?.classList.add('aim-target');
+      tableEl.toggleAttribute('data-choose-pocket', !!outlined);
+      previousTarget = target;
+    }
+    const id = active && !placing() ? candidate(m) : null;
+    if (call.hidden !== (id == null)) call.hidden = id == null;
+    if (id != null) {
+      const label = (m.picks.ball === id ? 'Release ' : 'Call ') + id;
+      if (call.textContent !== label) call.textContent = label;
+    }
+    const hit = m.aim.hit;
+    const wrong = hit != null && !m.legal.includes(hit) && !(m.pushArmed && m.match.pushAvail);
+    const text = !active || placing() || !guide.checked ? '' : hit == null ? 'Cushion first.' :
+      (wrong ? 'Wrong first ball · ' : 'First contact · ') + hit;
+    if (contact.textContent !== text) contact.textContent = text;
+  }
+
   /** A tap on the table that is no cue ball and no open face: aim at a ball, cut it to a pocket, or nothing. @returns {boolean} whether it aimed */
   const aimTap = (/** @type {number} */ x, /** @type {number} */ y) => {
     const m = c.model(), cue = c.cuePos(); if (m.mode !== 'aim' || !cue) return false;
     const id = ballAt(x, y);
-    if (id != null) { const b = m.balls.find(b => b.id === id); if (b) { target = id; c.setAim(fullAim(cue, [b.x, b.y])); return true; } }
+    if (id != null) {
+      const b = m.balls.find(b => b.id === id);
+      if (!b) return false;
+      target = id; c.setAim(fullAim(cue, [b.x, b.y]));
+      view.status('Ball ' + id + ' selected. Choose a pocket.');
+      return true;
+    }
     const b = target == null ? null : m.balls.find(b => b.id === target && b.on), k = b ? pocketAt(x, y) : null;
-    if (b && k) { c.setAim(cutAim(cue, [b.x, b.y], [k.mx, k.my], m.params.R)); return true; }
+    if (b && k) {
+      c.setAim(cutAim(cue, [b.x, b.y], [k.mx, k.my], m.params.R));
+      view.status('Aiming the ' + b.id + ' at the ' + k.name + '.');
+      return true;
+    }
     return false;
   };
   /** The player asked (a tap, H, the button): toggle, and the first-run hint has done its job. */
   const toggle = () => {
     if (hint && !hint.hidden) { hint.hidden = true; try { localStorage.setItem(HINT_SEEN, '1'); } catch { /* storage refused: the hint returns next visit */ } }
-    closeFace();
+    closeFace(); cancel();
     delete game.dataset.say;   // the referee's pill (src/view/index.js) has been seen
     set(!shown());
   };
@@ -137,33 +280,57 @@ export function bindControls(tableEl, c, sh, view) {
 
   tableEl.addEventListener('pointerdown', e => {
     press = null;
-    // a stroke being loaded, or a pocket mark (it calls its pocket), is never a tap
-    if (!bleeding() || e.button !== 0 || c.model().mode === 'pull' || markAt(tableEl, e)) return;
-    press = { id: e.pointerId, t: e.timeStamp, x: e.clientX, y: e.clientY, alone: down.size <= 1, acted: false, ball: c.model().mode === 'aim' && onCueBall(e) };
+    // A stroke being loaded is never a tap. A pocket call marks the press
+    // acted in bindTable, which handles the same press immediately after us.
+    const m = c.model();
+    if (e.button !== 0 || m.mode === 'pull') return;
+    if (placing()) {
+      if (!e.isPrimary) return;
+      e.preventDefault();
+      tableEl.focus({preventScroll:true});
+      tableEl.setPointerCapture(e.pointerId);
+    }
+    press = { id: e.pointerId, t: e.timeStamp, x: e.clientX, y: e.clientY, alone: down.size <= 1, acted: false, ball: m.mode === 'aim' && onCueBall(e) };
   });
-  sh.acted = () => { if (press) press.acted = true; if (bleeding()) { set(false); closeFace(); } };
+  sh.acted = () => { target = null; if (press) press.acted = true; if (bleeding()) { set(false); closeFace(); } };
   tableEl.addEventListener('pointerup', e => {
     const p = press; press = null;
     if (!p || p.id !== e.pointerId) return;
     if (!isTap({ travel: Math.hypot(e.clientX - p.x, e.clientY - p.y), ms: e.timeStamp - p.t, alone: p.alone, acted: p.acted })) return;
     // the cue ball opens the spin face; with the face open, any tap on the table closes it and does nothing else
-    if (faceOpen()) closeFace(); else if (p.ball) openFace(); else if (!aimTap(e.clientX, e.clientY)) { target = null; toggle(); }
+    if (sh.replaying()) { if (bleeding()) toggle(); return; }
+    if (c.model().match.choice) return;
+    if (placing()) {
+      if (dropCue(c, view, view.toWorld(e.clientX, e.clientY), true)) arm(false);
+    } else if (faceOpen()) closeFace();
+    else if (p.ball) { if (bleeding()) openFace(); }
+    else if (aimTap(e.clientX, e.clientY)) { if (bleeding()) set(false); }
+    else { target = null; if (bleeding()) toggle(); }
   });
-  tableEl.addEventListener('pointercancel', e => { if (press?.id === e.pointerId) press = null; });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    tableEl.addEventListener(type, e => {
+      if (press?.id !== /** @type {PointerEvent} */(e).pointerId) return;
+      press = null; cancel();
+    });
+  }
 
-  btn?.addEventListener('click', toggle);
+  const focusToolbar = () => document.getElementById('settingsbtn')?.focus({preventScroll:true});
+  btn?.addEventListener('click', () => { toggle(); if (shown()) focusToolbar(); });
   // the toolbar's spin button opens the spin face in this layout (the shot controls are no longer with the controls; step 4d),
   // before the button's own handler, which shows the shot controls elsewhere
   document.getElementById('spinbtn')?.addEventListener('click', e => {
     if (!bleeding()) return;
     e.stopImmediatePropagation();
+    cancel();
     if (faceOpen()) closeFace(); else openFace();
   }, true);
-  addEventListener('keydown', e => { if (e.key === 'Escape' && faceOpen()) { closeFace(); e.preventDefault(); } }, true);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && faceOpen() && !document.querySelector('#sbwrap.dragging')) { closeFace(); e.preventDefault(); } }, true);
   addEventListener('keydown', e => {
-    if (!bleeding() || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !CONTROL_KEYS.includes(keyAt(e))) return;
+    if (!view.tableOnScreen() || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !CONTROL_KEYS.includes(keyAt(e))) return;
     const t = e.target;
     if (t instanceof Element && (t.matches('input,select,textarea,[contenteditable]') || t.closest('dialog'))) return;
-    e.preventDefault(); toggle();
+    e.preventDefault();
+    if (bleeding()) toggle(); else focusToolbar();
   });
+  return updateAim;
 }

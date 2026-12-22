@@ -7,6 +7,55 @@ import { chromium } from 'playwright';
 import { serve } from './serve.js';
 import { openTable } from './ui.js';
 
+// Cross both sides of the stacked layout while Equipment stays open.
+async function checkEquipmentColumns(page) {
+  const original = page.viewportSize();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[1280,800], [901,1100], [900,1100], [600,900], [441,760], [440,760], [390,844], [320,640], [600,390], [651,390]]) {
+    await page.setViewportSize({ width, height });
+    const fields = await page.locator('#set-gear select').evaluateAll(selects => selects.map(select => {
+      const label = select.labels[0], box = select.getBoundingClientRect(), text = label.getBoundingClientRect();
+      const css = getComputedStyle(select);
+      return { id: select.id, left: box.left, right: box.right, stacked: text.bottom <= box.top,
+        labelStart: text.left + parseFloat(getComputedStyle(label).paddingInlineStart),
+        valueStart: box.left + parseFloat(css.borderInlineStartWidth) + parseFloat(css.paddingInlineStart) };
+    }));
+    const [pockets, cloth] = fields;
+    assert.equal(pockets.id, 'pockets');
+    assert.equal(cloth.id, 'cloth');
+    assert.equal(pockets.left, cloth.left, `Table field starts at ${width}px`);
+    assert.equal(pockets.right, cloth.right, `Table field ends at ${width}px`);
+    for (const field of fields) {
+      if (width <= 650 || (width <= 900 && height >= width && !['railfin','metal'].includes(field.id)))
+        assert.ok(field.stacked, `${field.id} stacks at ${width}px`);
+      if (field.stacked) assert.equal(field.labelStart, field.valueStart, `${field.id} text edge at ${width}px`);
+    }
+  }
+  await page.setViewportSize(original);
+}
+
+// The long Equipment tab must not leave a shorter tab scrolled to its end.
+async function checkTabScroll(page, touch) {
+  const activate = id => touch ? page.tap(id) : page.click(id);
+  await activate('#tab-gear');
+  await page.locator('#set').scrollIntoViewIfNeeded();
+  await activate('#tab-view');
+  const visible = el => {
+    const box = el.getBoundingClientRect();
+    return box.top >= document.querySelector('.sethead').getBoundingClientRect().bottom
+      && box.bottom <= document.querySelector('#settings').getBoundingClientRect().bottom;
+  };
+  assert.ok(await page.locator('#previewlen').evaluate(visible), 'Prediction starts below the tabs');
+  await page.focus('#bleedset');
+  for (let i = 0; i < 20; i++) {
+    const field = page.locator(':focus');
+    assert.ok(await field.evaluate(visible), `focus on ${await field.getAttribute('id')} is unobscured`);
+    if (await field.getAttribute('id') === 'previewlen') return;
+    await page.keyboard.press('Shift+Tab');
+  }
+  assert.fail('Shift+Tab never reached Prediction');
+}
+
 test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
@@ -23,14 +72,37 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     assert.ok(await page.locator('#game').isVisible() && await page.locator('#logbtn').isVisible(), 'Play holds the game and the game log');
     assert.ok(!(await page.locator('#pockets').isVisible()), 'equipment is on its own tab');
 
+    // Opening and closing the native popup, including from the keyboard,
+    // turns the caret independently of the focus ring.
+    const game = page.locator('#game');
+    const caret = open => page.waitForFunction(expected => {
+      const field = document.querySelector('#game');
+      const icon = getComputedStyle(field.parentElement,'::after');
+      return field.matches(':open') === expected && new DOMMatrix(icon.transform).a === (expected ? -1 : 1);
+    },open);
+    await game.press('Alt+ArrowDown');
+    await caret(true);
+    await game.blur();
+    await caret(false);
+    await game.focus();
+    await caret(false);
+    await page.emulateMedia({ forcedColors:'active' });
+    assert.deepEqual(await game.evaluate(el => [getComputedStyle(el).appearance,
+      getComputedStyle(el.parentElement,'::after').content]), ['auto','none']);
+    await page.emulateMedia({ forcedColors:'none' });
+
     await page.click('#tab-gear');
     assert.deepEqual(await shown(), { tab: 'gear', panels: ['set-gear'], focus: 'gear' });
     assert.ok(await page.locator('#pockets').isVisible() && await page.locator('#cue-break').isVisible() && await page.locator('#set').isVisible(), 'Equipment holds the table, the cues and the balls');
+    await checkEquipmentColumns(page);
 
     // the arrow keys move between tabs and wrap; they turn no aim while the dialog is open
     const aim = await page.evaluate(() => window.__pool.model().aim.phi);
     await page.keyboard.press('ArrowRight');
     assert.deepEqual(await shown(), { tab: 'view', panels: ['set-view'], focus: 'view' }, 'ArrowRight goes to Aim & view');
+    assert.ok(await page.locator('#tab-view').evaluate(tab =>
+      tab.matches('.ui-tabs__tab:focus-visible') && getComputedStyle(tab).outlineStyle === 'none' &&
+      getComputedStyle(tab.parentElement).outlineWidth === '3px'), 'one keyboard ring on the shared track');
     assert.ok(await page.locator('#spots').isVisible() && await page.locator('#bleedset').isVisible(), 'the dotted cue ball and the phone layout are under Aim & view');
     await page.keyboard.press('End');
     assert.equal((await shown()).tab, 'ctl');
@@ -40,8 +112,34 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     assert.equal((await shown()).tab, 'ctl', 'ArrowLeft wraps to Controls');
     assert.equal(await page.evaluate(() => window.__pool.model().aim.phi), aim, 'arrow keys in the tabs turn no aim');
     assert.ok(await page.locator('#keyhelp dt').first().isVisible(), 'Controls lists the keys');
+    const help = await page.textContent('#keyhelp');
+    assert.match(help, /click or tap on empty cloth leaves the aim/i);
+    assert.match(help, /click or tap an object ball.*click or tap a pocket/i);
     assert.ok(!(await page.locator('#touchhelp').isVisible()), 'with a mouse, no touch gestures');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.locator('#set-ctl:focus').count(), 'Controls is keyboard scrollable');
+    await checkTabScroll(page, false);
     await page.click('#tab-gear');
+    const pockets = page.getByRole('combobox', { name: /Pocket sizes/ });
+    const mouth = page.locator('label[for=pockets] svg[aria-hidden=true]');
+    assert.equal(await pockets.inputValue(), 'regulation');
+    const regular = await mouth.innerHTML();
+    await pockets.selectOption('matchroom');
+    await page.waitForFunction(before => document.querySelector('label[for=pockets] svg')?.innerHTML !== before, regular);
+    const tight = await mouth.innerHTML();
+    assert.notEqual(tight, regular);
+    for (const value of ['tv', 'protight']) {
+      await pockets.selectOption(value);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+      assert.equal(await mouth.innerHTML(), tight, value);
+    }
+    // Undo restores the model without firing a change event on the select.
+    await page.evaluate(() => {
+      const c = window.__pool.controller;
+      c.restore({ ...c.snapshot(), pockets: 'regulation' });
+    });
+    await page.waitForFunction(() => document.querySelector('#pockets').value === 'regulation');
+    assert.equal(await mouth.innerHTML(), regular, 'the pocket symbol follows the restored setting');
     await page.keyboard.press('Escape');
     assert.ok(!(await page.locator('#settings').isVisible()), 'Escape closes the dialog');
 
@@ -62,6 +160,7 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     await phone.tap('#tab-ctl');
     assert.ok(await phone.locator('#touchhelp').isVisible(), 'a phone shows the touch gestures');
     assert.match(await phone.locator('#touchhelp').textContent(), /Pull back on the cue/);
+    assert.match(await phone.locator('#touchhelp').textContent(), /Tap empty cloth.*Tap an object ball.*Tap a pocket/);
     const box = await phone.locator('#settings [role=tablist]').boundingBox();
     assert.ok(box && box.width <= 390, `the four tabs fit a phone: ${box?.width}`);
     // the tabs are a Thumb segmented control: 38 px segments whose hit area (::before) reaches into the track, 44 px or more both ways
@@ -74,12 +173,96 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
       assert.ok(hit.w >= 44 && hit.h >= 44 && fits, `${await t.textContent()} is a 44 px target and its label fits: ${JSON.stringify(hit)}`);
     }
     // a switch's box is the 48 px target, and a hint keeps the width: a select with one goes under its label
-    await phone.tap('#tab-view');
-    const sw = await phone.locator('#guide').boundingBox();
-    assert.ok(sw && sw.height >= 44 && sw.width >= 44, `the aim guide switch is a 44 px target: ${JSON.stringify(sw)}`);
+    await checkTabScroll(phone, true);
+    const target = phone.locator('.ui-switch:has(#guide)');
+    const input = target.getByRole('switch', { name: /Aim guide/ });
+    const sw = await target.boundingBox(), track = await input.boundingBox();
+    assert.ok(sw && sw.height === 48 && sw.width === 50, 'the switch keeps its full tap target');
+    assert.ok(track && track.height === 30 && track.width === 50 && track.y - sw.y === 9, 'the track is centred');
+    const checked = await input.isChecked();
+    await target.tap({ position:{ x:25, y:3 } });
+    assert.equal(await input.isChecked(), !checked, 'the inset above the track toggles the setting');
+    await phone.tap('label[for=guide]');
+    assert.equal(await input.isChecked(), checked, 'the visible name toggles the same switch');
     await phone.tap('#tab-play');
     const [lab, sel] = [await phone.locator('label[for=game]').boundingBox(), await phone.locator('#game').boundingBox()];
     assert.ok(lab && sel && sel.y >= lab.y + lab.height - 1, 'on a phone the game picker sits under its label and hint');
     await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('settings: a delayed log write cannot replace a newer result, and Retry preserves the original text', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await openTable(page, srv.url);
+    await page.evaluate(() => {
+      window.writes = [];
+      Object.defineProperty(navigator, 'clipboard', { value: {
+        writeText: text => new Promise((resolve, reject) => window.writes.push({ text, resolve, reject }))
+      } });
+    });
+    await page.click('#settingsbtn');
+    await page.click('#logbtn');
+    await page.click('#logbtn');
+    await page.evaluate(() => { window.writes[1].resolve(); window.writes[0].reject(); });
+    assert.match(await page.textContent('#lognote'), /Copied 0 shots/);
+    assert.ok(await page.locator('#logtext').isHidden());
+    await page.click('#logbtn');
+    await page.evaluate(() => window.writes[2].reject());
+    assert.ok(await page.locator('#logtext').evaluate(el => el.value.length && el.selectionStart === 0 && el.selectionEnd === el.value.length));
+    await page.click('#retrylog');
+    assert.equal(await page.evaluate(() => window.writes[3].text === window.writes[2].text), true);
+    await page.click('#closesettings');
+    await page.click('#settingsbtn');
+    await page.evaluate(() => window.writes[3].resolve());
+    assert.ok(await page.locator('#lognote').isHidden());
+    assert.equal(await page.inputValue('#logtext'), '');
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('settings: changing equipment, targets and sound gives feedback without spending a stroke', async () => {
+  const srv = await serve(), browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await openTable(page, srv.url, 'club');
+    if (!await page.locator('#settingsbtn').isVisible()) await page.tap('#table');
+    await page.tap('#settingsbtn');
+    await page.selectOption('#game', 'drill:stop');
+    await page.waitForSelector('#racewrap', {state:'hidden'});
+    assert.ok(await page.locator('#p2').isHidden());
+    await page.tap('#tab-gear');
+    assert.match(await page.textContent('#cuecard .hand th'), /^8, 9 and 10-ball cue.*in hand$/, 'Stop shot uses the playing cue');
+    await page.tap('#tab-play');
+    await page.selectOption('#game', 'straight');
+    await page.waitForSelector('#goal');
+    assert.equal(await page.inputValue('#p2'), 'club');
+    await page.selectOption('#goal', '100');
+    assert.match(await page.textContent('#goalnote'), /100 points per game/);
+    await page.selectOption('#race', '0');
+    assert.match(await page.textContent('#racenote'), /open play/);
+    await page.tap('#tab-gear');
+    await page.selectOption('#cloth', 't760');
+    await page.waitForFunction(() => document.querySelector('#clothhint').textContent.includes('farther'));
+    await page.selectOption('#railfin', 'black');
+    await page.selectOption('#metal', 'nickel');
+    await page.waitForSelector('#finish-table[data-rail=black][data-metal=nickel] .casting');
+    await page.selectOption('#cue-break', 'brk-maple');
+    assert.ok((await page.textContent('#rating-break')).includes(await page.locator('#cuecard .rt').first().evaluate(el => el.lastChild.textContent)));
+    await page.selectOption('#set', 'traditional');
+    await page.tap('#tab-view');
+    assert.ok(await page.isChecked('#spots'));
+    await page.selectOption('#previewlen', 'off');
+    assert.ok(await page.locator('#ghostkey').isVisible());
+    await page.tap('#guide');
+    assert.ok(await page.locator('#nomarks').isVisible());
+    await page.selectOption('#volume', '0.5');
+    const before = await page.evaluate(() => window.__pool.audio.state().scheduled);
+    await page.tap('#teststrike');
+    await page.waitForFunction(() => document.querySelector('#testnote').textContent.includes('Medium'));
+    assert.equal(await page.evaluate(() => window.__pool.audio.state().scheduled), before + 1);
+    assert.equal(await page.evaluate(() => window.__pool.log.shots().length), 0);
+    await page.tap('#sound');
+    assert.ok(await page.isDisabled('#teststrike'));
   } finally { await browser.close(); await srv.close(); }
 });

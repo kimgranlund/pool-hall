@@ -1,0 +1,22 @@
+@layer reset {
+  * { box-sizing:border-box }
+  body { margin:0 }
+}
+
+@layer base {
+  @font-face{
+   font-family:'Paper Mono';font-weight:100 800;font-display:swap;
+   src:url('https://cdn.jsdelivr.net/gh/paper-design/paper-mono@v1.000/fonts/webfonts/PaperMono%5Bwght%5D.woff2') format('woff2');
+  }
+
+  body { background:var(--bg); color:var(--ink); font:var(--text-body)/var(--reading-line) var(--font-body) }
+  a { color:var(--ivory) }
+
+  /* the lock-up (docs/brand.md): the two-disc mark, then the wordmark; one yellow ball per lock-up, so the mark keeps it and the words carry none */
+  .lockup{display:flex;align-items:baseline;gap:calc(var(--text-xl)*.439);margin:0 0 24px}   /* lock-up C: the mark is 1.5 cap heights tall (cap 0.685 em), centred on the capitals, half a disc from the name */
+  .lockup svg{width:calc(var(--text-xl)*1.184);height:calc(var(--text-xl)*1.028);position:relative;top:calc(var(--text-xl)*.171);flex:none}
+  .lockup .white{fill:var(--ivory)}
+  .lockup .yellow{fill:var(--accent)}
+  .lockup circle{stroke:var(--bg);stroke-width:.06}
+  .wordmark{font:800 var(--text-xl)/1 var(--font-display);font-stretch:80%;letter-spacing:-.02em;color:var(--ink)}
+}

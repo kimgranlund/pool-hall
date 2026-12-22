@@ -2,28 +2,28 @@
 
 /** @typedef {import('../contracts').Params} Params */
 
-/** Rail width 7.3 in incl. cushion (pro 9 ft: 114.6 x 64.8 in overall); cushion 2 in (WPA spec 6, 7). */
-export const B = 0.186, CUSH = 0.05, SIGHT = 0.0937;
+/** Metres behind the cushion nose. Centre the pearl sights on the exposed timber. */
+export const CUSH = 0.05, SIGHT = 0.0937, B = CUSH + 2*(SIGHT - CUSH);
 /** WPA spec 15: fixture at least 40 in (1.02 m) up. The spec asks for even light; this table keeps a brighter key over the centre on purpose, for the look. */
 /** @typedef {{ x: number, y: number, H: number, S: number, I: number }} Lamp */
-/** The key light hangs over the table centre; the two outer shades are fills at about a third of its
- *  strength. S is the shade diameter, which sets how soft each shadow's penumbra is. */
+/** The two outer shades light the ends of the bed while the centre stays slightly brighter.
+ *  S is the shade diameter, which sets the softness of each shadow's penumbra. */
 /** @param {Params} P @returns {Lamp[]} */
 export const lamps = P => [
-  { x: P.L/2 - 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.10 },
-  { x: P.L/2, y: P.W/2, H: 1.02, S: 0.5, I: 0.30 },
-  { x: P.L/2 + 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.10 },
+  { x: P.L/2 - 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
+  { x: P.L/2, y: P.W/2, H: 1.02, S: 0.5, I: 0.23 },
+  { x: P.L/2 + 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
 ];
 export const AMB = 0.44;
 /** @param {Lamp} lamp @param {number} d horizontal distance from the lamp, m */
 export function lampValue(lamp, d) { return lamp.I * Math.pow(lamp.H*lamp.H/(d*d + lamp.H*lamp.H), 1.5); }
 
-/** Two sets from the references: traditional, and Aramith Pro style (pink 4, teal 6, brown 7, ringed numbers, dotted cue ball). */
-/** @typedef {{ colors: Record<number, string>, ivory: string, ring: boolean }} BallSet */
+/** Two sets from the references: traditional, and Aramith Pro style (pink 4, teal 6, brown 7, dotted cue ball). */
+/** @typedef {{ colors: Record<number, string>, ivory: string }} BallSet */
 /** @type {Record<'traditional' | 'aramith', BallSet>} */
 export const SETS = {
-  traditional: { colors: { 1:'#f3bd18', 2:'#1d47b8', 3:'#d0261c', 4:'#4a2d8f', 5:'#ee6a17', 6:'#17764a', 7:'#8a1c24', 8:'#121212' }, ivory:'#f4f1ea', ring:false },
-  aramith:     { colors: { 1:'#f6b40e', 2:'#1f3fae', 3:'#d9241f', 4:'#e8508a', 5:'#f2731c', 6:'#0f7a66', 7:'#8a5320', 8:'#141414' }, ivory:'#f1ead2', ring:true },
+  traditional: { colors: { 1:'#f3bd18', 2:'#1d47b8', 3:'#d0261c', 4:'#4a2d8f', 5:'#ee6a17', 6:'#17764a', 7:'#8a1c24', 8:'#121212' }, ivory:'#f4f1ea' },
+  aramith:     { colors: { 1:'#f6b40e', 2:'#1f3fae', 3:'#d9241f', 4:'#e8508a', 5:'#f2731c', 6:'#0f7a66', 7:'#8a5320', 8:'#141414' }, ivory:'#f1ead2' },
 };
 /** @param {BallSet} set @param {number} id */
 export const colorOf = (set, id) => set.colors[id > 8 ? id - 8 : id];

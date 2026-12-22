@@ -19,6 +19,63 @@ test('spin control: tip, dial, scroll and two-finger swipe', async () => {
     await openTable(page, srv.url); await page.waitForSelector('.ball[data-id="0"]'); await showShotControls(page);
     const ball = await page.locator('#pad').boundingBox(), cx = ball.x + ball.width/2, cy = ball.y + ball.height/2, R = ball.width/2;
 
+    // Each tip axis has an accessible native value. One Tab stop accepts both
+    // pairs of arrows. A fine step remains audible below the label's precision.
+    await page.locator('#angle').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'tipx');
+    const sliders = page.locator('#pad input[type=range]');
+    assert.deepEqual(await sliders.evaluateAll(els => els.map(el => el.ariaLabel)), ['Tip left or right', 'Tip up or down']);
+    await page.keyboard.press('Shift+ArrowUp');
+    await page.keyboard.press('ArrowRight');
+    const start = await st(page);
+    assert.equal(start.b, 0.05*0.1); assert.equal(start.a, 0.05);
+    await page.waitForFunction(() => document.querySelector('#tipx').getAttribute('aria-valuetext')?.includes('top 0.005 R'));
+    assert.match(await page.locator('#tipy').getAttribute('aria-valuetext'), /right 0.050 R/);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'raisecue', 'one tab leaves the two-axis pad for the first available angle step');
+    for (const name of ['stop','follow','draw','left','right']) {
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.quick), name);
+    }
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'power');
+
+    // Grab below the chalk centre and drag sideways. The second coordinate
+    // stays exact, even at the grip boundary. Escape restores the first too.
+    const dot = await page.locator('#paddot').boundingBox();
+    const x = dot.x + dot.width/2, y = dot.y + dot.height/2 + 3;
+    await page.mouse.move(x, y); await page.mouse.down();
+    assert.deepEqual(await st(page), start, 'grabbing the chalk preserves its position');
+    await page.mouse.move(x + R, y, { steps: 4 });
+    assert.equal((await st(page)).b, start.b);
+    assert.ok((await st(page)).a > 0.3);
+    await page.keyboard.press('Escape'); await page.mouse.up();
+    assert.deepEqual(await st(page), start, 'Escape restores the original tip');
+    await page.mouse.move(cx - R - 5, cy); await page.mouse.down();
+    await page.mouse.move(cx - R, cy - R, { steps: 4 });
+    assert.ok((await st(page)).th > 10);
+    await page.keyboard.press('Escape'); await page.mouse.up();
+    assert.deepEqual(await st(page), start, 'Escape restores the original angle');
+
+    // With Follow at the grip limit, a horizontal adjustment cannot trade follow for side spin.
+    await page.locator('#quick [data-quick=follow]').click();
+    await page.locator('#quick [data-quick=follow]').click();
+    const follow = await st(page);
+    assert.equal(follow.b, 0.45);
+    const table = await page.locator('#table').boundingBox();
+    const tx = table.x + table.width/2, ty = table.y + table.height/2;
+    await page.keyboard.down('ControlOrMeta'); await page.keyboard.down('Shift');
+    await page.mouse.move(tx, ty); await page.mouse.down();
+    await page.mouse.move(tx + 82, ty, { steps: 5 });
+    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'adjust');
+    await page.mouse.up(); await page.keyboard.up('Shift'); await page.keyboard.up('ControlOrMeta');
+    assert.deepEqual(await st(page), follow, 'horizontal drag preserves follow');
+    for (let i = 0; i < 15; i++) await page.keyboard.press('d');
+    assert.deepEqual(await st(page), follow, 'horizontal steps preserve follow');
+    await page.keyboard.press('s');
+    await page.keyboard.press('d');
+    assert.deepEqual(await st(page), { ...follow, a:0.05, b:0.4 });
     // the tip: a press on the ball puts it there
     await page.mouse.move(cx + 0.3*R, cy + 0.2*R); await page.mouse.down(); await page.mouse.up();
     let s = await st(page);
@@ -68,5 +125,64 @@ test('spin control: tip, dial, scroll and two-finger swipe', async () => {
     await page.waitForTimeout(1300);
     assert.equal(await shown(page, '.cloth2'), '0', 'and hides a moment after');
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('spin presets and tap steps reflect the same tip, cue angle and loaded power as a drag', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport:{width:1280,height:800} });
+    await openTable(page, srv.url); await showShotControls(page);
+    assert.equal(await page.locator('#shoot').count(), 1);
+    assert.ok(await page.locator('#shoot').isDisabled());
+    const follow = page.locator('[data-quick=follow]');
+    await follow.click(); await follow.click();
+    await page.waitForFunction(() => document.querySelector('#tipv').textContent.includes('Next lighter'));
+    assert.equal(await follow.getAttribute('aria-pressed'), 'true');
+    await page.click('[data-quick=right]');
+    assert.deepEqual(await st(page), {a:0.25,b:0,th:0});
+    await page.click('#raisecue');
+    await page.locator('.cue-raised').waitFor();
+    assert.equal((await st(page)).th, 1);
+    await page.click('#lowercue');
+    await page.locator('.cue-raised').waitFor({state:'hidden'});
+    await page.click('#morepower'); await page.click('#morepower'); await page.click('#lesspower');
+    assert.equal(await page.evaluate(() => window.__pool.controller.power().fraction), .1);
+    const r = await page.locator('#power').boundingBox();
+    await page.mouse.move(r.x + 10, r.y + 10); await page.mouse.down();
+    await page.mouse.move(r.x + 10, r.y + 40, {steps:4});
+    assert.equal(await page.locator('.powlab h2').innerText(), 'Release to shoot');
+    await page.keyboard.press('Escape'); await page.mouse.up();
+    assert.equal(await page.evaluate(() => window.__pool.controller.power().fraction), .1);
+    await page.click('#shoot');
+    await page.waitForFunction(() => window.__pool.model().mode === 'run');
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('touch: spin tap clears the preview and the power bar ignores a seven-pixel wobble', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    await page.addInitScript(() => localStorage.setItem('pool.bleed','0'));
+    await openTable(page, srv.url);
+    assert.deepEqual(await page.evaluate(() => [
+      matchMedia('(pointer:coarse)').matches, matchMedia('(hover:hover)').matches
+    ]), [true, false]);
+    // A tap can leave :hover matched after the finger lifts. The dial must
+    // return to rest on touch even when Chromium retains that pseudo-class.
+    await page.tap('#pad');
+    await settle(page);
+    assert.equal(await shown(page, '.cloth2'), '0', 'tap leaves no cloth preview');
+    assert.equal(await shown(page, '#sbwrap .marks'), '0', 'tap leaves no angle marks');
+    assert.equal(await shown(page, '#sbwrap .jz'), '1', 'jump zone label returns');
+    const r = await page.locator('#power').boundingBox();
+    const input = await page.context().newCDPSession(page);
+    const touch = (type, dy) => input.send('Input.dispatchTouchEvent', {
+      type, touchPoints:dy == null ? [] : [{id:1, x:r.x + r.width/2, y:r.y + r.height/2 + dy}]
+    });
+    await touch('touchStart', 0); await touch('touchMove', 4); await touch('touchMove', 7);
+    assert.equal(await page.evaluate(() => window.__pool.controller.power().fraction), 0);
+    await touch('touchEnd');
+    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'aim');
   } finally { await browser.close(); await srv.close(); }
 });

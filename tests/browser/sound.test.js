@@ -47,3 +47,58 @@ test('sound: the first gesture unlocks it, the break schedules sounds, and M mut
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('sound: pool hall ambience is opt-in, remembered, and confined to welcome and setup', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    const welcome = page.locator('#welcome-room'), setup = page.locator('#setup-room');
+    await page.goto(srv.url); await welcome.waitFor();
+    assert.equal(await welcome.isChecked(), false);
+    await page.tap('#obwline');
+    assert.equal((await audio(page)).room, false, 'silent even after a gesture');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await welcome.tap();
+    const card = await page.locator('#obwelcome').boundingBox();
+    assert.ok(card.y >= 0 && card.y + card.height <= 568, 'the card fits a short phone');
+    assert.equal((await audio(page)).room, true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.reload(); await welcome.waitFor();
+    assert.equal(await welcome.isChecked(), true);
+    assert.equal((await audio(page)).unlocked, false, 'the saved choice cannot bypass a gesture');
+    await page.tap('#obwline');
+    assert.equal((await audio(page)).room, true);
+    await page.keyboard.press('m');
+    assert.equal((await audio(page)).room, false);
+    assert.equal(await welcome.isChecked(), true, 'mute keeps the room preference');
+    await page.keyboard.press('m');
+    assert.equal((await audio(page)).room, true);
+    await page.tap('#obwelcome [data-ob=begin]'); await welcome.waitFor({state: 'hidden'});
+    assert.equal((await audio(page)).room, false, 'quiet during lessons');
+    await page.tap('#obcall [data-ob=skip]'); await setup.waitFor();
+    assert.equal(await setup.isChecked(), true);
+    assert.equal((await audio(page)).room, true);
+    await page.keyboard.press('m');
+    assert.equal((await audio(page)).room, false, 'M also mutes ambience on the modal game shelf');
+    await page.keyboard.press('m');
+    assert.equal((await audio(page)).room, true);
+    await setup.tap();
+    assert.equal((await audio(page)).room, false);
+    await setup.tap();
+    await page.tap('#obsetup [data-ob=start]'); await setup.waitFor({state: 'hidden'});
+    assert.equal((await audio(page)).room, false, 'quiet during the game');
+    await inSettings(page, async () => {
+      await settingTab(page, '#room');
+      assert.equal(await page.isChecked('#room'), true);
+      await page.click('#room');
+    });
+    await page.reload(); await page.waitForFunction(() => window.__pool);
+    await page.evaluate(() => window.__pool.onboarding.view.show('welcome'));
+    await welcome.waitFor(); await page.tap('#obwline');
+    assert.equal(await welcome.isChecked(), false, 'off persists too');
+    assert.equal((await audio(page)).room, false);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});

@@ -1,0 +1,98 @@
+# Pool Hall design system
+
+Serve the repository root over HTTP and open [the reference](index.html). Start with [the plan](PLAN.md) for the research, scope and sequence. [CONTEXT.md](CONTEXT.md) explains source ownership and how to check a change.
+
+- `index.html` — Overview, brand, directory and a playable shot.
+- `foundations.html` — Foundation directory, geometry and token reference.
+- `colours.html` — Colour library, usage, provenance and game readings.
+- `typography.html` — Type specimens, roles and live game examples.
+- `iconography.html` — Adopted icons and construction grids.
+- `architecture.html` — CSS audit, ownership, migration sequence and selector conventions.
+- `architecture.css` — Layered inventory, specificity chart and source inspector.
+- `architecture.js` — Renders and filters the audit on demand.
+- `css-audit.js` — Parses authored selectors, specificity, conditions and declarations with source lines.
+- `css-inventory.js` — Stylesheet scope, duplicate and override analysis and conventions for new CSS.
+- `css-ownership.js` — Selector families behind each standalone component and its game examples.
+- `patterns.html` — In-game components, geometry and moments.
+- `interaction.html` — Interaction catalogue and live game controls.
+- `materials.html` — Cloth, balls, cues and light.
+- `sound.html` — Sound design and playback.
+- `playground.html` — Side-by-side desktop and phone game comparisons.
+- `guide.js` — Page directory, shared navigation, search dialog and legacy bookmarks.
+- `guide.css` — Shared responsive layout, navigation and search.
+- `search-index.js` — Searchable entries and deep links derived from the catalogues.
+- `reference.css` — Layout of the reference itself.
+- `guide-style.js` — Welcome mark markup, web font link and shared Select wrapper for the guide.
+- `style-sources.js` — Reads the shared CSS imports in order for tests, source inspection, game frames and shadow roots.
+- `reference.js` — Boots the shared guide and loads the current page’s modules.
+- `shot.js` — Repeatable breaks, live sound event times, the referee’s decision and replay transport.
+- `sound-design.js` — Run a straight pot, play the game’s contact voices, trace the generated impacts and compare rolling, sliding and pockets. Preview the synthesized room.
+- `sound-design.css` — Contact cards, traces and sound controls.
+- `sound-check.js` — Voice coverage, speed, playback and preference isolation checks.
+- `interaction.js` — Playable stroke controls, live readings and gesture thresholds.
+- `interaction-review.js` — Action groups, search, desktop and phone games and live input and status traces.
+- `interaction-setup.js` — Usage and feedback for welcome, lessons, game shelf, equipment and preferences.
+- `interaction-play.js` — Usage and feedback for aim, placement, calls, spin, cue angle and power.
+- `interaction-toolbar.js` — Usage and feedback for player mode, history, replay and sharing.
+- `interaction-match.js` — Usage and feedback for scoring, decisions, referee feedback and results.
+- `interaction.css` — Action navigation, live games and responsive practice controls.
+- `interaction-check.js` — Exercise navigation, input, feedback, reset and stroke practice.
+- `interaction-audit.js` — Verify each action, its links and every associated starting state in both layouts.
+- `interaction-audit.md` — Interaction scope, criteria, evidence and limitations.
+- `interface.js` — Control dimensions and interactive game states.
+- `component-library.js` — Component names, their live examples, production selectors, game states and usage guidance.
+- `components.html` — Standalone component reference with a searchable index and a mobile jump menu.
+- `standalone.js` — Group and render the standalone states at native size, track navigation and reset controls.
+- `standalone.css` — Page layout, responsive specimen rows and focus previews.
+- `standalone-geometry.js` — Measured anatomy comparisons and findings by component, variant and state.
+- `standalone-geometry.css` — Geometry guides, review links and state markers.
+- `standalone-kit.js` — Shared element, button and icon helpers.
+- `standalone-controls.js` — Independent controls for actions, navigation, choices and fields.
+- `standalone-controls.css` — Control sizing, variants and interaction states.
+- `glass.css` — Shared lighting, relief and transmission paint for glass controls.
+- `glass.js` — Size-aware refraction maps and transparency preferences for both glass previews.
+- `glass-play.js` — Matched live games for comparing current and glass controls.
+- `game-glass.css` — Glass paint loaded only inside the comparison’s second game.
+- `standalone-glass.css` — Glass controls, backdrop artwork and accessibility fallbacks for standalone examples.
+- `standalone-glass.js` — Backdrop controls for the menu and toolbar examples.
+- `standalone-surfaces.js` — Cards, dialogs, panels, tables and feedback specimens.
+- `standalone-surfaces.css` — Surface and feedback treatments.
+- `standalone-spatial.js` — Dial, range, marker and position controls with keyboard and pointer input.
+- `standalone-spatial.css` — Spatial controls, tracks, handles and interaction states.
+- `geometry.html` — Redirect old sheet links to the component gallery.
+- `components.css` — Native-size examples, responsive columns and optional measurement guides.
+- `component-view.js` — Live game windows, geometry measurements and independent resets.
+- `components.js` — Component list, example filters and links to paired game states.
+- `moments.js` — Paired game viewports, searchable state index and live component inspector.
+- `setup-states.js` — Welcome, lessons, game shelf and Settings.
+- `play-states.js` — Toolbar, aim, spin, power and replay.
+- `match-states.js` — Score, referee, choices and results.
+- `states-check.js` — Runs each registered state on both devices and audits visible game controls.
+- `scale.js` — Thumb scale, segment dimensions and native select geometry.
+- `icon-library.js` — Game drawings from the view, 27 additional icons, usage guidance and live state links.
+- `icon-sheet.js` — Actual sizes, family filter, construction mode, inspector and SVG exports.
+- `icon-grid.js` — Keylines, grid and path handles for the icon inspector.
+- `icons.css` — Icon gallery, construction overlays and inspector.
+- `icons-check.js` — Icon coverage, real game states and interaction parity on both devices.
+- `typography.js` — Searchable styles, actual-size examples and the size scale.
+- `type-faces.js` — Family specimens with weight controls and guides measured from glyphs.
+- `type-faces.css` — Specimen columns, alphabets and anatomy overlays.
+- `type-inspector.js` — Live desktop and phone examples, role selection and spacing measurements.
+- `typography.css` — Type catalogue and inspector layout.
+- `type-measure.js` — Live CSS and copy extraction, including roles in the write-up.
+- `type-setup.js` — Text roles from welcome through Settings.
+- `type-play.js` — Text roles from the table through results.
+- `ui-palette.js` — Usage, origins and live examples for interface roles in the colour index.
+- `colours.js` — Colour catalogue, search and provenance inspector.
+- `colour-inventory.js` — Paint, light, token and source extraction for the catalogue.
+- `colour-materials.js` — Bed, cushion, corner and cue samples from game geometry.
+- `colour-balls.js` — Both sets on the same cloth with solid and stripe colours.
+- `colour-balls.css` — Responsive ball grids and source chips.
+- `colour-play.js` — Paired game scenes with live equipment settings.
+- `colours.css` — Palette, material studies, live views and colour index.
+- `materials.css` — Material inspector, guidelines and live viewport layouts.
+- `material-play.js` — Shared shot setup, playable equipment examples and replay.
+- `materials.js` — Cropped views of the game’s ball, cue, pocket and light renderers.
+- `table.html` — A fresh, muted game in its own frame, with temporary settings.
+- `check.js` — Browser checks for the reference and its connection to the game.
+- `PLAN.md` — Evidence from the repository and an order for documenting the rest.

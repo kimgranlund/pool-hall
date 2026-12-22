@@ -6,13 +6,14 @@
 // pitch stays. Browsers start an AudioContext suspended until a user gesture, so the context is made in `unlock()`,
 // which input calls on the first pointerdown or keydown; nothing plays before it.
 
-import { RECIPES, levelOf, voiceOf } from './voices.js';
+import { createRoom } from './room.js';
+import { RECIPES, levelOf, impacts } from './voices.js';
 
 /** @typedef {import('../contracts').SoundFrame} SoundFrame */
 /** @typedef {import('../contracts').SoundEvent} SoundEvent */
 /**
  * The part of an AudioContext this layer uses; the tests pass a recording fake.
- * @typedef {Pick<AudioContext, 'currentTime' | 'state' | 'sampleRate' | 'destination' | 'resume' | 'suspend' | 'createGain' | 'createOscillator' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createStereoPanner' | 'createDynamicsCompressor'>} AudioContextLike
+ * @typedef {Pick<AudioContext, 'currentTime' | 'state' | 'sampleRate' | 'destination' | 'resume' | 'suspend' | 'createGain' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createStereoPanner' | 'createDynamicsCompressor' | 'createConvolver'>} AudioContextLike
  */
 
 /** Most voices sounding at once; past it the quietest is cut, or the new one dropped if it is quieter still. */
@@ -21,14 +22,13 @@ export const MAX_VOICES = 24;
 export const LOOKAHEAD = 1/60;
 /** Master level at volume 1. */
 export const MASTER = 0.6;
-/** Rolling noise at full rolling speed, against a contact at full level: kept to a fifth. */
-export const ROLL_LEVEL = 0.2;
+/** Rolling stays well below even a light contact. */
+export const ROLL_LEVEL = 0.085;
 /** Sum of the balls' rolling speeds, m/s, that gives the full rolling level. */
 export const ROLL_FULL = 4;
 /** How far a sound pans left or right at the table's ends (-1 to 1 is the full field). */
 export const PAN = 0.6;
-/** How long after a pocket drop its knock against the balls already there sounds, s. */
-export const KNOCK = 0.05;
+export { KNOCK } from './voices.js';
 
 /**
  * @param {{ create?: () => AudioContextLike | null, volume?: number, enabled?: boolean }} [opts] `create` makes the context
@@ -43,82 +43,104 @@ export function createAudio(opts = {}) {
   /** @type {GainNode | null} */ let master = null;
   /** @type {GainNode | null} */ let roll = null;
   /** @type {BiquadFilterNode | null} */ let rollFilter = null;
-  /** @type {AudioBuffer | null} */ let noise = null;
   let volume = opts.volume ?? 1, enabled = opts.enabled ?? true, hidden = false, scheduled = 0;
   /** @type {{ end: number, level: number, stop: (at: number) => void }[]} */ let voices = [];
+
+  /** @type {ConvolverNode | null} */ let reflections = null;
+  /** @type {(() => void) | null} */ let stopRoom = null;
+  let roomWanted = false;
+
+  function syncRoom() {
+    if (ctx && master && roomWanted && enabled && volume > 0 && !hidden) {
+      stopRoom ??= createRoom(ctx, master);
+    } else {
+      stopRoom?.();
+      stopRoom = null;
+    }
+  }
 
   const level = () => enabled ? MASTER*volume : 0;
 
   function build() {
     const c = /** @type {AudioContextLike} */ (ctx);
-    // the break's first contacts sum past full scale (tools/sound-render.js measures about 2.7 times it), so the master
-    // runs into a limiter: a fast compressor at -3 dB, ratio 20
+    // Overlapping contacts can exceed full scale on the break. Limit the combined signal.
     const limit = c.createDynamicsCompressor();
     limit.threshold.value = -3; limit.knee.value = 0; limit.ratio.value = 20; limit.attack.value = 0.001; limit.release.value = 0.1;
-    limit.connect(c.destination);
+    // The compressor adds makeup gain and can overshoot on a sharp break.
+    // Reserve another 6 dB after it, independently of the player's volume.
+    const output = c.createGain();
+    output.gain.value = .5;
+    limit.connect(output); output.connect(c.destination);
     master = c.createGain(); master.gain.value = level(); master.connect(limit);
     // one second of white noise, from a fixed seed so tests see the same buffer
-    noise = c.createBuffer(1, Math.round(c.sampleRate), c.sampleRate);
+    const noise = c.createBuffer(1, Math.round(c.sampleRate), c.sampleRate);
     const d = noise.getChannelData(0); let s = 0x9e3779b9;
     for (let i = 0; i < d.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; d[i] = ((s >>> 0)/0xffffffff)*2 - 1; }
+    // The room outlasts the impact. Diffuse returns build under the early reflections.
+    const rate = c.sampleRate, impulse = c.createBuffer(1, Math.round(.36*rate), rate);
+    const tail = impulse.getChannelData(0), start = Math.round(.006*rate);
+    const gain = .032*Math.sqrt(44100/rate);
+    for (let i = start; i < tail.length; i++) {
+      const t = (i-start)/rate;
+      tail[i] = d[i]*gain*Math.exp(-t/.064);
+    }
+    tail[Math.round(.008*rate)] += .15;
+    tail[Math.round(.014*rate)] += .11;
+    tail[Math.round(.024*rate)] -= .085;
+    reflections = c.createConvolver();
+    reflections.normalize = false;
+    reflections.buffer = impulse;
+    reflections.connect(master);
     // rolling: looped noise through a low band-pass, its level set each frame
     const src = c.createBufferSource(); src.buffer = noise; src.loop = true;
     rollFilter = c.createBiquadFilter(); rollFilter.type = 'bandpass'; rollFilter.frequency.value = 180; rollFilter.Q.value = 0.8;
     roll = c.createGain(); roll.gain.value = 0;
-    src.connect(rollFilter); rollFilter.connect(roll); roll.connect(master); src.start();
+    const cloth = c.createBiquadFilter(); cloth.type = 'lowpass'; cloth.frequency.value = 660;
+    src.connect(rollFilter); rollFilter.connect(cloth); cloth.connect(roll); roll.connect(master); src.start();
   }
 
   /** @param {SoundEvent} e @param {number} when */
   function voice(e, when) {
-    const c = /** @type {AudioContextLike} */ (ctx), v = voiceOf(e.kind, e.speed);
+    const c = /** @type {AudioContextLike} */ (ctx);
     const out = c.createStereoPanner(); out.pan.value = (e.x*2 - 1)*PAN;
     // one gain for the whole voice, so a voice cut for the cap fades in 2 ms instead of clicking
     const env = c.createGain(); env.connect(out); out.connect(/** @type {GainNode} */ (master));
-    /** @type {AudioScheduledSourceNode[]} */ const sources = [];
-    let last = when, lastSource = /** @type {AudioScheduledSourceNode | null} */ (null);
-    /** @param {AudioScheduledSourceNode} s @param {number} start @param {number} stop */
-    const run = (s, start, stop) => { s.start(start); s.stop(stop); sources.push(s); if (stop >= last) { last = stop; lastSource = s; } };
-    /** @param {{ f: number, decay: number, amp: number }} p @param {number} t @param {number} gain */
-    const partial = (p, t, gain) => {
-      const o = c.createOscillator(), g = c.createGain();
-      o.frequency.value = p.f; g.gain.setValueAtTime(p.amp*gain, t); g.gain.setTargetAtTime(0, t, p.decay);
-      o.connect(g); g.connect(env); run(o, t, t + 7*p.decay);
-    };
-    for (const p of v.partials) if (p.amp >= 1e-4) partial(p, when, 1);
-    if (v.noise && v.noise.amp >= 1e-4) {
-      const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-      n.buffer = noise; f.type = 'bandpass'; f.frequency.value = v.noise.f; f.Q.value = 1.2;
-      g.gain.setValueAtTime(v.noise.amp, when);
-      g.gain.setTargetAtTime(0, when, v.noise.len/4);
-      n.connect(f); f.connect(g); g.connect(env); run(n, when, when + v.noise.len);
-    }
-    // a drop into a pocket that already holds balls knocks against them a moment later
-    if (e.kind === 'pocket' && (e.depth ?? 0) > 0) for (const p of voiceOf('ball', Math.min(1.5, e.speed*0.5)).partials) partial(p, when + KNOCK, 0.5);
-    if (!lastSource) { out.disconnect(); return null; }
-    // the voice's nodes go when its longest-lived source ends, not its last-made one (review of PR 132)
-    /** @type {AudioScheduledSourceNode} */ (lastSource).onended = () => { env.disconnect(); out.disconnect(); };
-    return { end: last, level: levelOf(RECIPES[e.kind], e.speed), stop: (/** @type {number} */ at) => {
+    if (reflections) out.connect(reflections);
+    const sources = impacts(e, c.sampleRate).map(({samples, delay}) => {
+      const buffer = c.createBuffer(1, samples.length, c.sampleRate);
+      buffer.getChannelData(0).set(samples);
+      const source = c.createBufferSource(), start = when + delay, end = start + samples.length/c.sampleRate;
+      source.buffer = buffer;
+      source.connect(env); source.start(start); source.stop(end);
+      return {source, end};
+    });
+    // A pocket can have a second contact. The longer liner tail must finish too.
+    const last = sources.reduce((a, b) => a.end >= b.end ? a : b);
+    last.source.onended = () => { env.disconnect(); out.disconnect(); };
+    return { end: last.end, level: levelOf(RECIPES[e.kind], e.speed), stop: (/** @type {number} */ at) => {
       env.gain.setTargetAtTime(0, at, 0.002);
-      for (const s of sources) { try { s.stop(at + 0.015); } catch { /* already stopped */ } }
+      for (const {source} of sources) { try { source.stop(at + 0.015); } catch { /* already stopped */ } }
     } };
   }
 
   const api = {
     /** Make or wake the context; call from a user gesture. Safe to call again. */
     unlock() {
-      if (!ctx) { try { ctx = create(); } catch { ctx = null; } if (!ctx) return; build(); }
+      if (!ctx) { try { ctx = create(); } catch { ctx = null; } if (!ctx) return; build(); syncRoom(); }
       // suspended before a gesture; 'interrupted' on iOS after a call or another app took the audio
       if (ctx.state !== 'running' && ctx.state !== 'closed' && !hidden) ctx.resume().catch(() => {});
     },
+    /** Only the welcome and setup screens request the room. @param {boolean} on */
+    setRoom(on) { roomWanted = on; syncRoom(); },
     /** Sound on or off (the Settings switch and the mute key). @param {boolean} on */
-    setEnabled(on) { enabled = on; if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02); if (!on) api.hush(); },
+    setEnabled(on) { enabled = on; if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02); if (!on) api.hush(); syncRoom(); },
     /** 0 to 1. @param {number} v */
-    setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02); },
+    setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02); syncRoom(); },
     /** Stop every sounding voice now (a new shot, a replay stopped, sound turned off). */
     hush() { if (ctx) for (const v of voices) v.stop(ctx.currentTime); voices = []; if (roll && ctx) roll.gain.setTargetAtTime(0, ctx.currentTime, 0.02); },
     /** The page was hidden or shown: a hidden page lets the audio hardware sleep. @param {boolean} isHidden */
     setHidden(isHidden) {
-      hidden = isHidden; if (!ctx) return;
+      hidden = isHidden; syncRoom(); if (!ctx) return;
       if (isHidden) { api.hush(); ctx.suspend().catch(() => {}); } else ctx.resume().catch(() => {});
     },
     /** Schedule one frame's sound. @param {SoundFrame} f */
@@ -143,7 +165,7 @@ export function createAudio(opts = {}) {
       }
     },
     /** For tests and the settings row. */
-    state: () => ({ unlocked: !!ctx, running: !!ctx && ctx.state === 'running', voices: voices.length, levels: voices.map(v => v.level), scheduled, enabled, volume, hidden }),
+    state: () => ({ unlocked: !!ctx, rate: ctx?.sampleRate, room: !!stopRoom, running: !!ctx && ctx.state === 'running', voices: voices.length, levels: voices.map(v => v.level), scheduled, enabled, volume, hidden }),
   };
   return api;
 }

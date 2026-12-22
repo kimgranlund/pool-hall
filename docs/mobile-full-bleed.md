@@ -23,7 +23,7 @@ in `src/view/overlay.js`.
 The table is turned, with the head string at the bottom as in PR 40. On screen x is world y and screen y is world x.
 `src/view/index.js:107` applies `translateY(Wt) rotate(-90deg)` and `Mapping.Y` is in `src/view/scene.js`, which give
 screen x = (W − y + B)·k and screen y = (L + B − x)·k. The cloth element (`.cloth`, `src/view/table.js`) already spans the cushion back
-lines, x ∈ [−CUSH, L + CUSH] and y ∈ [−CUSH, W + CUSH], with `CUSH = 0.05 m`.
+lines, x ∈ [−CUSH, L + CUSH] and y ∈ [−CUSH, W + CUSH], with `CUSH = 0.05 m`. The total rail width `B` is 0.1374 m.
 
 ```
 k   = min( vw / (W + 2·CUSH),  vh / (L + 2·CUSH) )     px per metre; W + 2·CUSH = 1.37 m, L + 2·CUSH = 2.64 m on the 9 ft table
@@ -32,7 +32,7 @@ box = the turned table element, (W + 2B)·k wide and (L + 2B)·k tall, centred o
 
 - **The screen's left edge is world y = W + CUSH**, the side with the top side pocket. **The right edge is y = −CUSH.** The foot end is
   at the top of the screen. This holds whenever width is the limit, that is when `vh/vw ≥ 2.64/1.37 = 1.927`.
-- The table is centred vertically. It shows all of the end wood when `vh/vw ≥ 2.912/1.37 = 2.126` and less of it below that, but
+- The table is centred vertically. It shows all of the end wood when `vh/vw ≥ 2.8148/1.37 = 2.055` and less of it below that, but
   never crops past the end cushions' back lines.
 - When height is the limit (`vh/vw < 1.927`), the end cushions' back lines meet the top and bottom edges and an even strip of side wood
   shows. The rule never cuts the cushions or the cloth.
@@ -47,13 +47,13 @@ its circle shows on screen. A side pocket's centre is 69 mm outside its nose, wh
 
 | phone (viewport, CSS px) | h/w | k px/m | limited by | ball Ø px | table length on screen | top cushion nose from the top edge |
 |---|---|---|---|---|---|---|
-| iPhone 17 Pro Max, 16 Pro Max (440 × 956) | 2.173 | 321 | width | 18.4 | 935 px, 21 px spare | 70 px |
-| iPhone Air (420 × 912) | 2.171 | 307 | width | 17.5 | 893 | 67 |
-| iPhone 17 Pro, 16 Pro (402 × 874) | 2.174 | 293 | width | 16.8 | 854 | 64 |
-| iPhone 16 Plus, 15 Pro Max (430 × 932) | 2.167 | 314 | width | 17.9 | 914 | 67 |
-| iPhone 16, 15 Pro, 15 (393 × 852) | 2.168 | 287 | width | 16.4 | 835 | 62 |
-| iPhone 16e, 14, 13 (390 × 844) | 2.164 | 285 | width | 16.3 | 829 | 60 |
-| iPhone 13 mini (375 × 812) | 2.165 | 274 | width | 15.6 | 797 | 58 |
+| iPhone 17 Pro Max, 16 Pro Max (440 × 956) | 2.173 | 321 | width | 18.4 | 904 px, 52 px spare | 70 px |
+| iPhone Air (420 × 912) | 2.171 | 307 | width | 17.5 | 863 | 67 |
+| iPhone 17 Pro, 16 Pro (402 × 874) | 2.174 | 293 | width | 16.8 | 826 | 64 |
+| iPhone 16 Plus, 15 Pro Max (430 × 932) | 2.167 | 314 | width | 17.9 | 883 | 67 |
+| iPhone 16, 15 Pro, 15 (393 × 852) | 2.168 | 287 | width | 16.4 | 807 | 62 |
+| iPhone 16e, 14, 13 (390 × 844) | 2.164 | 285 | width | 16.3 | 801 | 60 |
+| iPhone 13 mini (375 × 812) | 2.165 | 274 | width | 15.6 | 770 | 58 |
 | iPhone SE 2nd and 3rd gen (375 × 667) | 1.779 | 253 | height | 14.4 | 667, end wood cropped | 13 |
 | Pro Max in Claude's viewer (about 440 × 780) | 1.773 | 296 | height | 16.9 | 780, end wood cropped | 15 |
 | 16:9 Android (360 × 640) | 1.778 | 242 | height | 13.9 | 640, end wood cropped | 13 |
@@ -71,7 +71,7 @@ and not in the repo). `crop-promax.png` is 440 × 956, with dashed lines at the 
 ### When the layout applies
 
 The bleed layout applies when **player mode is on and the phone is a touch screen held upright**: `(orientation: portrait) and
-(pointer: coarse)`, viewport width ≤ 480 px and `vh/vw ≥ 1.6`. At 1.6 the whole railed width still fits (2.64/1.642 = 1.608).
+(pointer: coarse)`, viewport width ≤ 480 px and `vh/vw ≥ 1.6`. The entire rail width fits up to an aspect ratio of 2.64/1.5448 ≈ 1.709.
 
 It is limited to player mode because `.table` has `touch-action: none` and `.game` is `100dvh` with the write-up below it. A table that
 covers the whole viewport leaves no place to start a scroll down to the write-up. Player mode hides the write-up already (`index.html`,

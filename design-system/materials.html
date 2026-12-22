@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Materials · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="materials.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="materials">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <section id="materials">
+    <div class="heading"><h1>Materials</h1><a href="playground.html#glass">Glass controls ↗</a><a href="#material-play">In play ↓</a><a href="#material-notes">Rendering guidelines ↓</a></div>
+    <p class="intro">Inspect the table at close range. Change the equipment, turn a ball or isolate a layer to see how the game draws it.</p>
+    <div id="table">
+      <div class="tools">
+        <div class="icon-mode" id="views" role="group" aria-label="Material study">
+          <button data-view="cloth" aria-pressed="true">Cloth</button>
+          <button data-view="ball" aria-pressed="false">Balls</button>
+          <button data-view="cue" aria-pressed="false">Cues</button>
+          <button data-view="light" aria-pressed="false">Lighting</button>
+          <button data-view="pocket" aria-pressed="false">Rails</button>
+        </div>
+      </div>
+      <div id="study" role="img" aria-label="Cloth and cushion under three lamps"></div>
+      <p class="caption" id="measurement"></p>
+      <div class="adjust" id="cloth-tools">
+        <label>Cloth<select id="fabric"></select></label>
+        <label>Position<select id="cloth-position"><option value="centre">Centre</option><option value="edge">Side pocket</option><option value="spot">Foot spot</option></select></label>
+      </div>
+      <div class="adjust" id="ball-tools" hidden>
+        <label>Ball<select id="ball-id"></select></label>
+        <label>Ball set<select id="ball-set"></select></label>
+        <label>Turn <output id="turn-value"></output><input type="range" id="turn" min="0" max="360" value="45"></label>
+        <label>Lift <output id="lift-value"></output><input type="range" id="lift" min="0" max="60" value="0"></label>
+      </div>
+      <div class="adjust" id="cue-tools" hidden>
+        <label>Cue<select id="study-cue"></select></label>
+        <label>Detail<select id="cue-detail"><option value="full">Full cue</option><option value="tip">Tip and ferrule</option><option value="joint">Joint and wrap</option></select></label>
+        <label>Cue angle <output id="angle-value"></output><input type="range" id="elevation" min="0" max="80" value="0"></label>
+        <label>Power <output id="power-value"></output><input type="range" id="pull" min="1" max="100" value="14"></label>
+      </div>
+      <div class="adjust" id="light-tools" hidden>
+        <label>Position<select id="light-position"><option value="rack">Opening rack</option><option value="centre">Centre</option><option value="edge">Side pocket</option></select></label>
+        <label>Fixture<select id="light-source"><option value="all">All three lamps</option><option value="0">Head lamp</option><option value="1">Centre lamp</option><option value="2">Foot lamp</option></select></label>
+      </div>
+      <div class="adjust" id="pocket-tools" hidden>
+        <label>Opening<select id="pocket-kind"><option value="corner">Corner pocket</option><option value="side">Side pocket</option></select></label>
+        <label>Rails<select id="rails"></select></label>
+        <label>Castings<select id="castings"></select></label>
+        <label>Pocket sizes<select id="mouth"></select></label>
+      </div>
+      <div class="tools" id="layers"><label><input type="checkbox" id="lit" checked> Light map</label>
+        <label><input type="checkbox" id="shadows" checked> Cast shadows</label>
+        <label><input type="checkbox" id="foot" checked> Contact shadow</label>
+        <label><input type="checkbox" id="finish" checked> Shading and highlights</label>
+        <button id="study-reset">Reset study</button>
+      </div>
+    </div>
+    <div id="material-play">
+      <div class="heading"><h3>Materials in play</h3><a href="#materials">Inspect equipment ↑</a></div>
+      <div class="tools">
+        <div id="material-devices" class="icon-mode" role="group" aria-label="Game layout">
+          <button data-screen="desktop">Desktop</button><button data-screen="phone">Phone</button><button data-screen="both">Both</button>
+        </div>
+        <select id="material-shot" aria-label="Starting position"><option value="centre">Centre</option><option value="edge">Side pocket</option><option value="rack">Opening rack</option></select>
+        <button id="material-fire" class="primary" disabled>Shoot</button>
+        <button id="material-replay" disabled>Replay</button>
+        <button id="material-reset">Reset</button>
+      </div>
+      <p class="caption" id="material-status" role="status"></p>
+      <div id="material-games"></div>
+      <p class="caption">Shoot restores the selected position on each table. Replay shows the last shot at half speed. The game uses the equipment above and picks the cue for the shot. Layer switches and ball lift only affect close-ups.</p>
+    </div>
+    <div class="heading" id="material-notes"><h3>Rendering guidelines</h3><a href="../src/view/INDEX.md">Rendering code ↗</a></div>
+    <p class="intro">Build the table from the physics geometry. Paint the bed, rails and pockets first. Combine the ambient and lamp groups over them, then draw the balls and cue. The finishes are visual estimates. See <a href="colours.html#colour-library">Colours</a> for sources and values.</p>
+    <details id="cloth" open><summary>Cloth, rails and pocket mouths</summary>
+      <p>Use <code>--felt</code> for the bed, cushion nose and facings. Repeat the same 128 px tile of directional grain at 2% opacity across them. Follow each cushion’s inward normal with a highlight on the shoulder and a darker bevel. Keep the dye fixed when friction changes. Only the worn preset adds scuffs at the foot spot and along the break lane.</p>
+      <table><thead><tr><th>Cloth</th><th>Sliding μ</th><th>Rolling μ</th></tr></thead><tbody id="friction"></tbody></table>
+      <p>The walnut grain combines 7, 29 and 17 px repeats. Turn it 90° at the ends. Bronze and nickel use a 3 px brush pattern. The rail measures 137.4 mm from the cushion nose to the outer edge. Centre the 18 sights on the exposed wood, 93.7 mm behind the nose. The side castings span 140 mm and the corner castings span 173.4 mm. Keep them fixed across pocket sizes.</p>
+      <p>Measure the mouth between the two jaw points. Leave a cloth shelf from that line to the curved slate edge. The cut meets the drop line at the centre and ends at the facings. Continue the facings into the casting and join them with a rounded rubber liner.</p>
+      <p>Follow the collision arcs around each cushion nose. Inset the lit surface by 6 mm around the nose and both facings. All six cushions share one compound shadow. The backs sit 50 mm beyond the playing surface and set the crop in full bleed.</p>
+      <p><a href="../src/physics/params.js">Preset values</a> · <a href="../src/physics/table.js">Jaw geometry</a> · <a href="../src/view/table.js">Static construction</a></p>
+    </details>
+    <details id="balls" open><summary>How a ball turns</summary>
+      <div class="notes">
+        <div><h3>Disc and markings</h3><p>The clipped globe carries two opposing number tiles, each 1.02 radii across. Each sits 1.006 radii from the centre. Both sets use plain ivory number tiles. Underline the 6 and 9. The dotted cue ball has six markings along the three axes. The traditional set leaves it plain.</p></div>
+        <div><h3>Projection</h3><p>Keep the dot group in 3D. Flip its local y axis so the projected dots and their visibility agree. Turn the cue ball 45° to check for two marks on opposite sides of centre. Fade a tile as the component of its normal facing the viewer falls from 0.35 to 0.05. That keeps the far number from forming a bright rim.</p></div>
+        <div><h3>Stripes and speed</h3><p>Paint the far segment, far ellipse, near ellipse and near segment. Each ellipse starts at 2r cos(0.6) across and narrows with the viewed axis. At 0.6 radians of turn per frame, markings start blending into trails. At 1.5 they become rings.</p></div>
+      </div>
+      <p><a href="../src/view/balls.js">makeBallView, poseBall, renderStripe and renderBlur ↗</a></p>
+    </details>
+    <details id="lighting" open><summary>Light and shadow</summary>
+      <p><span id="lamp-settings"></span> Each lamp falls off with horizontal distance <i>d</i> at height <i>H</i>.</p>
+      <pre><code>lamp = intensity × (H² / (d² + H²))^1.5
+centre height = radius + lift
+shadow offset = (ball − lamp) × centre height / (H − centre height)
+minor radius = radius × H / (H − centre height)
+major radius = minor radius / cos(angle from vertical)
+penumbra = 4 × lamp diameter × centre height / H</code></pre>
+      <p>Each lamp casts one ellipse away from the light. Add half the penumbra to each radius. The dark core has 11.4% opacity. The contact shadow peaks at 25% opacity and fades to clear at 1.68 ball radii from the centre. Raise the ball by one radius and that contact shadow disappears.</p>
+      <p>Multiply shadows into their own light groups. Add the isolated groups with <code>plus-lighter</code>, then multiply the combined map onto the bed. On the ball, multiply the resin shading over the markings. Use <code>--dim</code> to darken the resin as incident light falls. Screen the lamp highlights and a narrow blue reflection over the rim. Keep these effects off the tray. The table itself casts a static shadow 30 px down with 40 px blur on its backing layer.</p>
+      <p><a href="../src/view/scene.js">Lamp positions</a> · <a href="../src/view/table.js">Light groups</a> · <a href="../src/view/balls.js">Shadow geometry</a></p>
+    </details>
+    <details id="cues" open><summary>Cue construction</summary>
+      <p>The cue’s top-down length is 1.47 m × cos(cue angle). Its bounding strip is 30 mm wide. Clip the tip end to the middle 44% of that width and taper to the full butt. Start at the tip contact point and pull back 6 mm plus half the loaded pull.</p>
+      <p>Use the equipped shaft and tip. Start with blue chalk over leather or phenolic, then the ferrule at 0.8% and the shaft at 2.4%. Place the joint at 56% and the wrap from 70% to 88%. Run the fibres along the shaft and the highlight across its curved surface. Use maple for practice models with no specified finish.</p>
+      <p>Project both endpoints from each lamp to the bed. Cut and fade each shadow at 70% of lamp height so a steep cue cannot project to infinity. The break keeps the break cue. On an ordinary shot the jump cue takes over from 25° through 60°.</p>
+      <p><a href="../src/view/overlay.js">Cue projection</a> · <a href="../src/app/cues.js">Cue rack and metrics</a></p>
+    </details>
+    <details id="paint"><summary>Production CSS by layer</summary>
+      <p>Inspect the game’s live CSS for texture, shading, gradients, masks and blend modes.</p>
+      <div class="tools"><select id="layer" aria-label="CSS layer"></select></div>
+      <pre><code id="declarations"></code></pre>
+    </details>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,100 @@
+@layer components {
+  /* The host supplies the width. Replay uses three buttons. Match setup
+     uses four labels with native radios, including their arrow navigation. */
+  .ui-segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    height: var(--control-h);
+    padding: var(--seg-pad);
+    gap: var(--seg-pad);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--bg);
+  }
+  .ui-segmented[data-variant=borderless] { border: 0; }
+  .ui-segmented__item {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    font: 600 var(--text-m)/var(--control-line) var(--font-ui);
+    color: var(--ink);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  /* Each target takes half the gap on each side. The bordered track
+     leaves 38 px for the face. The open track leaves 40 px. */
+  .ui-segmented__item:where([aria-pressed])::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--seg-pad) / 2);
+  }
+  :where(.ui-segmented[data-variant=standard]) .ui-segmented__item::before {
+    inset-block: calc(1px - var(--seg-pad));
+  }
+  .ui-segmented__input {
+    position: absolute;
+    inset: calc(-1 * var(--seg-pad) / 2);
+    width: calc(100% + var(--seg-pad));
+    height: calc(100% + var(--seg-pad));
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  /* Letters and icons use square faces and a 6 px gap. */
+  .ui-segmented:is([data-variant=compact], [data-variant=icons]) {
+    width: fit-content;
+    grid-auto-columns: calc(var(--control-h) - 2 * var(--seg-pad));
+    padding: calc(var(--seg-pad) - 1px);
+    gap: 6px;
+  }
+  :where(.ui-segmented:is([data-variant=compact], [data-variant=icons])) .ui-segmented__item::before {
+    inset: -3px;
+  }
+  .ui-segmented__item svg { width: var(--panel-pad); height: var(--panel-pad); }
+
+  /* One focus ring surrounds the group. Unselected keys use the hover
+     fill on keyboard focus. Selection survives hover and focus. */
+  /* WebKit can drop :focus-visible when an arrow moves native radio focus. */
+  .ui-segmented:where([role=radiogroup]):focus-within,
+  .ui-segmented:has(:is(:focus-visible, [data-look=focus])) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ui-segmented__item:focus-visible { outline: none; }
+  @media (hover: hover) {
+    .ui-segmented__item:where(:hover, :has(> :hover)) { background: var(--face-hover); }
+  }
+  .ui-segmented__item:where(:focus-visible, [data-look=hover], [data-look=focus],
+    :has(> :is(:focus-visible, [data-look=hover], [data-look=focus]))) {
+    background: var(--face-hover);
+  }
+  .ui-segmented__item:where(:disabled, :has(> :disabled)) {
+    opacity: .45;
+    cursor: default;
+    background: transparent;
+  }
+  .ui-segmented__item:where([aria-pressed=true], :has(> :checked)) {
+    background: var(--segment);
+    color: var(--inverse);
+  }
+  .ui-segmented__item:where(:active, [data-look=active], :has(> :is(:active, [data-look=active]))):where(:not(:disabled, :has(> :disabled))) {
+    background: var(--edge);
+    color: var(--ivory);
+  }
+
+  @media (forced-colors: active) {
+    .ui-segmented__item:where([aria-pressed=true], :has(> :checked)) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .ui-segmented__item:where(:disabled, :has(> :disabled)) { color: GrayText; opacity: 1; }
+    .ui-segmented__item:focus-visible { text-decoration: underline; }
+  }
+}

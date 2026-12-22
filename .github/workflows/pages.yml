@@ -1,6 +1,6 @@
 # Publishes the game and the write-up to GitHub Pages from main (docs/merging.md, "The public page").
 # The site is the page itself and nothing else: index.html, doc.html (the page fetches it for the write-up), icon.svg,
-# social-preview.png (the og:image in index.html) and src/. No build step: the page loads its ES modules and workers straight from src/.
+# social-preview.png (the og:image in index.html), CSS under styles/ and modules under src/.
 #
 # When it runs. A merge made by auto-merge fires no workflows, so a push trigger would miss almost every merge
 # (main-ci.yml says why). This workflow runs instead after each CI on main run (main-ci.yml: after green pull request
@@ -84,6 +84,8 @@ jobs:
       - run: |
           mkdir _site
           cp -R index.html doc.html icon.svg social-preview.png src _site/
+          find styles -name '*.css' -exec cp --parents {} _site/ \;
+          test -f _site/styles/shared.css
           test -f _site/src/main.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

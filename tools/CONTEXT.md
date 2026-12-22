@@ -29,8 +29,8 @@
 
 - The sound tools take the recording as a file and fetch nothing (this repo's threads have no route to the sound
   libraries). `tools/sound-spectrum.js` reads the strongest onset in a file, so give it one impact per file.
-  `tools/sound-render.js` mixes as the audio layer asks Web Audio to, without its limiter: it scales the break down
-  instead, and prints the peak (about 2.7 times full scale), which is why the page's master runs into one.
+  `tools/sound-render.js` measures dry peaks in memory using the game’s contact generator. Use the
+  [sound gallery](../design-system/index.html#sound) for playback through the room response and compressor.
 
 ## Traps
 

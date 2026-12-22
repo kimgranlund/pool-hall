@@ -15,7 +15,7 @@ import { createSoundTrack, eventsUpTo, soundFrame, silence } from './sound.js';
 /** @typedef {import('../contracts').ShotEnd} ShotEnd */
 /** One recorded shot; `pockets` names the pocket size, for its share code; `strike` the stroke's cue speed and miscue, for its sound (a tape from a shot link has none, and sounds the cue ball's launch speed). @typedef {{ params: Params, table: Table, balls: BallState[], chunks: ShotChunk[], end: ShotEnd, pockets?: import('../contracts').PocketKey, strike?: { V: number, miscue: boolean } }} ShotTape */
 /** @typedef {import('./controller.js').Model} Model */
-/** @typedef {{ active: boolean, index: number, count: number, t: number, duration: number, rate: number, paused: boolean }} ReplayState */
+/** @typedef {{ active: boolean, revision: number, index: number, count: number, t: number, duration: number, rate: number, paused: boolean }} ReplayState */
 
 /** Shots kept. A break is about 4.6 MB of samples, an ordinary shot 1 to 2 MB. */
 export const KEEP = 10;
@@ -26,6 +26,9 @@ const TRACE_EVERY = 0.012;
 export function createReplay() {
   /** @type {ShotTape[]} */ const tapes = [];
   /** @type {ShotTape | null} */ let tape = null;
+  // Index and count both repeat once the buffer fills. Identify the session
+  // so an interrupted seek or late clipboard response cannot edit a new one.
+  let revision = 0;
   let index = -1, t = 0, rate = 1, paused = false, held = 0, traceT = 0;
   /** @type {BallState[]} */ let shown = [];
   let lastK = 0, ec = 0;
@@ -51,11 +54,12 @@ export function createReplay() {
 
   const api = {
     /** Record a finished shot (called by the worker SimPort). @param {ShotTape} s */
-    record(s) { tapes.push(s); if (tapes.length > KEEP) tapes.shift(); },
+    record(s) { tapes.push(s); if (tapes.length > KEEP) tapes.shift(); revision++; },
     count: () => tapes.length,
     /** Start replaying shot i (default: the last one). @param {number} [i] @param {number} [r] rate, 1 = real time */
     play(i = tapes.length - 1, r = rate) {
       if (i < 0 || i >= tapes.length) return false;
+      revision++;
       tape = tapes[i]; index = i; t = 0; rate = r; paused = false; held = 0; traceT = 0; lastK = 0;
       shown = tape.balls.map(cloneBall); draw(); listen(tape);
       return true;
@@ -78,9 +82,9 @@ export function createReplay() {
     setRate(r) { rate = Math.max(0.01, Math.min(4, r)); },
     /** Jump to a fraction of the shot. @param {number} f */
     seek(f) { if (!tape) return; t = Math.max(0, Math.min(1, f))*duration(tape); held = 0; lastK = sampleOf(tape, t); draw(); listen(tape); },
-    stop() { tape = null; index = -1; },
+    stop() { if (tape) revision++; tape = null; index = -1; },
     /** @returns {ReplayState} */
-    state: () => ({ active: !!tape, index, count: tapes.length, t, duration: tape ? duration(tape) : 0, rate, paused }),
+    state: () => ({ active: !!tape, revision, index, count: tapes.length, t, duration: tape ? duration(tape) : 0, rate, paused }),
     /**
      * Advance by wall seconds; returns what the view should draw, or null when no replay is on.
      * @param {Model} live @param {number} dt
@@ -104,7 +108,7 @@ export function createReplay() {
       if (t >= d && track && ec < s.end.events.length) { const [pd, pi] = at(s, k); track.interval([pd, pi*n*STRIDE], [pd, pi*n*STRIDE], s.end.events.slice(ec), d); ec = s.end.events.length; }
       lastK = k;
       const sounds = paused ? silence(rate, t) : soundFrame(track ? track.take() : [], shown, s.params, rate, t);
-      return { ...live, params: s.params, table: s.table, balls: shown, mode: 'run', simDt: t - t0, cuePath, sounds };
+      return { ...live, params: s.params, table: s.table, balls: shown, mode: 'run', canUndo: false, canRedo: false, simDt: t - t0, cuePath, sounds };
     },
   };
   return api;

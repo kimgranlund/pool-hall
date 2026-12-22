@@ -1,0 +1,52 @@
+@import "./glass.css";
+
+/* Only the comparison's right frame loads this sheet. Keep all box metrics,
+   focus outlines, native picker behaviour and visibility rules in the game. */
+@media (forced-colors:none) and (not (prefers-contrast:more)) {
+  /* A single transmitting surface per group. More is part of the bar
+     on desktop and becomes its own top-layer pane on a phone. */
+  :root[data-material=glass] :is(#settings,
+      #obwelcome,#endcard,#choicecard,.obpanel,.game[data-bleed] :is(.right,#stroke-actions)) {
+    background:var(--overlay-face);
+    border-color:var(--glint) var(--lip) var(--rim);
+    box-shadow:var(--overlay-shadow),var(--floating-cast);
+    -webkit-backdrop-filter:var(--overlay-backdrop);
+    backdrop-filter:var(--overlay-backdrop);
+  }
+  :root[data-lens=on] [data-pane] {
+    --overlay-backdrop:var(--lens) saturate(1.6) brightness(var(--glass-k));
+  }
+  :root[data-material=glass] .obfoot { background:var(--haze) }
+
+  :root[data-material=glass] .obstepper {
+    background:var(--recessed-face);
+    box-shadow:var(--recessed-shadow);
+    border-color:transparent;
+  }
+  :root[data-material=glass] .obstepper button {
+    background:transparent;
+    border-color:transparent;
+    &:hover:enabled:where([data-pointer=fine] *):not([aria-disabled=true]) { background:var(--face-hover) }
+  }
+  :root[data-material=glass] .obstepper button:active:not([aria-disabled=true]) {
+    background:var(--pressed-face);
+    color:var(--ivory);
+    box-shadow:var(--pressed-shadow);
+    border-color:transparent;
+  }
+
+}
+
+@media (forced-colors:active),(prefers-contrast:more) {
+  :root[data-material=glass] :is(#gamebar,#moremenu:popover-open,#settings,
+      #obwelcome,#endcard,#choicecard,.obpanel,.game[data-bleed] :is(.right,#stroke-actions),
+      .obstepper) {
+    color:CanvasText;
+    background:Canvas;
+    outline:1px solid CanvasText;
+    outline-offset:-1px;
+    box-shadow:none;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}

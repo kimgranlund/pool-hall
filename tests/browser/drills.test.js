@@ -34,6 +34,8 @@ test('drills: stop shot with a ring and a marked pocket, Space for the next shot
     m = await match(page);
     assert.ok(m.drill.tries === 1 && m.choice === 'next,again' && /^(Made it|Missed)\./.test(m.msg), JSON.stringify(m));
     assert.match(await page.locator('#choice').innerText(), /Next shot[\s\S]*Same shot again/);
+    assert.equal(await page.locator('#attempt').innerText(), 'Either choice uses shot 2 of 10.');
+    assert.equal(await page.locator('#choice button[aria-describedby="attempt"]').count(), 2);
     await page.locator('#table').focus(); await page.keyboard.press('Space'); await frame(page);
     m = await match(page);
     assert.ok(m.choice === null && m.drill.tries === 1 && /^Shot 2 of 10/.test(m.msg), `Space sets up the next shot: ${JSON.stringify(m)}`);
@@ -54,13 +56,13 @@ test('drills: stop shot with a ring and a marked pocket, Space for the next shot
     m = await match(page);
     assert.ok(m.drill.key === 'stop' && m.drill.tries === 0 && m.winner === null, 'Go again starts the set over');
 
-    // line-up: ball in hand, and Play a match goes back to the game played before
+    // Line-up gives ball in hand. The return button names the game played before practice.
     await pickGame(page, 'drill:lineup'); await frame(page);
     m = await match(page);
     assert.ok(m.drill.key === 'lineup' && await page.evaluate(() => window.__pool.model().match.inHand) === 'anywhere', JSON.stringify(m));
     assert.ok(!(await page.locator('.drillring').isVisible()), 'no ring in line-up');
     await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.winner = 0; c.restore(s); }); await frame(page);
-    assert.equal(await page.locator('#endnew').innerText(), 'Play a match');
+    assert.equal(await page.locator('#endnew').innerText(), 'Play 9-ball');
     await page.click('#endnew'); await frame(page);
     m = await match(page);
     assert.ok(m.game === 'nine' && m.drill === null, `back to 9-ball: ${JSON.stringify(m)}`);

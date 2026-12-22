@@ -25,7 +25,8 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     assert.ok(await page.locator('#endcard').isVisible(), 'the card shows when the rack is won');
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 2 wins the rack');
     assert.equal(await page.locator('#endhow').innerText(), 'Player 2 pockets the 9.');
-    assert.equal(await page.locator('#endnext').innerText(), 'Next rack');
+    assert.equal(await page.locator('#endnext').innerText(), 'Next rack\nKeep 0–1');
+    assert.equal(await page.locator('#endnew').innerText(), 'New match\nReset to 0–0');
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'endnext', 'focus goes to the next step');
     assert.match(await page.locator('#endscore').innerText(), /0[\s\S]*Player 1[\s\S]*1[\s\S]*Player 2/);
     assert.match(await page.locator('#endcap').innerText(), /Player 2 breaks the next rack/);
@@ -56,13 +57,19 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     await page.click('#endchange');
     assert.ok(await page.locator('#settings').isVisible(), 'Change game opens settings');
     await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'endchange', 'Escape returns to Change game');
+    await page.keyboard.press('Enter');
+    await page.click('#closesettings');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'endchange', 'Done returns to Change game');
 
     // a game played to a goal: the match is over and the next step is to play again
     await pickGame(page, 'straight');
     await finish(page, 0, 'Player 1 reaches 50.'); await frame(page);
     assert.match(await page.locator('#endkick').innerText(), /match over/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins');
-    assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
+    assert.equal(await page.locator('#endscore .kick').textContent(), 'Points');
+    assert.equal(await page.locator('#endnext').innerText(), 'Rematch\nPlayer 2 breaks');
+    assert.equal(await page.locator('#endnew').innerText(), 'New match\nPlayer 1 breaks');
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
@@ -73,8 +80,7 @@ test('race to N: the card counts the race and shows the match stats; winning the
     const page = await browser.newPage({ viewport: { width: 1300, height: 900 } });
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await openTable(page, srv.url); await page.waitForSelector('.ball[data-id="0"]');
-    assert.ok(await page.locator('#gamerace .rv').isVisible() && await page.locator('#gamerace .rv').innerText() === '(5)', 'the score line shows the race as (5) between the scores');
-    assert.equal(await page.locator('#gamerace .vh').textContent(), 'race to 5', 'screen readers hear the race');
+    assert.equal(await page.locator('#gamerace').innerText(), 'race to 5', 'the visible race and the spoken target agree');
     assert.ok(!(await page.locator('#gamename').isVisible()) || (await page.locator('#gamename').boundingBox()).width <= 1, 'no game name in the score line');
     await page.click('#settingsbtn');
     assert.equal(await page.locator('#race').inputValue(), '5', 'the settings show the race');
@@ -84,26 +90,160 @@ test('race to N: the card counts the race and shows the match stats; winning the
 
     // a rack won 1–0 in a race to 3: not over, the stats table is there
     await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.players[0].stats = { shots: 9, pots: 7, made: 6, fouls: 1, bestRun: 5, breakAndRuns: 1 }; c.restore(s); });
+    await page.evaluate(() => {
+      document.querySelector('#endnext').addEventListener('focus', () => {
+        window.resultOpacity = getComputedStyle(document.querySelector('#endcard')).opacity;
+      }, { once: true });
+    });
     await finish(page, 0, 'Player 1 pockets the 9.'); await frame(page);
+    assert.equal(await page.evaluate(() => window.resultOpacity), '1', 'the decision is visible when Enter can advance');
     assert.match(await page.locator('#endkick').innerText(), /race to 3/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the rack');
-    assert.equal(await page.locator('#endnext').innerText(), 'Next rack');
+    assert.equal(await page.locator('#endnext').innerText(), 'Next rack\nKeep 1–0');
     assert.match(await page.locator('#endcap').innerText(), /First to 3\./);
     const stats = await page.locator('#endstats').innerText();
     assert.match(stats, /Balls pocketed\s+7\s+0/); assert.match(stats, /Shots that pocketed\s+6 of 9\s+0 of 0/); assert.match(stats, /Break and runs\s+1\s+0/);
 
     // the third rack: the match is over
-    await page.click('#endnext'); await frame(page);
+    await page.keyboard.press('Enter'); await frame(page);
     await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); s.match.players[0].racks = 2; c.restore(s); });
     await finish(page, 0, 'Player 1 pockets the 9.'); await frame(page);
     assert.match(await page.locator('#endkick').innerText(), /match over/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the match');
     assert.match(await page.locator('#endscore').innerText(), /3[\s\S]*Player 1[\s\S]*0[\s\S]*Player 2/);
-    assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
+    assert.equal(await page.locator('#endnext').innerText(), 'Rematch\nPlayer 1 breaks');
     assert.equal(await page.locator('#restart').getAttribute('aria-label'), 'Rematch');
     await page.keyboard.press('Enter'); await frame(page);
     m = await page.evaluate(() => { const st = window.__pool.model().match; return { race: st.race, racks: st.players.map(p => p.racks), pots: st.players[0].stats.pots, winner: st.winner }; });
     assert.deepEqual(m, { race: 3, racks: [0, 0], pots: 0, winner: null }, 'a rematch is the same race from 0–0');
+    assert.equal(await page.locator('#status').innerText(), 'Player 1 breaks.');
     assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('a refused stroke brings back the choice and accepting it returns focus to play', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const touch of [false, true]) {
+      const viewport = touch ? { width:390, height:844 } : { width:1280, height:800 };
+      const page = await browser.newPage({ viewport, hasTouch:touch, isMobile:touch, reducedMotion:'reduce' });
+      await openTable(page, srv.url + (touch ? '#play' : ''));
+      const press = selector => touch ? page.tap(selector) : page.click(selector);
+      const active = () => page.evaluate(() => document.activeElement.id);
+      await page.evaluate(() => {
+        const c = window.__pool.controller, s = c.snapshot();
+        s.match.pushAvail = true;
+        c.restore(s);
+      });
+      await press('#push');
+      assert.equal(await page.locator('#status').innerText(), 'Push out on for this shot.');
+      await press('#push');
+      assert.equal(await page.locator('#status').innerText(), 'Push out cancelled.');
+      await page.evaluate(() => {
+        const c = window.__pool.controller, s = c.snapshot();
+        s.match.pushAvail = false;
+        s.match.choice = { prompt:'Take this shot?', options:[{ id:'take', label:'Take' }, { id:'give', label:'Give back' }] };
+        c.restore(s);
+      });
+      await press('#choicehide');
+      assert.equal(await active(), 'choiceshow');
+      const cue = await page.locator('.ball[data-id="0"]').boundingBox();
+      const pos = [cue.x + cue.width/2, cue.y + cue.height/2];
+      if (touch) await page.touchscreen.tap(...pos);
+      else await page.mouse.click(...pos);
+      await page.waitForSelector('#choice button:focus');
+      assert.equal(await page.locator('#choice button:focus').getAttribute('data-choice'), 'take');
+      assert.equal(await page.locator('.game[data-face="open"]').count(), 0);
+      assert.equal(await page.evaluate(() => window.__pool.model().mode), 'aim');
+      await press('[data-choice=take]');
+      assert.equal(await active(), 'table');
+      const phi = () => page.evaluate(() => window.__pool.model().stroke.phi);
+      const before = await phi();
+      await page.keyboard.press('ArrowLeft');
+      assert.notEqual(await phi(), before);
+      await finish(page, 0, 'Player 1 pockets the 9.');
+      await page.waitForSelector('#endcard');
+      if (touch) {
+        assert.ok(await page.locator('.game[data-bleed]').isVisible());
+        assert.ok((await page.locator('#status').boundingBox()).width <= 1, 'the ruling stays live without covering the title');
+        assert.ok(await page.locator('#ctrlbtn').isHidden(), 'the controls handle cannot overlap result actions');
+      }
+      const targets = await page.locator('#endhide,.endacts button').evaluateAll(es => es.map(e => e.offsetHeight));
+      assert.equal(targets.length, 5);
+      assert.ok(targets.every(h => h >= 44), targets.join(', '));
+      await press('#endhide');
+      assert.equal(await active(), 'endshow');
+      await press('#endshow');
+      assert.equal(await active(), 'endnext');
+      assert.equal(await page.locator('#endcard').evaluate(card => card.getAnimations().length), 0, 'reduced motion reveals the result immediately');
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('phone results: Next rack is in view and Show result clears the score when Controls opens', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [width, height] of [[320, 640], [390, 844], [568, 320]]) {
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
+      await openTable(page, srv.url + '#play');
+      await finish(page, 0, 'Player 1 pockets the 9.');
+      await page.waitForSelector('#endnext:focus');
+      assert.ok(await page.locator('#endnext').evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      }), `Next rack is visible at ${width}px`);
+      if (width < height) {
+        await page.tap('#endhide');
+        await page.tap('#ctrlbtn');
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('#scoreline')).opacity === '1');
+        const score = await page.locator('#scoreline').boundingBox();
+        const show = await page.locator('#endshow').boundingBox();
+        assert.ok(show.y > score.y + score.height, `Show result clears both scores and the race at ${width}px`);
+        await page.tap('#endshow');
+        await page.locator('#endnext:focus').waitFor();
+        assert.ok(await page.locator('#endundo').evaluate(button => {
+          const rect = button.getBoundingClientRect();
+          const bar = document.querySelector('#gamebar').getBoundingClientRect();
+          return rect.bottom < bar.top && button.contains(document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2));
+        }), 'Undo shot clears the toolbar and the raised aim nudges');
+        await page.tap('#endchange');
+        await page.tap('#closesettings');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'endchange');
+      }
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('phone choices: the penalty appears once and the folded choice clears the score', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [width,height] of [[320,640],[390,844]]) {
+      const page = await browser.newPage({ viewport:{width,height}, hasTouch:true, isMobile:true, reducedMotion:'reduce' });
+      await openTable(page, srv.url + '#play');
+      await page.evaluate(() => {
+        const c = window.__pool.controller, s = c.snapshot();
+        const prompt = 'Breaking violation (−2): two object balls must reach a rail. Player 2: accept the table, or have it reracked for Player 1 to break again?';
+        s.match.msg = prompt;
+        s.match.choice = {prompt, options:[{id:'take',label:'Accept table'}, {id:'give',label:'Rerack, they break'}]};
+        c.restore(s);
+      });
+      await page.waitForSelector('#choicecard');
+      const status = page.locator('#status');
+      assert.equal(await status.textContent(),await page.textContent('#choiceprompt'));
+      assert.ok((await status.boundingBox()).width <= 1, 'only the card paints the ruling');
+      await page.tap('#choicehide');
+      await page.tap('#ctrlbtn');
+      await page.waitForSelector('#scoreline');
+      const score = await page.locator('#scoreline').boundingBox();
+      const show = await page.locator('#choiceshow').boundingBox();
+      assert.ok(show.y >= score.y + score.height + 6);
+      await page.tap('#choiceshow');
+      await page.waitForSelector('#choice button:focus');
+      const card = await page.locator('#choicecard').boundingBox();
+      assert.ok(card.y >= score.y + score.height && card.y + card.height < (await page.locator('#gamebar').boundingBox()).y);
+      await page.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });

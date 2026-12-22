@@ -66,8 +66,11 @@ test('player mode: button, backslash and #play; Keys shows the legend', async ()
     await page.click('#fullbtn');
     assert.equal(await on(), false);
     await page.locator('#table').hover();
-    await page.keyboard.press('Backslash');
+    await page.keyboard.down('Backslash');
     assert.equal(await on(), true, 'backslash enters');
+    await page.keyboard.down('Backslash');
+    await page.keyboard.up('Backslash');
+    assert.equal(await on(), true, 'holding the shortcut does not toggle back');
     await page.keyboard.press('Backslash');
     assert.equal(await on(), false, 'backslash leaves');
     // the legend: hidden at rest, shown by Keys

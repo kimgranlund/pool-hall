@@ -9,6 +9,7 @@
 export const FINE = 0.1;
 /** Key steps at normal rate; Shift multiplies each by FINE. */
 export const STEP = Object.freeze({
+  powerButton: 0.1,        // coarse steps on the power buttons
   aim: 0.2*Math.PI/180,   // radians per arrow press (0.02° with Shift)
   tip: 0.05,              // fraction of R per W/A/S/D press
   elevation: 1,           // degrees per Q/E press
@@ -24,7 +25,7 @@ export const DRAG_PX = 4;
  *  than TAP_PX px and lasts less than TAP_MS ms. A finger aims only past TAP_PX too, so a wobbling tap never moves the cue;
  *  a mouse keeps DRAG_PX. Android's touch slop is 8 dp; 10 px leaves a little more (to tune on a device, issue #52). */
 export const TAP_PX = 10, TAP_MS = 300;
-/** Travel before an aim drag arms, by pointer type. @param {string} pointerType */
+/** Travel before aiming, placing or loading a stroke, by pointer type. @param {string} pointerType */
 export const armPx = pointerType => pointerType === 'mouse' ? DRAG_PX : TAP_PX;
 /**
  * Whether a press was a tap: short, nearly still, the only pointer on the page for its whole life, and it did nothing

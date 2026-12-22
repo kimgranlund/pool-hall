@@ -1,0 +1,84 @@
+@layer components {
+  /* The button reserves its longest label. Only the caret turns. */
+  .ui-menu__trigger:where([aria-haspopup=menu]:not([data-variant=icon])) {
+    padding-inline-end: calc(var(--control-h)/2 - var(--control-inset) - 1px);
+  }
+  .ui-menu__caret {
+    width: var(--group-gap);
+    height: var(--group-gap);
+  }
+  .ui-menu__trigger:where([aria-expanded=true]) .ui-menu__caret { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: no-preference) {
+    .ui-menu__caret { transition: transform .14s ease; }
+  }
+
+  /* A closed native popover can double as a group of inline toolbar tools.
+     Apply the menu layout only when it actually has its own surface. */
+  .ui-menu:where(:popover-open,[data-open]) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--bar-gap);
+    padding: var(--bar-pad);
+    background: var(--bg2);
+    border: 1px solid var(--line);
+    border-radius: calc(var(--bar-h)/2);
+    box-shadow: var(--shadow-pod);
+  }
+  .ui-menu:where(:popover-open,[data-open]):where(:has(:is(:focus-visible,[data-look=focus]))) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ui-menu__item { border: 0; outline: none; }
+  :where(.ui-menu:is(:popover-open,[data-open])) .ui-menu__item {
+    flex: none;
+    min-height: var(--control-h);
+  }
+  :where(.ui-menu:is(:popover-open,[data-open])) .ui-menu__item:where(:enabled:is(:focus-visible,[data-look=focus]):not([aria-pressed=true],[aria-expanded=true],:active,[data-look=active])) {
+    background: var(--face);
+    color: var(--ivory);
+  }
+
+  /* Checkmarks stay in a fixed slot even on unchecked rows. */
+  .ui-menu__item:where([aria-checked]) {
+    justify-content: space-between;
+    padding-inline: calc(var(--control-pad) - var(--bar-pad) - 1px) var(--control-inset);
+    text-align: start;
+  }
+  .ui-menu__check { width: 20px; height: 20px; }
+  :where([aria-checked=false]) .ui-menu__check { visibility: hidden; }
+  .ui-menu__item:where([aria-checked]:is(:focus-visible,[data-look=focus]):not(:active,[data-look=active])) {
+    background: var(--face-hover);
+  }
+
+  /* Use the same accessible name for the inline hint and the menu label. */
+  :where(.ui-menu[data-variant=actions]:is(:popover-open,[data-open])) .ui-menu__item {
+    width: auto;
+    height: var(--control-h);
+    display: flex;
+    justify-content: start;
+    column-gap: var(--control-inset);
+    padding: 0 var(--control-pad) 0 var(--control-inset);
+  }
+  :where(.ui-menu[data-variant=actions]:is(:popover-open,[data-open])) .ui-menu__item::after {
+    content: attr(aria-label);
+    position: static;
+    translate: none;
+    opacity: 1;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 var(--text-body)/var(--reading-line) var(--font-ui);
+    white-space: nowrap;
+    transition: none;
+  }
+  @media (forced-colors: active) {
+    .ui-menu:where(:popover-open,[data-open]) { border-color: CanvasText; box-shadow: none; }
+    .ui-menu__item:where(:enabled:is(:focus-visible,[data-look=focus],:active,[data-look=active])) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre, settingTab } from './ui.js';
+import { aimAt, cancelTouch, centre, settingTab } from './ui.js';
 
 /** @param {import('playwright').Browser} browser @param {string} url @param {number} w @param {number} h @param {boolean} [touch] */
 async function open(browser, url, w, h, touch = true) {
@@ -54,17 +54,70 @@ test('full bleed: the screen cuts the table at the cushions on six phone sizes',
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('full bleed: a drag turns the aim to the target', async () => {
+// Use an off-line aim and a non-centre tip. A reset to the rack defaults would
+// otherwise look like a successful cancellation.
+async function checkInterruptedDrags(page, touch) {
+  assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), touch);
+  await page.evaluate(() => {
+    const c = window.__pool.controller;
+    c.setAim(.123); c.setTip(.08, -.11); c.setElevation(13);
+  });
+  const read = () => page.evaluate(() => {
+    const c = window.__pool.controller, m = c.model();
+    return { mode:m.mode, cue:c.cuePos(), ...m.stroke };
+  });
+  const start = await read(), cue = await centre(page, '.ball[data-id="0"]'), cloth = await centre(page, '#table');
+  const cdp = touch && await page.context().newCDPSession(page);
+  const cases = [
+    ['Aim', 'phi', cloth, []],
+    ['Placement', 'cue', cue, []],
+    ['Spin', 'a', cloth, ['ControlOrMeta', 'Shift']],
+    ['Cue angle', 'theta', cloth, ['v']]
+  ];
+  for (const [name, field, { x, y }, keys] of cases) {
+    if (cdp && keys.length) continue;
+    for (const key of keys) await page.keyboard.down(key);
+    if (cdp) {
+      await cdp.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[{ x, y }] });
+      for (const dx of [17, 32, 47]) await cdp.send('Input.dispatchTouchEvent', { type:'touchMove', touchPoints:[{ x:x + dx, y }] });
+    } else {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 35, y - 41, { steps:4 });
+    }
+    const during = await read();
+    assert.notDeepEqual(during[field], start[field], name + ' must actually change');
+    if (cdp) {
+      await cancelTouch(page, cdp);
+    } else {
+      await page.keyboard.press('Escape');
+      await page.mouse.move(x + 10, y + 12);
+      await page.mouse.up();
+      for (const key of keys.reverse()) await page.keyboard.up(key);
+    }
+    assert.deepEqual(await read(), start, name + ' restores the exact position and stroke');
+    assert.equal(await page.textContent('#status'), name + ' cancelled.');
+  }
+  if (cdp) await cdp.detach();
+}
+
+test('full bleed: a drag turns the aim to the target and interrupted table drags roll back', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    const { ctx, page } = await open(browser, srv.url + '?bleed#play', 440, 956);
+    const { ctx, page, errors } = await open(browser, srv.url + '?bleed#play', 440, 956);
     const one = await centre(page, '.ball[data-id="1"]');
     await aimAt(page, one.x, one.y);
     const m = await page.evaluate(() => window.__pool.model());
     const c0 = m.balls.find(b => b.id === 0), b1 = m.balls.find(b => b.id === 1);
     let d = Math.abs(m.stroke.phi - Math.atan2(b1.y - c0.y, b1.x - c0.x)) % (2*Math.PI); d = Math.min(d, 2*Math.PI - d);
     assert.ok(d < 0.02, `aim off by ${d.toFixed(3)} rad`);
+    await checkInterruptedDrags(page, true);
+    assert.deepEqual(errors, []);
     await ctx.close();
+    const desktop = await open(browser, srv.url + '#play', 1280, 800, false);
+    await checkInterruptedDrags(desktop.page, false);
+    assert.deepEqual(desktop.errors, []);
+    await desktop.ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
 
@@ -126,6 +179,8 @@ test('full bleed: the controls bring no shot controls; the spin button opens the
     // the spin button opens the spin face (and the controls make way), and closes it again
     const sb = await centre(page, '#spinbtn'); await page.touchscreen.tap(sb.x, sb.y); await page.waitForTimeout(300);
     assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.face), 'open', 'the spin button opens the face');
+    // Child visibility alone passes even when the entire face is transparent.
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.right')).opacity === '1', null, { timeout:2000 });
     assert.ok(await page.locator('#pad').isVisible() && !(await page.locator('#power').isVisible()), 'spin shows, the power bar does not');
     await page.keyboard.press('Escape'); await page.waitForTimeout(100);
     assert.equal(await page.locator('.right').isVisible(), false, 'closed again: nothing of the shot controls shows');
@@ -282,15 +337,35 @@ test('full bleed: a finger pulls back on the cue stick to shoot; back to the sta
     const touch = async (/** @type {string} */ type, /** @type {number} */ x, /** @type {number} */ y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const mode = () => page.evaluate(() => window.__pool.model().mode);
     const phi0 = await page.evaluate(() => window.__pool.model().stroke.phi);
+    assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), true);
+    { const s = await behind(60);
+      await page.keyboard.press('r');
+      const pull = () => page.evaluate(() => window.__pool.model().stroke.pull);
+      const loaded = await pull();
+      assert.ok(loaded > 0);
+      for (const drift of [0, 12]) {
+        await touch('touchStart', s.x, s.y);
+        for (const d of [3, 7]) await touch('touchMove', s.x + s.ux*d - s.uy*drift, s.y + s.uy*d + s.ux*drift);
+        const held = await pull();
+        await touch('touchEnd', 0, 0);
+        assert.equal(await mode(), 'aim', '7 px along the cue never shoots, even with sideways drift');
+        assert.equal(await page.locator('#table').getAttribute('data-tool'), 'aim');
+        assert.equal(held, loaded);
+        assert.equal(await pull(), loaded);
+      }
+      await page.keyboard.press('f'); }
     // pulled back 60 px and returned to the start: no shot
     { const s = await behind(60);
       await touch('touchStart', s.x, s.y);
       for (let i = 1; i <= 4; i++) await touch('touchMove', s.x + s.ux*15*i, s.y + s.uy*15*i);
       assert.equal(await mode(), 'pull', 'pulling back loads a stroke');
+      await page.waitForSelector('#table[data-tool=power]', {timeout:2000});
+      assert.ok(!(await page.locator('#legend').isVisible()), 'a phone pull keeps the desktop shortcut legend hidden');
       assert.ok(await page.evaluate(() => window.__pool.model().stroke.pull) > 0.05, 'power loads with the pull');
       for (let i = 3; i >= 0; i--) await touch('touchMove', s.x + s.ux*15*i, s.y + s.uy*15*i);
       await touch('touchEnd', 0, 0);
-      assert.equal(await mode(), 'aim', 'back to the start calls it off'); }
+      assert.equal(await mode(), 'aim', 'back to the start calls it off');
+      assert.equal(await page.locator('#table').getAttribute('data-tool'), 'aim'); }
     // a finger beside the cue, off it, turns the aim instead
     { const s = await behind(60), x = s.x - s.uy*40, y = s.y + s.ux*40;
       await fingerDrag(page, x, y, s.ux*60, s.uy*60);
@@ -316,7 +391,7 @@ test('full bleed: hidden controls take no presses and no focus', async () => {
     assert.equal(hit, 'table', 'the hidden toolbar is not hit');
     await page.locator('#undo').focus();
     assert.notEqual(await page.evaluate(() => document.activeElement?.id), 'undo', 'a hidden button takes no focus');
-    // outside full bleed, H does nothing and the button does not show
+    // outside full bleed, H reaches the toolbar without showing a separate handle
     await page.keyboard.press('Backslash'); await page.waitForTimeout(200);
     await page.keyboard.press('h');
     assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.controls ?? 'none'), 'none');
@@ -341,6 +416,8 @@ test('full bleed: a tap on the cue ball opens the spin face beside it; named spi
 
     await openFace();
     assert.equal(await face(), 'open', 'a tap on the cue ball opens the face');
+    // Child visibility alone passes even when the entire face is transparent.
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.right')).opacity === '1', null, { timeout:2000 });
     assert.ok(await page.locator('#pad').isVisible() && await page.locator('#quick').isVisible(), 'the spin control and the named spins show');
     assert.equal(await page.locator('#power').isVisible(), false, 'the power bar stays with the controls');
     { const b = await boxes(); assert.ok(!b.over && b.inside, `the face is on screen and clear of the ball: ${JSON.stringify(b)}`); }
@@ -562,5 +639,149 @@ test('full bleed: the referee\'s message shows as a pill under the score line, a
     assert.ok(!seen(await pill()), 'a stroke takes the pill away');
     assert.deepEqual(errors, []);
     await ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('two presses aim, call and place on desktop and phone without a drag', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[1280, 800], [390, 844], [320, 640]]) {
+      const phone = w < 600;
+      const {ctx, page, errors} = await open(browser, srv.url + '#play', w, h, phone);
+      const tap = (x,y) => phone ? page.touchscreen.tap(x,y) : page.mouse.click(x,y);
+      const hit = async sel => { const r = await centre(page,sel); await tap(r.x,r.y); };
+      const pos = () => page.evaluate(() => window.__pool.controller.cuePos());
+      const before = await pos();
+      await hit('#placecue');
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#placecue').getAttribute('aria-pressed'), 'false');
+      await hit('#placecue');
+      const cue = await centre(page, '.ball[data-id="0"]');
+      const spot = d => tap(cue.x + (phone ? 0 : d), cue.y + (phone ? -d : 0));
+      await spot(48);
+      assert.deepEqual(await pos(), before);
+      assert.match(await page.locator('#status').innerText(), /behind the head string/);
+      await spot(-42);
+      assert.ok((await pos())[0] < before[0]);
+      assert.equal(await page.locator('#placecue').getAttribute('aria-pressed'), 'false');
+      const legal = await pos();
+      // The controller commits on release. Wait for that position to be drawn
+      // before using the ball's centre as the next drag origin.
+      await page.waitForFunction(({ cue, phone }) => {
+        const r = document.querySelector('.ball[data-id="0"]').getBoundingClientRect();
+        const shift = phone ? r.y + r.height/2 - cue.y : cue.x - r.x - r.width/2;
+        return Math.abs(shift - 42) < 2;
+      }, { cue, phone });
+      const start = await centre(page, '.ball[data-id="0"]');
+      if (phone) await fingerDrag(page, start.x, start.y, 0, -100);
+      else {
+        await page.mouse.move(start.x,start.y);
+        await page.mouse.down();
+        await page.mouse.move(start.x+100,start.y,{steps:4});
+        await page.mouse.up();
+      }
+      assert.deepEqual(await pos(), legal);
+      assert.match(await page.locator('#status').innerText(), /Placement restored/);
+      await page.evaluate(() => window.__pool.controller.setAim(0.4));
+      await page.waitForFunction(() => document.querySelector('#firstcontact').textContent.includes('Cushion'));
+      await hit('.ball[data-id="1"]');
+      await page.waitForSelector('.ball.aim-target[data-id="1"]', {timeout:2500});
+      await page.waitForFunction(() => document.querySelector('#firstcontact').textContent.includes('First contact'));
+      const full = await page.evaluate(() => window.__pool.model().stroke.phi);
+      const corner = phone ? 'top-left corner' : 'top-right corner';
+      const mark = '.pmark[data-pocket="3"]';
+      assert.equal(await page.getAttribute(mark, 'title'), corner);
+      await hit(mark);
+      assert.equal(await page.textContent('#status'), 'Aiming the 1 at the ' + corner + '.');
+      assert.notEqual(await page.evaluate(() => window.__pool.model().stroke.phi),full);
+      await page.evaluate(() => window.__pool.controller.newGame('straight'));
+      await page.waitForSelector('#callball', {timeout:3000});
+      await hit(mark);
+      assert.equal(await page.textContent('#status'), 'Called the ' + corner + '.');
+      await hit(mark);
+      assert.equal(await page.textContent('#status'), 'Released the ' + corner + '. Pocket follows your aim.');
+      await hit('.ball[data-id="1"]');
+      await page.getByRole('button',{name:'Call 1', exact:true}).waitFor({timeout:2000});
+      await hit('#callball');
+      await page.keyboard.press('ArrowLeft');
+      assert.equal(await page.evaluate(() => window.__pool.model().picks.ball),1);
+      await page.getByRole('button',{name:'Release 1', exact:true}).waitFor();
+      await hit('#callball');
+      assert.equal(await page.evaluate(() => window.__pool.model().picks.ball),null);
+
+      // Just inside a 44 px target. On the phone the left pocket is cut
+      // by the viewport, so all 44 px have to be reachable from that edge.
+      const ring = await page.locator('.pmark[data-pocket="5"]').boundingBox();
+      const x = phone ? 43 : ring.x + ring.width/2, y = phone ? ring.y + ring.height/2 : (await page.locator('#table').boundingBox()).y + 43;
+      assert.ok(x > ring.x + ring.width || y > ring.y + ring.height, 'press is beyond the drawn mark');
+      await tap(x, y);
+      assert.equal(await page.evaluate(() => window.__pool.model().picks.pocket), 5, 'reach the edge of the call target');
+      // Put the 1 just inside the cloth so its edge covers the same point.
+      await page.evaluate(([sx, sy]) => {
+        const p = window.__pool, s = p.controller.snapshot();
+        const [x, y] = p.toWorld(sx, sy);
+        Object.assign(s.balls.find(b => b.id === 1), {x, y});
+        p.controller.restore(s);
+      }, [x + (phone ? 4 : 0), y + (phone ? 0 : 4)]);
+      await page.waitForFunction(([x, y]) => {
+        const r = document.querySelector('.ball[data-id="1"]').getBoundingClientRect();
+        return Math.hypot(r.x + r.width/2 - x, r.y + r.height/2 - y) < r.width/2;
+      }, [x, y]);
+      await tap(x, y);
+      assert.equal(await page.evaluate(() => window.__pool.model().picks.pocket), null, 'the nearby ball wins the extra area');
+      await page.waitForSelector('.ball.aim-target[data-id="1"]', {timeout:2000});
+
+      await page.evaluate(() => {
+        const p = window.__pool;
+        p.onboarding.open('lesson-aim');
+        p.controller.newGame('drill', 0, {drill:'lesson-aim'});
+        p.onboarding.view.show('lesson');
+      });
+      await page.waitForSelector('.pmark.on', {timeout:2000});
+      await hit('.ball[data-id="1"]');
+      await page.waitForSelector('.ball.aim-target[data-id="1"]', {timeout:2000});
+      await hit('.pmark.on');
+      assert.equal(await page.evaluate(() => window.__pool.model().picks.pocket), null, 'a target ring is not a call');
+      await page.waitForFunction(() => window.__pool.onboarding.state().step !== 'lesson-aim', null, {timeout:2000});
+      assert.deepEqual(errors,[]);
+      await ctx.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('ball in hand anywhere: Cancel leaves the far end open for a placement tap', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w,h,y] of [[320,640,63],[390,844,100]]) {
+      for (const full of [true,false]) {
+        const {ctx,page} = await open(browser, srv.url + (full ? '#play' : ''), w, h);
+        await page.evaluate(() => {
+          const c = window.__pool.controller, s = c.snapshot();
+          Object.assign(s.match,{brk:false,inHand:'anywhere',msg:'Scratch.'});
+          c.restore(s);
+        });
+        assert.equal((await state(page)).bleed,full);
+        const button = page.locator('#placecue');
+        const begin = async () => {
+          await button.tap();
+          await page.waitForSelector('#table[data-placing=anywhere]');
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        };
+        const pos = () => page.evaluate(() => window.__pool.controller.cuePos());
+        const original = await pos();
+        await begin();
+        await button.tap();
+        assert.deepEqual(await pos(),original);
+        await begin();
+        const point = [w/2,full ? y : 48];
+        const expected = await page.evaluate(([x,y]) => window.__pool.toWorld(x,y),point);
+        await page.touchscreen.tap(...point);
+        const actual = await pos();
+        assert.ok(Math.hypot(actual[0]-expected[0],actual[1]-expected[1]) < .003,
+          'tap places the ball at ' + point + ' in ' + (full ? 'full bleed' : 'standard layout'));
+        assert.equal(await button.getAttribute('aria-pressed'),'false');
+        await ctx.close();
+      }
+    }
   } finally { await browser.close(); await srv.close(); }
 });

@@ -12,24 +12,45 @@
 
 ## Decisions
 
+- A press owns its drag until release. Escape, lost capture, cancellation or leaving the page restores the
+  shot and clears the press. The first Escape belongs to the innermost control. Keep its repeats there so a
+  menu over replay takes one press to dismiss and the recording takes another.
+- The spin face has one tab stop and two native ranges. Give the first an explicit tabindex of 0 for WebKit.
+  It takes all four arrows. Both ranges expose both values. Preserve the grab offset on the dot and constrain
+  travel on the moving axis before applying the circular grip limit.
+- The full-bleed spin button discloses the face. The standard layout button remembers panel visibility.
+  They have different lifetimes, so read the active layout before announcing a state.
+- While replay owns the table, block live commands at both the controls and the keyboard. Keep native Tab traversal and leave keyboard focus on a chosen speed. A pointer click releases focus so Space resumes replay. A seek holds the
+  frame until release. After Escape the native range can keep emitting input until release, so ignore that
+  pointer's remaining changes. Retry sends the previously selected link. See the revision in src/app/replay.js.
+
 - Sound is on by default at full volume (the audio layer's master level is 0.6), and M turns it on or off (the sound
   plan, Kim 2026-12-19). Volume is a three-step select, not a slider: a range input would need new chrome CSS for a
   control the Settings rows have no other use for. Input reaches the audio only through the port `main.js` passes
   (`bindSound`), and wakes it on the first pointerdown or keydown anywhere, since browsers keep audio suspended until
   a gesture.
+- Pool hall ambience is opt-in. Old sound records still set volume and mute. The welcome, setup and Settings
+  switches edit the same preference. Watch the two cards’ hidden attributes so resume and game selection
+  share one uninterrupted room and a lesson or match never picks up another table’s shots.
 
 - A plain drag turns the aim by the pointer's turn around the cue ball and never points the cue at the pointer; a stroke
   drag loads power by its distance from the press, in any direction (Kim, 16 Dec 2026: the player drags whichever way
   suits the hand). On a touch screen a press on the drawn cue behind the cue ball pulls it back along the line
   (`onCueStick`, `pullDelta`; docs/mobile-full-bleed.md section 10). A modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
-- Letting go of the stroke key (Cmd or Ctrl) during a stroke drag, before the button, calls the stroke off and drops
-  the power to nothing, as Esc does: the player has changed their mind (Kim, 19 Dec 2026). The touch pull on the cue
-  holds no key, so it is left alone. `table.js` hears the keyup, and a move that arrives without the key held covers a
-  keyup the page missed.
+- Escape, interruption and releasing the stroke key before the pointer restore the power held at the start of the pull. A touch pull has no stroke key. Use armPx before loading from the bar, the cue or a modifier drag. On the cue, measure only backward travel so sideways drift cannot fire.
+- Only an explicit call or an offered pocket choice takes priority over aiming at a marked pocket. Send table names to view.status because the view rotates them once for display.
+- A compact toolbar becomes inline when the More button loses its size. Close the popover then and keep the focused action. Only an open menu or welcome screen blocks table shortcuts. Ignore repeats on playback toggles and keep them for seeking.
+- The replay controls use the model from the input frame. During a shot, guard both Replay and its shortcut. Only an enabled scrubber takes over the shot panel. A copy receipt also uses the replay area.
+- The Settings header sits outside the scrolling .setbody so focused controls stay visible. Reset its scroll when tabs change. Refresh the cue rack when entering Equipment because Play can change the game under an open dialog.
+- Use [the shared controls](index.js) to report history changes after the board redraw. This preserves the original ruling on Redo and gives buttons and keys the same feedback. When a decision prevents a shot, reopen the card through the shared choice handler.
+- Use the same placement command for a lesson, break or scratch. Its next press targets the cloth. Otherwise, tapping the cue ball on a full-bleed phone opens spin. Calling an object ball pins it independently of the aim line.
+- Keep the placement zone on `data-placing` while armed. Only unrestricted placement needs Cancel to clear both ends of the table.
+- Remember races and points separately until the shelf closes. The lesson records where the soft stroke stops before the retry replaces the balls.
+- Show Settings feedback inside the open dialog since background content is inert. A new log copy or closing Settings invalidates earlier requests. Retry keeps the failed text and count. The ball set and cue ball dots are independent preferences.
 - On a phone in the full-bleed layout a tap on the cue ball opens the spin control beside the ball, with the named spins
   (`quickTip`, `facePlace`; docs/mobile-full-bleed.md section 10, step 4b). So with ball in hand a press on the cue ball
   holds it and only a move past the tap distance places it: a tap must not jump the ball toward the finger.
-- In the full-bleed layout a tap on an object ball aims at it full, and a tap on a pocket's mouth after that aims the cut
+- In both layouts a tap on an object ball aims at it full, and a tap on a pocket's mouth after that aims the cut
   (`fullAim`, `cutAim`: geometry only, no throw or squirt, so a cut aimed this way can still miss by the throw). A finger
   drag there is the lever (`leverTurn`): the drag's turn around the cue ball at 0.2° to 0.02° a point by its distance,
   so coarse aim comes from tapping a ball, not from the drag (step 4c).
@@ -42,7 +63,7 @@
   keep working.
 - Every shot control is reachable without a modifier key: the toolbar's spin button shows the spin control, the
   cue-angle dial and the power bar (`tests/browser/toolbar.test.js`). In the full-bleed phone layout it opens the spin face
-  instead (`controls.js` takes the click first), and power is the pull back on the cue (step 4d).
+  instead (`controls.js` takes the click first), and power comes from the pull on the cue or the power steps beside Shoot.
 - The first-run flow's hints name keys only through `bindings.js` (`lessons.js` looks each up by the action it does),
   so a rebinding changes the lessons; only the words for what a row does and the touch gestures are the lessons' own.
   `tests/lessons.test.js` checks every key named is bound to what it teaches and a touch screen is shown no key.
@@ -56,8 +77,10 @@
 - The flow never opens by itself under automation (`navigator.webdriver`, in `src/main.js`): every browser test and tool
   opens a fresh page, and a welcome holding focus would take their keys. `tests/browser/onboarding.test.js` turns the
   flag off to see the first visit.
-- Start on the setup shelf writes Player 2 into Settings' picker itself; the view keeps the game, race and goal pickers
-  in step with the model.
+- Change overrides automatic device detection for the lessons. Otherwise the tap that selects a hint style
+  could immediately undo it. The shelf is a modal dialog. More options edits its pending game, length and
+  opponent. Done keeps those edits on the shelf, Escape restores the previous pick and only Start commits it.
+  Keep the running match out of this draft so its values cannot replace a pending pick on the next frame.
 
 ## Traps
 
@@ -68,5 +91,6 @@
   drag with Ctrl.
 - Browser tests cover this folder (`npm run test:browser`); `tests/input.test.js` covers only the pure rules.
 - A touch screen may retarget a finger on a side pocket's cut mark to the cushion under it, so find pocket marks with
-  `markAt` in `src/input/controls.js` (by position), not `e.target`. A drag follows one pointer id; a second finger
+  `markAt` in `src/input/controls.js` by position. Slide its minimum target onto the visible table independently of the
+  drawn ring and keep the extra reach off nearby balls. A drag follows one pointer id; a second finger
   neither moves it nor ends it.

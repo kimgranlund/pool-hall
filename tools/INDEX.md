@@ -31,7 +31,7 @@ Rendering
 - `style-diff.js`: computed styles and screenshots of two checkouts, view by view: `node tools/style-diff.js <before> <after>`.
 
 Sound
-- `sound-render.js`: the synthesized voices to WAV, to listen to and A/B against a recording: every voice soft, medium and hard, and a 9-ball break: `node tools/sound-render.js <out-folder>`.
+- `sound-render.js`: measure the generated voices and a 9-ball break in memory with `node tools/sound-render.js`.
 - `sound-spectrum.js`: a recorded impact's resonances (frequency, decay, weight), ready for a recipe in `src/audio/voices.js`: `node tools/sound-spectrum.js <recording.wav>`.
 
 History

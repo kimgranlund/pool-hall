@@ -1,0 +1,119 @@
+/* Keep values in sync with tokens.json. */
+@layer tokens {
+  @property --bar-h{syntax:'<length>';inherits:true;initial-value:0px}   /* registered, so it computes to px: the centring test reads it */
+  :root,::backdrop{
+    color-scheme:dark;
+
+    /* page (panel: page colour) */
+    --bg:#0b0d10;
+    --bg2:#1b2128;
+    --ink:#ece6d8;
+    --mute:#bab8b1;
+    --line:#3b444b;
+    --ivory:#f1ead2;
+    --ivory-hover:#f8f4e8;
+    --face:#2f373e;
+    --face-hover:#3b444b;
+    --edge:#58666e;
+    --edge-strong:#687a84;
+    --kbd-face:#232a31;
+    --code-face:var(--bg);
+    --code-ink:#d3cfc6;
+    --dial-tick:#687a84;
+    --glass-pod:oklch(0.1582 0.0072 258.37 / 0.84);
+    --glass-legend:oklch(0.1582 0.0072 258.37 / 0.9);
+    --glass-card:oklch(0.2449 0.016 252.43 / 0.96);
+    --scrim:oklch(0.1582 0.0072 258.37 / 0.72);
+    --scrim-table:oklch(0.1582 0.0072 258.37 / 0.68);
+    --fine-line:#262c33;
+    --switch-off:#687a84;
+    --tool-ink:#d3cfc6;
+    --tile-note:#d3cfc6;
+    --selection:var(--ivory);
+    --segment:var(--ivory);
+    --inverse:var(--bg);
+
+    /* accent */
+    --accent:#f6b40e;
+    --accent-glow:rgba(246,180,14,.6);
+    --accent-glow-strong:rgba(246,180,14,.7);
+    --armed-face:#3b2902;
+    --danger:#c4161c;
+    --danger-soft:#ff6b5e;
+    --focus:var(--ivory);
+
+    /* chart (panel: chart colours) */
+    --chart-accent:#e8c66b;
+    --chart-known:#8fd3a6;
+    --chart-inferred:var(--chart-accent);
+    --chart-unverified:#ef8a72;
+    --chart-ref:#5e6b75;
+    --chart-cushion:#1f5a6c;
+    --chart-cushion-edge:#2c7189;
+    --chart-lamp:#f4e7b6;
+    --chart-shadow:#000;
+
+    /* font (panel: font) */
+    --font-display:Archivo,Inter,sans-serif;
+    --font-ui:var(--font-body);
+    --font-body:Inter,system-ui,sans-serif;
+    --font-mono:'Paper Mono',monospace;
+
+    /* text (panel: text size) */
+    --text-xs:11px;
+    --text-s:12px;
+    --text-m:14px;
+    --text-body:17px;
+    --text-l:20px;
+    --text-xl:28px;
+    --text-2xl:40px;
+    --text-h1:clamp(32px,4.5vw,50px);
+    --text-h2:clamp(24px,3vw,34px);
+    --text-lead:clamp(18px,2vw,21px);
+
+    /* type spacing */
+    --label-line:14px;
+    --caption-line:16px;
+    --control-line:20px;
+    --reading-line:24px;
+    --title-line:1.1;
+    --caps-space:.06em;
+
+    /* corner (panel: corners) */
+    --radius-xs:6px;
+    --radius-s:12px;
+    --radius-m:16px;
+    --radius-l:36px;
+    --radius-pill:99px;
+
+    /* size (the Thumb geometry, docs/geometry.md) */
+    --control-h:48px;
+    --control-inset:9px;
+    --control-pad:18px;
+    --icon:28px;
+    --bar-pad:4px;
+    --bar-gap:2px;
+    --bar-h:calc(var(--control-h) + 2 * var(--bar-pad) + 2px);
+    --seg-pad:4px;
+    --panel-pad:24px;
+    --row-pad:12px;
+    --row-gap:18px;
+    --group-gap:18px;
+    --caption-gap:9px;
+
+    /* shadow */
+    --shadow-pod:0 4px 14px rgba(0,0,0,.5);
+    --shadow-sheet:0 24px 60px rgba(0,0,0,.6);
+    --shadow-knob:0 1px 3px rgba(0,0,0,.6);
+    --glow-accent:0 0 8px var(--accent-glow);
+    --keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
+
+    /* depiction */
+    --felt:#3d9fbd;
+    --cueball-face:radial-gradient(circle at 38% 32%,#fffdf6,#e9e2cf 55%,#a9a18c);
+    --cueball-dots:radial-gradient(6% 6% at 50% 50%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 29%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 29% 71%,#c4161c 75%,#c4161c00),radial-gradient(5% 5% at 71% 71%,#c4161c 75%,#c4161c00);
+    --chalk:#3b6fa8;
+    --chalk-ring:#fff;
+    --maple:#e9d3a4;
+  }
+}

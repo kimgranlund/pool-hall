@@ -17,6 +17,8 @@
 
 ## Decisions
 
+- Record the IDs actually spotted after a ball leaves the table in MatchState.returned. Describe their final positions after resolving the shot because the foot spot can already be occupied. Clear the list on the next shot.
+
 - Drills are not games: they share the `drill` `GameKey`, so there are seven keys and six games.
 - The first-run lessons are drills of one attempt (`LessonKey`, a subset of `DrillKey`), not a new `GameKey`: they
   reuse the drill's fixed layout, target ring, Same shot again and end card. A pass sets `winner` 0; a miss offers only

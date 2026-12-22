@@ -1,0 +1,40 @@
+#sound-controls { border-top: 1px solid var(--edge) }
+#sound-controls input { cursor: pointer }
+#sound-controls output { font-variant-numeric: tabular-nums }
+#sound-status { margin-top: 1rem }
+#sound-contacts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--row-pad); margin-bottom: var(--row-pad) }
+#sound-contacts button {
+  display: grid; text-align: left; border-radius: var(--radius-s); background: var(--bg2);
+  padding: var(--control-pad); gap: var(--caption-gap); border-color: var(--edge)
+}
+@media (hover:hover) { #sound-contacts button:hover:where(:enabled) { background: var(--face) } }
+#sound-contacts b { display: flex; align-items: center; justify-content: space-between; gap: var(--seg-pad) }
+#sound-contacts svg { flex: none }
+#sound-contacts canvas { display: block; width: 100%; height: 56px; color: var(--tool-ink) }
+#sound-contacts span { color: var(--mute); font: var(--text-m)/1.5 var(--font-ui); font-variant-numeric: tabular-nums }
+#sound .notes > div { display: flex; flex-direction: column }
+#sound .tools { margin-top: auto; padding-top: var(--group-gap) }
+#sound > h3 { margin-top: var(--group-gap) }
+#sound .listening { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+@media (max-width: 1040px) { #sound .listening { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 540px) { #sound .listening { grid-template-columns: 1fr } }
+#sound details { margin-top: var(--group-gap) }
+#sound button.sounding { border-color: var(--accent) }
+#sound .sounding svg { color: var(--accent) }
+@media (max-width: 1040px) {
+  #sound-contacts { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 720px) {
+  #sound-controls { display: grid; grid-template-columns: 1fr 1fr; gap: var(--row-pad) }
+  #sound-controls label:first-child { grid-column: 1 / -1 }
+  #sound-contacts button { padding: var(--row-pad) }
+}
+@media (max-width: 540px) {
+  #sound-contacts { grid-template-columns: minmax(0, 1fr) }
+  #sound-contacts button { grid-template-columns: 1fr 28%; align-items: center; gap: var(--seg-pad) var(--row-pad) }
+  #sound-contacts canvas { grid-column: 2; grid-row: 1 / 3 }
+  #sound-contacts b { justify-content: start }
+  #sound-contacts span { font-size: var(--text-s) }
+  #sound-controls label { font-size: var(--text-s) }
+  #sound-controls output { font-size: var(--text-m) }
+}

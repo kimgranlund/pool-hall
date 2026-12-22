@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Iconography · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="iconography">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <section id="iconography">
+    <div class="heading"><h1>Iconography</h1><a href="#icon-usage">Usage guidelines ↓</a><a id="icon-sprite" download="pool-hall-icons.svg">Download SVG sprite ↓</a></div>
+    <div class="tools" id="icon-tools">
+      <select id="icon-family" aria-label="Icon family"></select>
+      <div class="icon-mode" role="group" aria-label="Drawing size">
+        <button aria-pressed="true" data-grid="false">Actual size</button><button aria-pressed="false" data-grid="true">Construction</button>
+      </div>
+      <label><input type="checkbox" id="icon-light">Light ground</label>
+      <label><input type="checkbox" id="icon-names" checked>Names</label>
+    </div>
+    <div id="icon-board" role="group" aria-label="Pool Hall icons"></div>
+    <p id="icon-caption" class="caption"></p>
+    <div id="icon-usage">
+      <h3>Usage guidelines</h3>
+      <div class="notes">
+        <div><h3>Size and placement</h3><p>Centre a 28 px drawing in the toolbar’s 30 px slot. Keep the 48 px button height. Use 22 px for the match stepper, 20 px for Hide card and Lesson passed, and 18 px for the select caret.</p><p>Keep labels beside the triangular racks and pocket widths. The small differences in shape are easy to miss at a glance.</p></div>
+        <div><h3>Grid and weight</h3><p>Start on a 32 × 32 grid with round caps and joins. A 2-unit stroke paints 1.75 px at 28 px. Hide card keeps its 24-unit source. The small controls have their own stroke weights.</p><p>Use the 24-unit circle, 22-unit square or 26 × 16 rectangle as a guide. Rotate the rectangle for tall objects. Let tips extend past a guide when the silhouette needs it.</p></div>
+        <div><h3>Colour and state</h3><p>Inherit the control’s colour with <code>currentColor</code>. Use ivory for selected controls and reserve yellow for live play. Dim the whole button when disabled. Change the centre of Replay without moving its outer loop.</p><p>Give the button an accessible name and hide its decorative SVG from assistive technology. Check each drawing on both backgrounds at actual size.</p></div>
+      </div>
+      <p class="caption">Keep the full stroke cap inside any filled circle it joins. Inspect gaps under 1.5 px at 1×. Keep the 8-foot digit, slot machine and neon sign at 28 px or larger.</p>
+    </div>
+    <dialog id="icon-detail" aria-labelledby="icon-name">
+      <div class="heading"><span id="icon-position"></span><button id="icon-done" autofocus>Done</button></div>
+      <div id="icon-sheet">
+        <div><div id="icon-art"></div><p id="icon-key" class="caption"></p></div>
+        <div>
+          <h3 id="icon-name"></h3>
+          <div id="icon-samples" aria-label="Actual size on both backgrounds"></div>
+          <p id="icon-usage-note"></p>
+          <p class="caption" id="icon-measure"></p>
+          <div id="icon-layers">
+            <label><input type="checkbox" id="icon-lines" checked>Grid</label>
+            <label><input type="checkbox" id="icon-keyline" checked>Keyline</label>
+            <label><input type="checkbox" id="icon-points">Handles</label>
+          </div>
+        </div>
+      </div>
+      <div id="icon-actions" class="tools">
+        <button id="icon-prev" aria-label="Previous icon">←</button><button id="icon-next" aria-label="Next icon">→</button>
+        <a id="icon-live">View in game ↑</a><a id="icon-download">Download SVG ↓</a>
+      </div>
+    </dialog>
+  </section>
+</main>
+</body>
+</html>

@@ -8,11 +8,11 @@
 // Replay: drives window.__pool.replay (main.js) when the page has it: Replay plays the last shot or
 // stops, the scrub bar follows state() each frame and seeks, the rate buttons set 1, ½ or ¼ speed.
 
-import { BINDINGS, capAt } from './bindings.js';
+import { BINDINGS, capAt, replayKey } from './bindings.js';
 /** The keys that toggle player mode, from the bindings table. */
 const PLAYER_KEYS = BINDINGS.flatMap(b => b.ctx === 'player' ? b.keys : []);
 
-/** @typedef {{ active: boolean, index: number, count: number, t: number, duration: number, rate: number, paused: boolean }} ReplayState */
+/** @typedef {import('../app/replay.js').ReplayState} ReplayState */
 /** @typedef {{ count(): number, play(i?: number, rate?: number): boolean, stop(): void, seek(f: number): void, setRate(r: number): void, pause(): void, resume(): void, state(): ReplayState,
  *   link?(i?: number): string | null, opened?(): { same: boolean, worst: number, older?: boolean } | { error: string } | null }} Replay */
 
@@ -26,7 +26,7 @@ export const isPlayer = () => root.hasAttribute('data-player');
 export function setPlayer(on) {
   root.toggleAttribute('data-player', on);
   const b = $('#fullbtn');
-  if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${on ? 'Leave full screen' : 'Full screen'} (${PLAYER_KEYS.join(' ')})`); }
+  if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${on ? 'Leave' : 'Enter'} player mode (${PLAYER_KEYS.join(' ')})`); }
   if (on) {
     if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => { /* refused: player mode alone */ });
     scrollTo(0, 0);
@@ -34,13 +34,27 @@ export function setPlayer(on) {
   if (location.hash === '#play' && !on) history.replaceState(null, '', location.pathname + location.search);
 }
 
-export function bindPlayer() {
-  $('#fullbtn')?.addEventListener('click', () => setPlayer(!isPlayer()));
+/** @param {import('../view/index.js').View} view */
+export function bindPlayer(view) {
+  const toggle = () => {
+    const on = !isPlayer();
+    setPlayer(on);
+    if (on) {
+      // The browser may refuse full screen or exit it without leaving player mode.
+      view.status('Player mode in this window.');
+      $('.game').dataset.say = '';
+    } else view.status('Standard layout.');
+  };
+  $('#fullbtn')?.addEventListener('click', toggle);
+  document.addEventListener('fullscreenchange', () => {
+    if (isPlayer()) view.status(document.fullscreenElement ? 'Player mode in full screen.' : 'Player mode in this window.');
+  });
   addEventListener('keydown', e => {
     if (!PLAYER_KEYS.includes(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     if (t instanceof Element && (t.matches('input,select,textarea,[contenteditable]') || t.closest('dialog'))) return;
-    e.preventDefault(); setPlayer(!isPlayer());
+    e.preventDefault();
+    if (!e.repeat) toggle();
   });
   if (location.hash === '#play') setPlayer(true);   // no gesture here: player mode, without browser full screen
   addEventListener('hashchange', () => { if (location.hash === '#play' && !isPlayer()) setPlayer(true); });
@@ -61,7 +75,34 @@ const touchQuery = typeof matchMedia === 'function' ? matchMedia('(hover: none) 
 function bindShotToggle() {
   const btn = $('#spinbtn'), game = $('.game'); if (!btn || !game) return;
   const open = () => game.dataset.shot ? game.dataset.shot === 'open' : !!touchQuery?.matches;
-  const sync = () => btn.setAttribute('aria-pressed', String(open()));
+  // Full bleed opens only the face beside the cue ball. Keep its disclosure
+  // separate from the standard panel preference when rotating the phone.
+  const full = $('#fullbtn'), menu = $('#moremenu'), nudge = $('#gamebar .nudge');
+  // The same actions become inline buttons on a wide bar. Remove the
+  // popover from the top layer as soon as CSS hides its invoker.
+  new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width || !menu.matches(':popover-open')) return;
+    const focused = document.activeElement;
+    menu.hidePopover();
+    if (focused instanceof HTMLElement && menu.contains(focused)) focused.focus({ preventScroll:true });
+  }).observe($('#morebtn'));
+  const sync = () => {
+    const bleed = game.hasAttribute('data-bleed');
+    // Reuse the controls across rotation. Full bleed gives the space
+    // normally used by player mode to the two fine-aim controls.
+    if (bleed && full.parentElement !== menu) {
+      menu.before(nudge);
+      menu.prepend(full);
+    } else if (!bleed && full.parentElement === menu) {
+      $('#settingsbtn').after(full);
+      menu.prepend(nudge);
+    }
+    btn.setAttribute('aria-label', bleed ? 'Spin and cue angle' : `${open() ? 'Hide' : 'Show'} spin, cue angle and power`);
+    btn.removeAttribute(bleed ? 'aria-pressed' : 'aria-expanded');
+    if (bleed) btn.setAttribute('aria-expanded', String(game.dataset.face === 'open'));
+    else btn.setAttribute('aria-pressed', String(open()));
+  };
+  new MutationObserver(sync).observe(game, { attributes:true, attributeFilter:['data-bleed','data-face'] });
   btn.addEventListener('click', () => { game.dataset.shot = open() ? 'closed' : 'open'; sync(); });
   touchQuery?.addEventListener('change', sync);
   sync();
@@ -72,9 +113,9 @@ function bindSpeed() {
   const btn = $('#speedbtn'), sel = /** @type {HTMLSelectElement | null} */ ($('#speed')); if (!btn || !sel) return;
   const badge = btn.querySelector('.badge');
   const sync = () => {
-    const o = sel.options[sel.selectedIndex];
-    btn.setAttribute('aria-label', `Playback speed: ${o.text.toLowerCase()}`);
-    if (badge) badge.textContent = sel.value === '1' ? '' : ({ '0.5': '½', '0.25': '¼', '0.1': '⅒' })[sel.value] ?? '';
+    const fraction = ({ '0.5': '½', '0.25': '¼', '0.1': '⅒' })[sel.value];
+    btn.setAttribute('aria-label', `Live speed ${fraction ?? '1'}×`);
+    if (badge) badge.textContent = fraction ?? '';
   };
   btn.addEventListener('click', () => {
     sel.selectedIndex = (sel.selectedIndex + 1) % sel.options.length;
@@ -89,69 +130,244 @@ function bindSpeed() {
  * @param {() => { text(): string, shots(): readonly unknown[] } | undefined} get
  */
 export function bindLog(get) {
-  const btn = $('#logbtn'), note = $('#lognote'), box = /** @type {HTMLTextAreaElement | null} */ ($('#logtext'));
-  if (!btn || !note || !box) return;
-  btn.addEventListener('click', async () => {
-    const l = get(); if (!l) return;
-    const text = l.text(), n = l.shots().length;
+  const btn = $('#logbtn'), retry = $('#retrylog'), note = $('#lognote');
+  const box = /** @type {HTMLTextAreaElement} */ ($('#logtext'));
+  const dialog = /** @type {HTMLDialogElement} */ ($('#settings'));
+  if (!btn || !box || !note || !retry || !dialog) return;
+  let owner = 0;
+  /** @type {{text: string, count: number} | null} */ let prepared = null;
+  function clear() {
+    owner++;
+    prepared = null;
+    box.hidden = retry.hidden = note.hidden = true;
+    note.textContent = box.value = '';
+  }
+  async function deliver() {
+    if (!prepared) return;
+    const { text, count } = prepared, request = ++owner;
+    const current = () => owner === request && dialog.open;
+    const shots = count + (count === 1 ? ' shot' : ' shots');
     note.hidden = false;
-    try { await navigator.clipboard.writeText(text); box.hidden = true; note.textContent = `Copied ${n} shot${n === 1 ? '' : 's'}. Paste it where you report the game.`; }
-    catch {   // the clipboard was refused (a frame may not allow it): show the log, selected, to copy by hand
-      box.value = text; box.hidden = false; box.focus(); box.select();
-      note.textContent = `The browser would not copy it: ${n} shot${n === 1 ? '' : 's'} below, selected; copy them by hand.`;
+    note.textContent = 'Copying…';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      if (!current()) return;
+      note.textContent = 'Could not copy ' + shots + '. Copy the selected text or retry.';
+      box.value = text;
+      box.hidden = retry.hidden = false;
+      box.focus();
+      box.select();
+      return;
     }
+    if (!current()) return;
+    if (document.activeElement === retry || document.activeElement === box) btn.focus();
+    clear();
+    note.hidden = false;
+    note.textContent = 'Copied ' + shots + '.';
+  }
+  btn.addEventListener('click', () => {
+    clear();
+    const log = get();
+    if (!log) return;
+    // The timestamp and shot count belong to the original copy, even if
+    // another shot settles between a refusal and Retry.
+    prepared = { text: log.text(), count: log.shots().length };
+    void deliver();
   });
+  retry.addEventListener('click', deliver);
+  dialog.addEventListener('close', clear);
 }
 
-/** @param {() => Replay | undefined} get */
-export function bindReplay(get) {
+/** @param {() => Replay | undefined} get @param {() => boolean} canStart */
+export function bindReplay(get, canStart) {
   const box = $('#replay'), btn = /** @type {HTMLButtonElement} */ ($('#replaybtn')), scrub = /** @type {HTMLInputElement} */ ($('#scrub'));
   if (!box || !btn || !scrub) return;
-  let dragging = false;
+  const pause = $('#replaypause'), clock = $('#replaytime'), rateBadge = $('#replayrate');
+  for (const step of box.querySelectorAll('button[data-skip]')) {
+    step.addEventListener('click', () => {
+      const r = get();
+      if (!r) return;
+      const action = replayKey(step.getAttribute('data-skip') || '', r.state(), r.count());
+      if (action?.do === 'seek') r.seek(action.fraction);
+    });
+  }
+  // Inert also blocks pointerdown, which fine aim handles before click.
+  const liveControls = document.querySelectorAll('#shot,.powrow,.nudge,#endcard,#choicecard');
+  const liveButtons = /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('.nudge button,#spinbtn'));
+  let playing = false;
+  // Changing a match in Settings must happen on the live table.
+  $('#settingsbtn')?.addEventListener('click', () => { const r = get(); if (r?.state().active) r.stop(); }, true);
+  pause.addEventListener('click', () => {
+    const r = get(), s = r?.state();
+    if (r && s?.active) s.paused ? r.resume() : r.pause();
+  });
   const share = /** @type {HTMLButtonElement | null} */ ($('#sharebtn')), note = $('#sharenote');
-  /** @param {string} text */ const say = text => { if (note) { note.textContent = text; note.hidden = !text; } };
-  share?.addEventListener('click', async () => {
-    const r = get(), url = r?.link?.(r.state().active ? r.state().index : undefined);
+  const dismiss = $('#dismissshare');
+  // Notices for a shared recording end with that playback. Feedback
+  // about a copy belongs to the delivery and can outlive the recording.
+  /** @type {number | null} */ let notice = null;
+  /** @param {string} text */
+  const say = text => {
+    note.textContent = text;
+    note.hidden = !text;
+    dismiss.hidden = !text;
+    notice = null;
+  };
+  const fallback = $('#sharefallback'), link = /** @type {HTMLInputElement} */ ($('#sharelink')), retry = $('#retryshare');
+  /** @type {{ url:string, revision:number } | null} */ let copy = null;
+  const clearCopy = () => {
+    copy = null;
+    fallback.hidden = true;
+    link.value = '';
+    say('');
+  };
+  // Retry keeps the prepared link. Each delivery owns its feedback only until
+  // another attempt starts or playback moves to a different recording.
+  /** @param {string} url @param {number} revision */
+  async function deliver(url, revision) {
+    const attempt = copy = { url, revision };
+    const current = () => copy === attempt && get()?.state().revision === revision;
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      if (!current()) return;
+      say('Could not copy. Copy the selected link or retry.');
+      fallback.hidden = false;
+      link.value = url;
+      box.toggleAttribute('data-active', true);
+      link.focus();
+      link.select();
+      return;
+    }
+    if (!current()) return;
+    fallback.hidden = true;
+    link.value = '';
+    say('Link copied: it replays this shot.');
+  }
+  dismiss.addEventListener('click', () => {
+    clearCopy();
+    (btn.disabled ? $('#table') : btn).focus({ preventScroll:true });
+  });
+  retry.addEventListener('click', () => {
+    if (copy && copy.revision === get()?.state().revision) void deliver(copy.url, copy.revision);
+  });
+  share?.addEventListener('click', () => {
+    clearCopy();
+    const r = get(), s = r?.state();
     share.blur();
-    if (!url) return;
-    try { await navigator.clipboard.writeText(url); say('Link copied: it replays this shot.'); }
-    catch { say(url); }   // the clipboard was refused: show the link to copy by hand
+    if (!r || !s) return;
+    const url = r.link?.(s.active ? s.index : undefined);
+    if (url) void deliver(url, s.revision);
   });
   /** @type {unknown} */ let seen = null;
   btn.addEventListener('click', () => {
     const r = get(); if (!r) return;
-    if (r.state().active) r.stop(); else r.play();
+    if (r.state().active) r.stop(); else if (canStart()) r.play();
     btn.blur();   // Space and the arrow keys go back to the table
   });
-  scrub.addEventListener('pointerdown', () => { dragging = true; });
-  addEventListener('pointerup', () => { dragging = false; });
-  scrub.addEventListener('input', () => { const r = get(); if (r && r.state().active) r.seek(Number(scrub.value)/1000); });
-  for (const b of box.querySelectorAll('[data-rate]')) b.addEventListener('click', () => {
-    get()?.setRate(Number(/** @type {HTMLElement} */ (b).dataset.rate));
-    /** @type {HTMLElement} */ (b).blur();
+  // Keep the browser's native range handling for touch, mouse and keyboard.
+  // Hold the recording still during a drag, then restore its prior play mode.
+  /** @type {{id:number, before:ReplayState} | null} */ let seek = null;
+  // A native range can still emit input after Escape until the pointer lifts.
+  /** @type {number | null} */ let cancelledPointer = null;
+  const seekNote = $('#seeknote');
+  scrub.addEventListener('pointerdown', e => {
+    const r = get(), before = r?.state();
+    if (!r || !before?.active || e.button !== 0 || seek) return;
+    cancelledPointer = null;
+    seek = { id:e.pointerId, before };
+    seekNote.textContent = '';
+    r.pause();
   });
-  const tick = () => {
+  /** @param {boolean} cancelled */
+  function endSeek(cancelled) {
+    if (!seek) return;
+    const { id, before } = seek;
+    seek = null;
+    const r = get();
+    if (!r || r.state().revision !== before.revision) return;
+    if (cancelled) {
+      cancelledPointer = id;
+      r.seek(before.duration ? before.t / before.duration : 0);
+      seekNote.textContent = 'Seek cancelled.';
+    }
+    if (!before.paused) r.resume();
+  }
+  for (const name of /** @type {const} */ (['pointerup', 'pointercancel', 'lostpointercapture'])) {
+    document.addEventListener(name, e => {
+      if (seek?.id === e.pointerId) endSeek(name !== 'pointerup');
+      if (name !== 'lostpointercapture' && e.pointerId === cancelledPointer) cancelledPointer = null;
+    }, true);
+  }
+  window.addEventListener('blur', () => endSeek(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) endSeek(true); });
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !seek) return;
+    e.preventDefault();
+    e.stopPropagation();
+    endSeek(true);
+  }, true);
+  scrub.addEventListener('keydown', e => { if (e.key !== 'Escape') cancelledPointer = null; });
+  scrub.addEventListener('input', () => {
+    const r = get();
+    if (cancelledPointer === null && r?.state().active) r.seek(Number(scrub.value)/1000);
+  });
+  for (const b of box.querySelectorAll('[data-rate]')) b.addEventListener('click', e => {
+    get()?.setRate(Number(/** @type {HTMLElement} */ (b).dataset.rate));
+    // Pointer users can resume with Space. Keyboard users keep their place.
+    if (e instanceof MouseEvent && e.detail > 0) /** @type {HTMLElement} */ (b).blur();
+  });
+  // Render with the other controls, using the frame's existing model.
+  return (/** @type {boolean} */ ready) => {
     const r = get();
     if (r) {
       if (box.hidden) box.hidden = false;   // every write below only on a change: a still panel costs nothing per frame
       const s = r.state(), n = r.count();
+      if (s.active !== playing) {
+        playing = s.active;
+        if (playing) delete $('.game').dataset.face;
+        for (const el of liveControls) el.toggleAttribute('inert', playing);
+        for (const b of liveButtons) b.disabled = playing;
+      }
       /** @param {HTMLButtonElement | HTMLInputElement} e @param {boolean} v */ const dis = (e, v) => { if (e.disabled !== v) e.disabled = v; };
       /** @param {Element} e @param {string} k @param {string} v */ const at = (e, k, v) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
-      dis(btn, n === 0 && !s.active);
+      if (copy && copy.revision !== s.revision && (s.active || !fallback.hidden || note.hidden)) clearCopy();
+      if (notice !== null && (s.revision !== notice || !s.active)) say('');
+      if (seek && seek.before.revision !== s.revision) seek = null;
+      if (pause.hidden === s.active) pause.hidden = !s.active;
+      const label = (seek ? seek.before.paused : s.paused) ? 'Resume' : 'Pause';
+      if (pause.textContent !== label) pause.textContent = label;
+      dis(btn, !s.active && (!n || !ready));
       if (share) dis(share, !r.link || n === 0);
       const o = r.opened?.();   // a shared shot opened from a link: say so, and warn when this browser plays it differently
-      if (o && o !== seen) { seen = o; say('error' in o ? `That shot link could not be read: ${o.error}` : o.same ? 'Playing a shared shot.' : o.older ? 'Playing a shared shot, recorded with an earlier physics version, so balls may stop elsewhere.' : `Playing a shared shot. This browser's physics differs slightly (up to ${(o.worst*1000).toFixed(1)} mm).`); }
+      if (o && o !== seen) {
+        seen = o;
+        clearCopy();
+        say('error' in o ? 'This shot link cannot be read. Ask for a fresh link.' : o.same ? 'Playing a shared shot.' : o.older ? 'Playing a shared shot, recorded with an earlier physics version, so balls may stop elsewhere.' : `Playing a shared shot. This browser's physics differs slightly (up to ${(o.worst*1000).toFixed(1)} mm).`);
+        if (!('error' in o)) notice = s.revision;
+      }
       at(btn, 'aria-label', s.active ? `Stop the replay (${capAt('p')})` : `Replay the last shot (${capAt('p')})`);
       at(btn, 'aria-pressed', String(s.active));
-      const show = s.active || (!!note && !note.hidden);   // the scrub bar and speeds show while a replay runs or a note is up
+      const show = s.active || !note.hidden;
       if (box.hasAttribute('data-active') !== show) box.toggleAttribute('data-active', show);
       dis(scrub, !s.active);
+      if (s.active) {
+        const elapsed = s.t.toFixed(2), total = s.duration.toFixed(2);
+        const text = `${elapsed} / ${total} s`;
+        if (clock.textContent !== text) clock.textContent = text;
+        at(scrub, 'aria-valuetext', `${elapsed} of ${total} seconds`);
+      }
       const pos = String(s.active && s.duration > 0 ? Math.round(1000*Math.min(1, s.t/s.duration)) : 0);
-      if (!dragging && scrub.value !== pos) scrub.value = pos;
+      if (!seek && scrub.value !== pos) scrub.value = pos;
       // the replay keeps its rate between replays; the [ and ] keys change it too
-      for (const b of box.querySelectorAll('[data-rate]')) at(b, 'aria-pressed', String(Math.abs(Number(/** @type {HTMLElement} */ (b).dataset.rate) - s.rate) < 1e-6));
+      let badge = '';
+      for (const b of box.querySelectorAll('[data-rate]')) {
+        const chosen = Number(b.getAttribute('data-rate')) === s.rate;
+        at(b, 'aria-pressed', String(chosen));
+        if (chosen && !s.active && n) badge = b.textContent || '';
+      }
+      if (rateBadge.textContent !== badge) rateBadge.textContent = badge;
     }
-    requestAnimationFrame(tick);
   };
-  requestAnimationFrame(tick);
 }

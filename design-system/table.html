@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pool Hall · Table example</title>
+<body>
+<script type="module">
+import { gameCss } from './style-sources.js';
+import { seeded } from '../src/rng.js';
+import { SOUND_KEY } from '../src/input/sound.js';
+
+// Keep even a long session in this frame out of the player's saved profile.
+const session = new Map([[SOUND_KEY, JSON.stringify({ on: false, volume: 1 })]]);
+const query = new URLSearchParams(location.search);
+const device = query.get('device');
+if (query.has('unlocked')) session.set('poolhall.profile', JSON.stringify({
+  v: 1, counts: { seconds: 0, racks: 400, matches: 0, breakAndRuns: 0,
+    feats: { english: 0, kick: 0, bank: 0, combo: 0, jump: 0, masse: 0 } }, loadouts: null
+}));
+// Player mode should fill the example only, even when Reset gives it a user gesture.
+Object.defineProperty(document.documentElement, 'requestFullscreen', { value: undefined });
+Object.defineProperty(window, 'localStorage', { value: {
+  getItem: key => session.get(key) ?? null,
+  setItem: (key, value) => session.set(key, String(value)),
+  removeItem: key => session.delete(key)
+} });
+
+const response = await fetch('../index.html');
+if (!response.ok) throw new Error('Cannot load the game');
+const game = new DOMParser().parseFromString(await response.text(), 'text/html');
+// Include shared rules in the device and state simulation before the game starts.
+const style = game.querySelector('style');
+style.textContent = await gameCss(game);
+game.querySelector('link[href="styles/shared.css"]').remove();
+if (device) {
+  // A narrow iframe still reports the host pointer. Resolve only pointer and hover
+  // queries here, leaving orientation, size and reduced motion to the browser.
+  const phone = device === 'phone';
+  const media = text => text.replace(/\((?:pointer|hover):\s*(coarse|fine|none|hover)\)/g,
+    (_, value) => phone === ['coarse','none'].includes(value) ? '(min-width:0px)' : '(max-width:0px)');
+  const match = window.matchMedia.bind(window);
+  window.matchMedia = q => match(media(q));
+  // Pin pseudo-class styling on one control without dispatching an action.
+  style.textContent = media(style.textContent).replace(/:(hover|focus-visible|active)\b/g,
+    (_, state) => ':is(:' + state + ',[data-look="' + state + '"])');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { async writeText() {} } });
+}
+document.head.append(...game.querySelectorAll('style, link[rel=stylesheet]'));
+document.body.replaceChildren(...game.body.querySelectorAll(':scope > :not(script, #writeup)'));
+// Keep examples repeatable without changing the game after startup.
+const random = Math.random;
+if (query.has('seeded')) Math.random = seeded(9);
+try { await import('../src/main.js'); } finally { Math.random = random; }
+window.__pool.ai.setLevel(null);
+document.body.dataset.ready = 'true';
+window.frameElement?.dispatchEvent(new Event('table-ready'));
+</script>
+</body></html>

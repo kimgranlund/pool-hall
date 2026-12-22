@@ -1,0 +1,59 @@
+@layer components {
+  /* The label owns the full tap target. Keyboard focus follows the track. */
+  .ui-switch {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--control-h);
+    cursor: pointer;
+  }
+
+  .ui-switch__input {
+    --switch-knob: calc(var(--control-h) / 2 - var(--control-inset) - 3px);
+    appearance: none;
+    flex: none;
+    width: calc((var(--control-h) - 2 * var(--control-inset)) * 5 / 3);
+    height: calc(var(--control-h) - 2 * var(--control-inset));
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-pill);
+    cursor: inherit;
+    background-color: var(--switch-off);
+    background-image: radial-gradient(circle at calc(var(--switch-knob) + 3px) 50%,
+      var(--ink) var(--switch-knob), transparent calc(var(--switch-knob) + .5px));
+  }
+
+  .ui-switch__input:checked {
+    background-color: var(--ivory);
+    background-image: radial-gradient(circle at calc(100% - var(--switch-knob) - 3px) 50%,
+      var(--bg2) var(--switch-knob), transparent calc(var(--switch-knob) + .5px));
+  }
+
+  @media (hover: hover) {
+    :where(.ui-switch:hover) .ui-switch__input:enabled { background-color: var(--mute); }
+    :where(.ui-switch:hover) .ui-switch__input:enabled:where(:checked) { background-color: var(--ivory-hover); }
+  }
+
+  /* The guide can pin a preview without a pointing device. */
+  .ui-switch__input:enabled:where([data-look=hover]) { background-color: var(--mute); }
+  .ui-switch__input:enabled:where([data-look=hover]:checked) { background-color: var(--ivory-hover); }
+  :where(.ui-switch:active) .ui-switch__input:enabled,
+  .ui-switch__input:enabled:where([data-look=active]) { background-color: var(--edge); }
+  :where(.ui-switch:active) .ui-switch__input:enabled:where(:checked),
+  .ui-switch__input:enabled:where([data-look=active]:checked) { background-color: var(--mute); }
+
+  .ui-switch__input:is(:focus-visible, [data-look=focus]) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .ui-switch:has(:disabled) {
+    opacity: .45;
+    cursor: default;
+  }
+
+  @media (forced-colors: active) {
+    .ui-switch__input { appearance: auto; }
+    .ui-switch:has(:disabled) { opacity: 1; }
+  }
+}

@@ -227,7 +227,7 @@ for (const game of Object.keys(RU.GAMES)) {
   const g0 = fresh('nine'); g0.st.brk = false; g0.st.turn = 0;
   const nine = ball(g0, 9); nine.on = false; nine.pocket = null;
   const g = res(g0, shot({ first: 1, jumped: [9] })), n9 = ball(g, 9);
-  check('jumped: a 9 off the table is spotted, the shot is a foul, and nobody wins', () => [n9.on && g.st.foul === 'jumped' && g.st.winner == null && g.st.turn === 1, g.st.msg]);
+  check('jumped: a 9 off the table is spotted, the shot is a foul, and nobody wins', () => [n9.on && g.st.returned?.[0] === 9 && /The 9 is back .*foot spot/.test(g.st.msg) && g.st.foul === 'jumped' && g.st.winner == null && g.st.turn === 1, g.st.msg]);
 }
 // the auto call aims at the pocket's mouth, not its drawn hole (whose centre sits shelf + r behind the mouth): a ball
 // sent along a shallow line, 6 deg off the rail, straight at a side mouth is called for that side pocket

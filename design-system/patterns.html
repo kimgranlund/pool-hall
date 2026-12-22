@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Patterns · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="patterns">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <section id="components">
+    <div class="heading"><h1>Patterns</h1><a href="components.html">Standalone components ↗</a><a href="playground.html#glass">Compare glass ↗</a><a href="#moments">Game states ↓</a></div>
+    <ul id="component-index" aria-label="Component list"></ul>
+    <details id="geometry"><summary>Usage and geometry</summary>
+      <p>Try live examples at 100% size. Turn on Guides for measurements, choose Game view for context or open a state on both devices.</p>
+      <p><a href="../docs/geometry.md">Thumb</a> uses the same 17 px base and 48 px control on both devices. The ladder preset gives a 6 px unit. The switch and icon share a 30 px slot. A single pixel on each side centres the 28 px drawing. Scroll inside wide examples to keep the scale intact.</p>
+      <div class="ruler" id="ruler"></div>
+      <div class="notes">
+        <div><h3>Toolbar</h3><p>Centre icons in a 48 px square on desktop. At 390 px, eight controls share the full-bleed bar. Let them narrow to 44 px while keeping the 48 px height. At 320 px, move both aim nudges above the bar.</p></div>
+        <div><h3>Segments</h3><p>Use 4 px padding inside a 48 px track. The shelf has 40 px faces. A 1 px border leaves 38 px for tabs and replay speeds. Extend the targets to 44 px. The landscape replay column accepts narrower targets to preserve the table.</p></div>
+        <div><h3>Settings</h3><p>Pair a 36 px panel corner with 24 px of padding and a 12 px inner curve. Start field text 18 px from the edge including the border. A 30 px switch track sits inside a 48 px target. Stack selects with hints through 900 px in portrait and 650 px in landscape. At 440 px and below, stack every select under its label. At 370 px and below, use 12 px side insets.</p></div>
+      </div>
+      <p>Guides trace the outside of each control and its content edge. Box, padding, gap and radius use CSS pixels. Inside measures the selected item in a group. Target includes the additional touch area. Fractional widths appear when controls share the available space.</p>
+      <div id="picker-proof">
+        <h3>Native select</h3>
+        <p>Try a longer value and move the caret. The shaded square is the 30 px slot. The value leaves 9 px of space before it. Click through the square to open the system picker.</p>
+        <label for="field-sample">Playing cue</label>
+        <select id="field-sample"><option>House cue</option><option>No-squirt practice cue</option></select>
+        <p class="caption" id="field-size"></p>
+        <div class="tools"><label><input id="wide-inset" type="checkbox"> Double inset</label><label><input id="rtl" type="checkbox"> Right to left</label><label><input id="unavailable" type="checkbox"> Disabled</label></div>
+        <a href="#state-cues-game">Inspect in Equipment ↗</a>
+      </div>
+      <table id="scale"><caption>Thumb · lengths in units and CSS pixels</caption>
+        <thead><tr><th>Symbol</th><th>Expression</th><th>q</th><th>px</th></tr></thead>
+        <tbody id="lengths"></tbody>
+      </table>
+      <p class="caption">Unit multiples are rounded to two decimals. All lengths here land on whole pixels. Use a 9 px gap between related actions. Keep at least 5 px clear around a focus ring. The focus outline is 3 px with a 2 px offset on Settings controls.</p>
+    </details>
+    <div class="heading" id="component-examples" tabindex="-1"><h3>Live examples</h3><a href="#components">Component list ↑</a></div>
+    <div id="component-tools">
+      <input id="component-search" type="search" aria-label="Search examples" placeholder="Search examples">
+      <select id="component-group" aria-label="Component group"><option value="">All groups</option></select>
+      <div id="component-devices" role="group" aria-label="Device">
+        <button data-mode="desktop" aria-pressed="false">Desktop</button>
+        <button data-mode="phone" aria-pressed="false">Phone</button>
+        <button data-mode="both" aria-pressed="true">Both</button>
+      </div>
+      <select id="component-phone" aria-label="Phone size"><option value="390">390 × 844</option><option value="320">320 × 640</option></select>
+      <label><input type="checkbox" id="component-guides"> Guides</label>
+    </div>
+    <div class="component-summary"><span id="component-count" role="status"></span><button id="component-clear" hidden>Clear filters</button></div>
+    <div id="by-control" data-mode="both"></div>
+  </section>
+  <section id="moments">
+    <div class="heading"><h2>Game states</h2><a href="#components">UI components ↑</a><a href="#catalogue">Find a state ↓</a></div>
+    <p class="intro">Choose a state to open two independent games. Both start at the same moment. Play either one, inspect its controls or restart the pair.</p>
+    <div id="families" role="group" aria-label="Component groups"></div>
+    <div class="tools" id="browse">
+      <select id="moment" aria-label="Interface moment"></select>
+      <button id="prev-state" aria-label="Previous state">←</button><button id="next-state" aria-label="Next state">→</button>
+      <span id="ordinal"></span>
+      <button id="open-moment" class="primary">Open pair</button><button id="close-moment" hidden>Close</button>
+    </div>
+    <a class="caption" id="component-back" hidden></a>
+    <p id="moment-description" aria-live="polite"></p>
+    <div id="moment-host"></div>
+    <details id="catalogue"><summary>Find a state</summary>
+      <input type="search" id="find-state" placeholder="Search by component, action or state" aria-label="Search states">
+      <div id="state-list"></div>
+    </details>
+    <details id="state-guide"><summary>How to inspect the game</summary>
+      <p>Desktop uses a fine pointer at 1280 × 800. Touch examples use the game’s coarse-pointer layout. Resize the viewport to check how controls reflow. Both fit here at reduced size. Choose 1∶1 to pan at full resolution. Measurements are in the game’s own CSS pixels.</p>
+      <p>Choose a visible control or interact with it. Hover, Focus and Hold pin the corresponding CSS rules on that control. A control can have the same appearance in two states. Use Live for real keyboard and pointer input. Open native pickers directly to see the option menu on your device.</p>
+      <p>These frames simulate device queries. Your actual pointer, keyboard, browser pickers and system fonts stay in use. Settings, progress and clipboard examples are isolated. Prepared positions and referee records make uncommon outcomes repeatable. Moving states continue as they would in play.</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

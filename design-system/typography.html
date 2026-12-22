@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Typography · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="typography.css">
+<link rel="stylesheet" href="type-faces.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="typography">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <section id="typography">
+    <div class="heading"><h1>Typography</h1><a href="#type-live">In play ↓</a><a href="#type-usage">Usage ↓</a><a href="#type-examples" id="type-all">All styles ↓</a></div>
+    <div id="type-faces"></div>
+    <div id="type-live">
+      <div id="type-studio">
+        <div class="heading"><h3>Examples in play</h3><a href="#type-examples">Browse styles ↓</a></div>
+        <div class="tools">
+          <select id="type-role" aria-label="Example in the game"></select>
+          <div id="type-devices" class="icon-mode" role="group" aria-label="Game layout">
+            <button data-view="desktop">Desktop</button><button data-view="phone">Phone</button><button data-view="both">Both</button>
+          </div>
+          <button id="type-restart">Restart</button>
+        </div>
+        <div id="type-host"></div>
+        <details id="type-spacing"><summary>Measurements and spacing</summary><div id="type-metrics"></div></details>
+      </div>
+    </div>
+    <div id="type-usage" class="heading"><h3>Usage guidelines</h3><a href="#type-scale">Size scale ↓</a></div>
+    <div class="notes" id="type-rules">
+      <div><h3>Interface text</h3><p>Pair size with line height in pixels. Use 11 / 14 for keycaps, 12 / 16 for hints, 14 / 20 for buttons and 17 / 24 for field labels. Keep instructions at 400 and actions at 600.</p></div>
+      <div><h3>Scores and titles</h3><p>Use Archivo at 72% width for scores, 80% for compact titles and 88% for readouts. Use tabular figures so changing numbers stay aligned. Keep titles at 1.1 line height.</p></div>
+      <div><h3>Letter spacing</h3><p>Use +0.06 em for uppercase labels in Settings and results. Keep the wordmark at −0.02 em and ball numbers at −0.04 em. Leave other text at normal spacing.</p></div>
+    </div>
+    <details id="type-scale"><summary>Size scale</summary>
+      <p>Seven fixed sizes cover the game. Three fluid sizes follow the viewport. Ball numbers scale with the ball radius. Use Paper Mono at 14 / 20 for code and 12 / 16 for the game log.</p>
+      <div id="type-tokens"></div>
+    </details>
+    <details id="type-notes"><summary>Fonts and measurement</summary>
+      <p id="type-summary"></p>
+      <p id="type-loaded"></p>
+      <p>Each style groups matching font stacks, sizes, weights, widths, line heights, spacing, numeral features, kerning, style and case. The same role can use different styles on desktop and phone. The count includes diagrams, subscripts and ball numbers.</p>
+      <p>The guide reads CSS pixels before transforms at 1280 × 800 with a mouse and 390 × 844 with touch. It measures normal line height after fonts load. Weights and widths are CSS requests. A missing font can change the appearance.</p>
+      <p>Open a sample for its full font stack and spacing. Padding and margins follow CSS shorthand order. Gap comes from the parent layout.</p>
+    </details>
+    <div id="type-examples" class="heading"><h3>Styles at actual size</h3><a href="#type-live">In play ↑</a></div>
+    <p class="intro">Open a sample to see it in the game. Each row shows the font and weight, size and line height, letter spacing and width.</p>
+    <div class="tools" id="type-tools">
+      <select id="type-surface" aria-label="Type samples">
+        <option value="styles">All styles</option><option value="">All roles</option><option value="changes">Device differences</option>
+      </select>
+      <select id="type-family" aria-label="Filter by typeface"><option value="">All families</option><option>Archivo</option><option>Inter</option><option>Paper Mono</option></select>
+      <input type="search" id="find-type" aria-label="Search type roles, metrics and samples" placeholder="Find a style">
+      <button id="type-reset">Reset</button>
+    </div>
+    <p id="type-status" class="caption" role="status"></p>
+    <div id="typeproof"></div>
+    <dialog id="type-detail" aria-labelledby="type-title">
+      <div class="heading">
+        <h3 id="type-title"></h3>
+        <button id="type-prev" aria-label="Previous sample">←</button>
+        <span id="type-position" class="caption"></span>
+        <button id="type-next" aria-label="Next sample">→</button>
+        <button id="type-done" autofocus>Done</button>
+      </div>
+      <div id="type-inspect"></div>
+    </dialog>
+  </section>
+</main>
+</body>
+</html>

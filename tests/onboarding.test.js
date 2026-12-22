@@ -51,7 +51,7 @@ const lessonOn = (key, onboarding) => { const c = createController({ seed: 1, on
   for (let i = 0; i < SHOW_ME_AFTER; i++) { seen.push(o.state().showMe); o.missed('lesson-aim'); }
   const after = o.state(); o.missed('lesson-power'); const other = o.state().misses;
   o.passed('lesson-aim');
-  check('onboarding: Show me after three misses on the open step; a pass moves on and clears the misses',
+  check('onboarding: a retry hint after three misses on the open step; a pass moves on and clears the misses',
     () => [seen.every(s => !s) && after.showMe && other === SHOW_ME_AFTER && o.state().misses === 0 && !o.state().showMe && o.state().step === 'lesson-shoot', `misses ${after.misses}`]); }
 { const warned = []; const st = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
   const o = createOnboarding({ storage: st, warn: m => warned.push(m) }); o.begin();
@@ -106,11 +106,11 @@ const lessonOn = (key, onboarding) => { const c = createController({ seed: 1, on
   const t = createController({ game: 'straight', seed: 2 }); t.setPower(0.3);
   check('calling lesson: the hand-made call is asked only there; other lessons and called games shoot without one',
     () => [g.fire() && t.fire() && t.lastCall()?.ball != null, `14.1 break called the ${t.lastCall()?.ball} from the aim`]); }
-{ // misses are reported: Show me after three
+{ // misses are reported: an extra hint after three
   const ob = createOnboarding(); ob.open('lesson-shoot');
   const c = lessonOn('lesson-shoot', ob);
   for (let i = 0; i < SHOW_ME_AFTER; i++) { c.setAim(c.model().stroke.phi + 1.2); c.setPower(0.2); c.fire(); play(c); c.choose('again'); }
   const s = c.model().onboarding;
-  check('lessons: each missed stroke is reported, and Show me is offered after three', () => [s?.misses === SHOW_ME_AFTER && s.showMe && s.step === 'lesson-shoot', JSON.stringify(s)]); }
+  check('lessons: each missed stroke is reported, and a hint is offered after three', () => [s?.misses === SHOW_ME_AFTER && s.showMe && s.step === 'lesson-shoot', JSON.stringify(s)]); }
 { const c = createController({ seed: 1 }); c.newGame('drill', undefined, { drill: 'lesson-aim' });
   check('lessons: a controller without onboarding plays them and shows none', () => [c.model().onboarding === null, 'no onboarding']); }

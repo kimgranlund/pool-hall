@@ -335,6 +335,8 @@ export interface MatchState {
   winner: Seat | null;
   /** the foul the last resolved shot committed, or null; `msg` is its rendering, this is the record */
   foul: FoulKind | null;
+  /** Object balls actually spotted after leaving the table on this shot. */
+  returned?: number[];
   msg: string;
   choice: Choice | null;
   pushAvail: boolean;

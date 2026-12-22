@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Playground · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="playground">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <div class="heading"><h1>Playground</h1><a href="./#product">Play a break ↗</a></div>
+    <div id="glass">
+      <div class="heading"><h2>Liquid glass controls</h2><a href="components.html#toolbar">Standalone ↗</a></div>
+      <p>Choose a scene, then play either game independently. Use 1∶1 for actual size.</p>
+      <div class="tools">
+        <div id="glass-devices" class="icon-mode" role="group" aria-label="Comparison layout">
+          <button data-view="desktop">Desktop</button><button data-view="phone">Phone</button>
+        </div>
+        <select id="glass-scene" aria-label="Compare controls"></select>
+        <div id="glass-scale" class="icon-mode" role="group" aria-label="Comparison scale">
+          <button aria-pressed="true" data-zoom="fit">Fit</button><button aria-pressed="false" data-zoom="actual">1∶1</button>
+        </div>
+        <button id="glass-reset">Reset pair</button>
+      </div>
+      <div id="glass-host"></div>
+      <p class="caption" id="glass-status" role="status"></p>
+    </div>
+</main>
+</body>
+</html>
