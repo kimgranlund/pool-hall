@@ -3,6 +3,9 @@
 // resume. No DOM: the controller reports passes and misses here; the view reads `state()` through the model.
 // Spec: the onboarding Claude Doc (Kim, 2026-12-18), linked from the onboarding pull requests.
 
+import { cloneBall, createWorld, strike } from '../physics/index.js';
+import { runShot } from '../physics/shot.js';
+import { createController } from './controller.js';
 import { LESSONS } from '../rules/index.js';
 
 /** @typedef {import('../contracts').LessonKey} LessonKey */
@@ -118,3 +121,42 @@ export function createOnboarding(opts = {}) {
   };
 }
 /** @typedef {ReturnType<typeof createOnboarding>} Onboarding */
+
+/**
+ * Prepare an example on the standard lesson table. It has its own controller so a
+ * demonstration cannot earn a pass, alter a call or move the player's cue ball.
+ * @param {LessonKey} key
+ */
+export function lessonExample(key) {
+  const c = createController({ seed: 1 });
+  c.newGame('drill', undefined, { drill: key });
+  const m = c.model();
+  if (key === 'lesson-angle') c.setElevation(40);
+  else if (key === 'lesson-power') { c.setAim(0); c.setPower(0.195); }
+  else {
+    const cue = m.balls[0], one = m.balls[1];
+    // Aim through the ghost ball for the marked corner. Call the bottom right in the last lesson.
+    const p = m.table.pockets[key === 'lesson-call' ? 1 : 3];
+    const phi = Math.atan2(p.my - one.y, p.mx - one.x), d = 2*m.params.R;
+    c.setAim(Math.atan2(one.y - cue.y - d*Math.sin(phi), one.x - cue.x - d*Math.cos(phi)));
+    c.setPower(key === 'lesson-draw' ? 0.616 : 0.4);
+    if (key === 'lesson-draw') c.setTip(0, -0.4);
+    if (key === 'lesson-call') { c.callBallAt(one.x, one.y); c.callPocket(p.i); }
+  }
+  return c;
+}
+
+/** Record a short example once on demand, as when opening a shared shot.
+ * @param {LessonKey} key */
+export function recordExample(key) {
+  const c = lessonExample(key);
+  const model = c.model(), setup = { model, power: c.power() };
+  if (key === 'lesson-aim' || key === 'lesson-angle') return { setup, shot: null };
+  const { params, table } = model, balls = model.balls.map(cloneBall), V = setup.power.V;
+  const { miscue } = strike(params, balls[0], { ...model.stroke, V });
+  /** @type {import('../contracts').ShotChunk[]} */ const chunks = [];
+  runShot(createWorld({ params, table, balls: balls.map(cloneBall) }), chunk => chunks.push(chunk));
+  const end = chunks.at(-1)?.end;
+  if (!end) throw new Error('Incomplete lesson example');
+  return { setup, shot: { params, table, balls, chunks, end, strike: { V, miscue } } };
+}

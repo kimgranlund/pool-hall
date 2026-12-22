@@ -10,6 +10,8 @@
 
 ## Decisions
 
+- During a lesson example, render its own power and suspend the live controller. Otherwise the aim hold can pass while the player watches.
+
 - Copy link and the game log share the published game address in `main.js` (see README). A viewer can intercept the shot fragment before it reaches the game.
 
 - Pass the same model to the view and the input controls after advancing play. This keeps aim feedback in sync with the balls and lets a history receipt follow the referee redraw.

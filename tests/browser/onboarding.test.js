@@ -59,9 +59,22 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
     const miss = () => page.evaluate(() => window.__pool.onboarding.missed('lesson-draw'));
     await miss(); await miss(); await frame(page);
     assert.match(await page.locator('#obcall .obline').innerText(), /^Hit low/);
+    const demo = page.locator('#obcall [data-ob=showme]');
+    assert.ok(await demo.isHidden(), 'two misses still leave the player to try');
     await miss(); await frame(page);
     assert.match(await page.locator('#obcall .obline').innerText(), /Lower the tip for more draw/);
-    assert.equal(await page.locator('#obcall [data-ob=showme]').count(), 0, 'no inactive demo control');
+    const live = () => page.evaluate(() => {
+      const p = window.__pool;
+      return [p.controller.snapshot(), p.model().stroke, p.onboarding.state(), p.log.shots(), p.replay.count()];
+    });
+    const before = await live();
+    await demo.click();
+    await page.waitForFunction(() => window.__pool.replay.state().active);
+    assert.ok(await page.locator('#sharebtn').isDisabled());
+    await page.waitForSelector('#obcall[data-run]', { state: 'attached' });
+    await page.waitForFunction(() => !window.__pool.replay.state().active);
+    await frame(page);
+    assert.deepEqual(await live(), before, 'the example leaves the lesson and history untouched');
     assert.ok(await page.locator('#obcall [data-ob=skip]').isVisible());
     assert.equal((await state(page)).step, 'lesson-draw', 'the hint leaves the same lesson ready to retry');
 

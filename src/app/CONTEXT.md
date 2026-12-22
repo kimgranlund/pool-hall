@@ -15,6 +15,8 @@
 
 ## Decisions
 
+- Show me uses a separate controller with the standard lesson layout and equipment. An example has replay index -1. The two setup lessons only hold the cue in position. A stroke lesson also plays a temporary recording, leaving the live lesson, player history, game log and progress alone.
+
 - Restore cancelled placement from the saved coordinates. Dragging back through the safety inset would
   move a ball that started exactly on the head string. Restore cue angle and tip together because the cue
   can constrain the tip. Use the same minimum pull for the speed readout and the decision to fire.

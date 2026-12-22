@@ -52,16 +52,33 @@ export function createReplay() {
     const [d, i] = at(tape, sampleOf(tape, t)); unpack(d, i, shown);
   };
 
+  // A lesson example holds its setup first. The four stroke lessons then play
+  // a temporary tape. Index -1 keeps every example outside the player's history.
+  /** @typedef {{ model: Model, power: ReturnType<import('./controller.js').Controller['power']> }} Example */
+  /** @type {Example | null} */ let example = null;
+  let previousRate = rate;
+  let lead = 0, elapsed = 0;
+  const total = () => lead + (tape ? duration(tape) : 0);
+  /** @param {ShotTape | null} shot @param {number} i @param {number} r @param {Example | null} setup */
+  function start(shot, i, r, setup) {
+    revision++;
+    if (setup && !example) previousRate = rate;
+    example = setup; lead = setup ? 2 : 0; elapsed = 0;
+    tape = shot; index = i; t = 0; rate = r; paused = false; held = 0; traceT = 0; lastK = 0;
+    if (tape) { shown = tape.balls.map(cloneBall); draw(); listen(tape); }
+  }
+
   const api = {
+    example: () => example,
+    /** Play a lesson without adding it to the buffer. @param {{ setup: Example, shot: ShotTape | null }} demo */
+    demonstrate({ setup, shot }) { start(shot, -1, 1, setup); },
     /** Record a finished shot (called by the worker SimPort). @param {ShotTape} s */
     record(s) { tapes.push(s); if (tapes.length > KEEP) tapes.shift(); revision++; },
     count: () => tapes.length,
     /** Start replaying shot i (default: the last one). @param {number} [i] @param {number} [r] rate, 1 = real time */
     play(i = tapes.length - 1, r = rate) {
       if (i < 0 || i >= tapes.length) return false;
-      revision++;
-      tape = tapes[i]; index = i; t = 0; rate = r; paused = false; held = 0; traceT = 0; lastK = 0;
-      shown = tape.balls.map(cloneBall); draw(); listen(tape);
+      start(tapes[i], i, r, null);
       return true;
     },
     /** The share code for shot i (default: the last one), or null. @param {number} [i] */
@@ -81,16 +98,29 @@ export function createReplay() {
     /** @param {number} r */
     setRate(r) { rate = Math.max(0.01, Math.min(4, r)); },
     /** Jump to a fraction of the shot. @param {number} f */
-    seek(f) { if (!tape) return; t = Math.max(0, Math.min(1, f))*duration(tape); held = 0; lastK = sampleOf(tape, t); draw(); listen(tape); },
-    stop() { if (tape) revision++; tape = null; index = -1; },
+    seek(f) {
+      if (!tape && !example) return;
+      const target = Math.max(0, Math.min(1, f))*total();
+      elapsed = Math.min(lead, target); t = target - elapsed; held = 0;
+      if (tape) { lastK = sampleOf(tape, t); draw(); listen(tape); }
+    },
+    stop() { if (tape || example) revision++; if (example) rate = previousRate; tape = example = null; elapsed = lead = 0; index = -1; },
     /** @returns {ReplayState} */
-    state: () => ({ active: !!tape, revision, index, count: tapes.length, t, duration: tape ? duration(tape) : 0, rate, paused }),
+    state: () => ({ active: !!tape || !!example, revision, index, count: tapes.length, t: elapsed + t, duration: total(), rate, paused }),
     /**
      * Advance by wall seconds; returns what the view should draw, or null when no replay is on.
      * @param {Model} live @param {number} dt
      * @returns {Model | null}
      */
     frame(live, dt) {
+      if (example) {
+        if (live.match.drill?.key !== example.model.match.drill?.key) { api.stop(); return null; }
+        if (elapsed < lead) {
+          if (!paused) elapsed = Math.min(lead, elapsed + dt*rate);
+          return { ...example.model, canUndo: false, canRedo: false };
+        }
+        if (!tape) { api.stop(); return null; }
+      }
       if (!tape) return null;
       const s = tape, d = duration(s), t0 = t;
       if (!paused) { t = Math.min(d, t + dt*rate); if (t >= d && (held += dt) > HOLD) { api.stop(); return null; } }
@@ -108,7 +138,7 @@ export function createReplay() {
       if (t >= d && track && ec < s.end.events.length) { const [pd, pi] = at(s, k); track.interval([pd, pi*n*STRIDE], [pd, pi*n*STRIDE], s.end.events.slice(ec), d); ec = s.end.events.length; }
       lastK = k;
       const sounds = paused ? silence(rate, t) : soundFrame(track ? track.take() : [], shown, s.params, rate, t);
-      return { ...live, params: s.params, table: s.table, balls: shown, mode: 'run', canUndo: false, canRedo: false, simDt: t - t0, cuePath, sounds };
+      return { ...(example?.model ?? live), params: s.params, table: s.table, balls: shown, mode: 'run', canUndo: false, canRedo: false, simDt: t - t0, cuePath, sounds };
     },
   };
   return api;

@@ -20,6 +20,7 @@ import { capOfEvent, lessonHints } from './lessons.js';
  * screen entry() chose for this visit.
  * @typedef {object} FlowPorts
  * @property {Pick<import('../app/onboarding.js').Onboarding, 'state' | 'begin' | 'resume' | 'skip' | 'open'>} record
+ * @property {(key: LessonKey) => void} demonstrate
  * @property {(level: null | 'club' | 'strong' | 'pro') => void} setOpponent
  * @property {'welcome' | 'resume' | null} first
  */
@@ -144,6 +145,13 @@ export function bindOnboarding(c, view, sh, flow) {
   const ACT = {
     begin() { const r = flow.record; if (ob.screen() === 'resume') r.resume(); else r.begin(); const s = r.state().step; if (s) openLesson(s); },
     skip() { flow.record.skip(); toSetup(); },
+    showme() {
+      const m = c.model(), step = m.onboarding?.step;
+      if (!lessonOn() || !step || !m.onboarding?.showMe || m.match.drill?.key !== step ||
+          m.mode !== 'aim' || m.match.winner != null || m.match.choice || sh.replaying()) return;
+      flow.demonstrate(step);
+      document.getElementById('table')?.focus({ preventScroll: true });
+    },
     raise() { c.setElevation(40); document.getElementById('table')?.focus({ preventScroll: true }); },
     ball() { c.cycleCall('ball', 1); },
     pocket() { c.cycleCall('pocket', 1); },

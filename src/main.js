@@ -9,7 +9,7 @@ import { createGameLog } from './app/gamelog.js';
 import { encodeShot } from './app/shotcode.js';
 import { createPreview } from './app/preview.js';
 import { PROFILE_KEY, createProgress } from './app/progress.js';
-import { createOnboarding, entry } from './app/onboarding.js';
+import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES } from './rules/index.js';
 import { createView } from './view/index.js';
 import { bindInput, bindSound } from './input/index.js';
@@ -48,7 +48,7 @@ const view = createView({ table: tableEl, wrap, trays: document.getElementById('
 // under automation (navigator.webdriver): the browser tests and tools open a fresh page each time, and the onboarding
 // test turns the flag off to see the first visit
 const link = location.hash.startsWith('#shot-') || location.hash === '#play';
-const updateControls = bindInput(tableEl, c, view, navigator, { record: onboarding, setOpponent: l => ai.setLevel(l),
+const updateControls = bindInput(tableEl, c, view, navigator, { record: onboarding, demonstrate: key => replay.demonstrate(recordExample(key)), setOpponent: l => ai.setLevel(l),
   first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) });
 
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
@@ -67,12 +67,12 @@ const pool = () => aiPool ??= createPool({
 const ai = createDriver(c, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
 
 const frame = (/** @type {number} */ dt) => {
-  c.tick(dt);
+  if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   const shown = replay.frame(c.model(), dt);
   if (!shown) { ai.tick(); preview.update(c, performance.now()); }   // both wait while a replay plays
   const model = shown ?? { ...c.model(), preview: preview.paths() };
-  view.render(model, GAMES[c.model().match.game], c.power());
+  view.render(model, GAMES[c.model().match.game], replay.example()?.power ?? c.power());
   updateControls(model);
   audio.play((shown ?? c.model()).sounds);
 };

@@ -182,6 +182,7 @@ export function createOnboardingView(els) {
     putText(call.querySelector('.obline'), passed ? done : ob?.showMe ? c.retry : c.line);
     const shoot = !passed && key === 'lesson-shoot' && device !== 'keys';
     putText(call.querySelector('.obrelease'), shoot ? (atZero ? 'At zero, lift to cancel.' : 'Slide back to zero to cancel.') : '');
+    putAttr(call.querySelector('[data-ob=showme]'), 'hidden', passed || !ob?.showMe ? '' : null);
     putAttr(call.querySelector('[data-ob=raise]'), 'hidden', passed || key !== 'lesson-angle' ? '' : null);
     putAttr(call.querySelector('.obcalls'), 'hidden', passed || key !== 'lesson-call' ? '' : null);
     putHtml(call.querySelector('.obrows'), passed ? '' : rows.map(r => `<li><span>${rowInput(r)}</span><span>${esc(r.what)}</span></li>`).join(''));
@@ -317,7 +318,7 @@ export function createOnboardingView(els) {
         renderCall(m, lk); renderStrip(lk); renderSpot(m); placeCall(m, lk); renderStop(m);
         // the callout steps aside while the balls run, and comes back when they stop
         putAttr(call, 'data-run', m.mode === 'run' ? '' : null);
-        putAttr(call, 'inert', m.mode === 'run' ? '' : null);
+        putAttr(call, 'inert', m.mode === 'run' || !m.onboarding ? '' : null);
       }
     },
     /** Build the Lessons page when opened. Use the same titles and order as the callout.
