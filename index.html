@@ -610,12 +610,12 @@ html:has(#settings[open]){overflow:hidden}
 
 /* In a short table column, scroll only the ruling. Keep both decisions
    available and retain the duplicate live announcement for screen readers. */
-@media(orientation:landscape) and (max-height:520px){
+@media(orientation:landscape) and (max-height:520px) and (max-width:999px){
  #choicecard:not([hidden]){display:flex;flex-direction:column}
  #choiceprompt{overflow-y:auto;margin:0 var(--control-h) var(--caption-gap) 0;text-align:left;
   font-size:var(--text-m);line-height:var(--control-line);text-wrap:pretty}
  #choice{flex:none}
- .game:has(#tablewrap:not(.choicemin) #choicecard:not([hidden])) #status[data-in-choice]{
+ .game:has(#tablewrap:not(.choicemin) #choicecard:not([hidden]) #choice button) #status[data-in-choice]{
   position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 
