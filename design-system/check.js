@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { components, componentIndex } from './component-library.js';
-import { findings, gameFindings } from './geometry-review.js';
 import { soundCheck } from './sound-check.js';
 import { interactionCheck } from './interaction-check.js';
 import { roles } from './ui-palette.js';
@@ -108,9 +107,8 @@ async function navigationCheck(page, touch) {
   if (touch) await page.locator('#guide-search').tap();
   else await page.keyboard.press('/');
   const field = page.locator('#guide-finder input');
-  await field.fill('Geometry review');
-  await page.locator('#guide-results a[href="components.html#findings"]').waitFor();
-  await page.locator('#guide-results a[href="components.html#review-toolbar"]').waitFor();
+  await field.fill('Geometry guidelines');
+  await page.locator('#guide-results a[href="components.html#scale"]').waitFor();
   await field.fill('--ivory');
   await page.locator('#guide-results a[aria-selected=true][href="foundations.html#token-ivory"]').waitFor();
   if (touch) await page.locator('#guide-results a').first().tap();
@@ -254,24 +252,17 @@ async function standaloneCheck(page, touch) {
     sections.filter(s => !s.querySelector('.variants .ui-' + (s.id === 'segmented-control' ? 'segmented' : s.id))).map(s => s.id)),[]);
   assert.equal(await page.locator('.variant').count(),75);
   assert.equal(await page.locator('.example').count(),519);
-  const changes = ['input','text-area','dialog','callout','scoreboard','play-area'];
-  const updates = page.locator('#scale .updates a');
-  const review = page.locator('#findings');
-  assert.equal(await review.locator('.review-item').count(),findings.length);
-  const marked = page.locator('.component:has(.review-link) h2 a');
-  assert.deepEqual((await marked.allTextContents()).sort(),[...new Set(findings.flatMap(f => f.families))].sort());
-  assert.ok(await review.locator('.review-links a[href^="#"]').evaluateAll(links =>
-    links.length > 0 && links.every(a => document.querySelector(a.hash)
-      ?.querySelector('.example[aria-describedby="' + a.closest('article').id + '"]'))));
-  await page.locator('#menu .review-link').click();
-  await review.locator('#review-actions:target[aria-current=location]').waitFor();
-  assert.ok(await review.evaluate(el => el.open));
-  await page.locator('#review-actions a[href="#menu-actions"]').click();
+  await page.evaluate(() => { location.hash = 'findings'; });
+  await page.locator('#scale[open]').waitFor();
+  assert.equal(new URL(page.url()).hash,'#scale');
+  const examples = page.locator('#scale .geometry-examples a');
+  assert.deepEqual(await examples.evaluateAll(links => links.map(link =>
+    document.querySelector(link.hash).closest('.component').id)),
+    ['input','text-area','dialog','callout','scoreboard','play-area']);
+  await page.locator('#scale summary').click();
+  await page.evaluate(() => { location.hash = 'review-actions'; });
+  await page.waitForURL('**/components.html#menu-actions');
   await page.locator('#menu .restore-one').click();
-  assert.equal(await page.locator('#menu-actions .example[aria-describedby="review-actions"]').count(),5);
-  await review.evaluate(el => { el.open = false; });
-  assert.deepEqual(await updates.evaluateAll(links => links.map(link =>
-    document.querySelector(link.hash).closest('.component').id)), changes);
   // Compare the same live elements with and without material paint. This
   // catches border or padding changes without depending on a particular font.
   assert.ok(await page.evaluate(() => {
@@ -773,6 +764,19 @@ async function standaloneCheck(page, touch) {
   await page.click('#input .restore-one');
   assert.equal(await price.inputValue(),'12.00');
   assert.equal(await page.locator('#input input[aria-invalid=true]').count(),9);
+  // Move back a row while the preceding row is behind the sticky header.
+  // Column counts depend on the viewport and the selected example width.
+  const angleButtons = page.locator('#stepper-angle button:enabled');
+  const previous = await angleButtons.evaluateAll(buttons => {
+    const top = buttons[0].getBoundingClientRect().top;
+    const next = buttons.findIndex(b => b.getBoundingClientRect().top > top + 1);
+    buttons[next].focus({preventScroll:true});
+    window.scrollBy(0,buttons[next-1].getBoundingClientRect().top - 10);
+    return next - 1;
+  });
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await angleButtons.nth(previous).evaluate(b =>
+    b === document.activeElement && b.getBoundingClientRect().top >= document.querySelector('.mast').getBoundingClientRect().bottom + 3));
   await first('#stepper [aria-label=Increase]').click();
   assert.equal(await first('#stepper output').textContent(),'4 copies');
   for (const [id,reading] of [['angle','16°'],['time','2.25 s'],['percentage','60%'],['inline-percentage','60%']]) {
@@ -1019,10 +1023,11 @@ async function componentCheck(page) {
   const cards = page.locator('#by-control article');
   const entries = components.flatMap(([, rows]) => rows);
   assert.equal(await cards.count(), entries.length);
-  const marked = await cards.locator('details a.review-mark').evaluateAll(links => links.map(a => a.hash));
-  assert.deepEqual(marked.sort(),[...gameFindings.keys()].sort());
   const index = page.locator('#component-index');
   assert.deepEqual(await index.locator('button').allTextContents(), Object.keys(componentIndex));
+  const layouts = await page.locator('#phone-layouts a').evaluateAll(links => links.map(a => a.hash));
+  assert.equal(layouts.length,4);
+  for (const hash of layouts) assert.equal(await cards.locator('details a[href="' + hash + '"]').count(),1,hash);
   assert.deepEqual(new Set(Object.values(componentIndex).flat()), new Set(entries.map(([label]) => label)));
   await index.getByRole('button',{name:'Segmented control'}).click();
   const matches = page.locator('#by-control article:visible');
@@ -1090,6 +1095,11 @@ async function layoutChecks(page) {
       document.querySelectorAll('#moment-host [data-ready="' + id + '"]').length === 2, path.split('/')[0], {timeout:15000});
     await panel.locator('[data-device=phone]').evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
   };
+  await page.click('#phone-layouts a[href^="#state-spin-angle-jump/"]');
+  await panel.locator('[data-device=phone][data-ready=spin-angle-jump]').waitFor();
+  await panel.locator('[data-device=desktop][data-ready=spin-angle-jump]').waitFor();
+  assert.equal(await phone.locator('body').evaluate(el => el.ownerDocument.defaultView.innerWidth),320);
+  assert.ok(await phone.locator('#status').evaluate(el => el.offsetWidth > 1 && el.textContent.includes('stop')));
   await page.selectOption('#component-phone','320');
   for (const [path,selector] of [
     ['toolbar/game-controls/nudge-focus','#stroke-actions'],

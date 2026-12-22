@@ -1,4 +1,3 @@
-import { gameFindings } from './geometry-review.js';
 import { articleExample } from './type-measure.js';
 import { absent, components, componentId, componentIndex, componentSlug, guidance } from './component-library.js';
 import { phoneSize, states } from './moments.js';
@@ -294,7 +293,12 @@ const extraStates = new Map([
   ['#keyhelp',[narrow('settings-keys','Descriptions stack below their keys on upright phones. Scroll up on the phone to see the touch gestures.')]],
   ['#cuecard tr.hand',[narrow('rack-game','Find the cue in hand and compare its measurements against the other rows at the narrowest width.')]],
   ['#obcall',[narrow('lesson-held','A connected keyboard shows the held arrow in both the lesson text and the input strip.')]],
-  ['#shot',[narrow('spin-angle-jump','The phone places the spin panel beside the cue ball. Check the angle and jump cue label at 35°.')]],
+  ['#shot',[narrow('spin-angle-jump','At 35° the jump cue is active. Check that you can read the stop shot instructions and see the cue ball with the spin panel open.')]],
+  ['#push',[
+    {...narrow('push-available','On the phone, first contact appears above Push out. Tap Push out to declare it.'),label:'Available · 320 px'},
+    {...narrow('push-armed','Check the first contact readout with Push out on. Tap again to cancel.'),label:'Armed · 320 px'}
+  ]],
+  ['#replay',[narrow('replay-seek-500','Replay is paused halfway through a break. Compare the space on each side of the replay controls. Resize the phone to check both widths.')]],
   ['#scoreline',[narrow('score-trays','Seven balls sit under each player. The phone uses dots to fit both groups below the names.')]],
   ['#status',[{
     ...narrow('ref-scratch','With Controls open, the ruling sits below the score. Close Controls on the phone to see the ruling on its own.'),
@@ -452,20 +456,9 @@ export function componentGallery(game) {
       for (const item of items) {
         const a = node('a',item.label);
         a.href = '#state-' + item.id + '/' + componentSlug(label) + (item.variant ? '/' + item.variant : '');
-        const finding = gameFindings.get(a.hash);
-        if (finding) {
-          a.className = 'review-mark';
-          a.setAttribute('aria-description',finding.title);
-          if (!info.querySelector('.review-link')) {
-            const review = node('a','Review · ' + finding.title);
-            review.className = 'review-mark review-link';
-            review.href = 'components.html#review-' + finding.id;
-            info.append(review);
-          }
-        }
         // Keep scripted focus out of the pair so only the keyboard preview
         // starts with a focus ring.
-        shortcuts.set(a.hash,{...item,selector:item.selector || target,fragment:a.hash,component:label,finding,
+        shortcuts.set(a.hash,{...item,selector:item.selector || target,fragment:a.hash,component:label,
           card:card.id,keepFocus:item.keepFocus || target === '#gamebar' || label === 'Tab strip' || componentIndex['Segmented control'].includes(label)});
         list.append(a);
         if (item === items[0]) link.href = a.href;

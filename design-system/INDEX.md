@@ -44,9 +44,8 @@ Serve the repository root over HTTP and open [the reference](index.html). Start 
 - `components.html` — Standalone component reference with a searchable index and a mobile jump menu.
 - `standalone.js` — Group and render the standalone states at native size, track navigation and reset controls.
 - `standalone.css` — Page layout, responsive specimen rows and focus previews.
-- `geometry-review.js` — Geometry checks shared by the standalone page and game previews.
 - `standalone-geometry.js` — Measured anatomy comparisons for starting controls.
-- `standalone-geometry.css` — Geometry guides and review links.
+- `standalone-geometry.css` — Anatomy drawings and geometry guidelines.
 - `standalone-kit.js` — Shared element, button and icon helpers.
 - `standalone-controls.js` — Independent controls for actions, navigation, choices and fields.
 - `standalone-controls.css` — Control sizing, variants and interaction states.

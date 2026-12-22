@@ -52,6 +52,11 @@ export function markAt(tableEl, e, model, point) {
   return null;
 }
 
+// Allow for the raised-cue badge even when the ball is small.
+const faceMargin = 8;
+/** @param {{r:number}} ball */
+const faceClearance = ball => Math.max(24, ball.r + 16);
+
 /**
  * Where the spin face goes: above the cue ball when the ball is in the lower half of the screen, else below it, centred on
  * the ball across and kept 8 px inside the screen, so it never covers the ball. Pure, so it is tested without a page.
@@ -59,9 +64,9 @@ export function markAt(tableEl, e, model, point) {
  * @param {{ w: number, h: number }} face @param {{ w: number, h: number }} screen @returns {[number, number]} the face's top left
  */
 export function facePlace(ball, face, screen) {
-  const gap = 16, x = Math.max(8, Math.min(screen.w - face.w - 8, ball.x - face.w/2));
-  const y = ball.y > screen.h/2 ? ball.y - ball.r - gap - face.h : ball.y + ball.r + gap;
-  return [x, Math.max(8, Math.min(screen.h - face.h - 8, y))];
+  const gap = faceClearance(ball), x = Math.max(faceMargin, Math.min(screen.w - face.w - faceMargin, ball.x - face.w/2));
+  const y = ball.y > screen.h/2 ? ball.y - gap - face.h : ball.y + gap;
+  return [x, Math.max(faceMargin, Math.min(screen.h - face.h - faceMargin, y))];
 }
 
 /** @param {import('../app/controller.js').Model} m */
@@ -109,7 +114,13 @@ export function bindControls(tableEl, c, sh, view) {
   };
   const faceOpen = () => game.dataset.face === 'open';
   const right = /** @type {HTMLElement | null} */ (document.querySelector('.right'));
-  const closeFace = () => { if (faceOpen()) { if (document.activeElement?.closest('.right')) /** @type {HTMLElement} */ (document.activeElement).blur(); delete game.dataset.face; } };
+  const closeFace = () => {
+    if (!faceOpen()) return;
+    if (document.activeElement?.closest('.right')) /** @type {HTMLElement} */ (document.activeElement).blur();
+    delete game.dataset.face;
+    delete game.dataset.faceCompact;
+    delete game.dataset.faceMessage;
+  };
   /** The cue ball on screen: the inverse of the view's screen-to-table map, from three points (it is affine). */
   const cueOnScreen = () => {
     const cue = c.cuePos(); if (!cue) return null;
@@ -122,10 +133,26 @@ export function bindControls(tableEl, c, sh, view) {
     const ball = cueOnScreen(); if (!ball || !right) return;
     set(false);
     game.dataset.face = 'open';
-    const rc = right.getBoundingClientRect();   // once, as it opens
+    // Fit the controls before placing them. Clamping a tall panel to the
+    // viewport alone can slide it back over the cue ball.
+    const gap = faceClearance(ball);
+    const near = Math.min(ball.y, innerHeight - ball.y);
+    const message = (document.getElementById('status')?.offsetHeight ?? 0) + (hint?.offsetHeight ?? 0);
+    // Near a rail, leave room beyond the panel for the referee as well.
+    const reserve = near - gap < message + 2 * faceMargin ? message + faceMargin : 0;
+    const room = innerHeight - near - gap - faceMargin - reserve;
+    game.style.setProperty('--face-room', `${room}px`);
+    delete game.dataset.faceCompact;
+    if (right.scrollHeight > right.clientHeight) game.dataset.faceCompact = '';
+    const rc = right.getBoundingClientRect();
     const [x, y] = facePlace(ball, { w: rc.width, h: rc.height }, { w: innerWidth, h: innerHeight });
+    const above = Math.min(y, ball.y - gap);
+    const below = innerHeight - Math.max(y + rc.height, ball.y + gap);
+    game.dataset.faceMessage = above >= below ? 'top' : 'bottom';
     game.style.setProperty('--fx', `${x}px`); game.style.setProperty('--fy', `${y}px`);
   };
+  // Follow a table resize, which the view defers while a finger is down.
+  new ResizeObserver(() => { if (faceOpen() && bleeding()) openFace(); }).observe(game);
   /** A screen point on the table, and the length of one point there. @param {number} x @param {number} y */
   const at = (x, y) => { const p = view.toWorld(x, y), q = view.toWorld(x + 1, y); return { p, px: Math.hypot(q[0] - p[0], q[1] - p[1]) }; };
   /** Whether a press lands on the cue ball, with BALL_TAP_PX to spare for a finger. @param {PointerEvent} e */

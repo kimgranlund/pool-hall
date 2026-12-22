@@ -12,7 +12,8 @@ body[data-page] {
 #guide-content h1 { margin:0; font-size:var(--text-h1); line-height:var(--title-line) }
 #guide-content .heading:has(> h1) { padding-top:0 }
 #guide-content .heading h1 { margin-right:auto }
-#guide-content :is([id],section) { scroll-margin-top:calc(var(--mast-height) + 18px) }
+/* Gallery controls without IDs also need room below the sticky header on focus. */
+#guide-content :is([id],section),#catalog :focus { scroll-margin-top:calc(var(--mast-height) + 18px) }
 #guide-content :is(.row,article):target { background:var(--bg2); outline:1px solid var(--edge-strong) }
 #guide-content > section:last-of-type { padding-bottom:0 }
 #guide-content > .component-actions { display:none }
@@ -187,14 +188,3 @@ html:has(:is(#guide-drawer,#guide-finder)[open]) { overflow:hidden }
 @media(max-width:380px) {
   .guide-title { display:none }
 }
-
-/* Review markers live on labels outside the measured controls. */
-.review-mark::before,.review-nav::after {
-  content:'✓' / ''; color:var(--chart-known); font-size:var(--text-s); margin-inline-end:var(--caption-gap)
-}
-.review-nav::after { margin:0 0 0 auto; padding-inline-start:var(--seg-pad) }
-.review-link {
-  display:flex; align-items:center; width:fit-content; min-height:44px; padding-block:6px;
-  color:var(--ink); font:600 var(--text-m)/var(--control-line) var(--font-ui); text-decoration:none
-}
-.review-link:hover { text-decoration:underline }

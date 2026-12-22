@@ -23,10 +23,11 @@ const pages = [
     ['css-layers','Cascade layers','CSS architecture migration'],['css-conventions','Selector conventions','classes naming variants']
   ]],
   ['components','Components','28 standalone controls and surfaces',[
-    ['anatomy','Control anatomy'],['findings','Geometry review'],['scale','Geometry guidelines']
+    ['anatomy','Control anatomy'],['scale','Geometry guidelines','spacing sizing insets focus targets']
   ]],
   ['patterns','Patterns','130 examples in the game',[
-    ['components','Component list'],['geometry','Usage and geometry','spacing sizes radius'],['component-examples','Live examples'],
+    ['components','Component list'],['phone-layouts','Phone layouts','320 px spin push out replay'],
+    ['geometry','Usage and geometry','spacing sizes radius'],['component-examples','Live examples'],
     ['moments','Game states','desktop mobile'],['catalogue','Find a state'],['state-guide','Inspect the game']
   ]],
   ['interaction','Interaction','Gestures, shortcuts and feedback',[

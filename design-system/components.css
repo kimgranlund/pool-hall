@@ -8,6 +8,12 @@
 #component-index li { break-inside:avoid; border-bottom:1px solid var(--line) }
 #component-index button { display:block; width:100%; min-height:44px; text-align:left; padding:0; background:none; border:0; border-radius:0; font-weight:500 }
 #component-index button[aria-pressed=true],#component-index button:hover { color:var(--accent) }
+#phone-layouts { padding:0 0 var(--group-gap); row-gap:0 }
+#phone-layouts a { display:flex; align-items:center; min-height:44px }
+@media(max-width:640px) {
+  #phone-layouts { display:grid; grid-template-columns:1fr 1fr }
+  #phone-layouts h3 { grid-column:1 / -1; margin-bottom:var(--caption-gap) }
+}
 #component-examples { scroll-margin-top:10rem; border-top:1px solid var(--edge); padding-block:var(--group-gap) }
 #component-tools { flex-wrap:wrap }
 @media(max-width:850px) { #component-index { columns:2 } }

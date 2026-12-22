@@ -4,6 +4,8 @@ import { createController } from '../src/app/controller.js';
 import { isMac } from '../src/input/gestures.js';
 
 const rack = createController({ game: 'nine', seed: 9 }).snapshot();
+// Keep the stop shot near mid-table so both views exercise the same limited space.
+const stopShot = createController({ game: 'drill', seed: 1 }).snapshot();
 const next = doc => new Promise(resolve => doc.defaultView.requestAnimationFrame(resolve));
 const pair = (desktop, mobile) => phone => phone ? mobile : desktop;
 const recipe = group => (id, label, note, target, run = () => {}) => ({ group, id, label, note, target, run });
@@ -24,8 +26,10 @@ async function more(ctx) {
   if (ctx.phone) ctx.click('#morebtn');
 }
 
-async function face(ctx) {
+async function face(ctx, prepare) {
+  // Opening Controls acknowledges the previous message. Load any drill afterwards.
   await reveal(ctx);
+  prepare?.();
   ctx.click('#spinbtn');
   await ctx.wait('#pad');
 }
@@ -198,9 +202,12 @@ export const playStates = [
     ['high', 'Above the jump zone', 65, 'At 65° the playing cue returns and the band loses its yellow highlight.'],
     ['limit', 'Upper limit', 80, 'At 80° the raise button disables. Use −1° or drag the knob back.']].map(([id, label, angle, note]) =>
     spin('spin-angle-' + id, label, note, '#angle', async ctx => {
-      if (id !== 'break') ctx.p.controller.newGame('drill', 0, { drill: 'stop' });
-      ctx.p.controller.setElevation(angle);
-      await face(ctx);
+      await face(ctx, () => {
+        if (id !== 'break') ctx.p.controller.restore(stopShot);
+        ctx.p.controller.setElevation(angle);
+      });
+      // The dial exists before the game paints the angle on the table.
+      await ctx.wait('.cue-raised:not([hidden])');
     })),
   spin('spin-swipe', 'Adjust the angle', 'A wheel movement or two-finger swipe shows the cloth and angle marks briefly. Scroll over the pad to repeat.', '#sbwrap', async ctx => {
     await face(ctx);

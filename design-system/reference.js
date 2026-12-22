@@ -141,8 +141,19 @@ const initialise = {
   playground: async () => (await import('./glass-play.js')).glassPlay()
 };
 
+// Old component review bookmarks point to the permanent examples.
+const componentBookmarks = new Map([
+  ['findings','scale'],['review-toolbar','toolbar'],['review-column','slider'],
+  ['review-resize','text-area'],['review-actions','menu-actions'],
+  ['review-gap','stepper-angle'],['review-inset','card']
+]);
+
 function follow() {
-  const id = location.hash.slice(1);
+  let id = location.hash.slice(1);
+  if (page === 'components' && componentBookmarks.has(id)) {
+    id = componentBookmarks.get(id);
+    history.replaceState(null, '', '#' + id);
+  }
   if (!id) return;
   const target = document.getElementById(id) ??
     (page === 'iconography' && /^(icon-|icons-|trial-|revision-|redraw-|recommended-|concepts$)/.test(id) ? $('#iconography') :
