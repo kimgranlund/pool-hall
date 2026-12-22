@@ -43,6 +43,8 @@
   visibility can still take taps inside a fully transparent parent.
 - Check a cancelled drag after release as well as at Escape. A native range can still emit input while
   the pointer is down. Compare the controller values to the snapshot, including the untouched spin axis.
+- For interrupted touch drags, wait for the DOM `pointercancel` event before inspecting rollback.
+  Chromium can acknowledge a CDP `touchCancel` command before the renderer handles it.
 - Use Playwright’s ControlOrMeta for strokes, spin and undo. CI runs Linux, while local macOS uses Command for those actions.
 - `doc.html` quotes the check counts of the files `tools/doc-figures.js` counts (`boundaries` among them, so a new
   `src/` file moves one); `npm run docs` rewrites them.

@@ -87,8 +87,18 @@ async function checkInterruptedDrags(page, touch) {
     }
     const during = await read();
     assert.notDeepEqual(during[field], start[field], name + ' must actually change');
-    if (cdp) await cdp.send('Input.dispatchTouchEvent', { type:'touchCancel', touchPoints:[] });
-    else {
+    if (cdp) {
+      // CDP can acknowledge touchCancel before the renderer delivers pointercancel.
+      // Wait for the event itself so a missed or incomplete rollback still fails.
+      const cancel = await page.evaluateHandle(() => {
+        const event = { delivered:false };
+        document.addEventListener('pointercancel', () => { event.delivered = true; }, { capture:true, once:true });
+        return event;
+      });
+      await cdp.send('Input.dispatchTouchEvent', { type:'touchCancel', touchPoints:[] });
+      await page.waitForFunction(event => event.delivered, cancel, { timeout:2000 });
+      await cancel.dispose();
+    } else {
       await page.keyboard.press('Escape');
       await page.mouse.move(x + 10, y + 12);
       await page.mouse.up();
