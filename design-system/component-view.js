@@ -66,7 +66,7 @@ function measurement(cell, target, el) {
     const body = win.getComputedStyle(el.querySelector('.setbody'));
     field('Content inset',values([header.paddingTop,body.paddingRight,body.paddingBottom,body.paddingLeft].join(' ')));
   }
-  const control = el.matches('.obstepper') ? el.querySelector('button') : el.ownerDocument.querySelector(target);
+  const control = el.ownerDocument.querySelector(target);
   if (control && control !== el && el.contains(control) && control.offsetWidth) {
     const face = control.matches('.ui-segmented__input') ? control.parentElement : control;
     const rect = face.getBoundingClientRect();
@@ -305,7 +305,7 @@ const observer = new IntersectionObserver(entries => {
 },{rootMargin:'220px 0px'});
 
 
-export function mountSample(cell, row, device, byId) {
+export function mountSample(cell, row, device) {
   const phone = device !== 'desktop', compact = device === 'compact';
   const prev = cell.querySelector('.component-preview');
   if (prev) { observer.unobserve(prev); release(prev); }
@@ -325,8 +325,7 @@ export function mountSample(cell, row, device, byId) {
   cell.setAttribute('aria-label',row.label + ' · ' + title.textContent);
   head.append(context,reset);
   cell.append(host,create('dl'));
-  const example = phone && row.label === 'Power steps' ? byId.get('toolbar') :
-    phone && row.label === 'Score' ? byId.get('score-trays') : row.example;
+  const example = phone ? row.phoneExample : row.example;
   sources.set(host,{row,phone,compact,example});
   reset.onclick = () => { release(host); start(host); };
   observer.observe(host);

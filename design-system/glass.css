@@ -84,13 +84,14 @@
       border-color:transparent;
       box-shadow:var(--raised-shadow-1);
     }
-    &:enabled:is(:active,[data-look=active]) {
+    &:enabled:is(:active,[data-look=active]):where(:not([aria-disabled=true])) {
       background:var(--pressed-face);
       color:var(--ivory);
       box-shadow:var(--pressed-shadow);
       border-color:transparent;
     }
   }
+  [data-finish=glass] .ui-stepper[data-variant=value],
   :where([data-material=glass]) .ui-segmented:where(.obseg,.rates,[data-finish=glass] *),
   :where([data-material=glass]) .ui-tabs:where([data-finish=glass],.settabs) {
     background:var(--recessed-face);

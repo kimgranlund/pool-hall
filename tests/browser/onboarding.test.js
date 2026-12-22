@@ -195,7 +195,14 @@ test('onboarding: the setup shelf on a phone: 9-ball against the club computer, 
     await frame(page);
     assert.equal(await page.locator('#oblenv').innerText(), 'Open play');
     assert.ok(await page.locator('[data-len="-1"]').evaluate(el => el.ariaDisabled === 'true' && el === document.activeElement));
-    for (let i=0; i<2; i++) await page.tap('[data-len="1"]');
+    assert.equal(await page.locator('.obstepper').evaluate(group => getComputedStyle(group).outlineStyle), 'solid');
+    const longer = page.getByRole('button', { name:'Longer' });
+    await longer.tap();
+    const target = await longer.boundingBox();
+    // The whole 48 px slot takes a tap, including the padding above the icon.
+    await page.touchscreen.tap(target.x + target.width/2, target.y + target.height/2 - 23);
+    await frame(page);
+    assert.equal(await page.locator('#oblenv').innerText(), 'Race to 3');
     await page.evaluate(() => window.__pool.onboarding.view.setPick({ game: 'drill:stop', opponent: 'club', length: 3 })); await frame(page);
     assert.ok(!(await page.locator('#obopp').isVisible()) && !(await page.locator('#oblen').isVisible()), 'a drill has no opponent or length');
     await page.evaluate(() => window.__pool.onboarding.view.setPick({ game: 'straight', opponent: 'pro', length: 50 })); await frame(page);
@@ -289,6 +296,13 @@ test('onboarding flow: a first visit opens the welcome; Skip leads to the setup,
     assert.equal(await page.locator('#oblenv').innerText(), '50 points');
     await page.click('#obsetup [data-len="1"]'); await frame(page);
     assert.equal(await page.locator('#oblenv').innerText(), '100 points');
+    const longer = page.getByRole('button', { name:'Longer' });
+    await longer.press('Enter'); await frame(page);
+    assert.ok(await longer.evaluate(el => el.ariaDisabled === 'true' && el === document.activeElement));
+    await page.keyboard.press('Enter'); await frame(page);
+    assert.equal(await page.locator('#oblenv').innerText(), '150 points');
+    await page.getByRole('button', { name:'Shorter' }).click(); await frame(page);
+    assert.ok(await longer.isEnabled());
     await page.click('#obsetup [data-game=nine]'); await page.click('#obsetup [data-opp=pro]'); await page.click('#obsetup [data-opp=club]'); await frame(page);
     assert.equal(await page.locator('#oblenv').innerText(), 'Race to 3');
     await page.click('[data-game=straight]'); await frame(page);

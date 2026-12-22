@@ -7,3 +7,4 @@
 - `button.css` — Button faces, content alignment, reserved label width, targets and interaction states.
 - `toolbar.css` — Toolbar groups, icon actions, focus, selection and the More trigger.
 - `menu.css` — Menu triggers, checkmarks, panel focus and labelled action rows.
+- `stepper.css` — Value, pair and power layouts, including the extended icon targets and shared value focus ring.

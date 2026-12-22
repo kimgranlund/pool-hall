@@ -135,6 +135,8 @@ test('spin presets and tap steps reflect the same tip, cue angle and loaded powe
     await openTable(page, srv.url); await showShotControls(page);
     assert.equal(await page.locator('#shoot').count(), 1);
     assert.ok(await page.locator('#shoot').isDisabled());
+    assert.ok(await page.locator('#lesspower').isDisabled());
+    assert.ok(await page.locator('#lowercue').isDisabled());
     const follow = page.locator('[data-quick=follow]');
     await follow.click(); await follow.click();
     await page.waitForFunction(() => document.querySelector('#tipv').textContent.includes('Next lighter'));
@@ -184,5 +186,21 @@ test('touch: spin tap clears the preview and the power bar ignores a seven-pixel
     assert.equal(await page.evaluate(() => window.__pool.controller.power().fraction), 0);
     await touch('touchEnd');
     assert.equal(await page.evaluate(() => window.__pool.model().mode), 'aim');
+    // A tap to either upper limit disables only that direction and never fires.
+    await page.evaluate(() => {
+      const c = window.__pool.controller;
+      c.setElevation(79); c.setPower(.9);
+    });
+    await page.tap('#raisecue'); await page.tap('#morepower');
+    await page.waitForSelector('#raisecue:disabled');
+    await page.waitForSelector('#morepower:disabled');
+    assert.equal(await page.textContent('#elevv'), '80°');
+    assert.equal(await page.textContent('#power-level'), '100%');
+    assert.equal(await page.evaluate(() => window.__pool.model().mode), 'aim');
+    await page.tap('#lowercue'); await page.tap('#lesspower');
+    await page.waitForSelector('#raisecue:enabled');
+    await page.waitForSelector('#morepower:enabled');
+    assert.equal(await page.textContent('#elevv'), '79°');
+    assert.equal(await page.textContent('#power-level'), '90%');
   } finally { await browser.close(); await srv.close(); }
 });

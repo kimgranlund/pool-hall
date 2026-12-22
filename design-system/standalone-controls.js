@@ -488,22 +488,46 @@ function field(kind, state, spec) {
   return wrap;
 }
 
-function stepper(state) {
-  const row = named(el('div','ui-stepper'),'Copies');
+const steppers = [
+  { title:'Value', label:'Copies', variant:'value', min:1, start:3, max:10, format:n => n + (n === 1 ? ' copy' : ' copies') },
+  { title:'Angle', label:'Angle', variant:'pair', unit:'1°', step:'one degree', start:15, max:80, format:n => n + '°' },
+  { title:'Time', label:'Time', variant:'pair', unit:'¼ s', step:'a quarter second', start:8, max:16, format:n => (n / 4).toFixed(2) + ' s' },
+  { title:'Percentage', label:'Level', variant:'power', unit:'10%', start:5, max:10, format:n => n * 10 + '%' }
+];
+
+function stepper({ label, variant, unit, step = unit, min = 0, start, max, format }, state, inline = false) {
+  const row = named(el('div','ui-stepper'),label);
   row.setAttribute('role','group');
-  const less = iconButton('minus','Decrease'), more = iconButton('plus','Increase');
-  const reading = el('output');
-  let count = state === 'Minimum' ? 1 : state === 'Maximum' ? 10 : 3;
+  row.dataset.variant = variant;
+  if (variant === 'power') row.classList.add('level-example');
+  if (inline) row.dataset.layout = 'inline';
+  const less = unit ? named(button('−' + unit),'Decrease by ' + step) : iconButton('minus','Decrease');
+  const more = unit ? named(button('+' + unit),'Increase by ' + step) : iconButton('plus','Increase');
+  if (variant === 'value') less.dataset.size = more.dataset.size = 'compact';
+  const reading = named(el('output'),label);
+  let count = state === 'Minimum' ? min : state === 'Maximum' ? max : start;
+  function limit(control, atEnd) {
+    // Copies retains keyboard focus at a limit, like Match length.
+    if (variant === 'value' && state !== 'Disabled') control.ariaDisabled = String(atEnd);
+    control.disabled = state === 'Disabled' || (variant !== 'value' && atEnd);
+  }
   function update(delta) {
-    count = Math.max(1,Math.min(10,count+delta));
-    reading.value = count + (count === 1 ? ' copy' : ' copies');
-    less.disabled = count === 1 || state === 'Disabled';
-    more.disabled = count === 10 || state === 'Disabled';
+    if (count + delta < min || count + delta > max) return;
+    count += delta;
+    reading.value = format(count);
+    limit(less,count === min);
+    limit(more,count === max);
   }
   less.onclick = () => update(-1);
   more.onclick = () => update(1);
   preview(more,state);
   update(0);
+  if (variant === 'pair') {
+    const sample = el('div','step-example');
+    row.append(less,more);
+    sample.append(reading,row);
+    return sample;
+  }
   row.append(less,reading,more);
   return row;
 }
@@ -553,5 +577,9 @@ export function controls(add) {
   add('Select','Values and options',examples(['Placeholder','Selected','Long value','Right to left',
     'Grouped options','Disabled option','Selected · disabled','Wide inset'],selectField),188);
   add('Select','Liquid glass',examples(triggers,state => selectField(state,true)),134);
-  add('Stepper','',examples([...looks,'Minimum','Maximum'],stepper),208);
+  const steps = [...looks,'Minimum','Maximum'];
+  for (const spec of steppers) {
+    add('Stepper',spec.title,examples(steps,s => stepper(spec,s)),spec.variant === 'value' ? 208 : 164);
+    if (spec.variant === 'power') add('Stepper','Inline percentage',examples(steps,s => stepper(spec,s,true)),208);
+  }
 }

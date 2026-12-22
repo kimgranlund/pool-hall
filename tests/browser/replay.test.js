@@ -49,11 +49,14 @@ test('replay: the last shot plays back on the table and returns to live', async 
     assert.equal(await focusedRate(),'0.5');
     assert.ok(await page.evaluate(() => window.__pool.replay.state().paused));
     const slider = page.locator('#scrub');
+    const backward = page.getByRole('button', {name:'Back a quarter second'});
+    const forward = page.getByRole('button', {name:'Forward a quarter second'});
+    assert.ok(await backward.isDisabled() && await forward.isEnabled());
     await slider.press('ArrowRight');
     assert.ok(Math.abs(await page.evaluate(() => window.__pool.replay.state().t) - .25) < 1e-9);
     await page.waitForFunction(() => document.querySelector('#replaytime').textContent.startsWith('0.25 /'));
     assert.match(await slider.getAttribute('aria-valuetext'), /^0.25 of .* seconds$/);
-    await page.getByRole('button', {name:'Back a quarter second'}).click();
+    await backward.click();
     assert.equal(await page.evaluate(() => window.__pool.replay.state().t), 0);
     const bar = await slider.boundingBox();
     const move = f => page.mouse.move(bar.x + bar.width*f, bar.y + bar.height/2, { steps:3 });
@@ -66,7 +69,14 @@ test('replay: the last shot plays back on the table and returns to live', async 
     await page.mouse.up();
     assert.equal(await page.evaluate(() => window.__pool.replay.state().t), 0, 'Escape rolls back even if the mouse keeps moving');
     assert.equal(await page.textContent('#seeknote'), 'Seek cancelled.');
-    await page.evaluate(() => window.__pool.replay.resume());
+    await page.evaluate(() => window.__pool.replay.seek(1));
+    await page.waitForSelector('[data-skip=ArrowRight]:disabled');
+    assert.ok(await backward.isEnabled());
+    await backward.press('Enter');
+    await page.waitForSelector('[data-skip=ArrowRight]:enabled');
+    const stepped = await page.evaluate(() => window.__pool.replay.state());
+    assert.ok(stepped.paused && Math.abs(stepped.duration - stepped.t - .25) < 1e-9);
+    await page.evaluate(() => { window.__pool.replay.seek(0); window.__pool.replay.resume(); });
     const st = await page.evaluate(() => window.__pool.replay.state());
     assert.ok(st.active && st.rate === 0.25 && st.duration > 1, JSON.stringify(st));
     await page.evaluate(() => window.__pool.replay.seek(1));
@@ -116,11 +126,11 @@ test('replay speeds: a Thumb segmented control whose segments take a finger, 44 
     await page.evaluate(() => { const r = window.__pool.replay; r.play(undefined, 0.5); r.pause(); });
     await page.waitForSelector('#replay[data-active]');
     for (const id of ['nudgel','nudger','spinbtn']) assert.ok(await page.locator('#' + id).isDisabled(), id);
-    // each segment's hit area covers 44 whole pixels each way: probe the first and last pixel of a 44 px span round it
-    const misses = await page.evaluate(() => [...document.querySelectorAll('#replay .rates button')].flatMap(b => {
+    // Probe the first and last pixel of a 44 px span around each rate and step.
+    const misses = await page.evaluate(() => [...document.querySelectorAll('#replay .rates button, #replay [data-skip]')].flatMap(b => {
       const r = b.getBoundingClientRect(), x0 = Math.round(r.left + r.width/2 - 22), y0 = Math.round(r.top + r.height/2 - 22), cy = r.top + r.height/2, cx = r.left + r.width/2;
       return [[x0, cy], [x0 + 43, cy], [cx, y0], [cx, y0 + 43]].filter(([x, y]) => document.elementFromPoint(x, y) !== b)
-        .map(([x, y]) => `${b.dataset.rate} misses at (${x}, ${y}), segment ${r.left},${r.top} ${r.width}x${r.height}`);
+        .map(([x, y]) => `${b.dataset.rate ?? b.dataset.skip} misses at (${x}, ${y}), target ${r.left},${r.top} ${r.width}x${r.height}`);
     }));
     assert.deepEqual(misses, []);
     // a tap in the track's padding above a segment picks it
@@ -134,6 +144,7 @@ test('replay speeds: a Thumb segmented control whose segments take a finger, 44 
     assert.ok(Math.abs((await state()).t - .25) < 1e-9);
     await page.getByRole('button', {name:'Back a quarter second'}).tap();
     assert.equal((await state()).t, 0);
+    await page.waitForSelector('[data-skip=ArrowLeft]:disabled');
     const session = await ctx.newCDPSession(page);
     const send = (type, f) => session.send('Input.dispatchTouchEvent', { type,
       touchPoints:f == null ? [] : [{ x:scrub.x + scrub.width*f, y:scrub.y + scrub.height/2 }] });

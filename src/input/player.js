@@ -232,7 +232,8 @@ export function bindReplay(get, canStart) {
   const box = $('#replay'), btn = /** @type {HTMLButtonElement} */ ($('#replaybtn')), scrub = /** @type {HTMLInputElement} */ ($('#scrub'));
   if (!box || !btn || !scrub) return;
   const pause = $('#replaypause'), clock = $('#replaytime'), rateBadge = $('#replayrate');
-  for (const step of box.querySelectorAll('button[data-skip]')) {
+  const steps = /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll('button[data-skip]'));
+  for (const step of steps) {
     step.addEventListener('click', () => {
       const r = get();
       if (!r) return;
@@ -400,6 +401,10 @@ export function bindReplay(get, canStart) {
       const show = s.active || !note.hidden;
       if (box.hasAttribute('data-active') !== show) box.toggleAttribute('data-active', show);
       dis(scrub, !s.active);
+      for (const step of steps) {
+        const back = step.dataset.skip === 'ArrowLeft';
+        dis(step, !s.active || s.duration <= 0 || (back ? s.t <= 0 : s.t >= s.duration));
+      }
       if (s.active) {
         const elapsed = s.t.toFixed(2), total = s.duration.toFixed(2);
         const text = `${elapsed} / ${total} s`;

@@ -56,6 +56,15 @@ h1 { font-size:var(--text-h1) }
 .menu-example > [role=menu] { width:100% }
 .menu-example output { align-self:center; color:var(--mute); font-variant-numeric:tabular-nums }
 .menu-actions { display:flex; gap:var(--row-pad) }
+@layer layout {
+  .step-example {
+    display:grid; gap:var(--caption-gap); width:var(--minimum); text-align:center;
+    color:var(--mute); font-variant-numeric:tabular-nums
+  }
+  .level-example:where(:not([data-layout=inline])) { width:var(--minimum) }
+  .level-example:where([data-layout=inline]) { --stepper-pad:var(--row-pad) }
+  .level-example:where([data-layout=inline]) > output { min-width:4em }
+}
 .toolbar-disclosure {
   display:grid; justify-items:start; gap:var(--caption-gap)
 }

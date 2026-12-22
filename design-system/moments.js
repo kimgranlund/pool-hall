@@ -76,10 +76,12 @@ function inspect(article, doc, target) {
       list.replaceChildren(...items.map((el, i) => new Option(name(el), i)));
     }
     list.value = items.indexOf(active);
-    const disabled = active.matches(':disabled,[aria-disabled=true]');
     const canHover = hover && !menuExpanded(active) &&
       !active.matches(':checked,[aria-pressed=true],[aria-expanded=true],[aria-selected=true]');
-    if (disabled || (!canHover && active.dataset.look === 'hover')) delete active.dataset.look;
+    // The match length buttons retain keyboard focus at a limit.
+    const unavailable = look => active.matches(':disabled,.ui-menu') ||
+      (active.ariaDisabled === 'true' && look !== 'focus-visible') || (look === 'hover' && !canHover);
+    if (active.dataset.look && unavailable(active.dataset.look)) delete active.dataset.look;
     const css = doc.defaultView.getComputedStyle(active), rect = active.getBoundingClientRect();
     const corner = css.borderTopLeftRadius;
     const radius = corner.endsWith('px') ? Math.min(parseFloat(corner), rect.width / 2, rect.height / 2) + 'px' : corner;
@@ -95,7 +97,7 @@ function inspect(article, doc, target) {
     }));
     for (const b of buttons) {
       b.setAttribute('aria-pressed', String((active.dataset.look || '') === b.dataset.look));
-      b.disabled = (!!b.dataset.look && (disabled || active.matches('.ui-menu'))) || (b.dataset.look === 'hover' && !canHover);
+      b.disabled = !!b.dataset.look && unavailable(b.dataset.look);
     }
   }
   function update() {

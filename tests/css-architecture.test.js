@@ -152,7 +152,7 @@ test('Button shares sizes, variants and states while other controls keep their o
   const buttons = html.match(/<button\b[^>]*>/g) || [];
   const variants = new Set();
   for (const tag of buttons) {
-    const independent = /\b(?:data-game|data-rate|data-len)="|role="tab"/.test(tag);
+    const independent = /\b(?:data-game|data-rate)="|role="tab"/.test(tag);
     const classes = tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) || [];
     assert.equal(classes.includes('ui-button'),!independent,tag);
     if (!independent) {
@@ -162,6 +162,25 @@ test('Button shares sizes, variants and states while other controls keep their o
     }
   }
   assert.deepEqual(variants,new Set(['primary','secondary','quiet','icon','return','overlay','inverted']));
+});
+
+test('All four game steppers share the same layouts and Button states as the library', () => {
+  const file = 'styles/components/stepper.css';
+  assert.ok(shared.indexOf(file) > shared.indexOf('styles/components/button.css'));
+  const rules = audit.rows.filter(row => row.file === file && row.layer === 'components');
+  for (const part of ['data-variant=value','data-variant=pair','data-variant=power',':focus-visible','aria-disabled=true']) {
+    assert.ok(rules.some(row => row.selector.includes(part)),part);
+  }
+  const groups = [...html.matchAll(/<div\b[^>]*class="[^"]*\bui-stepper\b[^"]*"[^>]*>/g)];
+  assert.deepEqual(groups.map(([tag]) => {
+    assert.match(tag,/role="group"/);
+    return tag.match(/data-variant="(\w+)"/)?.[1];
+  }).sort(),['pair','pair','power','value']);
+  const copies = audit.rows.filter(row =>
+    (row.file === 'standalone-controls.css' && row.selector.includes('.ui-stepper')) ||
+    (row.file === 'index.html' && /\.(obstepper|angle-steps|replay-steps)\b|#stroke-actions\b/.test(row.selector) &&
+      /\b(button|output)\b/.test(row.selector) && row.declarations.some(d => d.property !== 'display')));
+  assert.deepEqual(copies.map(row => row.selector),[]);
 });
 
 test('Menu owns the open panel and its keyboard ring, including toolbar overflow', () => {

@@ -11,14 +11,6 @@
 [data-transmission=clear][data-lens=on] .ui-toolbar[aria-orientation=vertical] { --lens:url(#pool-vertical) }
 [data-transmission=clear][data-lens=on] .ui-menu[role=menu] { --lens:url(#pool-menu) }
 
-[data-material=glass] .ui-stepper {
-  background:var(--recessed-face);
-  border-color:var(--falloff);
-  box-shadow:var(--recessed-shadow)
-}
-[data-material=glass] .ui-stepper > button:enabled:is([data-look=active],:active):not([aria-pressed=true]) {
-  background:var(--pressed-face); box-shadow:var(--pressed-shadow)
-}
 /* The pattern belongs to the specimen sheet, never to a glass face. */
 .glass-status { margin-inline-start:var(--row-pad); color:var(--mute); font:var(--text-s)/var(--caption-line) var(--font-mono); white-space:nowrap }
 .glass-preview { display:flex; align-items:center; gap:var(--seg-pad); margin-left:auto; color:var(--mute); font-size:var(--text-m); min-height:44px; cursor:pointer }
@@ -39,17 +31,14 @@
 .component[data-finish=glass]:has(.glass-preview input:checked:enabled) .state-name { color:var(--ivory) }
 
 @media (forced-colors:active),(prefers-contrast:more) {
-  [data-material=glass] :is(.ui-menu,.ui-toolbar,.ui-stepper) {
+  [data-material=glass] :is(.ui-menu,.ui-toolbar) {
     background:Canvas; color:CanvasText; border-color:CanvasText;
     box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none
   }
-  [data-material=glass] .ui-stepper:not(:has(> button:is(:focus-visible,[data-look=focus]))) {
-    outline:1px solid CanvasText; outline-offset:-1px
-  }
-  [data-material=glass] :is(.ui-stepper,.ui-menu) > button {
+  [data-material=glass] .ui-menu > button {
     color:CanvasText; box-shadow:none
   }
-  [data-material=glass] :is(.ui-stepper,.ui-menu) > button:enabled:is([aria-pressed=true],:focus-visible,[data-look=focus],[data-look=active],:active) {
+  [data-material=glass] .ui-menu > button:enabled:is([aria-pressed=true],:focus-visible,[data-look=focus],[data-look=active],:active) {
     box-shadow:none;
     forced-color-adjust:none; background:Highlight; color:HighlightText
   }

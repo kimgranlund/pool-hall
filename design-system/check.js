@@ -246,8 +246,8 @@ async function standaloneCheck(page, touch) {
   await page.evaluate(() => document.fonts.ready);
   const names = await page.locator('.component h2 a').allTextContents();
   assert.deepEqual(names.sort(), Object.keys(componentIndex).sort());
-  assert.equal(await page.locator('.variant').count(),65);
-  assert.equal(await page.locator('.example').count(),469);
+  assert.equal(await page.locator('.variant').count(),69);
+  assert.equal(await page.locator('.example').count(),497);
   const findings = { input:9, 'text-area':1, dialog:2,
     callout:3, scoreboard:2, 'play-area':5 };
   const updates = page.locator('#findings .updates a');
@@ -267,6 +267,27 @@ async function standaloneCheck(page, touch) {
     root.dataset.material = 'glass';
     return painted === flat;
   }));
+  const steps = page.locator('#stepper .ui-stepper');
+  assert.equal(await steps.count(),35);
+  const stepSizes = () => steps.evaluateAll(rows => rows.map(row => [row.offsetWidth,row.offsetHeight]));
+  const solidSteps = await stepSizes();
+  assert.ok(await steps.evaluateAll(rows => rows.every(row => {
+    const value = row.dataset.variant === 'value';
+    const [less,more] = row.querySelectorAll('.ui-button');
+    const state = row.closest('.example').ariaLabel;
+    const disabled = b => b.disabled || b.ariaDisabled === 'true';
+    return (!value || (row.offsetWidth === 208 && row.offsetHeight === 48)) &&
+      [less,more].every(b => {
+        if (!value) return b.offsetHeight === 48 && b.scrollWidth <= b.clientWidth;
+        const hit = getComputedStyle(b,'::before');
+        return b.offsetWidth === 40 && b.offsetHeight === 40 && hit.width === '48px' && hit.height === '48px';
+      }) &&
+      disabled(less) === ['Minimum','Disabled'].includes(state) &&
+      disabled(more) === ['Maximum','Disabled'].includes(state);
+  })));
+  const finishSteps = page.locator('#stepper').getByRole('switch',{name:'Liquid glass'});
+  await finishSteps.check();
+  assert.deepEqual(await stepSizes(),solidSteps);
   const menu = page.locator('#menu');
   assert.equal(await menu.locator('.example').count(),32);
   const panels = menu.locator('.ui-menu[data-open]');
@@ -305,7 +326,7 @@ async function standaloneCheck(page, touch) {
     const style = getComputedStyle(node);
     return style.backdropFilter.includes('url(') && style.boxShadow !== 'none' && style.backgroundImage !== 'none';
   })));
-  assert.ok(await page.locator('.ui-stepper,#select .ui-select--glass select,.ui-menu__trigger[data-variant=secondary]')
+  assert.ok(await page.locator('.ui-stepper[data-variant=value],#select .ui-select--glass select,.ui-menu__trigger[data-variant=secondary]')
     .evaluateAll(nodes => nodes.every(node => {
       const style = getComputedStyle(node);
       return style.backdropFilter === 'none' && style.boxShadow !== 'none';
@@ -323,7 +344,7 @@ async function standaloneCheck(page, touch) {
     getComputedStyle(node).backdropFilter === 'none' && getComputedStyle(node).boxShadow === 'none')));
   await page.emulateMedia({forcedColors:'none'});
   await page.waitForSelector('html[data-transmission=clear]');
-  const grouped = page.locator('#catalog :is(.ui-toolbar,.ui-segmented[role=group],.ui-menu,.ui-stepper) > button');
+  const grouped = page.locator('#catalog :is(.ui-toolbar,.ui-segmented[role=group],.ui-menu,.ui-stepper[data-variant=value]) > button');
   assert.ok(await grouped.evaluateAll(items => items.every(item => {
     const style = getComputedStyle(item);
     if (style.borderWidth !== '0px' || style.outlineStyle !== 'none') return false;
@@ -334,6 +355,7 @@ async function standaloneCheck(page, touch) {
       style.backgroundColor === getComputedStyle(hover).backgroundColor &&
       style.backgroundImage === getComputedStyle(hover).backgroundImage;
   })));
+  await finishSteps.uncheck();
   await finishTools.uncheck();
   await menu.locator('.restore-one').click();
   assert.ok(!await finishMenu.isChecked());
@@ -655,6 +677,11 @@ async function standaloneCheck(page, touch) {
   assert.equal(await page.locator('#input input[aria-invalid=true]').count(),9);
   await first('#stepper [aria-label=Increase]').click();
   assert.equal(await first('#stepper output').textContent(),'4 copies');
+  for (const [id,reading] of [['angle','16°'],['time','2.25 s'],['percentage','60%'],['inline-percentage','60%']]) {
+    const example = first('#stepper-' + id + ' .example');
+    await example.locator('button').last().press('Space');
+    assert.equal(await example.locator('output').textContent(),reading);
+  }
   const tables = page.locator('#table .ss-table');
   assert.ok(await tables.evaluateAll(items => {
     const list = getComputedStyle(document.querySelector('#list .ss-list'));
@@ -817,6 +844,8 @@ async function liveComponents(page) {
     await page.selectOption('#component-phone','390');
   }
   for (const device of ['desktop','phone']) {
+    const power = await sample('Power steps',device);
+    await power.frameLocator('iframe').locator('#power-level').filter({hasText:'45%'}).waitFor();
     const toggle = await sample('Aim guide',device);
     assert.match(await toggle.innerText(), /Target\s*50 × 48/);
     assert.match(await toggle.innerText(), /Track\s*50 × 30/);
@@ -836,7 +865,10 @@ async function liveComponents(page) {
   assert.equal(await length(desktop).textContent(),'Race to 3');
   await phone.getByText('Reset').click();
   await length(phone).filter({hasText:'Race to 3'}).waitFor();
-  assert.match(await phone.innerText(),/Target\s*44 × 44/);
+  assert.match(await phone.innerText(),/Target\s*48 × 48/);
+  for (const sample of [phone,desktop]) {
+    assert.equal(await sample.frameLocator('iframe').locator('.obstepper').evaluate(row => row.offsetWidth),208);
+  }
   await page.fill('#component-search','Tab strip');
   assert.equal(await page.locator('#by-control article:visible h4').textContent(),'Tab strip');
   await page.click('#component-devices [data-mode=phone]');
@@ -899,6 +931,10 @@ async function componentCheck(page) {
   }));
   await page.click('#component-clear');
   assert.equal(await matches.count(),entries.length);
+  await index.getByRole('button',{name:'Stepper'}).click();
+  assert.deepEqual(await matches.locator('h4').allTextContents(),componentIndex.Stepper);
+  assert.deepEqual(await matches.evaluateAll(cards => cards.map(c => c.querySelectorAll('details a').length)),[9,6,9,7]);
+  await page.click('#component-clear');
   const ids = await page.locator('#moment option').evaluateAll(options => options.map(o => o.value));
   assert.deepEqual(new Set(entries.flatMap(row => row[2].split(' '))), new Set(ids));
   await page.selectOption('#component-group', 'Equipment');
