@@ -1026,7 +1026,8 @@ async function componentCheck(page) {
   const index = page.locator('#component-index');
   assert.deepEqual(await index.locator('button').allTextContents(), Object.keys(componentIndex));
   const layouts = await page.locator('#phone-layouts a').evaluateAll(links => links.map(a => a.hash));
-  assert.equal(layouts.length,4);
+  assert.equal(layouts.length,11);
+  assert.equal(new Set(layouts).size,layouts.length);
   for (const hash of layouts) assert.equal(await cards.locator('details a[href="' + hash + '"]').count(),1,hash);
   assert.deepEqual(new Set(Object.values(componentIndex).flat()), new Set(entries.map(([label]) => label)));
   await index.getByRole('button',{name:'Segmented control'}).click();
@@ -1095,11 +1096,26 @@ async function layoutChecks(page) {
       document.querySelectorAll('#moment-host [data-ready="' + id + '"]').length === 2, path.split('/')[0], {timeout:15000});
     await panel.locator('[data-device=phone]').evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
   };
-  await page.click('#phone-layouts a[href^="#state-spin-angle-jump/"]');
+  await page.click('#phone-layouts a[href="#state-spin-angle-jump/spin-panel/narrow"]');
   await panel.locator('[data-device=phone][data-ready=spin-angle-jump]').waitFor();
   await panel.locator('[data-device=desktop][data-ready=spin-angle-jump]').waitFor();
   assert.equal(await phone.locator('body').evaluate(el => el.ownerDocument.defaultView.innerWidth),320);
   assert.ok(await phone.locator('#status').evaluate(el => el.offsetWidth > 1 && el.textContent.includes('stop')));
+  for (const [path,width,selector] of [
+    ['aim-place/table/controls',320,'#ctrlbtn'],
+    ['spin-angle-jump/table/rail',390,'.game:not([data-face=open]) .cue-raised'],
+    ['lesson-draw/lesson-callout/spin',320,'.game[data-face=open] #pad'],
+    ['lesson-angle/lesson-callout/spin',320,'.game[data-face=open] #pad'],
+    ['lesson-draw/lesson-callout/landscape',568,'#obcall'],
+    ['lesson-angle/lesson-callout/landscape',568,'#obcall'],
+    ['choice-straight/choice-card/landscape',568,'#choice button']
+  ]) {
+    await page.click('#phone-layouts a[href="#state-' + path + '"]');
+    await page.waitForFunction(id =>
+      document.querySelectorAll('#moment-host [data-ready="' + id + '"]').length === 2, path.split('/')[0], {timeout:15000});
+    await phone.locator(selector).first().waitFor();
+    assert.equal(await phone.locator('body').evaluate(el => el.ownerDocument.defaultView.innerWidth),width,path);
+  }
   await page.selectOption('#component-phone','320');
   for (const [path,selector] of [
     ['toolbar/game-controls/nudge-focus','#stroke-actions'],

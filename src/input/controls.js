@@ -114,6 +114,8 @@ export function bindControls(tableEl, c, sh, view) {
   };
   const faceOpen = () => game.dataset.face === 'open';
   const right = /** @type {HTMLElement | null} */ (document.querySelector('.right'));
+  const lesson = document.getElementById('obcall');
+  const spinLesson = () => game.dataset.lesson === 'lesson-angle' || game.dataset.lesson === 'lesson-draw';
   const closeFace = () => {
     if (!faceOpen()) return;
     if (document.activeElement?.closest('.right')) /** @type {HTMLElement} */ (document.activeElement).blur();
@@ -131,16 +133,30 @@ export function bindControls(tableEl, c, sh, view) {
   };
   const openFace = () => {
     const ball = cueOnScreen(); if (!ball || !right) return;
+    // At the cushion the angle badge moves inward to stay on screen.
+    // Fit against its centre so the panel still clears the whole badge.
+    ball.y = Math.max(24, Math.min(innerHeight - 24, ball.y));
     set(false);
     game.dataset.face = 'open';
     // Fit the controls before placing them. Clamping a tall panel to the
     // viewport alone can slide it back over the cue ball.
-    const gap = faceClearance(ball);
     const near = Math.min(ball.y, innerHeight - ball.y);
-    const message = (document.getElementById('status')?.offsetHeight ?? 0) + (hint?.offsetHeight ?? 0);
+    const gap = faceClearance(ball);
+    const status = document.getElementById('status');
+    const message = (status?.offsetHeight ?? 0) + (hint?.offsetHeight ?? 0);
     // Near a rail, leave room beyond the panel for the referee as well.
     const reserve = near - gap < message + 2 * faceMargin ? message + faceMargin : 0;
-    const room = innerHeight - near - gap - faceMargin - reserve;
+    let room = innerHeight - near - gap - faceMargin - reserve;
+    // The Spin lesson has its card below the ball. Cue angle puts the
+    // directions above it, followed by the referee, then the dial.
+    const teaching = lesson && spinLesson();
+    if (teaching) {
+      const card = lesson.getBoundingClientRect();
+      if (game.dataset.lesson === 'lesson-angle') {
+        game.style.setProperty('--lesson-status', card.bottom + faceMargin + 'px');
+        room = ball.y - gap - card.bottom - 2*faceMargin - (status?.offsetHeight ?? 0);
+      } else room = card.top - faceMargin - ball.y - gap;
+    }
     game.style.setProperty('--face-room', `${room}px`);
     delete game.dataset.faceCompact;
     if (right.scrollHeight > right.clientHeight) game.dataset.faceCompact = '';
@@ -148,11 +164,14 @@ export function bindControls(tableEl, c, sh, view) {
     const [x, y] = facePlace(ball, { w: rc.width, h: rc.height }, { w: innerWidth, h: innerHeight });
     const above = Math.min(y, ball.y - gap);
     const below = innerHeight - Math.max(y + rc.height, ball.y + gap);
-    game.dataset.faceMessage = above >= below ? 'top' : 'bottom';
+    game.dataset.faceMessage = teaching || above >= below ? 'top' : 'bottom';
     game.style.setProperty('--fx', `${x}px`); game.style.setProperty('--fy', `${y}px`);
   };
   // Follow a table resize, which the view defers while a finger is down.
-  new ResizeObserver(() => { if (faceOpen() && bleeding()) openFace(); }).observe(game);
+  const refit = new ResizeObserver(() => { if (faceOpen() && bleeding()) openFace(); });
+  refit.observe(game);
+  if (lesson) refit.observe(lesson);
+  new MutationObserver(closeFace).observe(game, { attributes:true, attributeFilter:['data-lesson'] });
   /** A screen point on the table, and the length of one point there. @param {number} x @param {number} y */
   const at = (x, y) => { const p = view.toWorld(x, y), q = view.toWorld(x + 1, y); return { p, px: Math.hypot(q[0] - p[0], q[1] - p[1]) }; };
   /** Whether a press lands on the cue ball, with BALL_TAP_PX to spare for a finger. @param {PointerEvent} e */
@@ -330,7 +349,16 @@ export function bindControls(tableEl, c, sh, view) {
     if (placing()) {
       if (dropCue(c, view, view.toWorld(e.clientX, e.clientY), true)) arm(false);
     } else if (faceOpen()) closeFace();
-    else if (p.ball) { if (bleeding()) openFace(); }
+    else if (p.ball) {
+      if (bleeding()) openFace();
+      else if (spinLesson() && (e.pointerType === 'touch' || game.scrollHeight > game.clientHeight)) {
+        // On a turned phone the dial lives below the table. Honour the
+        // same lesson gesture even if the player previously hid the panel.
+        const spin = document.getElementById('spinbtn');
+        if (spin?.getAttribute('aria-pressed') === 'false') spin.click();
+        document.getElementById('shot')?.scrollIntoView({ block:'nearest' });
+      }
+    }
     else if (aimTap(e.clientX, e.clientY)) { if (bleeding()) set(false); }
     else { target = null; if (bleeding()) toggle(); }
   });

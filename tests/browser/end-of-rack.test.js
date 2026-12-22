@@ -219,7 +219,7 @@ test('phone results: Next rack is in view and Show result clears the score when 
 test('phone choices: the penalty appears once and the folded choice clears the score', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    for (const [width,height] of [[320,640],[390,844]]) {
+    for (const [width,height] of [[320,640],[390,844],[568,320]]) {
       const page = await browser.newPage({ viewport:{width,height}, hasTouch:true, isMobile:true, reducedMotion:'reduce' });
       await openTable(page, srv.url + '#play');
       await page.evaluate(() => {
@@ -232,7 +232,13 @@ test('phone choices: the penalty appears once and the folded choice clears the s
       await page.waitForSelector('#choicecard');
       const status = page.locator('#status');
       assert.equal(await status.textContent(),await page.textContent('#choiceprompt'));
+      const choices = await page.locator('#choice button').evaluateAll(buttons => buttons.map(button => {
+        const r = button.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight && button.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+      }));
+      assert.deepEqual(choices, [true,true], width + ' px: both actions reachable before scrolling');
       assert.ok((await status.boundingBox()).width <= 1, 'only the card paints the ruling');
+      if (width > height) { await page.close(); continue; } // The folded phone controls are portrait only.
       await page.tap('#choicehide');
       await page.tap('#ctrlbtn');
       await page.waitForSelector('#scoreline');

@@ -2,6 +2,7 @@ import { articleExample } from './type-measure.js';
 import { absent, components, componentId, componentIndex, componentSlug, guidance } from './component-library.js';
 import { phoneSize, states } from './moments.js';
 import { mountSample } from './component-view.js';
+import { createController } from '../src/app/controller.js';
 
 const $ = id => document.getElementById(id);
 function node(tag, text = '') {
@@ -287,12 +288,44 @@ const tiles = new Map([
 const narrow = (id, note) => ({
   ...byId.get(id), variant:'narrow', label:'Narrow phone · 320 px', narrow:true, note
 });
+const landscape = (id, label, note) => ({
+  ...byId.get(id), variant:'landscape', landscape:true, phoneSize:[568,320], label, note
+});
+const lessonSpin = (id, label, note) => ({
+  ...narrow(id,note), variant:'spin', label,
+  async run(ctx) {
+    await byId.get(id).run(ctx);
+    await ctx.wait('#obcall');
+    ctx.click('#spinbtn');
+    await ctx.wait('#pad');
+  }
+});
+const railShot = {
+  ...byId.get('spin-angle-jump'), variant:'rail', label:'35° · Spin closed', target:'.cue-raised',
+  note:'Close to the rail, the cue ball and 35° badge stay visible after Spin closes. Tap the cue ball on the phone to reopen Spin.',
+  async run({p:{controller:c},click,wait}) {
+    const shot = createController({game:'drill',seed:1}).snapshot();
+    shot.balls.find(b => !b.id).x = .9 * c.model().params.L;
+    c.restore(shot);
+    c.setElevation(35);
+    await wait('.cue-raised:not([hidden])');
+    click('#spinbtn');
+    await wait('#pad');
+    click('#spinbtn');
+  }
+};
 const extraStates = new Map([
   ['#obsetup',[narrow('setup-stop','Selecting a drill removes the opponent and match length rows. Scroll through the tiles with the footer in view.')]],
   ['#settings',[narrow('equipment','Compare the compact phone insets with the wider Equipment layout on desktop.')]],
   ['#keyhelp',[narrow('settings-keys','Descriptions stack below their keys on upright phones. Scroll up on the phone to see the touch gestures.')]],
   ['#cuecard tr.hand',[narrow('rack-game','Find the cue in hand and compare its measurements against the other rows at the narrowest width.')]],
-  ['#obcall',[narrow('lesson-held','A connected keyboard shows the held arrow in both the lesson text and the input strip.')]],
+  ['#obcall',[
+    narrow('lesson-held','A connected keyboard shows the held arrow in both the lesson text and the input strip.'),
+    lessonSpin('lesson-draw','Lesson 4 · Spin open','Choose Draw on the phone. Check that the lesson and Skip to a game remain in view.'),
+    lessonSpin('lesson-angle','Lesson 5 · Spin open','Use the dial or choose Raise to 40°. The lesson actions should stay clear of Spin.'),
+    landscape('lesson-draw','Lesson 4 · landscape','Follow the touch instructions to set Draw. Widen the phone to compare the same lesson at 844 px.'),
+    landscape('lesson-angle','Lesson 5 · landscape','Follow the touch instructions to raise the cue. Compare the dial with the desktop layout.')
+  ]],
   ['#shot',[narrow('spin-angle-jump','At 35° the jump cue is active. Check that you can read the stop shot instructions and see the cue ball with the spin panel open.')]],
   ['#push',[
     {...narrow('push-available','On the phone, first contact appears above Push out. Tap Push out to declare it.'),label:'Available · 320 px'},
@@ -304,7 +337,10 @@ const extraStates = new Map([
     ...narrow('ref-scratch','With Controls open, the ruling sits below the score. Close Controls on the phone to see the ruling on its own.'),
     run:ctx => withControls(ctx,'ref-scratch')
   }]],
-  ['#choicecard',[narrow('choice-straight','Check how the two-point penalty wraps above the actions in 14.1.')]],
+  ['#choicecard',[
+    narrow('choice-straight','Check how the two-point penalty wraps above the actions in 14.1.'),
+    landscape('choice-straight','14.1 · landscape','Compare the breaking violation at 568 and 844 px. Both decisions should stay in reach as you read the ruling.')
+  ]],
   ['#endcard',[narrow('result-match','Compare the final score and match stats. Scroll the card to reach the remaining actions on a short phone.')]],
   ['.writeup-link', [
     linkPreview('hover','Hover','.writeup-link','hover','Hover thickens the underline on desktop.'),
@@ -320,7 +356,18 @@ const extraStates = new Map([
   ]],
   ['#power',[keyboard('power-medium','#power','The ring follows the vertical track. Compare the power reading with the height of the fill.')]],
   ['#angle',[keyboard('spin-angle-jump','#angle','The focus arc follows the dial. The jump band stays visible.')]],
-  ['#table',[keyboard('aim-straight','#table','The table takes keyboard focus. Use the arrow keys to aim and load power.')]],
+  ['#table',[
+    keyboard('aim-straight','#table','The table takes keyboard focus. Use the arrow keys to aim and load power.'),
+    {...narrow('aim-place','The cue ball starts near the usual position of Controls. Tap the ball on the phone to open Spin.'),
+      target:'#table', variant:'controls', label:'Break · cue ball near Controls',
+      run({p:{controller:c}}) {
+        const {L,W} = c.model().params;
+        c.beginPlace(...c.cuePos());
+        c.dragCue(.09*L,.2*W);
+        c.endPlace();
+      }},
+    railShot
+  ]],
   ['#pad',[
     keyboard('spin-draw-2','#pad','The ring surrounds the cue ball while either tip control has focus.'),
     previewFor('spin-draw-2')('hover','Hover','#sbwrap','hover',
@@ -458,7 +505,7 @@ export function componentGallery(game) {
         a.href = '#state-' + item.id + '/' + componentSlug(label) + (item.variant ? '/' + item.variant : '');
         // Keep scripted focus out of the pair so only the keyboard preview
         // starts with a focus ring.
-        shortcuts.set(a.hash,{...item,selector:item.selector || target,fragment:a.hash,component:label,
+        shortcuts.set(a.hash,{...item,fixedSize:!!item.phoneSize,selector:item.selector || target,fragment:a.hash,component:label,
           card:card.id,keepFocus:item.keepFocus || target === '#gamebar' || label === 'Tab strip' || componentIndex['Segmented control'].includes(label)});
         list.append(a);
         if (item === items[0]) link.href = a.href;
@@ -482,7 +529,7 @@ export function componentGallery(game) {
   }
   phone.onchange = () => {
     for (const item of shortcuts.values()) {
-      if (item.variant !== 'tablet') item.phoneSize = phoneSize(item.narrow || phone.value === '320',item.landscape);
+      if (!item.fixedSize) item.phoneSize = phoneSize(item.narrow || phone.value === '320',item.landscape);
     }
     for (const row of rows) mountSample(row.cells[1],row,phone.value === '320' ? 'compact' : 'phone');
   };
