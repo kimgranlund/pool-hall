@@ -1,0 +1,48 @@
+#materials .heading > :first-child { margin-right:auto }
+#table, #material-play, #material-notes { scroll-margin-top:8rem }
+#materials .adjust { padding-top:var(--row-pad); display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)) }
+#materials .ui-select { min-width:0 }
+#materials select { text-overflow:ellipsis }
+#materials #measurement { margin:var(--row-pad) 0 0; font-variant-numeric:tabular-nums }
+#materials #layers { margin-top:var(--caption-gap); gap:var(--control-pad) }
+#study-reset { margin-left:auto }
+#material-play { border-top:1px solid var(--edge); margin-top:var(--panel-pad) }
+#material-play .heading, #material-notes { padding-bottom:var(--group-gap) }
+#material-games { display:grid; gap:var(--group-gap); margin-bottom:var(--row-pad) }
+#material-games + p { margin-bottom:var(--panel-pad) }
+#material-games[data-layout=both] { grid-template-columns:minmax(0, 2.1fr) minmax(0,1fr) }
+#material-games article { min-width:0 }
+#material-games [data-device=phone] { width:min(100%,390px); margin-inline:auto }
+#material-games .view-heading { gap:var(--caption-gap); flex-wrap:wrap }
+#material-status { min-height:1.5em }
+#material-notes { border-top:1px solid var(--edge) }
+#materials details .notes { margin-top:var(--caption-gap) }
+#materials details p { max-width:80ch; color:var(--mute) }
+#materials #layer { max-width:100% }
+@media(max-width:920px) {
+  #materials .adjust { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #materials .adjust label:nth-child(3):last-child { grid-column:1 / -1 }
+  #material-games[data-layout=both] { grid-template-columns:minmax(0,1fr) }
+  #material-play .tools > .ui-select { flex:1 1 auto }
+}
+@media(max-width:720px) {
+  #table, #material-play, #material-notes { scroll-margin-top:9rem }
+  #materials .heading { gap:var(--row-pad) }
+  #materials h2 { flex-basis:100% }
+  #materials .icon-mode { flex-basis:100% }
+  #materials .icon-mode button { padding:0 var(--seg-pad); font-size:var(--text-m) }
+  #materials #study-reset { grid-column:1 / -1; width:100%; margin-block-start:var(--caption-gap) }
+  #materials #layers { display:grid; grid-template-columns:1fr 1fr; gap:var(--seg-pad); font-size:var(--text-m) }
+  #materials #layers input { flex:none; margin:0 }
+  #materials .adjust { gap:var(--row-pad) }
+  #materials .adjust output { font-size:var(--text-m) }
+  #materials .adjust select { font-size:var(--text-m); padding-left:var(--row-pad) }
+  #material-play .tools > .ui-select { flex-basis:100% }
+}
+@media(max-width:520px) {
+  #materials #cue-tools label:nth-child(-n+2), #materials #light-tools label { grid-column:1 / -1 }
+  #materials .ui-select select { width:100% }
+}
+@media(max-width:380px) {
+  #materials #views button { font-size:var(--text-s) }
+}

@@ -21,7 +21,7 @@ App
 - `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
 - `preview.test.js`: the aim preview ends where the shot ends.
 - `replay.test.js`: a replay shows what live play showed, at any rate.
-- `audio.test.js`: the audio layer against a recording fake context: nothing before the first gesture, each sound at its time inside the frame, the voice cap, off and hidden, the pulse spectrum and what it makes brighter or duller.
+- `audio.test.js`: the audio layer against a recording fake context: nothing before the first gesture, each sound at its time inside the frame, the voice cap, off and hidden, the pulse spectrum, replay repeatability, attack levels and pocket decay.
 - `sound-tools.test.js`: the sound tools: a rendered voice reads back through the analyser with its modes and decays, and the voice sheet and the break render.
 - `sound.test.js`: sound events: a contact's speed against the speed the shot was set up with, through both ports; the break the same through each, under the cap; a replay sounds what live play did, at any rate.
 - `shotcode.test.js`: shot links round-trip exactly and replay the shot; `VERSION` agrees with the fixture (a Kim path).
@@ -41,6 +41,7 @@ Input
 
 The repo's own checks
 - `boundaries.test.js`: which layer may import which.
+- `css-architecture.test.js`: source coverage, selector analysis, component ownership and layer conventions.
 - `css-motion.test.js`: the checkable rules of `.claude/rules/css-motion.md`, each with a planted fault.
 - `tokens.test.js`: `tokens.json` against the `:root` rule and the chrome CSS.
 - `social-preview.test.js`: the link preview image the page names exists, is the declared size, and is published by the Pages workflow.

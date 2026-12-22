@@ -1,0 +1,97 @@
+[hidden] { display:none !important }
+button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)),input,textarea { color:inherit; font:inherit }
+button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)) { padding:0; background:none; border:0; cursor:pointer }
+button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button)):disabled { cursor:default }
+a { text-underline-offset:.2em }
+h1,h2,h3,p { margin:0 }
+h1,h2 { font:800 var(--text-xl)/var(--title-line) var(--font-display); font-stretch:80%; letter-spacing:-.02em }
+h1 { font-size:var(--text-h1) }
+:is(:focus-visible,[data-look=focus]):where(:not(.ui-switch__input,.ui-segmented__input):not(.ui-select__input):not(.ui-tabs__tab,.ui-segmented__item,.ui-button)) { outline:3px solid var(--focus); outline-offset:2px }
+.section-heading,.restore-one,#restore { display:flex; align-items:center; gap:var(--caption-gap) }
+.section-heading a,#contents a { text-decoration:none; color:inherit }
+#restore,.restore-one { min-height:44px; font:600 var(--text-m)/var(--control-line) var(--font-ui); color:var(--mute) }
+#restore,.restore-one { margin-left:auto }
+.restore-one svg { width:18px; height:18px }
+.mast .ui-select { display:none }
+.width-choice {
+  display:flex; margin-left:auto; gap:var(--seg-pad); padding:var(--seg-pad);
+  border-radius:var(--radius-pill); background:var(--bg2)
+}
+.width-choice button {
+  min-height:40px; padding-inline:var(--control-pad); border-radius:var(--radius-pill);
+  font:600 var(--text-m)/var(--control-line) var(--font-ui); color:var(--mute)
+}
+.width-choice button[aria-pressed=true] { background:var(--ivory); color:var(--inverse) }
+.width-choice button:focus-visible { outline-offset:-4px; outline-color:currentColor }
+@media (width > 940px) { #restore { margin-left:0 } }
+#find { flex:none; width:100%; height:var(--control-h); border:1px solid var(--edge); border-radius:var(--radius-pill); background:var(--bg2); padding-inline:calc(var(--control-pad) - 1px); font-size:var(--text-m) }
+#find::placeholder { color:var(--mute) }
+#contents { margin:var(--group-gap) -6px 0; padding:0 6px 48px; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; overscroll-behavior:contain }
+#contents h2 { color:var(--mute); text-transform:uppercase; letter-spacing:var(--caps-space); font:600 var(--text-s)/var(--caption-line) var(--font-ui); padding:var(--row-pad) var(--row-pad) var(--caption-gap) }
+#contents div+div { margin-top:var(--row-pad) }
+#contents a { display:flex; align-items:center; min-height:38px; padding:0 var(--row-pad); border-radius:var(--radius-s); font:500 var(--text-m)/var(--control-line) var(--font-ui) }
+#contents a[aria-current] { background:var(--bg2); color:var(--accent); font-weight:600 }
+#no-results { margin:var(--group-gap) auto; font-size:var(--text-m); color:var(--mute) }
+.introduction { padding:0 0 36px; max-width:62ch }
+.introduction p { margin-top:var(--row-pad); color:var(--mute) }
+/* 390 px phone viewport less the same two gutters as the narrow layout. */
+#catalog { container:catalog / inline-size }
+@media (width > 940px) {
+  #catalog.phone { max-width:calc(390px - 2 * var(--control-pad)); margin-inline:auto }
+}
+.component { scroll-margin-top:78px; padding:var(--panel-pad) 0 40px; border-top:1px solid var(--edge) }
+.component:focus { outline:none }
+.component:focus-visible h2 a { text-decoration:underline }
+.input-states { display:flex; flex-wrap:wrap; gap:0 var(--group-gap); margin-top:var(--caption-gap) }
+.input-states a { display:flex; align-items:center; min-height:44px; font:600 var(--text-m)/var(--control-line) var(--font-ui) }
+.sample-options,.button-heading { display:flex; align-items:center; gap:var(--group-gap); flex-wrap:wrap }
+.sample-options { margin-top:var(--caption-gap) }
+.sample-options .ui-select { width:min(100%,214px) }
+.button-heading { justify-content:space-between; margin-bottom:var(--row-pad) }
+.button-heading a { display:flex; align-items:center; min-height:44px; color:var(--mute); font:600 var(--text-m)/var(--control-line) var(--font-ui) }
+.button-heading a:hover { color:var(--ivory) }
+.variant .button-heading h3 { margin:0 }
+#toolbar .stage { align-items:flex-start }
+.toolbar-disclosure {
+  --bar-h:calc(var(--control-h) + 2 * var(--bar-pad) + 2px);
+  display:grid; justify-items:start; gap:var(--caption-gap)
+}
+.button-disclosure { display:grid; justify-items:start; gap:var(--row-pad); align-self:start }
+.stage:has(> [data-variant=inverted]) { padding:var(--row-pad); border-radius:var(--radius-s); background:var(--ivory) }
+.sample-finish { gap:var(--caption-gap); font:600 var(--text-m)/var(--control-line) var(--font-ui) }
+.input-states a:hover { color:var(--accent) }
+.input-states+.variants .variant:first-child { margin-top:var(--row-pad) }
+.variant { margin-top:var(--panel-pad) }
+.variant+.variant { border-top:1px solid var(--fine-line); padding-top:var(--panel-pad) }
+.variant h3 { font:600 var(--text-body)/var(--reading-line) var(--font-ui); margin-bottom:var(--group-gap) }
+.examples { display:grid; gap:var(--panel-pad) var(--group-gap); grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--minimum)),1fr)) }
+.example { min-width:0; display:flex; flex-direction:column; gap:var(--row-pad) }
+.state-name { color:var(--mute); font:500 var(--text-m)/var(--control-line) var(--font-ui) }
+.stage { display:flex; align-items:center; min-height:var(--control-h); gap:var(--caption-gap); flex:1 }
+.stage > * { max-width:100% }
+@media (hover:hover) {
+  #contents a:hover,.mast a:hover,#restore:hover,.restore-one:hover { color:var(--ivory) }
+  .width-choice button[aria-pressed=false]:hover { background:var(--face-hover); color:var(--ivory) }
+  #contents a:hover { background:var(--bg2) }
+  .section-heading a:hover { text-decoration:underline }
+}
+@media (pointer:coarse) { #contents a { min-height:44px } }
+@media (max-width:940px) {
+  .mast .ui-select { display:inline-grid; width:min(50%,280px) }
+  .mast .ui-select #jump { font-size:var(--text-m) }
+  .component { scroll-margin-top:72px }
+  .introduction { padding-bottom:var(--panel-pad) }
+}
+@media (max-width:560px) {
+  .mast .ui-select { flex:1; width:auto; max-width:240px }
+  .mast .ui-select #jump { padding-inline-start:var(--row-pad) }
+}
+@container catalog (max-width:524px) {
+  .component { padding:var(--group-gap) 0 var(--panel-pad) }
+  .variant { margin-top:var(--group-gap) }
+  .variant+.variant { padding-top:var(--group-gap) }
+  .examples { column-gap:var(--row-pad) }
+}
+@media (max-width:356px) {
+  .mast .ui-select { --caret-inset:var(--seg-pad) }
+}

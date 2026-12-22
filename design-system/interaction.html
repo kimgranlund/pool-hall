@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Interaction · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="interaction.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="interaction">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <section id="interaction">
+    <div class="heading"><h1>Interaction design</h1><a href="#review-method">Usage guidelines ↓</a><a href="#interaction-practice">Stroke practice ↓</a></div>
+    <p class="intro">Try <span id="review-count"></span> actions in the game. Choose Both to play the desktop and phone tables independently. See <a href="#review-limits">known limits</a>.</p>
+    <details id="review-index">
+      <summary>Find an interaction <small id="review-total"></small></summary>
+      <input type="search" id="review-search" aria-label="Find an interaction" placeholder="Search actions, keys or feedback">
+      <div id="review-matches" class="caption" role="status"></div>
+      <div id="review-list"></div>
+    </details>
+    <div id="review">
+      <div id="review-nav" class="tools">
+        <select id="review-category" aria-label="Interaction group"></select>
+        <select id="review-action" aria-label="Interaction"></select>
+        <div class="review-step">
+          <button id="review-prev" aria-label="Previous interaction">←</button>
+          <span class="caption" id="review-number"></span>
+          <button id="review-next" aria-label="Next interaction">→</button>
+        </div>
+        <div id="review-devices" class="icon-mode" role="group" aria-label="Game layouts">
+          <button data-view="desktop">Desktop</button><button data-view="phone">Phone</button><button data-view="both">Both</button>
+        </div>
+      </div>
+      <div id="review-description" aria-live="polite" aria-atomic="true">
+        <div class="review-heading"><span class="caption" id="review-group"></span><h3 id="review-title"></h3></div>
+        <div class="review-steps" id="review-steps">
+          <div><b>Desktop</b><p id="review-desktop"></p></div>
+          <div><b>Phone</b><p id="review-phone"></p></div>
+          <div><b>Watch for</b><p id="review-response"></p></div>
+        </div>
+        <p id="review-guideline"><strong>Usage</strong> <span id="review-usage"></span></p>
+      </div>
+      <div id="review-start" class="tools">
+        <label for="review-state">Starting state</label>
+        <select id="review-state"></select>
+        <a id="review-inspect" class="caption">Inspect controls ↑</a>
+        <button id="review-reset">Reset</button>
+      </div>
+      <p id="review-note" class="caption" hidden></p>
+      <div id="review-tables"></div>
+      <div class="controls" id="review-footer">
+        <a class="caption" href="#review-nav">↑ Choose an action</a>
+        <button id="review-continue">Next action →</button>
+      </div>
+      <p class="caption">Choose 1∶1 for actual size. Phone changes the layout. Use a touchscreen for touch gestures. Below each game you can see the last input, the control’s size in CSS pixels and the latest status message.</p>
+      <p class="caption">Reset restores the starting position. Narrow and Widen resize a running table. Switching actions, states or layouts starts a fresh game. Profiles and copies stay inside the example.</p>
+    </div>
+    <details id="review-method" open>
+      <summary>Usage guidelines</summary>
+      <div class="notes" id="review-evidence">
+        <div><h3>Protect the shot</h3>
+          <p><a href="#try-replay-protect-the-live-rack">Undo during replay</a> stays disabled until you return to the live table. Use <a href="#try-replay-pause-and-resume">Pause</a> to inspect a frame. Release Space before playback ends to avoid firing a loaded shot.</p>
+          <p>Use Escape to <a href="#try-power-cancel-on-the-bar">cancel a power drag</a>. After a precision change, sliding back can leave power loaded. An interrupted <a href="#try-aim-cancel-placement">cue ball placement</a> restores the starting position.</p>
+        </div>
+        <div><h3>Keep precision predictable</h3>
+          <p><a href="#try-spin-grab-the-chalk-dot">Grab the tip 3 px below centre</a> and move sideways. Side spin changes while draw stays put. Check both values with the two named sliders.</p>
+          <p>Measure the hit area at 1∶1. Aim for at least 24 CSS px with a mouse and 44 with a coarse pointer. Check the <a href="#try-toolbar-identify-a-button">phone toolbar</a> and the <a href="#try-referee-dismiss-a-ruling">referee card</a> first.</p>
+        </div>
+        <div><h3>Keep context</h3>
+          <p>Use hover only with a pointer that supports it. Keep selected, open and disabled controls distinct. A tap on the spin face leaves the angle marks at rest. A swipe shows them while the cue angle changes.</p>
+          <p><a href="#try-game-shelf-open-more-options">More options</a> carries the chosen game into Settings. Done brings your edits back to the shelf. Keep Tab inside the <a href="#try-game-shelf-stay-inside-the-shelf">game shelf</a> and let Escape dismiss <a href="#try-replay-dismiss-more-during-replay">More</a> before it stops replay.</p>
+          <p>Rotate the <a href="#try-choices-choose-a-foot-corner">one-pocket choices</a> and <a href="#try-score-follow-a-practice-target">practice targets</a> with the table. Describe the corner the player sees.</p>
+        </div>
+      </div>
+      <p><a href="interaction-audit.md">Review evidence and known limits</a> · <a href="../src/input/bindings.js">Game bindings</a> · <a href="../src/input/gestures.js">Gesture thresholds</a></p>
+    </details>
+    <details id="review-limits">
+      <summary>Known limits</summary>
+      <p>These behaviours are reproducible in the current game. Use the examples below to try them without changing a saved match.</p>
+      <div class="notes">
+        <div><h3>Unintended shots</h3>
+          <p><a href="#try-power-drag-the-power-bar">Power bar</a> · Drag up from the middle and release partway. The bar can shoot even though the instructions say to pull down.</p>
+          <p><a href="#try-power-call-off-a-stroke">Cancelling a pull</a> · Add Shift on the way back. The cue or power bar can still fire at the starting point. Press Escape before release.</p>
+          <p><a href="#try-replay-stop-or-finish/replay-stopped">Replay ending</a> · Load power with R, then press P. Holding Space to resume near the last frame can fire the next shot. Use the pause button instead.</p>
+          <p><a href="#try-welcome-start-the-lessons">Welcome</a> · A modifier drag on exposed cloth can shoot behind the card. Choosing Show me while the balls roll can leave Aim blank.</p>
+        </div>
+        <div><h3>Changing modes</h3>
+          <p><a href="#try-power-drag-the-power-bar/power-medium">Fine</a> · Fine scales a cue pull. The power bar still uses full sensitivity even when the readout says ×0.1.</p>
+          <p><a href="#try-lessons-leave-a-lesson">Leaving a lesson</a> · Switching games through Settings can leave the lesson over a new rack and hide the score. Use Skip to a game.</p>
+          <p><a href="#try-lessons-line-up-the-first-shot">Undo after a lesson</a> · Leaving a lesson through the shelf, starting a game and immediately undoing can bring back the drill without instructions.</p>
+        </div>
+        <div><h3>Visibility and focus</h3>
+          <p><a href="#try-toolbar-open-more">Hidden menu</a> · On a phone with a keyboard, press H with More open. The menu can disappear and still block shortcuts. Escape clears it.</p>
+          <p><a href="#try-replay-recover-a-refused-copy">Retry</a> · In Chromium, a successful retry removes the focused button. Keyboard focus falls back to the page.</p>
+        </div>
+      </div>
+    </details>
+    <div class="heading" id="interaction-practice"><h3>Stroke practice</h3><a href="#interaction-gestures">Gestures ↓</a><a href="patterns.html#moments">Control states ↗</a></div>
+    <p class="intro">Turn the cue with the left arrow, then try the same step with Shift. Watch the angle change in the game. You can press the keys below or play directly on the table.</p>
+    <div class="tools">
+      <div id="interaction-devices" class="icon-mode" role="group" aria-label="Practice table layout">
+        <button data-view="desktop">Desktop</button><button data-view="phone">Phone</button>
+      </div>
+      <button id="interaction-reset">Reset rack</button>
+    </div>
+    <div id="interaction-demo">
+      <div id="interaction-game"></div>
+      <div>
+        <div class="view-heading">
+          <h3>Stroke controls</h3>
+          <button id="interaction-fine" aria-pressed="false">Shift</button>
+        </div>
+        <fieldset id="interaction-keys" aria-label="Play with the shot keys" disabled>
+          <div id="interaction-steps"></div>
+          <div class="controls">
+            <span id="interaction-mode" role="status">Preparing table…</span>
+            <button class="primary" id="interaction-shoot"></button>
+          </div>
+        </fieldset>
+        <p class="caption">The Shift toggle makes these key buttons take finer steps. Hold Shift for the same effect on your keyboard. Tip offsets use the cue ball radius (R). Positive values move the tip right or up. The rack starts with half power loaded.</p>
+      </div>
+    </div>
+    <p class="caption">The layout switch starts a new rack. Each layout uses your own pointer or touch screen. Keys show US positions. <a href="patterns.html#state-settings-keys">All game bindings</a></p>
+    <div class="notes" id="interaction-gestures">
+      <div><h3>Turn the cue</h3>
+        <p>Drag across the cloth to rotate the aim around the cue ball. A plain drag starts at <span id="interaction-drag"></span>. This keeps a small wobble from changing the shot.</p>
+        <p>Select an object ball and then a pocket to line up the cut. Drag farther from the cue ball for finer control. The cut uses geometry alone, so allow for throw.</p>
+      </div>
+      <div><h3>Set the tip</h3>
+        <p>Open Spin on the toolbar or tap the cue ball in the phone layout. Move the tip on the face for spin. Drag the rim to change the cue angle.</p>
+        <p>Choose Draw twice to move from <span id="interaction-draw"></span>. Stop returns to centre. Tap empty cloth to close the phone face. After each stroke the tip resets and the cue angle stays.</p>
+      </div>
+      <div><h3>Release or cancel</h3>
+        <p>Hold <span id="interaction-mod"></span> and drag in any direction to load power. Release the pointer to shoot. To cancel, let go of the key first or press Esc. The previous power returns.</p>
+        <p>Use the power steps and Shoot for a stroke without dragging. With a finger, pull straight back along the cue. Keep the same precision and slide forward to zero before lifting to cancel. Once the balls stop, use Undo to return to the previous position.</p>
+      </div>
+    </div>
+    <details>
+      <summary>What takes priority?</summary>
+      <p>With Place cue ball active, the next tap chooses a position. A marked pocket takes a call when the game asks for one. In the Aim lesson, the ring is an aiming target. Otherwise the game checks the cue ball, an object ball, a pocket after a ball and finally bare cloth. In full bleed, empty cloth toggles the score and toolbar. A tap needs one pointer moving <span id="interaction-tap"></span>.</p>
+      <p>While the balls move, the game ignores shot keys. In <a href="patterns.html#state-replay-playing">replay</a>, Space pauses or resumes, the left and right arrows seek by <span id="interaction-seek"></span> and Esc returns to play. A focused button keeps its own activation key.</p>
+      <p>See <a href="../src/input/bindings.js">key bindings</a>, <a href="../src/input/gestures.js">steps and thresholds</a>, <a href="../src/input/table.js">drag handling</a> and <a href="../src/input/controls.js">tap handling</a>.</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

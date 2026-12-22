@@ -60,15 +60,16 @@ function drawPreview(o, M, pv) {
  * @param {HTMLElement} root @param {Mapping} M @param {Model} m @param {HTMLElement[]} lampGroups
  * @param {{ xmin: number, xmax: number, ymin: number, ymax: number, show: number } | null} [onScreen] full bleed: the world x and y
  *   ranges on screen, and the px of each pocket's mark kept inside them
+ * @param {(text: string) => string} [pocketText]
  */
-export function buildOverlay(root, M, m, lampGroups, onScreen = null) {
+export function buildOverlay(root, M, m, lampGroups, onScreen = null, pocketText = text => text) {
   const ov = el('overlay', root);
   const headLine = el('headline', ov);
   headLine.style.cssText = `left:${M.X(m.params.L/4)}px;top:${M.Y(m.params.W)}px;height:${m.params.W*M.k}px`;
   const drillRing = el('drillring', ov); drillRing.style.display = 'none';
   const guideLine = el('guide', ov), objLine0 = el('guide obj nothrow', ov), objLine = el('guide obj', ov), ghost = el('ghost', ov), callRing = el('callring', ov);
   const pmarks = m.table.pockets.map(p => {
-    const e = el('pmark', root), d = 2*p.r*M.k*1.05; e.title = 'Call ' + p.name; e.dataset.pocket = String(p.i);
+    const e = el('pmark', root), d = 2*p.r*M.k*1.05; e.title = pocketText(p.name); e.dataset.pocket = String(p.i);
     // a pocket cut by the screen edge keeps `show` px of its mark on screen to press, moved in only as far as that needs
     const inset = onScreen ? (onScreen.show - d/2)/M.k : 0;
     /** @param {number} v @param {number} lo @param {number} hi */ const keep = (v, lo, hi) => Math.min(hi - inset, Math.max(lo + inset, v));
@@ -82,7 +83,7 @@ export function buildOverlay(root, M, m, lampGroups, onScreen = null) {
     e.style.cssText = `display:none;opacity:.55;background:repeating-linear-gradient(90deg,${col} 0 3px,transparent 3px 7px)`; return e; });
   const preview = { cue: segs('rgba(255,255,255,.8)'), obj: segs('rgba(255,236,170,.85)') };
   const traceDots = Array.from({ length: TRACE_DOTS }, () => { const d = el('trace', ov); d.style.display = 'none'; return d; });
-  return { ov, preview, drillRing, drillKey: '', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueShadows: /** @type {HTMLElement[]} */ ([]), cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), lampGroups };
+  return { root, ov, preview, drillRing, drillKey: '', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueShadows: /** @type {HTMLElement[]} */ ([]), cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), lampGroups };
 }
 /** @typedef {ReturnType<typeof buildOverlay>} Overlay */
 
@@ -110,14 +111,30 @@ export function addTrace(o, M, pts) {
 /** @param {Overlay} o */
 export function clearTrace(o) { o.traceDots.forEach(d => d.style.display = 'none'); o.traceIdx = 0; }
 
+/** The equipped cue can change with the seat, cue angle or a restored position.
+ *  @param {HTMLElement} table @param {Model} model */
+export function paintEquipment(table, model) {
+  const data = table.dataset;
+  const { shaft, tip } = model.cueBuild;
+  if (data.cuePaint !== shaft) data.cuePaint = shaft;
+  if (data.tipPaint !== tip) data.tipPaint = tip;
+  if (data.clothPaint !== model.params.cloth) data.clothPaint = model.params.cloth;
+}
+
 /**
  * @param {Overlay} o @param {Mapping} M @param {Model} m @param {Lamp[]} LAMPS @param {{ guide: boolean }} opts
  */
 export function renderOverlay(o, M, m, LAMPS, opts) {
+  paintEquipment(o.root, m);
   const live = m.mode !== 'run', ct = m.callType, st = m.match;
-  // calls; a drill marks the pocket its object ball must go in
+  // One-pocket offers the two foot corners until the breaker chooses one.
   const dp = st.drill?.pocket ?? null;
-  o.pmarks.forEach((e, i) => { e.style.display = live && (ct !== 'none' || dp === i) ? '' : 'none'; e.classList.toggle('on', m.picks.pocket === i || dp === i); });
+  o.pmarks.forEach((e, i) => {
+    const offered = st.choice?.options.some(option => option.id === `pocket:${i}`);
+    const marked = dp === i || !!offered;
+    e.style.display = live && (ct !== 'none' || marked) ? '' : 'none';
+    e.classList.toggle('on', m.picks.pocket === i || marked);
+  });
   // a drill's ring, where the cue ball should stop: placed once per layout
   const t = st.drill?.target ?? null, tk = t ? `${t.x},${t.y},${t.r},${M.k}` : '';
   if (tk !== o.drillKey) {

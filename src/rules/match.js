@@ -2,7 +2,7 @@
 // the inputs are never mutated, so undo is a stored value and the state can cross a worker.
 
 import { GAMES } from './games/index.js';
-import { FOOT_POCKETS, kitchenX, resetCue, spot } from './layout.js';
+import { FOOT_POCKETS, footSpot, kitchenX, resetCue, spot } from './layout.js';
 import { TAKE_OR_GIVE, note, other, shooter } from './outcome.js';
 import { cloneBall } from '../physics/ball.js';
 import { drillNext, newDrill } from './drills.js';
@@ -145,8 +145,21 @@ export function resolve(prev, balls, shot, ctx) {
   st.msg = ''; st.inHand = 'none'; st.foul = null;
   // an object ball that left the table goes back on the foot spot before the game looks at the board (a simplification:
   // WPA leaves a jumped ball off in 9-ball and 10-ball and loses 8-ball on a jumped 8; here it is spotted and the shot is a foul)
-  for (const id of shot.jumped) if (board.balls.some(b => b.id === id && !b.on)) spot(board, id, ctx.params);
+  delete st.returned;
+  for (const id of shot.jumped) {
+    if (!board.balls.some(b => b.id === id && !b.on)) continue;
+    spot(board, id, ctx.params);
+    (st.returned ??= []).push(id);
+  }
   GAMES[st.game].resolve(st, board, shot, ctx);
+  for (const id of st.returned ?? []) {
+    const ball = board.balls.find(b => b.id === id && b.on);
+    if (!ball) continue;
+    const foot = footSpot(ctx.params);
+    const place = ball.x === foot.x && ball.y === foot.y ? 'on the foot spot'
+      : ball.y === foot.y ? 'on the long string near the foot spot' : 'on the table';
+    st.msg += ` The ${id} is back ${place}.`;
+  }
   tally(prev, st, shot, board);
   return { state: st, balls: board.balls };
 }

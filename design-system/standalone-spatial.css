@@ -1,0 +1,149 @@
+.sp-dial,.sp-pad,.sp-horizontal,.sp-vertical,.sp-marker {
+  --sp-track:var(--edge-strong);
+  --sp-fill:var(--ivory);
+  --sp-knob:var(--ivory);
+  touch-action:none;
+  user-select:none;
+  cursor:pointer;
+}
+.sp-dial,.sp-pad,.sp-marker { position:relative }
+.sp-dial,.sp-pad { cursor:grab }
+.sp-dial[aria-disabled],.sp-pad[aria-disabled],.sp-level input:disabled,.sp-marker:disabled {
+  opacity:.45;
+  cursor:default;
+}
+:is(.sp-dial,.sp-pad,.sp-level input,.sp-marker)[data-look=hover] { --sp-track:var(--mute); --sp-fill:var(--ivory-hover) }
+@media(hover:hover) {
+  :is(.sp-dial,.sp-pad,.sp-level input,.sp-marker):hover:not(:disabled,[aria-disabled]) {
+    --sp-track:var(--mute);
+    --sp-fill:var(--ivory-hover);
+  }
+}
+:is(.sp-dial,.sp-pad,.sp-level input,.sp-marker):is(:active,[data-look=active]):not(:disabled,[aria-disabled]) {
+  --sp-fill:var(--accent);
+  cursor:grabbing;
+}
+.sp-dial,.sp-marker,.sp-horizontal,.sp-vertical { border-radius:var(--radius-pill) }
+
+/* The tick marks and thumb use the same origin as the 270-degree sweep. */
+.sp-dial {
+  width:132px;
+  height:132px;
+  display:grid;
+  place-items:center;
+  /* Leave room for the thumb between the track and the focus outline. */
+  border:7px solid transparent;
+  background:conic-gradient(from 225deg,var(--sp-fill) var(--sp-sweep),var(--sp-track) 0 270deg,transparent 0) padding-box;
+  font:700 var(--text-xl)/1 var(--font-display);
+  font-variant-numeric:tabular-nums;
+  color:var(--ink);
+}
+.sp-dial span {
+  display:grid;
+  place-items:center;
+  width:106px;
+  height:106px;
+  border-radius:inherit;
+  background:var(--bg2);
+}
+.sp-dial::before,.sp-dial::after { content:""; position:absolute; border-radius:inherit }
+.sp-dial::before {
+  inset:var(--row-pad);
+  background:repeating-conic-gradient(from 224deg,var(--dial-tick) 0 2deg,transparent 2deg 15deg);
+  clip-path:polygon(0 0,100% 0,100% 100%,95% 100%,50% 55%,5% 100%,0 100%);
+  mask:radial-gradient(closest-side,transparent calc(100% - 6px),var(--ink) 0);
+}
+.sp-dial::after {
+  width:16px;
+  height:16px;
+  background:var(--sp-knob);
+  border:2px solid var(--bg);
+  box-shadow:var(--shadow-knob);
+  transform:rotate(calc(225deg + var(--sp-sweep))) translateY(-56px);
+}
+
+.sp-marker { width:var(--control-h); height:var(--control-h); padding:0; border:0; background:none; display:grid; place-items:center }
+.sp-marker::before,.sp-marker::after { content:""; border-radius:inherit; position:absolute }
+.sp-marker::before { inset:6px; border:2px solid var(--sp-track) }
+.sp-marker::after { width:8px; height:8px; background:var(--sp-fill) }
+.sp-marker[aria-pressed=true]::before,.sp-marker:is(:active,[data-look=active]):enabled::before {
+  border:3px solid var(--accent);
+  box-shadow:var(--glow-accent);
+}
+.sp-marker[aria-pressed=true]::after { width:14px; height:14px; background:var(--accent) }
+
+.sp-level,.sp-position { display:grid; justify-items:center; gap:var(--caption-gap) }
+.sp-reading { color:var(--mute); font:500 var(--text-s)/var(--caption-line) var(--font-mono); white-space:pre }
+.sp-pad {
+  width:198px;
+  height:132px;
+  border:1px solid var(--sp-track);
+  border-radius:var(--radius-m);
+  background:var(--bg);
+}
+.sp-pad input { position:absolute; inset:0; margin:0; width:100%; height:100%; opacity:0; pointer-events:none }
+.sp-pad:has(:focus-visible) { outline:3px solid var(--focus); outline-offset:2px }
+.sp-pad:has(input:first-of-type:focus-visible) + .sp-reading span:first-child,
+.sp-pad:has(input:last-of-type:focus-visible) + .sp-reading span:last-child { color:var(--accent) }
+.sp-field {
+  position:absolute;
+  inset:var(--row-pad);
+  background:radial-gradient(var(--line) 1px,transparent 1px) center/12px 12px;
+}
+.sp-field::before,.sp-field::after,.sp-field span { content:""; position:absolute; background:var(--sp-fill) }
+.sp-field::before { top:var(--sp-y); width:100%; height:1px; opacity:.55 }
+.sp-field::after { left:var(--sp-x); height:100%; width:1px; opacity:.55 }
+.sp-field span {
+  left:var(--sp-x);
+  top:var(--sp-y);
+  transform:translate(-50%,-50%);
+  z-index:1;
+  width:16px;
+  height:16px;
+  border:2px solid var(--bg);
+  box-shadow:var(--shadow-knob);
+  border-radius:var(--radius-pill);
+}
+
+/* Keep native range semantics and keyboard behaviour in both orientations. */
+.sp-horizontal,.sp-vertical { appearance:none; margin:0; padding:0 }
+.sp-horizontal {
+  width:168px;
+  height:44px;
+  border:0;
+  background:linear-gradient(to right,var(--sp-fill) var(--sp-level),var(--sp-track) 0) center/100% 4px no-repeat;
+}
+.sp-vertical {
+  width:var(--control-h);
+  height:144px;
+  /* Leave the focus ring room at both ends of the level. */
+  margin:var(--row-pad) 0;
+  writing-mode:vertical-lr;
+  direction:rtl;
+  border:1px solid var(--sp-track);
+  background:linear-gradient(to top,var(--sp-fill) var(--sp-level),var(--face) 0);
+  cursor:ns-resize;
+}
+.sp-horizontal::-webkit-slider-thumb { appearance:none; width:16px; height:16px; border-radius:var(--radius-pill); background:var(--sp-fill); box-shadow:var(--shadow-knob) }
+.sp-horizontal::-moz-range-thumb { width:16px; height:16px; border:0; border-radius:var(--radius-pill); background:var(--sp-fill); box-shadow:var(--shadow-knob) }
+.sp-vertical::-webkit-slider-thumb { appearance:none; width:100%; height:1px; background:transparent }
+.sp-vertical::-moz-range-thumb { width:100%; height:1px; border:0; background:transparent }
+
+/* Paint the ring on the moving thumb. The vertical level has a 1 px
+   thumb at the fill boundary, so give it a visible centre on focus
+   without changing its travel or the pointer's value mapping. */
+.sp-level input:is(:focus-visible,[data-look=focus]) { outline:none }
+.sp-horizontal:is(:focus-visible,[data-look=focus]) {
+  --thumb-ring:0 0 0 2px var(--bg),0 0 0 5px var(--focus),0 0 0 6px var(--bg);
+}
+.sp-horizontal:is(:focus-visible,[data-look=focus])::-webkit-slider-thumb { box-shadow:var(--thumb-ring) }
+.sp-horizontal:is(:focus-visible,[data-look=focus])::-moz-range-thumb { box-shadow:var(--thumb-ring) }
+.sp-vertical:is(:focus-visible,[data-look=focus]) {
+  --thumb-ring:0 0 0 7.5px var(--focus),0 0 0 9.5px var(--bg),0 0 0 12.5px var(--focus),0 0 0 14px var(--bg);
+}
+.sp-vertical:is(:focus-visible,[data-look=focus])::-webkit-slider-thumb { width:1px; border-radius:50%; background:var(--focus); box-shadow:var(--thumb-ring) }
+.sp-vertical:is(:focus-visible,[data-look=focus])::-moz-range-thumb { width:1px; border-radius:50%; background:var(--focus); box-shadow:var(--thumb-ring) }
+@media (forced-colors:active) {
+  .sp-level input:is(:focus-visible,[data-look=focus])::-webkit-slider-thumb { outline:3px solid Highlight; outline-offset:2px }
+  .sp-level input:is(:focus-visible,[data-look=focus])::-moz-range-thumb { outline:3px solid Highlight; outline-offset:2px }
+}

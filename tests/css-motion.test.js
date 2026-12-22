@@ -4,12 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gameSheet } from '../design-system/css-inventory.js';
+import { sharedFiles } from '../design-system/style-sources.js';
 
 const root = new URL('../', import.meta.url);
-const html = readFileSync(new URL('index.html', root), 'utf8');
-const ballsJs = readFileSync(new URL('src/view/balls.js', root), 'utf8');
-/** The page's CSS, comments removed. @param {string} page */
-const cssOf = page => page.slice(page.indexOf('<style>') + 7, page.indexOf('</style>')).replace(/\/\*[\s\S]*?\*\//g, '');
+const read = (/** @type {string} */ path) => readFileSync(new URL(path, root), 'utf8');
+const ballsJs = read('src/view/balls.js');
+const shared = sharedFiles(read('styles/shared.css')).map(read);
+const css = [...shared, gameSheet(read('index.html'))].join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 /** Declarations of every rule whose selector list contains `sel` exactly. @param {string} css @param {string} sel */
 const rulesFor = (css, sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].split(',').map(s => s.trim()).includes(sel)).map(m => m[2]);
 
@@ -40,12 +42,11 @@ function stripeCaps(js) {
   return out;
 }
 
-const css = cssOf(html);
 /** [name, guard, real source, planted fault] */
 const guards = /** @type {[string, (s: string) => string[], string, string][]} */ ([
   ['no filter, blend or mask on .table, which holds the moving balls', tableEffects, css, css.replace(/\.table\s*\{/, '.table { filter: blur(0); ')],
   ['the write-up is skipped while off screen', writeupSkipped, css, css.replace(/content-visibility\s*:\s*auto/g, 'content-visibility: visible')],
-  ['keyframes animate only transform and opacity', keyframeProps, css, css + '\n@keyframes planted { from { left: 0 } to { left: 1px } }'],
+  ['keyframes animate only transform and opacity', keyframeProps, css, css + '\n@layer components { @keyframes planted { from { left: 0 } to { left: 1px } } }'],
   ['stripe caps turn by transform only', stripeCaps, ballsJs, ballsJs.replace(/(function renderStripe\([^)]*\)\s*\{)/, '$1 v.el.style.width = "1px";')],
   ['stripe caps are sized only when the radius changes', stripeCaps, ballsJs, ballsJs.replace('if (v.capR !== r)', 'if (true)')],
   ['the table shadow stays a box-shadow on .table::before', tableEffects, css, css.replace(/(\.table::before\s*\{[^}]*?)box-shadow/, '$1outline')],

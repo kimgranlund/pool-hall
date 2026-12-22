@@ -1,0 +1,152 @@
+@layer components {
+  /* A toolbar arranges Button instances. Only its outer shell has a border. */
+  .ui-toolbar,
+  .ui-toolbar__panel:where(:popover-open,[data-open]) {
+    display: flex;
+    align-items: center;
+    gap: var(--bar-gap);
+    padding: var(--bar-pad);
+    background: var(--bg2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+  }
+  .ui-toolbar__group {
+    display: flex;
+    flex-direction: inherit;
+    gap: inherit;
+  }
+  .ui-toolbar :where(.ui-toolbar__group + .ui-toolbar__group:not(:popover-open)) {
+    border-inline-start: 1px solid var(--edge);
+    padding-inline-start: var(--bar-gap);
+  }
+  .ui-toolbar:where([aria-orientation=vertical]) { flex-direction: column; }
+  .ui-toolbar:where([aria-orientation=vertical]) :where(.ui-toolbar__group + .ui-toolbar__group:not(:popover-open)) {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+    border-top: 1px solid var(--edge);
+    padding-top: var(--bar-gap);
+  }
+  .ui-toolbar:where([data-variant=compact]) { gap: 0; padding: var(--bar-gap); }
+  :where(.ui-toolbar[data-variant=compact]) .ui-toolbar__item {
+    width: 44px;
+    min-height: 44px;
+  }
+  .ui-toolbar__item { border: 0; }
+  .ui-toolbar__item:where([aria-pressed=true],[aria-expanded=true]),
+  :where(.ui-toolbar:has(.ui-toolbar__panel:popover-open)) .ui-toolbar__overflow {
+    background: var(--segment);
+    color: var(--inverse);
+  }
+  .ui-toolbar__item:where(:enabled:is(:active,[data-look=active])) {
+    background: var(--edge);
+    color: var(--ivory);
+  }
+  /* Keep focus with the visible group when actions move into More. */
+  .ui-toolbar:where(:has(.ui-toolbar__item:is(:focus-visible,[data-look=focus])):not(:has(.ui-toolbar__panel:popover-open :is(:focus-visible,[data-look=focus])))),
+  .ui-toolbar__panel:where(:popover-open,[data-open]):where(:has(:is(:focus-visible,[data-look=focus]))) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ui-toolbar__item:where(:focus-visible,[data-look=focus]) { outline: none; }
+  .ui-toolbar__item:where(:focus-visible,[data-look=focus]):where(:not([aria-pressed=true],[aria-expanded=true],:active,[data-look=active],.ui-toolbar:has(.ui-toolbar__panel:popover-open) .ui-toolbar__overflow)) {
+    background: var(--face);
+    color: var(--ivory);
+  }
+
+  :where(.ui-toolbar[data-hints]) .ui-toolbar__item::after {
+    content: attr(aria-label);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    translate: -50% 0;
+    z-index: 40;
+    padding: 5px 9px;
+    border-radius: var(--radius-xs);
+    background: var(--glass-legend);
+    border: 1px solid var(--edge);
+    color: var(--ink);
+    font: 600 var(--text-s)/var(--caption-line) var(--font-ui);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+  :where(.ui-toolbar__group:first-child) .ui-toolbar__item:where(:first-child)::after { left: 0; translate: 0 0; }
+  :where(.ui-toolbar__group:last-child) .ui-toolbar__item:where(:last-child)::after { left: auto; right: 0; translate: 0 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.ui-toolbar[data-hints]) .ui-toolbar__item::after { transition: opacity .12s; }
+  }
+  .ui-toolbar__item:where(:focus-visible,[data-look=focus])::after { opacity: 1; }
+  @media (hover: hover) {
+    .ui-toolbar__item:where(:enabled:hover,[data-look=hover])::after { opacity: 1; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .ui-toolbar:where([data-responsive]) { flex-direction: column; }
+    :where(.ui-toolbar[data-responsive]) .ui-toolbar__group:where(.ui-toolbar__group + :not(:popover-open)) {
+      border-inline-start: 0;
+      padding-inline-start: 0;
+      border-top: 1px solid var(--edge);
+      padding-top: var(--bar-gap);
+    }
+    :where(.ui-toolbar[data-responsive]) .ui-toolbar__item::after {
+      left: calc(100% + 8px);
+      right: auto;
+      bottom: auto;
+      top: 50%;
+      translate: 0 -50%;
+    }
+  }
+
+  /* A detached pair has its own visible surface on narrow phones. */
+  @media (max-width: 389px) {
+    .ui-toolbar:where(:has(> .ui-toolbar__pair :is(:focus-visible,[data-look=focus]))) { outline: none; }
+    :where(.ui-toolbar > .ui-toolbar__pair) .ui-toolbar__item::after { left: 0; translate: 0 0; }
+    :where(.ui-toolbar) > .ui-toolbar__pair {
+      padding: var(--bar-pad);
+      background: var(--bg2);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-pill);
+    }
+    :where(.ui-toolbar) > .ui-toolbar__pair:where(:has(:is(:focus-visible,[data-look=focus]))) {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+  }
+
+  /* The same accessible name becomes the visible label in the overflow list. */
+  .ui-toolbar__panel:where(:popover-open,[data-open]) {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: calc(var(--bar-h)/2);
+    box-shadow: var(--shadow-pod);
+  }
+  :where(.ui-toolbar__panel:is(:popover-open,[data-open])) .ui-toolbar__item {
+    flex: none;
+    width: auto;
+    height: var(--control-h);
+    display: flex;
+    justify-content: start;
+    column-gap: var(--control-inset);
+    padding: 0 var(--control-pad) 0 var(--control-inset);
+  }
+  :where(.ui-toolbar__panel:is(:popover-open,[data-open])) .ui-toolbar__item::after {
+    content: attr(aria-label);
+    position: static;
+    translate: none;
+    opacity: 1;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 600 var(--text-body)/var(--reading-line) var(--font-ui);
+    white-space: nowrap;
+    transition: none;
+  }
+  @media (forced-colors: active) {
+    .ui-toolbar__item:where(:enabled:is([aria-pressed=true],[aria-expanded=true],:focus-visible,[data-look=focus],:active,[data-look=active])) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    .ui-toolbar__item:where(:disabled) { color: GrayText; background: Canvas; }
+  }
+}

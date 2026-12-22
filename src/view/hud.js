@@ -4,6 +4,7 @@
 // and attributes only; input owns the handlers.
 
 import { colorOf, el } from './scene.js';
+import { drawIcon, iconMask, icons } from './icons.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -11,15 +12,41 @@ import { colorOf, el } from './scene.js';
 /** @param {string} sel */
 const $ = sel => /** @type {HTMLElement} */ (document.querySelector(sel));
 
-/** @param {Model} m @param {GameDef} game */
-export function renderBoard(m, game) {
+/**
+ * Fill the static slots once. The button keeps its name, badge and handlers.
+ * Both states of a toggle share one viewport and CSS switches the visible group.
+ * @param {Document} doc
+ */
+export function installIcons(doc) {
+  const style = doc.documentElement.style;
+  style.setProperty('--caret-mask', iconMask(icons.caret));
+  style.setProperty('--pass-mask', iconMask(icons.pass));
+
+  /** @param {SVGSVGElement} source @param {string} name */
+  function group(source, name) {
+    const g = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', name);
+    g.append(...source.childNodes);
+    return g;
+  }
+  for (const slot of doc.querySelectorAll('button[data-icon], [data-game] .rack')) {
+    const id = /** @type {keyof typeof icons} */ (slot.getAttribute('data-icon') ?? slot.closest('[data-game]')?.getAttribute('data-game'));
+    const svg = drawIcon(icons[id]);
+    if (id === 'enter') svg.append(group(svg, 'in'), group(drawIcon(icons.leave), 'out'));
+    if (id === 'replay') svg.append(group(svg, 'play'), group(drawIcon(icons.stop), 'stop'));
+    slot.querySelector('svg')?.remove();
+    slot.prepend(svg);
+  }
+}
+
+/** @param {Model} m @param {GameDef} game @param {(text: string) => string} pocketText
+ * @param {import('./onboarding.js').SetupPick | null} [pending] */
+export function renderBoard(m, game, pocketText, pending = null) {
   const st = m.match, drill = st.drill;
-  // the score line shows a drill's name, but not a game's (Kim, 2026-12-15): a race shows as "(5)" between the scores;
-  // screen readers still hear the game and "race to 5"
+  // Name the target in the score line. A drill has its own goal.
   const name = $('#gamename'); name.textContent = drill ? drill.name : game.name; name.classList.toggle('vh', !drill);
   const race = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
-  const rv = $('#gamerace .rv'), rs = $('#gamerace .vh');
-  rv.textContent = st.race > 1 && !drill ? `(${st.race})` : ''; rs.textContent = race;
+  $('#gamerace').textContent = race;
   { const t = game.target(st); $('#gametarget').textContent = /[.!?]$/.test(t) ? t : t + '.'; }
   st.players.forEach((p, i) => {
     const e = $('#p' + i), pts = $('#pts' + i); if (!e) return;
@@ -29,34 +56,84 @@ export function renderBoard(m, game) {
     /** @type {HTMLElement} */ (e.querySelector('.nm')).textContent = p.name;
     /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}, score ${game.points(p)}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
     pts.textContent = String(game.points(p));
-    /** @type {HTMLElement} */ (e.querySelector('.det')).textContent = [game.scoreLine(p, st, m.table),
+    const detail = /** @type {HTMLElement} */ (e.querySelector('.det'));
+    const progress = st.game === 'bank' && p.score < 0 ? `Owes ${-p.score} ball${p.score === -1 ? '' : 's'}`
+      : pocketText(game.scoreLine(p, st, m.table));
+    const unit = st.game === 'straight' || st.game === 'bank' ? 'game' : 'rack';
+    detail.textContent = [progress,
       p.fouls ? `${p.fouls} foul${p.fouls > 1 ? 's' : ''}` : '',
-      game.showRacks && p.racks ? `${p.racks} rack${p.racks > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+      game.showRacks && p.racks ? `${p.racks} ${unit}${p.racks > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
+    // Preserve the full assignment for speech when a compact score omits "corner".
+    if (p.pocket != null) {
+      const [prefix, suffix] = detail.textContent.split(' corner');
+      detail.textContent = prefix;
+      el('cornerword', detail, 'span').textContent = ' corner';
+      if (suffix) detail.append(suffix);
+    }
   });
   // a pending choice is a card over the table that keeps its prompt in view (Kim, 2026-12-19: the prompt got lost in the
   // status line, which a refused shot overwrites); focus stays put, so the game keys (Space for a drill's next shot) still work
-  const ch = $('#choice'), ids = st.choice ? st.choice.options.map(o => o.id).join() + '|' + st.choice.prompt : '';
+  const options = st.choice?.options ?? [];
+  // The top-right pocket on a flat table becomes the left choice when turned.
+  const ordered = options[0]?.id.startsWith('pocket:') ? [...options].reverse() : options;
+  const attempt = $('#attempt');
+  const repeat = drill && ordered.length > 1 && ordered.some(o => o.id === 'again');
+  attempt.hidden = !repeat;
+  if (repeat) putText(attempt, `Either choice uses shot ${drill.tries + 1} of ${drill.of}.`);
+  const ch = $('#choice'), ids = st.choice ? ordered.map(o => o.id).join() + '|' + st.choice.prompt : '';
   if (ch.dataset.ids !== ids) {   // rebuild only when the choice changes, so a focused button survives
     ch.dataset.ids = ids; ch.innerHTML = ''; $('#tablewrap').classList.remove('choicemin');
     $('#choiceprompt').textContent = st.choice ? st.choice.prompt : '';
-    if (st.choice) for (const o of st.choice.options) { const b = el('', ch, 'button'); b.textContent = o.label; b.dataset.choice = o.id; }
+    markChoiceMessage();
+    for (const o of ordered) {
+      const button = el('ui-button', ch, 'button');
+      button.dataset.variant = 'outline';
+      button.dataset.choice = o.id;
+      if (repeat) button.setAttribute('aria-describedby', attempt.id);
+    }
   }
+  // Keep focus and the folded state through orientation changes.
+  ordered.forEach((o, i) => putText(ch.children[i], pocketText(o.label)));
   // a lesson's Try again is taken for the player (src/input/onboarding.js): no card flashes up for it
   $('#choicecard').hidden = $('#choiceshow').hidden = !st.choice || !!drill?.key.startsWith('lesson-');
   const push = $('#push');
   push.hidden = !(st.pushAvail && st.winner == null && !st.choice && m.mode !== 'run');
   push.setAttribute('aria-pressed', String(m.pushArmed)); push.classList.toggle('armed', m.pushArmed);
-  $('#hinttext').textContent = hintText(m, game);
+  $('#hinttext').textContent = pocketText(hintText(m, game));
   $('#undo').toggleAttribute('disabled', !m.canUndo);
   $('#redo').toggleAttribute('disabled', !m.canRedo);
   const restart = st.winner == null ? `Restart the ${drill ? 'drill' : unit(game)}` : drill ? 'Go again' : m.over ? 'Rematch' : `Next ${unit(game)}`;
   $('#restart').setAttribute('aria-label', restart);
   $('#restart').toggleAttribute('disabled', m.mode === 'run');
-  // settings pickers follow the model
-  syncValue('#game', drill ? `drill:${drill.key}` : st.game); syncValue('#goal', String(st.goal)); syncValue('#race', String(st.race)); syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth);
-  $('#goalwrap').hidden = st.game !== 'straight';
-  $('#racewrap').hidden = !!drill;
-  $('#racelabel').textContent = game.showRacks ? 'Games to win' : 'Race to';
+  // More options shows the unstarted match. Its length is either points or a race.
+  const pick = pending?.game ?? (drill ? `drill:${drill.key}` : st.game);
+  const solo = pick.startsWith('drill:'), points = pick === 'straight';
+  syncValue('#game', pick);
+  syncValue('#goal', String(pending && points ? pending.length : st.goal));
+  syncValue('#race', String(pending && !points ? pending.length : st.race));
+  if (pending) syncValue('#p2', pending.opponent === 'human' ? '' : pending.opponent);
+  syncValue('#pockets', m.pockets); syncValue('#cloth', m.params.cloth);
+  const mouth = m.pockets === 'regulation' ? 'regular' : 'tight';
+  const label = $('label[for=pockets]'), previous = label.querySelector('svg');
+  if (previous?.dataset.icon !== mouth) {
+    const svg = drawIcon(icons[mouth]);
+    svg.dataset.icon = mouth;
+    previous?.remove();
+    label.prepend(svg);
+  }
+  $('#goalwrap').hidden = !points;
+  $('#racewrap').hidden = solo || (!!pending && points);
+  $('#p2wrap').hidden = solo;
+  const games = pending ? pick === 'onepocket' || pick === 'bank' : game.showRacks;
+  putText($('#racelabel'), games ? 'Games to win' : 'Race to');
+  putText($('#racehint'), (games ? 'Games' : 'Racks') + ' to win. Open play has no limit.' + (pending ? '' : ' Changing the target restarts the match.'));
+  // Undo can restore the cloth without a change event.
+  const cloth = {
+    t860: 'Standard speed. Compare the same stroke on faster or worn cloth.',
+    t760: 'The same stroke rolls farther than on Simonis 860. Try less power.',
+    worn: 'The same stroke stops sooner than on Simonis 860. Try more power.'
+  }[m.params.cloth];
+  putText($('#clothhint'), cloth);
   renderEnd(m, game);
 }
 
@@ -83,6 +160,10 @@ function renderEnd(m, game) {
   // shows and nothing takes focus (a hidden Go again under Space would lay the passed lesson out again)
   const st = m.match, over = st.winner != null && m.mode !== 'run' && !st.drill?.key.startsWith('lesson-');
   const card = $('#endcard'), show = $('#endshow'), wrap = $('#tablewrap');
+  // Keep the destination on the button itself. Only a played match changes it,
+  // so switching drills or editing a draft on the shelf leaves the label accurate.
+  const fresh = /** @type {HTMLButtonElement} */ ($('#endnew')), next = $('#endnext');
+  if (!st.drill && fresh.value !== st.game) fresh.value = st.game;
   card.hidden = !over; show.hidden = !over;
   if (!over) { wrap.classList.remove('endmin'); delete card.dataset.shown; return; }
   const w = st.players[/** @type {0 | 1} */ (st.winner)], d = st.drill, u = unit(game);
@@ -91,13 +172,13 @@ function renderEnd(m, game) {
   /** @param {string} big @param {string} small @param {boolean} win */
   const cell = (big, small, win) => { const s = el('s', sc); s.classList.toggle('w', win); el('', s, 'b').textContent = big; el('', s, 'span').textContent = small; };
   sc.classList.toggle('one', !!d); stats.hidden = !!d;
-  $('#endnew').textContent = d ? 'Play a match' : 'New match';
   if (d) {
+    fresh.textContent = 'Play ' + $(`#game option[value="${fresh.value}"]`).textContent;
     $('#endkick').textContent = `Drill · ${d.name}`;
     $('#endtitle').textContent = 'Drill complete';
     cell(String(d.score), d.key === 'lineup' ? `balls in ${d.of} runs` : `of ${d.of}`, true);
     $('#endcap').textContent = d.key === 'lineup' ? `Best run ${d.best}.` : `Best streak ${d.best}.`;
-    $('#endnext').textContent = 'Go again';
+    next.textContent = 'Go again';
     show.textContent = 'Drill complete · show result';
   } else {
     // the big numbers: racks (games) won in a race, the points in a single game of a points game
@@ -105,14 +186,18 @@ function renderEnd(m, game) {
     const race = st.race > 1 ? ` · race to ${st.race}` : st.race === 0 ? ' · open play' : '';
     $('#endkick').textContent = m.over ? `${game.name}${race} · match over` : `${game.name} · ${u} ${racks}${race}`;
     $('#endtitle').textContent = m.over ? `${w.name} wins${st.race > 1 ? ' the match' : ''}` : `${w.name} wins the ${u}`;
+    if (st.game === 'straight') el('kick', sc).textContent = st.race === 1 ? 'Points' : 'Games won';
     st.players.forEach((p, i) => { if (i) el('', sc, 'i').textContent = '–'; cell(big(p), p.name, st.winner === i); });
     el('', stats, 'span');
     for (const p of st.players) el('h', stats, 'span').textContent = p.name;
     for (const [label, f] of STAT_ROWS) { el('', stats, 'span').textContent = label; for (const p of st.players) el('n', stats, 'span').textContent = f(p.stats); }
     const nextBreaker = st.players[st.breaker === 0 ? 1 : 0].name;
-    $('#endcap').textContent = m.over ? `${nextBreaker} breaks if you play a rematch.`
+    $('#endcap').textContent = m.over ? 'Both choices reset the score to 0–0.'
       : `${st.race > 0 ? `First to ${st.race}.` : `${u === 'rack' ? 'Racks' : 'Games'} won.`} ${nextBreaker} breaks the next ${u}.`;
-    $('#endnext').textContent = m.over ? 'Rematch' : `Next ${u}`;
+    next.textContent = m.over ? 'Rematch' : `Next ${u}`;
+    fresh.textContent = 'New match';
+    el('', next, 'span').textContent = m.over ? `${nextBreaker} breaks` : `Keep ${st.players.map(p => p.racks).join('–')}`;
+    el('', fresh, 'span').textContent = m.over ? `${st.players[0].name} breaks` : 'Reset to 0–0';
     show.textContent = `${w.name} won · show result`;
   }
   $('#endhow').textContent = st.msg;
@@ -122,7 +207,8 @@ function renderEnd(m, game) {
   const shownKey = `${racks}|${d ? d.tries : ''}`;
   if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
     card.dataset.shown = shownKey;
-    if (!(document.activeElement instanceof HTMLElement && document.activeElement.closest('dialog'))) $('#endnext').focus({ preventScroll: true });
+    // Let a short card scroll its primary action into view before Enter can advance.
+    if (!(document.activeElement instanceof HTMLElement && document.activeElement.closest('dialog'))) next.focus();
   }
 }
 /** @param {string} sel @param {string} v */
@@ -170,11 +256,21 @@ export function renderPotted(trays, set) {
 }
 
 /** @param {string} msg */
-export function setStatus(msg) { $('#status').textContent = msg; }
+export function setStatus(msg) {
+  $('#status').textContent = msg;
+  markChoiceMessage();
+}
 
-/** Short power readout: cue-ball speed and how it plays. @param {{ V: number, launch: number }} p */
+// The rules often send the same text to both surfaces. A later warning
+// or an unlock can replace the status without changing the choice.
+function markChoiceMessage() {
+  const status = $('#status');
+  status.toggleAttribute('data-in-choice', !!status.textContent && status.textContent === $('#choiceprompt').textContent);
+}
+
+/** Short power readout: cue-ball speed and how it plays. @param {{ V: number, launch: number, fraction: number }} p */
 export function powerText(p) {
-  if (!p.V) return '—';
+  if (!p.V) return p.fraction > 0 ? 'Below minimum' : '—';
   const mph = p.launch*2.237;
   return `${mph.toFixed(mph < 10 ? 1 : 0)} mph · ${mph < 3 ? 'soft' : mph < 7 ? 'medium' : mph < 14 ? 'firm' : mph < 22 ? 'power' : 'break'}`;
 }
@@ -185,23 +281,53 @@ export function powerText(p) {
 /** @param {Element} e @param {string} k @param {string} v */ const putAttr = (e, k, v) => { if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
 /** @param {HTMLElement} e @param {string} k @param {string} v */ const putStyle = (e, k, v) => { if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v); };
 
-/** @param {{ V: number, launch: number, fraction: number }} p */
-export function renderPower(p) {
+/** @param {{ V: number, launch: number, fraction: number }} p
+ * @param {Model} m @param {import('../contracts').ToolState} tool @param {number} fineScale */
+export function renderPower(p, m, tool, fineScale) {
   const bar = $('#power');
   putStyle(bar, '--f', String(Math.min(1, p.fraction)));
-  putAttr(bar, 'aria-valuenow', String(Math.round(p.fraction*100)));
-  putAttr(bar, 'aria-valuetext', p.V ? `${Math.round(p.fraction*100)}%, cue ball ${p.launch.toFixed(1)} m/s` : 'no power loaded');
+  const percent = Math.round(p.fraction*1000)/10;
+  putAttr(bar, 'aria-valuenow', String(percent));
+  putAttr(bar, 'aria-valuetext', p.V ? `${percent}%, cue ball ${p.launch.toFixed(1)} m/s`
+    : p.fraction ? `${percent}%, below minimum` : 'no power loaded');
   putText($('#pwv'), powerText(p));
+  const row = $('#stroke-actions'), hide = m.mode === 'run' || !!m.match.choice || m.match.winner != null;
+  if (row.hidden !== hide) row.hidden = hide;
+  const fine = $('#finepull').ariaPressed === 'true' || tool.tool === 'power' && tool.fine;
+  const label = tool.tool === 'spin' ? 'Spin' : (fine ? '× ' + fineScale + ' · ' : '') + percent + '%';
+  putText($('#power-level'), label);
+  const idle = m.mode === 'aim';
+  $('#lesspower').toggleAttribute('disabled', !idle || !p.fraction);
+  $('#morepower').toggleAttribute('disabled', !idle || p.fraction >= 1);
+  $('#shoot').toggleAttribute('disabled', !idle || !p.V || hide || !m.balls.some(b => b.id === 0 && b.on));
   if (bar.hasAttribute('data-loaded') !== p.fraction > 0) bar.toggleAttribute('data-loaded', p.fraction > 0);   // shows the hidden power bar
 }
 
-/** @param {number} a @param {number} b @param {number} limit */
-export function renderTip(a, b, limit) {
+/** @param {number} a @param {number} b @param {number} limit @param {readonly number[]} levels */
+export function renderTip(a, b, limit, levels) {
   const dot = $('#paddot');
   putStyle(dot, 'left', (50 + a*50) + '%'); putStyle(dot, 'top', (50 - b*50) + '%');
   dot.classList.toggle('bad', Math.hypot(a, b) > limit);
-  const txt = `${a >= 0 ? 'right' : 'left'} ${Math.abs(a).toFixed(2)} R, ${b >= 0 ? 'top' : 'bottom'} ${Math.abs(b).toFixed(2)} R`;
-  putText($('#tipv'), txt); putAttr($('#pad'), 'aria-valuetext', txt);
+  const side = a < 0 ? 'Left' : 'Right', height = b < 0 ? 'Draw' : 'Follow';
+  const level = levels.findIndex(s => Math.abs(Math.hypot(a,b) - s) < 1e-6);
+  const preset = !a && !b ? 'Stop' : level < 0 || (a && b) ? '' : a ? side : height;
+  for (const button of $('#quick').children) putAttr(button, 'aria-pressed', String(button.textContent === preset));
+  const horizontal = a ? side + ' ' + Number(Math.abs(a).toFixed(3)) + ' R' : 'No side spin';
+  const vertical = b ? height + ' ' + Number(Math.abs(b).toFixed(3)) + ' R' : 'Centre height';
+  const step = level === levels.length - 1 ? 'Next lighter' : 'Next stronger';
+  putText($('#tipv'), preset === 'Stop' ? 'Stop · Tip centred' :
+    preset ? `${a ? horizontal : vertical} · ${level + 1} of ${levels.length} · ${step}` : horizontal + ' · ' + vertical);
+  // Speak fine keyboard steps (0.005 R) even when the compact label rounds to hundredths.
+  const x = a ? `${a > 0 ? 'right' : 'left'} ${Math.abs(a).toFixed(3)} R` : 'centred horizontally';
+  const y = b ? `${b > 0 ? 'top' : 'bottom'} ${Math.abs(b).toFixed(3)} R` : 'centred vertically';
+  const across = /** @type {HTMLInputElement} */ ($('#tipx')), up = /** @type {HTMLInputElement} */ ($('#tipy'));
+  // Range inputs snap to their step. Compare at that precision so arbitrary
+  // pointer offsets don't trigger another write on every frame.
+  const ax = Math.round(a*200)/200, by = Math.round(b*200)/200;
+  if (across.valueAsNumber !== ax) across.valueAsNumber = ax;
+  if (up.valueAsNumber !== by) up.valueAsNumber = by;
+  putAttr(across, 'aria-valuetext', x + ', ' + y);
+  putAttr(up, 'aria-valuetext', y + ', ' + x);
 }
 
 /**
@@ -216,6 +342,8 @@ export function renderElevation(deg, zone, jump) {
   putStyle(w, '--j0', zone[0] + 'deg'); putStyle(w, '--j1', zone[1] + 'deg');
   putAttr($('#shot'), 'data-jump', String(jump));
   const v = deg.toFixed(deg < 10 && deg % 1 ? 1 : 0) + '°';
+  $('#lowercue').toggleAttribute('disabled', deg <= 0);
+  $('#raisecue').toggleAttribute('disabled', deg >= Number($('#angle').ariaValueMax));
   putAttr($('#angle'), 'aria-valuenow', deg.toFixed(1));
   putAttr($('#angle'), 'aria-valuetext', jump ? `${v}, jump cue` : v);
   putText($('#elevv'), v);   // the same width in and out of the zone: the dial's 'jump' label and colours say it (review of PR 57)

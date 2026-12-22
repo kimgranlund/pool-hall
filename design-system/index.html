@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Design system · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="index">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <div class="guide-hero">
+    <div>
+      <h1>Design system</h1>
+      <p>How Pool Hall looks, sounds and plays.</p>
+      <a href="#product">Play a break ↓</a>
+    </div>
+    <svg id="disc-run" viewBox="28 -84 1030 730" aria-hidden="true"></svg>
+  </div>
+  <div class="guide-directory" id="library" aria-label="Explore the design system"></div>
+  <section id="brand">
+    <div class="heading"><h2>Brand</h2><a href="../docs/brand.md">Brand rules ↗</a></div>
+    <div class="spread">
+      <figure><a href="../social-preview.png"><img width="1280" height="640" src="../social-preview.png" alt="Pool Hall. Church of the Good Hustle. The cue ball leads a diagonal run of eight colours."></a>
+        <figcaption>Link preview · 1280 × 640 · <a href="../tools/social-preview.js">Drawing recipe</a></figcaption>
+      </figure>
+      <div class="copy">
+        <h3>Two discs, one yellow</h3>
+        <p>The cue ball sits in front of the 1 ball. The name sits one disc radius away. The pair keeps its ink tile only in the app icon.</p>
+        <div class="icons"><a href="../icon.svg"><img src="../icon.svg" width="64" height="64" alt="Open the Pool Hall icon"></a><img src="../icon.svg" width="32" height="32" alt=""><img src="../icon.svg" width="16" height="16" alt=""></div>
+        <p>The link card extends the pair into the speed-gram. In play, the other ball colours belong to balls, players and data.</p>
+      </div>
+    </div>
+    <div class="notes">
+      <div><h3>Colour</h3><div id="palette"></div><p>Yellow marks the shooter, the call and the win. On cloth, an ink edge keeps a yellow call ring visible.</p></div>
+      <div><h3>Type</h3><p class="figures">08 <span>35°</span></p><p>Archivo narrows to 72% for scores and 88% for readouts. Inter carries the text. Paper Mono sets code and the game log. <a href="typography.html">Explore typography ↗</a></p></div>
+      <div><h3>Voice · provisional</h3><p class="quote">“Break and run.”</p><p>A regular at the rail says what happened. The <a href="../src/rules/match.js">match result</a> uses this line. The rest of the <a href="https://github.com/kimgranlund/pool-hall/issues/68">voice review</a> stays open.</p></div>
+    </div>
+  </section>
+  <section id="product">
+    <div class="heading" id="shot"><h2>One shot</h2><a href="../src/app/controller.js">Match controller ↗</a></div>
+    <p class="intro">Watch a 9-ball break or take your own shot. Both players are yours. Playing an example sets up a fresh rack. Reset clears this session.</p>
+    <div class="tools">
+      <select id="preset" aria-label="Break example"><option value="pot">Pocket two balls</option><option value="scratch">Scratch</option></select>
+      <button type="button" class="primary" id="play" disabled>Play break</button>
+      <button type="button" id="audio" aria-pressed="false" disabled>Sound off</button>
+      <button type="button" id="reset">Reset table</button>
+    </div>
+    <div class="live-line"><strong id="phase" role="status">Aim</strong><span id="aim-readout"></span><span id="speed-readout"></span><span id="clock">0.000 s</span></div>
+    <iframe id="live" allow="fullscreen 'none'" title="Pool Hall practice table with temporary settings" src="table.html#play"></iframe>
+    <div class="telemetry">
+      <div><h3>First impact</h3><p id="contact">No contact yet</p></div>
+      <div><h3>Sound</h3><p id="listen"></p></div>
+      <div><h3>Referee</h3><p id="verdict" role="status"></p></div>
+    </div>
+    <div id="recording" hidden>
+      <div class="heading"><h3>Recorded shot</h3><span id="summary"></span></div>
+      <div class="tools">
+        <button id="again" class="primary">Replay</button><button id="stop" disabled>Stop</button>
+        <select id="rate" aria-label="Replay speed"><option value="1">1×</option><option value="0.5">½×</option><option value="0.25">¼×</option></select>
+        <button id="impact">Freeze at impact</button><button id="ride">Approach at ¼×</button>
+      </div>
+      <div class="events"><div id="levels"></div><i id="cursor"></i></div>
+      <input id="position" min="0" step="0.001" type="range" aria-label="Seek through the recorded shot">
+      <p class="caption">Each line marks a sound event. Taller lines mean higher contact speed. Drag to pause and inspect the shot, or choose an event below.</p>
+      <details><summary id="event-count">Sound events</summary>
+        <p class="caption">Shot time · source and balls · speed · pulse length</p>
+        <div id="contacts"></div>
+      </details>
+    </div>
+    <details id="shot-notes"><summary>From the cue to the referee</summary>
+      <div class="notes">
+        <div><h3>Aim and load</h3><p>Drag to turn the aim. Hold Shift for one-tenth steps. Pull back on the cue on a phone. On desktop, hold Command on Mac or Control elsewhere and drag to load power. Release to shoot.</p><p>The dashed line meets the ghost ball at first contact. The object ball’s projected path includes throw. The percentage measures pull, and the speed is the cue’s at impact.</p></div>
+        <div><h3>Contact and sound</h3><p>The <a href="../src/app/sound.js">sound track</a> reads the samples on either side of each collision. It takes the larger of the closing and separating speeds along the contact normal. Same-pair contacts of one kind within 3 ms merge.</p><p>Faster impacts shorten the pulse, exciting higher modes. Rolling noise brightens during sliding. Muting leaves the event times intact.</p></div>
+        <div><h3>At rest and in replay</h3><p>The <a href="../src/rules/match.js">referee</a> evaluates first contact, pockets, cushions and fouls after motion stops. The <a href="../src/app/gamelog.js">log</a> keeps that message when the table moves on.</p><p><a href="../src/app/replay.js">Replay</a> keeps ten shots. It draws the recorded samples without scoring again. Slower playback spreads out the sounds while preserving their pitch. Seeking is silent.</p></div>
+      </div>
+    </details>
+    <p class="caption"><a href="sound.html">Listen to individual contacts ↗</a> · <a href="interaction.html">Try the controls ↗</a></p>
+    <details id="spin" open><summary>Spin and power</summary>
+      <div class="readings"><span id="layout"></span><span id="target"></span><span id="state" role="status"></span></div>
+    <div class="notes">
+      <div><h3>The target</h3><p>A <b id="icon-size"></b> symbol sits inside a <b id="height"></b> button. Nine controls share the full-bleed toolbar, so the buttons get narrower on a phone.</p></div>
+      <div><h3>Opening Spin</h3><p>On desktop, use Enter or Space on the <a href="../src/input/player.js">Spin button</a>. On an upright touch phone, the <a href="../src/input/controls.js">spin face</a> opens beside the cue ball. Tap away to close it.</p></div>
+      <div><h3>When yellow means live</h3><p>The break keeps the break cue. After the break, set the cue angle to 35°. The <a href="../tests/browser/cue-rack.test.js">jump cue</a> turns the grey band and readout yellow. At 65° the playing cue returns.</p></div>
+    </div>
+    </details>
+  </section>
+</main>
+</body>
+</html>

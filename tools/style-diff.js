@@ -60,7 +60,7 @@ try {
       const page = await ctx.newPage(); page.on('pageerror', e => console.log('  err', e.message));
       await page.addInitScript(() => { Math.random = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(); });
       await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');
-      await page.evaluate(async () => { await Promise.all(['500 16px Archivo', '700 16px Archivo', '800 16px Archivo', '400 16px Inter', '600 16px Inter', '400 16px "JetBrains Mono"'].map(f => document.fonts.load(f))); await document.fonts.ready; }); await page.evaluate(() => /** @type {any} */ (window).__pool.ai.setLevel(null));
+      await page.evaluate(async () => { await Promise.all(['500 16px Archivo', '700 16px Archivo', '800 16px Archivo', '400 16px Inter', '600 16px Inter', '400 16px "Paper Mono"'].map(f => document.fonts.load(f))); await document.fonts.ready; }); await page.evaluate(() => /** @type {any} */ (window).__pool.ai.setLevel(null));
       if (v.prep) await v.prep(page);
       await frame(page);
       got.push({ css: await styles(page), png: await page.screenshot() });

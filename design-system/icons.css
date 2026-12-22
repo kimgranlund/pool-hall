@@ -1,0 +1,97 @@
+/* One specimen per drawing. Only the construction view scales its SVG. */
+#iconography h2, #icon-detail .heading span { margin-right:auto }
+#icon-tools .ui-select { flex:1; min-width:195px; max-width:320px }
+#icon-tools select { width:100% }
+#iconography label { display:flex; align-items:center; gap:var(--control-inset); min-height:var(--control-h); font:var(--text-m) var(--font-ui); cursor:pointer }
+#iconography input { margin:0; width:var(--control-pad); height:var(--control-pad); accent-color:var(--ivory) }
+
+#icon-board { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); padding:var(--row-pad); border-radius:var(--radius-s); background:var(--bg2); color:var(--ink); --label:var(--mute); --ring:var(--accent) }
+#icon-board.light { background:var(--ivory); color:var(--bg); --label:var(--dial-tick); --ring:var(--dial-tick) }
+#icon-board button { display:grid; place-items:center; border:0; border-radius:var(--radius-xs); background:none; color:inherit; padding:0; font:var(--text-s)/1.25 var(--font-ui) }
+#icon-board button:focus-visible { box-shadow:inset 0 0 0 1px var(--ring) }
+@media (hover:hover) { #icon-board button:hover:where(:enabled) { box-shadow:inset 0 0 0 1px var(--ring) } }
+#icon-board button span { display:none; color:var(--label); text-wrap:balance; overflow-wrap:anywhere }
+#icon-board.named button { grid-template-rows:32px auto; padding:var(--row-pad) var(--seg-pad); gap:var(--seg-pad) }
+#icon-board.named span { display:block; align-self:start }
+
+#icon-board.grid { grid-template-columns:repeat(6,minmax(0,1fr)); padding:var(--seg-pad) }
+#icon-board.grid button { grid-template-rows:auto; padding:var(--row-pad); align-content:start; min-width:0 }
+#icon-board.grid svg, #icon-art svg { width:100%; height:auto; display:block; aspect-ratio:1 }
+#icon-board.grid span { margin-top:var(--seg-pad) }
+#icon-caption { margin-top:var(--row-pad) }
+#icon-usage { margin-top:var(--group-gap); scroll-margin-top:8rem }
+#icon-usage > h3 { font-size:var(--text-xl) }
+#icon-usage .notes { margin:var(--control-pad) 0 }
+#icon-usage code { font-size:var(--text-m) }
+
+#iconography :is(.unit-grid,.construction > *) { fill:none; vector-effect:non-scaling-stroke; stroke-width:1px; pointer-events:none }
+#iconography .unit-grid { stroke:currentColor; opacity:.12 }
+#iconography :is(.axis,.diagonal) { stroke:var(--focus); opacity:.72 }
+#iconography .diagonal { stroke-dasharray:3 3; opacity:.52 }
+#iconography .keyline { stroke:var(--accent) }
+#iconography .guides { color:var(--focus) }
+#iconography .light :is(.axis,.diagonal) { stroke:var(--dial-tick) }
+#iconography .light .keyline { stroke:var(--danger) }
+#iconography .light .guides { color:var(--dial-tick) }
+#icon-art:not(.lines) :is(.unit-grid,.axis,.diagonal), #icon-art:not(.keyline) .keyline, #icon-art:not(.points) .guides { display:none }
+
+#icon-detail { width:min(760px,94vw); max-height:92dvh; overflow:auto; overscroll-behavior:contain; padding:var(--panel-pad); color:var(--ink); background:var(--bg2); border:1px solid var(--edge); border-radius:var(--radius-l) }
+#icon-detail::backdrop { background:color-mix(in srgb,var(--bg) 80%,transparent) }
+#icon-detail .heading { padding:0 0 var(--control-pad); color:var(--mute); font-size:var(--text-m) }
+#icon-sheet { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:var(--panel-pad); align-items:center }
+#icon-art { padding:var(--row-pad); background:var(--bg); border-radius:var(--radius-s) }
+#icon-key { text-align:center; margin:var(--control-inset) 0 0 }
+#icon-name { font-size:var(--text-xl) }
+#icon-measure { margin-top:var(--control-inset); margin-bottom:0 }
+#icon-layers, #icon-samples { display:flex; flex-wrap:wrap; gap:var(--row-pad) }
+#icon-samples { margin-top:var(--control-pad); gap:0 }
+#icon-samples span { display:grid; place-items:center; height:var(--control-h); width:calc(2 * var(--control-h)); background:var(--bg); border-radius:var(--radius-s) 0 0 var(--radius-s) }
+#icon-samples .light { border-radius:0 var(--radius-s) var(--radius-s) 0 }
+#icon-samples span.light, #icon-art.light { background:var(--ivory); color:var(--bg) }
+#icon-actions { margin:var(--control-pad) 0 0; padding-top:var(--control-pad); border-top:1px solid var(--edge); font-size:var(--text-m) }
+#icon-actions button { width:var(--control-h); padding:0; flex:none }
+#icon-next { margin-right:auto }
+
+@media(max-width:1000px) {
+  #icon-board.named:not(.grid) { grid-template-columns:repeat(8,minmax(0,1fr)) }
+  #icon-board.grid { grid-template-columns:repeat(5,minmax(0,1fr)) }
+}
+@media(max-width:850px) {
+  #icon-board.grid { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #icon-tools .ui-select { max-width:none }
+
+}
+@media(max-width:700px) {
+  #iconography .heading { gap:var(--control-inset) var(--panel-pad); padding-bottom:var(--row-pad) }
+  #iconography h2 { flex-basis:100% }
+  #icon-board, #icon-board.named:not(.grid) { grid-template-columns:repeat(5,minmax(0,1fr)); padding:var(--seg-pad) }
+  #icon-board.grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #icon-tools .ui-select { flex-basis:100% }
+  #icon-tools { gap:var(--seg-pad) }
+  #icon-tools label { flex:auto }
+  #icon-detail { padding:var(--row-pad); max-width:96vw; border-radius:var(--radius-s) }
+  #icon-sheet { grid-template-columns:1fr; gap:var(--control-inset) }
+  #icon-art { width:min(100%,clamp(148px,calc(80dvh - 366px),300px)); margin-inline:auto }
+  #icon-detail .heading { padding-bottom:var(--seg-pad); gap:var(--seg-pad); font-size:var(--text-s) }
+  #icon-name { font-size:var(--text-l) }
+  #icon-usage-note { font-size:var(--text-m) }
+  #icon-actions { gap:var(--control-inset); margin-top:0; padding-top:var(--control-inset) }
+  #icon-actions a { flex:none }
+  #icon-done { padding-inline:var(--row-pad) }
+}
+@media(max-width:500px) {
+  #icon-board.named:not(.grid) { grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #icon-board.grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #icon-board.grid button { padding:var(--control-inset) }
+  #icon-actions { display:grid; grid-template-columns:var(--control-h) var(--control-h) 1fr; row-gap:0 }
+  #icon-actions a { grid-column:3; justify-self:end; padding-block:var(--seg-pad) }
+  #icon-live { grid-row:1 }
+  #icon-actions button { grid-row:1/3 }
+  #icon-samples, #icon-usage-note { margin-top:var(--control-inset) }
+}
+@media(max-width:370px) {
+  #icon-board.named:not(.grid) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #iconography .heading a { font-size:var(--text-s) }
+  #icon-layers { gap:var(--control-inset) }
+  #iconography #icon-layers label { font-size:var(--text-s); gap:var(--seg-pad) }
+}

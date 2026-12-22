@@ -1,5 +1,4 @@
-// Shared steps for the browser tests: settings live in a dialog, strokes are Ctrl-drags (the
-// tests run on Linux, where the stroke key is Ctrl).
+// Strokes and shortcuts use Command on macOS and Control elsewhere.
 
 /** @param {import('playwright').Page} page @param {(dlg: import('playwright').Locator) => Promise<void>} fn */
 export async function inSettings(page, fn) {
@@ -40,11 +39,11 @@ export async function aimAt(page, x, y) {
   await page.mouse.up();
 }
 
-/** Ctrl-drag from (x, y) by (dx, dy) and release. @param {import('playwright').Page} page */
+/** Stroke from (x, y) by (dx, dy) and release. @param {import('playwright').Page} page */
 export async function stroke(page, x, y, dx, dy) {
-  await page.keyboard.down('Control');
+  await page.keyboard.down('ControlOrMeta');
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 6 }); await page.mouse.up();
-  await page.keyboard.up('Control');
+  await page.keyboard.up('ControlOrMeta');
 }
 /**
  * Load the game with Player 2 set for the test: human (null) unless a test is about the computer, so a

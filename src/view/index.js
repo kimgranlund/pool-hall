@@ -5,7 +5,7 @@ import { Mapping, SETS, B, CUSH, lamps, line, arc, roundCorners } from './scene.
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
-import { renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus } from './hud.js';
+import { installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
 import { createTrays } from './tray.js';
 import { createOnboardingView } from './onboarding.js';
 
@@ -51,19 +51,81 @@ const TRAY_INSET = 11;
 const SCORE_ROW = 320;
 /** The full-bleed layout (docs/mobile-full-bleed.md): in player mode on an upright touch phone, the turned table fills the
  *  viewport, cut at the back of the side cushions (or at the back of the end cushions when the screen is too short for that).
- *  A touch screen held upright, at most PHONE_COLUMN wide and at least BLEED_ASPECT tall for its width: at 1.6 the whole
- *  width with its wood still fits (2.64 / 1.642 m). Behind the ?bleed flag until the touch stroke lands (issue #50). */
+ *  On short phones the whole width with the wood fits when the aspect ratio is at most (L+2*CUSH)/(W+2*B).
+ *  Keep the crop tied to the cushions so changing the outer trim cannot move a ball in full bleed. */
 const BLEED = '(orientation:portrait) and (pointer:coarse)', BLEED_ASPECT = 1.6;
 /** In the full-bleed layout a pocket mark cut by the screen edge keeps at least this many px on screen to press (WCAG 2.5.8
  *  asks for 24): left where it is, a side pocket's mark shows a strip about 15 px wide, and a corner's about 23 px on a mini. */
 const MARK_SHOW = 28;
 
+// The rules and saved shots name pockets on the flat table. Rotate each name
+// once, at the same boundary that maps table coordinates to screen pixels.
+const TURNED_POCKETS = new Map([
+  ['bottom-left corner', 'bottom-right corner'], ['bottom-right corner', 'top-right corner'],
+  ['top-left corner', 'bottom-left corner'], ['top-right corner', 'top-left corner'],
+  ['bottom side', 'right side'], ['top side', 'left side']
+]);
+const POCKET_NAMES = new RegExp([...TURNED_POCKETS.keys()].join('|'), 'g');
+
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
+  installIcons(document);
   const root = els.table;
+  /** @type {readonly number[]} */ let levels = [];
+  let fineScale = 1;
+  const raised = document.createElement('span');
+  raised.className = 'cue-raised val';
+  raised.hidden = true;
+  raised.setAttribute('role', 'status');
+  // Mark only the balls identified by this ruling. A new input dismisses the
+  // mark even when the player leaves the referee message on screen.
+  const clearReturned = () => {
+    for (const el of root.querySelectorAll('[data-returned]')) el.removeAttribute('data-returned');
+  };
+  let returned = /** @type {number[] | undefined} */ (undefined);
+  document.addEventListener('pointerdown', clearReturned, true);
+  document.addEventListener('keydown', clearReturned, true);
   const trays = els.trays ? createTrays(els.trays) : null;
+  // Keep the referee clear of wrapped player details and potted balls in full bleed.
+  const status = document.getElementById('status');
+  // The copy panel can wrap, and the referee can have a message separate
+  // from the choice. Reserve their rendered heights only when they resize.
+  const panel = document.querySelector('.right');
+  const info = status?.parentElement;
+  if (panel && info) new ResizeObserver(([entry]) => {
+    info.style.setProperty('--replay-height', entry.borderBoxSize[0].blockSize + 'px');
+  }).observe(panel, { box: 'border-box' });
+  if (status) new ResizeObserver(([entry]) => {
+    // A visually hidden live region can still have a minimum line height.
+    const { inlineSize, blockSize } = entry.borderBoxSize[0];
+    els.wrap.style.setProperty('--ruling-height', inlineSize > 1 ? blockSize + 'px' : '0px');
+  }).observe(status, { box: 'border-box' });
+  if (els.score && status) new ResizeObserver(([entry]) => {
+    status.style.setProperty('--score-height', entry.contentRect.height + 'px');
+  }).observe(els.score);
   /** @type {import('./tray.js').TrayLayout | null} */ let trayLayout = null;
   const opts = { guide: true, trace: false, set: /** @type {keyof typeof SETS} */ ('aramith'), rail: 'walnut', metal: 'bronze' };
+  // The finish picker crops a static corner from the actual table renderer.
+  // Build only while Equipment is visible, and only when its size or cut changes.
+  const sample = document.getElementById('finish-table');
+  let cornerScale = 0;
+  /** @type {Pick<Model,'params' | 'table'> | null} */ let cornerModel = null;
+  function drawCorner() {
+    if (!sample || !cornerScale || !cornerModel) return;
+    const { params, table } = cornerModel, k = cornerScale;
+    const map = new Mapping(params, k);
+    sample.replaceChildren();
+    sample.style.width = (params.L + 2*B)*k + 'px';
+    sample.style.height = (params.W + 2*B)*k + 'px';
+    sample.style.setProperty('--r', map.r + 'px');
+    sample.style.setProperty('--b', B*k + 'px');
+    sample.dataset.rail = opts.rail; sample.dataset.metal = opts.metal;
+    buildStatic(sample, map, table, lamps(params));
+  }
+  if (sample?.parentElement) new ResizeObserver(([entry]) => {
+    cornerScale = entry.contentRect.height * 4;
+    drawCorner();
+  }).observe(sample.parentElement);
   /** @type {Mapping | null} */ let M = null;
   /** @type {Map<number, BallView>} */ let views = new Map();
   /** @type {Overlay | null} */ let ov = null;
@@ -111,13 +173,15 @@ export function createView(els) {
   const vpMeta = typeof document === 'object' ? document.querySelector('meta[name=viewport]') : null;
   const vpPlain = vpMeta?.getAttribute('content') ?? '';
   /** Fitted table width (its long side), whether it is turned, and whether it fills the viewport.
-   *  @param {Model} m @returns {{ w: number, rot: boolean, bleed?: boolean }} */
+   *  @param {Model} m @returns {{ w: number, rot: boolean, bleed?: boolean, height?: number }} */
   // With trays, the table leaves room for them below it, flat or turned: their height is a fixed part plus at most
   // one ball's width, 2R in table units.
   const fit = m => {
     if (bleeding()) {   // px per metre that puts the cushion backs at the screen's sides, or at its ends on a short screen
-      const k = Math.min(vp.w/(m.params.W + 2*CUSH), vp.h/(m.params.L + 2*CUSH));
-      return { w: (m.params.L + 2*B)*k, rot: true, bleed: true };
+      // Unrestricted placement reserves a row for Cancel below the table.
+      const height = root.dataset.placing === 'anywhere' && box.h ? box.h : vp.h;
+      const k = Math.min(vp.w/(m.params.W + 2*CUSH), height/(m.params.L + 2*CUSH));
+      return { w: (m.params.L + 2*B)*k, rot: true, bleed: true, height };
     }
     const P = m.params, Lb = P.L + 2*B, Wb = P.W + 2*B, h = box.h || Infinity;
     const below = trays ? trayGap() + trayLabel() + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
@@ -127,15 +191,21 @@ export function createView(els) {
     return turned > gain*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
   };
   let rot = false;
+  /** @param {string} text */
+  const pocketText = text => rot ? text.replace(POCKET_NAMES, name => TURNED_POCKETS.get(name) ?? name) : text;
+  let lastStatus = '';
+  /** @param {string} msg */
+  function setStatus(msg) { lastStatus = msg; writeStatus(pocketText(msg)); }
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
    *  and the ids on the table. The size part waits while a pointer is down; the rest rebuilds at once. @param {Model} m */
-  const sizeKey = (/** @type {Model} */ m) => { const f = fit(m); return [f.bleed ? `${vp.w}x${vp.h}` : `${box.w}x${box.h}`, trayGap(), trayLabel(), f.w, f.rot, !!f.bleed].join('|'); };
+  const sizeKey = (/** @type {Model} */ m) => { const f = fit(m); return [f.bleed ? `${vp.w}x${f.height}` : `${box.w}x${box.h}`, trayGap(), trayLabel(), f.w, f.rot, !!f.bleed].join('|'); };
   const contentKey = (/** @type {Model} */ m) => [m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|');
   let builtSize = '', builtContent = '', builtBleed = false;
 
   /** @param {Model} m */
   function build(m) {
     const P = m.params, f = fit(m), k = f.w / (P.L + 2*B), bleed = !!f.bleed;
+    if (cornerModel?.table !== m.table) { cornerModel = { params: m.params, table: m.table }; drawCorner(); }
     M = new Mapping(P, k); LAMPS = lamps(P);
     root.innerHTML = '';
     const Wt = (P.L + 2*B)*k, Ht = (P.W + 2*B)*k;
@@ -148,7 +218,7 @@ export function createView(els) {
     const rT = Math.min(M.r, (row/2 - 4 - TRAY_INSET - TRAY_WALL)/(2*TRAY_SLOTS)), thick = 2*rT + TRAY_WALL;   // 15 balls fit inside the gully's walls
     const extra = trays ? trayGap() + trayLabel() + thick : 0;
     // full bleed: centred on the viewport (the column is the viewport then), no trays; otherwise centred in the column with the trays
-    const left = bleed ? (vp.w - across)/2 : (box.w - across)/2, top = bleed ? (vp.h - down)/2 : (box.h - down - extra)/2;
+    const left = bleed ? (vp.w - across)/2 : (box.w - across)/2, top = ((f.height ?? (box.h - extra)) - down)/2;
     const y = top + down + trayGap(), rowLeft = (box.w - row)/2;
     trayLayout = bleed ? null : { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width (or SCORE_ROW, under a narrow turned table)
@@ -168,7 +238,13 @@ export function createView(els) {
       game.style.setProperty('--nose-top', bleed ? top + B*k + 'px' : '');
       game.style.setProperty('--nose-bottom', bleed ? top + (P.L + B)*k + 'px' : '');
     }
-    rot = f.rot; root.toggleAttribute('data-rot', rot);
+    if (rot !== f.rot) {
+      const oldStatus = pocketText(lastStatus);
+      rot = f.rot;
+      boardKey = '';
+      if (oldStatus !== pocketText(lastStatus)) writeStatus(pocketText(lastStatus));
+    }
+    root.toggleAttribute('data-rot', rot);
     // flat: the grid centres the table, moved up by half the trays' room; turned: a quarter turn anticlockwise about
     // the top left, moved back into view and placed at the same top
     root.style.translate = !rot && extra ? `0 ${-extra/2}px` : '';
@@ -184,9 +260,10 @@ export function createView(els) {
     views = new Map(m.balls.map(b => [b.id, makeBallView(b.id, Mb, SET, amb, lampGroups)]));   // shadows join the light map before the overlay
     // on screen, world y runs from W/2 + half the screen's width (left edge) to W/2 - that (right edge), and world x from
     // L/2 + half its height (top) to L/2 - that (bottom)
-    const hw = vp.w/2/k, hh = vp.h/2/k;
-    ov = buildOverlay(root, M, m, lampGroups, bleed ? { xmin: P.L/2 - hh, xmax: P.L/2 + hh, ymin: P.W/2 - hw, ymax: P.W/2 + hw, show: MARK_SHOW } : null);
+    const hw = vp.w/2/k, hh = (f.height ?? vp.h)/2/k;
+    ov = buildOverlay(root, M, m, lampGroups, bleed ? { xmin: P.L/2 - hh, xmax: P.L/2 + hh, ymin: P.W/2 - hw, ymax: P.W/2 + hw, show: MARK_SHOW } : null, pocketText);
     for (const v of views.values()) root.appendChild(v.ball);
+    root.append(raised);
     buildCue(ov, root);
     ob.attach(root, M, rot);   // the lesson's veil goes over everything on the table, the cue included
     builtSize = sizeKey(m); builtContent = contentKey(m);
@@ -211,9 +288,15 @@ export function createView(els) {
       if (opts.trace && m.cuePath.length) addTrace(o, Mp, m.cuePath);
       renderOverlay(o, Mp, m, LAMPS, { guide: opts.guide });
       renderPod(o, Mp, m, tool, power, root);   // the pod reads the table size only while it shows: a read each frame forced a layout
+      const spotted = m.mode === 'run' ? undefined : m.match.returned;
+      if (returned !== spotted) {
+        clearReturned();
+        returned = spotted;
+        for (const id of returned ?? []) root.querySelector('.ball[data-id="' + id + '"]')?.setAttribute('data-returned', '');
+      }
       // status: the strike readout when a shot starts, the referee's message otherwise
       if (m.lastStrike && m.lastStrike !== shownStrike && m.mode === 'run') {
-        shownStrike = m.lastStrike; const s = m.lastStrike;
+        shownMsg = null; shownStrike = m.lastStrike; const s = m.lastStrike;
         setStatus(s.miscue ? 'Miscue: the tip slid off. Keep the tip offset inside the dashed ring.' : `${s.cue}: cue ${s.V.toFixed(1)} m/s, ball leaves at ${s.launch.toFixed(2)} m/s, squirt ${s.squirtDeg.toFixed(2)}°.`);
       } else if (m.mode !== 'run' && m.match.msg !== shownMsg) {
         shownMsg = m.match.msg; setStatus(m.match.msg);
@@ -228,13 +311,27 @@ export function createView(els) {
       slotTurn = turnKey;
       // a cue unlocked by the shot just resolved: say so after the referee's message (issue #37)
       if (m.xp && m.xp.seq !== shownUnlock && m.mode !== 'run') { shownUnlock = m.xp.seq; if (m.xp.unlocked.length) setStatus(`${m.match.msg} Unlocked: ${m.xp.unlocked.join(', ')} (Settings, Cues).`.trim()); }
-      const key = JSON.stringify([m.match, m.picks, m.pushArmed, m.mode === 'run', m.canUndo, m.canRedo, m.pockets, m.params.cloth, m.cueBuild.id, m.callType, m.aim.hit, m.legal]);
-      if (key !== boardKey) { boardKey = key; renderBoard(m, game); }
+      const pending = ob.screen() === 'setup' ? ob.pick() : null;
+      const key = JSON.stringify([m.match, m.picks, m.pushArmed, m.mode === 'run', m.canUndo, m.canRedo, m.pockets, m.params.cloth, m.cueBuild.id, m.callType, m.aim.hit, m.legal, pending]);
+      if (key !== boardKey) { boardKey = key; renderBoard(m, game, pocketText, pending); }
       const pk = opts.set + JSON.stringify(m.trays);   // the score line's potted dots (full bleed has no trays)
       if (pk !== potKey) { potKey = pk; renderPotted(m.trays, SETS[opts.set]); }
-      renderPower(power);
-      renderTip(m.stroke.a, m.stroke.b, m.params.miscue);
-      renderElevation(m.stroke.theta*180/Math.PI, m.jumpZone, m.cueSlot === 'jump');
+      renderPower(power, m, tool, fineScale);
+      renderTip(m.stroke.a, m.stroke.b, m.params.miscue, levels);
+      const degrees = m.stroke.theta*180/Math.PI;
+      renderElevation(degrees, m.jumpZone, m.cueSlot === 'jump');
+      // Work in the table's own coordinates. The same offset becomes horizontal on a turned phone.
+      const cue = degrees && m.mode === 'aim' && m.match.winner == null && !m.match.choice
+        ? m.balls.find(b => b.id === 0 && b.on) : null;
+      if (raised.hidden === !!cue) raised.hidden = !cue;
+      if (cue) {
+        const text = 'Cue ↑ ' + Number(degrees.toFixed(1)) + '°';
+        if (raised.textContent !== text) raised.textContent = text;
+        const gap = Mp.r + (rot ? 56 : 24);
+        const y = Mp.Y(cue.y) + (cue.y > m.params.W/2 ? gap : -gap);
+        const transform = `translate(${Mp.X(cue.x)}px,${y}px) translate(-50%,-50%) rotate(${rot ? 90 : 0}deg)`;
+        if (raised.style.transform !== transform) raised.style.transform = transform;
+      }
       ob.render(m);
     },
     /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap (and letting go of every cap), the setup pick. */
@@ -247,6 +344,9 @@ export function createView(els) {
       /** @param {string} cap @param {boolean} down */ key: (cap, down) => ob.key(cap, down),
       release: () => ob.release(),
       /** @param {import('./onboarding.js').SetupPick} p */ setPick: p => ob.setPick(p),
+      setLengthStep: ob.setLengthStep,
+      skipHint: ob.skipHint,
+      markStop: ob.markStop,
       pick: () => ob.pick(),
     },
     /** Client coordinates to world metres. @param {number} cx @param {number} cy @returns {[number, number]} */
@@ -264,6 +364,8 @@ export function createView(els) {
     },
     /** How a letter key's cap reads on this keyboard (by its US position). @param {(k: string) => string} f */
     setKeyCaps(f) { setKeyCaps(f); boardKey = ''; },
+    /** @param {readonly number[]} steps @param {number} fine */
+    setShotSteps(steps, fine) { levels = steps; fineScale = fine; },
     /** Print modifier names the way this platform labels its keys. @param {boolean} mac */
     setKeyNames(mac) {
       const names = mac ? { stroke: '⌘ Cmd', shift: '⇧ Shift' } : { stroke: 'Ctrl', shift: 'Shift' };
@@ -272,14 +374,17 @@ export function createView(els) {
     /** Whether the table is mostly on screen; shot keys are ignored while the reader is down in the write-up. */
     tableOnScreen() { const r = root.getBoundingClientRect(); return r.bottom > r.height/2 && r.top < innerHeight - r.height/2; },
     /** @param {string} msg */
-    status(msg) { setStatus(msg); },
+    status(msg) {
+      setStatus(msg);
+      if (builtBleed && shell) shell.toggleAttribute('data-say', !!msg);
+    },
     /** @param {boolean} on */ setGuide(on) { opts.guide = on; },
     /** @param {boolean} on */ setTrace(on) { opts.trace = on; if (!on && ov) clearTrace(ov); },
     clearTrace() { if (ov) clearTrace(ov); },
     /** @param {keyof typeof SETS} s */ setBallSet(s) { opts.set = s; },
     /** @param {boolean} on */ setSpots(on) { root.classList.toggle('nospots', !on); },
-    /** @param {string} r */ setRail(r) { opts.rail = r; root.dataset.rail = r; },
-    /** @param {string} m */ setMetal(m) { opts.metal = m; root.dataset.metal = m; },
+    /** @param {string} r */ setRail(r) { opts.rail = r; root.dataset.rail = r; if (sample) sample.dataset.rail = r; },
+    /** @param {string} m */ setMetal(m) { opts.metal = m; root.dataset.metal = m; if (sample) sample.dataset.metal = m; },
     /** Allow the full-bleed phone layout; the next render enters it when the screen fits. @param {boolean} on */
     setBleed(on) { bleedFlag = on; },
     /** Whether the full-bleed layout is allowed (it applies only when the screen fits too). */

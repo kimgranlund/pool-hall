@@ -140,6 +140,8 @@ export function createController(opts = {}) {
 
   /** @type {Mode} */ let mode = 'aim';
   /** @type {Stroke} */ const stroke = { phi: 0, theta: 0, a: 0, b: 0, pull: 0 };
+  /** @type {Pick<Stroke, 'a' | 'b' | 'theta'> | null} */ let beforeAdjust = null;
+  /** @type {{ x: number, y: number, phi: number } | null} */ let beforePlace = null;
   /** @type {Picks} */ let picks = { ball: null, pocket: null };
   let pushArmed = false;
   /** @type {Snapshot[]} */ let history = [];   // states before each shot or restart, oldest first
@@ -364,7 +366,7 @@ export function createController(opts = {}) {
     lastCall: () => lastCall,
     snapshot,
     /** Cue speed the current pull would give, and the centre-ball launch speed it means. */
-    power() { const V = stroke.pull > 0 ? cueSpeed(stroke.pull, match.brk) : 0; return { V, launch: centreBallSpeed(params, V), fraction: stroke.pull/PULL_MAX }; },
+    power() { const V = stroke.pull > MIN_PULL ? cueSpeed(stroke.pull, match.brk) : 0; return { V, launch: centreBallSpeed(params, V), fraction: stroke.pull/PULL_MAX }; },
 
     // ---- aiming
     /** @param {number} phi */
@@ -380,8 +382,22 @@ export function createController(opts = {}) {
     /** Tip offset as fractions of R, clamped to the miscue limit (the largest offset a real tip grips). */
     /** @param {number} a @param {number} b */
     setTip(a, b) { if (mode === 'run') return; const n = Math.hypot(a, b), m = params.miscue; if (n > m) { a *= m/n; b *= m/n; } stroke.a = a; stroke.b = b; },
+    /** Keep the other coordinate exact when only one axis moves at the grip limit.
+     * @param {number} a @param {number} b @param {boolean} horizontal */
+    setTipAxis(a, b, horizontal) {
+      if (mode === 'run') return;
+      const m = params.miscue, fixed = Math.max(-m, Math.min(m, horizontal ? b : a));
+      const reach = Math.sqrt(Math.max(0, m*m - fixed*fixed));
+      const value = Math.max(-reach, Math.min(reach, horizontal ? a : b));
+      stroke.a = horizontal ? value : fixed;
+      stroke.b = horizontal ? fixed : value;
+    },
     /** @param {number} da @param {number} db */
-    nudgeTip(da, db) { api.setTip(stroke.a + da, stroke.b + db); },
+    nudgeTip(da, db) {
+      const a = stroke.a + da, b = stroke.b + db;
+      if (da === 0 || db === 0) api.setTipAxis(a, b, da !== 0);
+      else api.setTip(a, b);
+    },
     /** Cue elevation in degrees, clamped to 0..MAX_ELEVATION. @param {number} deg */
     setElevation(deg) { if (mode !== 'run') { stroke.theta = Math.max(0, Math.min(MAX_ELEVATION, deg))*Math.PI/180; equip(); } },
     elevation() { return stroke.theta*180/Math.PI; },
@@ -404,14 +420,27 @@ export function createController(opts = {}) {
     fire() { return mode === 'aim' && stroke.pull > MIN_PULL && api.shoot(); },
 
     // ---- tip or elevation being dragged: blocks aiming and strokes until released
-    beginAdjust() { if (mode !== 'aim') return false; mode = 'adjust'; return true; },
-    endAdjust() { if (mode === 'adjust') mode = 'aim'; },
+    beginAdjust() {
+      if (mode !== 'aim') return false;
+      beforeAdjust = { a: stroke.a, b: stroke.b, theta: stroke.theta };
+      mode = 'adjust'; return true;
+    },
+    endAdjust(cancelled = false) {
+      if (mode !== 'adjust') return;
+      // Changing the angle can also change the cue and clamp the tip.
+      if (cancelled && beforeAdjust) { Object.assign(stroke, beforeAdjust); equip(); }
+      beforeAdjust = null; mode = 'aim';
+    },
 
     // ---- ball in hand
     /** Whether a press here grabs the cue ball. @param {number} x @param {number} y */
     grabs(x, y) { const c = cue(); return mode === 'aim' && inHand() && !!c && c.on && Math.hypot(c.x - x, c.y - y) < 1.6*params.R; },
     /** @param {number} x @param {number} y */
-    beginPlace(x, y) { if (!api.grabs(x, y)) return false; mode = 'place'; api.dragCue(x, y); return true; },
+    beginPlace(x, y) {
+      const c = cue(); if (!c || !api.grabs(x, y)) return false;
+      beforePlace = { x: c.x, y: c.y, phi: stroke.phi };
+      mode = 'place'; api.dragCue(x, y); return true;
+    },
     /** Move the cue ball inside the placement zone; an overlapping spot keeps the last legal one. */
     /** @param {number} x @param {number} y */
     dragCue(x, y) {
@@ -422,7 +451,15 @@ export function createController(opts = {}) {
       if (balls.some(b => b !== c && b.on && Math.hypot(b.x - x, b.y - y) < 2.02*R)) return;
       Object.assign(c, { x, y });
     },
-    endPlace() { if (mode === 'place') { mode = 'aim'; aimAtNext(); } },
+    endPlace(cancelled = false) {
+      if (mode !== 'place') return;
+      // A legal starting point can be on the head string, beyond dragCue's inset.
+      const c = cue();
+      if (cancelled && beforePlace && c) {
+        c.x = beforePlace.x; c.y = beforePlace.y; stroke.phi = beforePlace.phi;
+      } else if (!cancelled) aimAtNext();
+      beforePlace = null; mode = 'aim';
+    },
     /**
      * Keyboard placement: move the cue ball by (dx, dy) m inside the zone, keeping the aim. 'busy' while an option is
      * pending or the rack is over, 'no-hand' without ball in hand, 'blocked' when a ball, a rail or the head string stops it.

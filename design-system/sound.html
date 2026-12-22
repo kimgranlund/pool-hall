@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Sound · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="sound-design.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="sound">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <section id="sound">
+    <div class="heading"><h1>Sound design</h1><a href="./#shot">Hear a full break ↗</a></div>
+    <p class="intro">Hear a straight pot from the game, then isolate each contact below. Listen for the cue tip, the crack of the balls and the hollow knock in the pocket.</p>
+    <div class="tools"><button id="sound-pot" data-listen="pot">Play straight pot</button><span class="caption">Fixed shot · Generated live in Web Audio</span></div>
+    <div class="adjust" id="sound-controls">
+      <label>Impact speed <output id="sound-speed-value" for="sound-speed"></output>
+        <input type="range" min="0.5" max="6" step="0.1" value="4" id="sound-speed"></label>
+      <label>Contact position
+        <select id="sound-pan"><option value="0">Left</option><option value="0.5" selected>Centre</option><option value="1">Right</option></select></label>
+      <label>Preview volume <output id="sound-volume-value" for="sound-volume"></output>
+        <input type="range" min="0" max="100" value="80" id="sound-volume"></label>
+    </div>
+    <p class="caption" id="sound-status" role="status">Choose a sound to play. Preview volume is separate from the game.</p>
+    <div id="sound-contacts" role="group" aria-label="Play a contact"></div>
+    <p class="caption">Each trace shows the first 220 ms of the generated impact before room reflections, scaled to its own peak. The figures give the contact time and the centre of the main frequency band. The floor impact uses the fall from the table, so its speed stays fixed.</p>
+    <div class="notes">
+      <div><h3>Cloth</h3>
+        <p>Compare one second of motion at the same speed. Sliding brightens the sound. In play, the combined speed of the balls on the bed sets its level.</p>
+        <div class="tools"><button data-listen="roll">Roll</button><button data-listen="slide">Slide</button></div>
+      </div>
+      <div><h3>Pocket liner</h3>
+        <p>Hear the lip, liner and settling tap. When the pocket already holds a ball, a second, softer ball contact follows <span id="sound-knock"></span> later.</p>
+        <div class="tools"><button data-listen="empty">Empty</button><button data-listen="occupied">Occupied</button></div>
+      </div>
+      <div><h3 id="ambience">Pool hall ambience</h3>
+        <p>Quiet voices and distant shots on the welcome and game selection screens. Off by default. The game remembers the switch and fades the room out when play begins.</p>
+        <div class="tools"><button id="sound-room" data-listen="room">Play room · 15 s</button></div>
+      </div>
+    </div>
+    <h3 id="sound-references">Listening references</h3>
+    <p>We tuned the sounds by ear. The game synthesizes every sound locally and uses no audio from the videos.</p>
+    <div class="notes listening">
+      <div><h3><a href="https://www.youtube.com/watch?v=QxibcFuZQJk&amp;t=1s">Pocket and rebound ↗</a></h3>
+        <p>Hear the hollow knock and quieter taps that follow. Compare the empty and occupied pockets above.</p></div>
+      <div><h3><a href="https://www.youtube.com/watch?v=Jw2bL_YDRyY&amp;t=8s">Cue and ball ↗</a></h3>
+        <p>Listen for the difference in pitch between the tip striking the cue ball and the next contact. Both die away quickly.</p></div>
+      <div><h3><a href="https://www.youtube.com/watch?v=WL97L4Ou8vU&amp;t=4s">Break ↗</a></h3>
+        <p>One sharp impact scatters into many smaller clicks. Compare the timing with <a href="./#shot">a full break in the game</a>.</p></div>
+      <div><h3><a href="https://www.youtube.com/watch?v=jcOthrKND2Y">Pool hall ↗</a></h3>
+        <p>Listen for the steady murmur under the occasional clatter from another table. The <a href="../src/audio/room.js">room generator</a> varies the pauses and direction of each shot.</p></div>
+    </div>
+    <details><summary>How the table makes sound</summary>
+      <p>During play, only the table makes sound. Keep controls silent and show calls, fouls and results in text. Slow replay stretches the gaps between contacts and keeps the pitch. Seeking stays silent.</p>
+      <p>The pool hall switch also lives in Settings under Aim &amp; view. Sound and Volume control the whole mix. A saved preference still needs a gesture to wake the browser’s audio.</p>
+      <p>The <a href="../src/app/sound.js">shot samples</a> give each impact its time, speed and position. The <a href="../src/audio/voices.js">voice recipes</a> turn that speed into a brief pulse. Harder hits shorten the pulse and excite higher frequencies. Filtered noise adds a crack to ball contact and a scrape to a miscue. A short reflection follows the attack. The traces include the pressure pulse and the noise it excites in each material.</p>
+      <p>The straight pot runs the stop shot drill. Both the drill and the isolated contacts use the game’s <a href="../src/audio/index.js">Web Audio mixer</a>. In a break, it keeps up to <span id="sound-limit"></span> contacts sounding at once and favours the loudest. The <a href="../src/audio/CONTEXT.md">design notes</a> distinguish published contact times from frequencies and decays tuned by ear.</p>
+    </details>
+  </section>
+</main>
+</body>
+</html>

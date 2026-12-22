@@ -42,31 +42,63 @@ export function stepLength(p, dir) {
   const at = i < 0 ? list.indexOf(p.game === 'straight' ? POINTS_DEFAULT : RACE_DEFAULT) : i;
   return list[Math.max(0, Math.min(list.length - 1, at + dir))];
 }
-/** A new game picked: the length follows into the game's own units. @param {SetupPick} p @param {SetupPick['game']} game @returns {SetupPick} */
-export function pickGame(p, game) {
+/** Remember each unit separately for the life of the open shelf, including its settings dialog.
+ * @param {SetupPick} p @param {SetupPick['game']} game @param {Shared['lengths']} [lengths] @returns {SetupPick} */
+export function pickGame(p, game, lengths = {}) {
   const points = game === 'straight', was = p.game === 'straight';
-  return { ...p, game, length: points === was ? p.length : points ? POINTS_DEFAULT : RACE_DEFAULT };
+  if (!p.game.startsWith('drill:')) lengths[was ? 'points' : 'race'] = p.length;
+  return { ...p, game, length: points ? lengths.points ?? POINTS_DEFAULT : lengths.race ?? RACE_DEFAULT };
 }
 
 /** @param {Controller} c @param {InputView} view @param {Shared} sh @param {FlowPorts} flow */
 export function bindOnboarding(c, view, sh, flow) {
   const ob = view.onboarding, game = document.querySelector('.game');
   ob.setHints(d => lessonHints(d, sh.names));
-  let usedMouse = false, escaped = false;
+  ob.setLengthStep(stepLength);
+  sh.lengths = {};
+  let usedMouse = false, manualHints = false, escaped = false;
+  const setup = /** @type {HTMLDialogElement} */ (document.querySelector('#obsetup'));
+  const settings = /** @type {HTMLDialogElement} */ (document.querySelector('#settings'));
   /** @type {ReturnType<typeof setTimeout> | null} */ let advancing = null;
 
   /** @param {LessonDevice} d */
   const device = d => { if (ob.device() !== d) ob.setDevice(d); };
   /** @param {LessonKey} key */
-  const openLesson = key => { c.newGame('drill', undefined, { drill: key }); view.clearTrace(); escaped = false; ob.show('lesson'); };
+  const openLesson = key => { c.newGame('drill', undefined, { drill: key }); view.clearTrace(); escaped = false; ob.skipHint(false); ob.show('lesson'); };
   /** The flow's lessons are over or skipped: the setup shelf, with its default. */
   const toSetup = () => { if (advancing) { clearTimeout(advancing); advancing = null; } ob.show('setup'); };
   /** The setup closes without Start: a lesson left on the table gives way to the default game. */
-  const closeSetup = () => { ob.show(null); if (c.model().match.drill?.key.startsWith('lesson-')) { c.newGame('nine'); view.clearTrace(); } };
+  const closeSetup = () => { sh.lengths = {}; ob.show(null); if (c.model().match.drill?.key.startsWith('lesson-')) { c.newGame('nine'); view.clearTrace(); } };
   const lessonOn = () => ob.screen() === 'lesson';
+
+  // Native cancel also covers the system Back gesture. Only the top dialog receives it.
+  setup.addEventListener('cancel', e => { e.preventDefault(); closeSetup(); });
+  setup.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const first = setup.querySelector('#setup-room'), last = setup.querySelector('[data-ob=start]');
+    if (e.target !== (e.shiftKey ? first : last)) return;
+    e.preventDefault();
+    const next = e.shiftKey ? last : first;
+    if (next instanceof HTMLElement) next.focus();
+  });
+
+  // Play edits the shelf pick until Start. Escape abandons just this round of edits.
+  function more() {
+    const before = ob.pick(), lengths = { ...sh.lengths };
+    const cancel = () => { sh.lengths = lengths; ob.setPick(before); };
+    showTab('play');
+    settings.showModal();
+    settings.addEventListener('cancel', cancel);
+    settings.addEventListener('close', () => {
+      settings.removeEventListener('cancel', cancel);
+      const opener = setup.querySelector('[data-ob=more]');
+      if (opener instanceof HTMLElement) opener.focus();
+    }, { once: true });
+  }
 
   function start() {
     const p = ob.pick();
+    sh.lengths = {};
     ob.show(null);
     if (p.game.startsWith('drill:')) {
       const k = p.game.slice('drill:'.length);
@@ -87,38 +119,49 @@ export function bindOnboarding(c, view, sh, flow) {
   const ACT = {
     begin() { const r = flow.record; if (ob.screen() === 'resume') r.resume(); else r.begin(); const s = r.state().step; if (s) openLesson(s); },
     skip() { flow.record.skip(); toSetup(); },
-    device() { device(DEVICES[(DEVICES.indexOf(ob.device()) + 1) % DEVICES.length]); },
+    raise() { c.setElevation(40); document.getElementById('table')?.focus({ preventScroll: true }); },
+    ball() { c.cycleCall('ball', 1); },
+    pocket() { c.cycleCall('pocket', 1); },
+    back: closeSetup,
+    device() { manualHints = true; device(DEVICES[(DEVICES.indexOf(ob.device()) + 1) % DEVICES.length]); },
     start,
-    more() { closeSetup(); showTab('play'); /** @type {HTMLDialogElement | null} */ (document.querySelector('#settings'))?.showModal(); },
-    showme() {},   // the demo shot is not built yet (issue #115); the view offers the button after three misses
+    more,
   };
+  setup.addEventListener('change', e => {
+    if (e.target instanceof HTMLInputElement && e.target.name === 'opponent') {
+      ob.setPick({ ...ob.pick(), opponent: /** @type {Opponent} */ (e.target.value) });
+    }
+  });
   document.addEventListener('click', e => {
     const b = /** @type {Element} */ (e.target).closest?.('#obwelcome button, #obcall button, #obsetup button');
     if (!(b instanceof HTMLElement)) return;
     const d = b.dataset;
+    if (d.ob === 'place') return; // The table owns placement, including cancelling it.
     if (d.ob) { const f = ACT[d.ob]; if (!f) throw new Error(`onboarding: no action for data-ob=${d.ob}`); f(); return; }
     const p = ob.pick();
-    if (d.game) ob.setPick(pickGame(p, /** @type {SetupPick['game']} */ (d.game)));
-    else if (d.opp) ob.setPick({ ...p, opponent: /** @type {Opponent} */ (d.opp) });
-    else if (d.len) ob.setPick({ ...p, length: stepLength(p, +d.len < 0 ? -1 : 1) });
+    if (d.game) ob.setPick(pickGame(p, /** @type {SetupPick['game']} */ (d.game), sh.lengths));
+    else if (d.len && b.ariaDisabled !== 'true') ob.setPick({ ...p, length: stepLength(p, +d.len < 0 ? -1 : 1) });
   });
 
   // the keys: a cap presses down in the strip; a shot key from a player who has not used a mouse is a keyboard player;
   // Esc in a lesson first does what it always does, and a second Esc moves focus to Skip (spec: Esc then Skip)
   addEventListener('keydown', e => {
-    if (ob.screen() === 'setup' && e.key === 'Escape') { closeSetup(); e.preventDefault(); return; }
-    if (!lessonOn()) return;
+    if (!lessonOn() || settings.open || sh.replaying()) return;
     const cap = capOfEvent(e.key, keyAt(e), sh.names, sh.mac); if (cap) ob.key(cap, true);
-    if (!usedMouse && SHOT_KEYS.has(keyAt(e))) device('keys');
+    if (!manualHints && !usedMouse && SHOT_KEYS.has(keyAt(e))) device('keys');
     if (e.key === 'Escape') {
+      if (e.repeat || e.defaultPrevented) return;
       if (escaped) { /** @type {HTMLElement | null} */ (document.querySelector('#obcall [data-ob=skip]'))?.focus(); e.preventDefault(); }
+      ob.skipHint(!escaped);
       escaped = true;
-    } else escaped = false;
+    } else if (escaped) { escaped = false; ob.skipHint(false); }
   });
   addEventListener('keyup', e => { const cap = capOfEvent(e.key, keyAt(e), sh.names, sh.mac); if (cap) ob.key(cap, false); });
   addEventListener('blur', () => ob.release());
   // the pointer in hand picks the hints: a mouse the desk's, a finger the touch screen's
   addEventListener('pointerdown', e => {
+    if (escaped) { escaped = false; ob.skipHint(false); }
+    if (manualHints || (e.target instanceof Element && e.target.closest('[data-ob=device]'))) return;
     if (e.pointerType === 'mouse') { usedMouse = true; if (game?.contains(/** @type {Node} */ (e.target))) device('desk'); }
     else if (e.pointerType === 'touch') device('touch');
   }, true);
@@ -137,7 +180,11 @@ export function bindOnboarding(c, view, sh, flow) {
         const next = flow.record.state().step;
         if (next && next !== key) openLesson(next); else toSetup();
       }, DONE_MS);
-    } else if (m.match.choice?.options.some(o => o.id === 'again')) c.choose('again');   // a miss costs nothing (story 3)
+    } else if (m.match.choice?.options.some(o => o.id === 'again')) {
+      // The retry replaces the balls, sometimes before another frame can draw their final positions.
+      if (key === 'lesson-power') ob.markStop(c.cuePos());
+      c.choose('again');
+    }
   }, 100);
 
   if (flow.first) ob.show(flow.first);

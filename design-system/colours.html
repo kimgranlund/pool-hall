@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Colours · Pool Hall</title>
+<link rel="icon" href="../icon.svg">
+<link rel="stylesheet" href="../styles/shared.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="colours.css">
+<link rel="stylesheet" href="colour-balls.css">
+<link rel="stylesheet" href="guide.css">
+<script type="module" src="reference.js"></script>
+<body data-page="colours">
+<main id="guide-content">
+  <p id="error" role="alert" hidden>Couldn’t load this page. Serve the repository root over HTTP and reload.</p>
+  <section id="colours">
+    <div class="heading"><h1>Colours</h1><a href="#colour-live">In play ↓</a><a href="#colour-surfaces">Physical colours ↓</a><a href="#colour-library">Colour index ↓</a></div>
+    <div id="ui-colours">
+      <p class="intro">Ivory marks a choice. Yellow marks the action at the table. Both come from the default ball set and stay fixed when you change equipment.</p>
+      <div class="colour-heading" id="ui-roles"><h3>Interface palette</h3><a href="../docs/brand.md">Brand rules ↗</a></div>
+      <p class="caption">Open a swatch for its token, origin and uses. Choose View in game to see it on desktop or phone.</p>
+      <div id="ui-list"></div>
+      <details id="ui-readings"><summary>Palette sources and contrast</summary>
+        <p>The <a href="../src/view/scene.js">default 1 ball and cue ball</a> supply the exact yellow and ivory. The dark HCT palette from UI Colors pairs cool surfaces with warm text. The selected steps fit sRGB within the Display P3 study. The translucent layers use page and panel colours at different opacities.</p>
+        <p><a href="../tokens.json">The token manifest</a> records each role. Use the role even when two swatches match. For example, a change to the divider should leave the hover fill alone. Chart gold belongs to the write-up.</p>
+        <table><thead><tr><th>Solid pair</th><th>APCA |Lc|</th></tr></thead>
+          <tbody>
+            <tr><td>Body text on panel</td><td>91.1</td></tr>
+            <tr><td>Hint on panel</td><td>64.6</td></tr>
+            <tr><td>Toolbar icon on panel</td><td>77.6</td></tr>
+            <tr><td>Control edge against fill</td><td>18.4</td></tr>
+            <tr><td>Off switch against panel</td><td>32.4</td></tr>
+            <tr><td>Ink on ivory action</td><td>95.2</td></tr>
+            <tr><td>Yellow on panel</td><td>68.6</td></tr>
+          </tbody>
+        </table>
+        <p>These readings use the UI Colors APCA model for opaque sRGB pairs. Higher values indicate greater separation. Check translucent surfaces in play because the cloth and equipment underneath affect the result.</p>
+      </details>
+    </div>
+    <div id="colour-live">
+      <div class="heading"><h3>Colours in play</h3><a href="#colour-library">Find a colour ↓</a></div>
+      <div class="tools">
+        <select id="colour-scene" aria-label="Game example">
+          <option value="setup-eight">Choose a game</option><option value="settings">Settings · Aim &amp; view</option>
+          <option value="view-muted">Sound off</option><option value="hover">Button hover</option><option value="primary-hover">Primary action hover</option>
+          <option value="score-groups">Score and trays</option>
+          <option value="rack">8-ball · opening rack</option><option value="table">Full table and rails</option>
+          <option value="aim-fine">Fine aim</option><option value="aim-wrong">Wrong first ball</option>
+          <option value="aim-called">Called shot</option><option value="spin-angle-jump">Spin and cue angle</option>
+          <option value="aim-preview-full">Shot preview</option><option value="replay-trace">Cue ball trace</option>
+          <option value="aim-place">Ball in hand</option><option value="push-armed">Push out</option>
+          <option value="play-keys">Key legend</option><option value="spin-offset">Tip at the limit</option>
+          <option value="spin-swipe">Angle dial</option><option value="focus">Table focus</option>
+          <option value="power-medium">Power</option><option value="toolbar">Toolbar</option><option value="welcome">Welcome</option>
+          <option value="equipment">Equipment</option><option value="result">Rack won</option>
+          <option value="article">Write-up and charts</option>
+        </select>
+        <div id="colour-devices" class="icon-mode" role="group" aria-label="Game layout">
+          <button data-view="desktop">Desktop</button><button data-view="phone">Phone</button><button data-view="both">Both</button>
+        </div>
+        <button id="colour-reset">Reset</button>
+      </div>
+      <div class="adjust" id="colour-options">
+        <label>Ball set<select id="colour-set"></select></label><label>Cloth<select id="colour-cloth"></select></label>
+        <label>Rails<select id="colour-railfin"></select></label><label>Castings<select id="colour-metal"></select></label>
+      </div>
+      <p class="caption" id="colour-scene-note" role="status"></p>
+      <div id="colour-host"></div>
+    </div>
+    <div class="colour-heading" id="colour-surfaces"><h3>Physical colours</h3><a href="#colour-live">In play ↑</a><a href="#colour-review">References ↓</a></div>
+    <p class="intro">Start with the surface. The same blue changes under the lamps, and the same resin looks different on the edge of a ball. Select a sample to trace its colour back to the game.</p>
+    <div class="colour-heading"><h3>Cloth and light</h3><label><input type="checkbox" id="colour-lamps" checked> Table lighting</label></div>
+    <div class="colour-cuts">
+      <button data-paint="--felt"><span class="colour-patch" id="colour-felt"></span>Cloth base <code></code></button>
+      <button data-paint="Cloth"><span class="colour-patch" id="colour-bed"></span>Centre of the bed <small>Weave</small></button>
+      <button data-paint="Cushions"><span class="colour-patch" id="colour-edge"></span>Cushion nose <small>Bevel</small></button>
+    </div>
+    <p class="caption" id="colour-light-note"></p>
+    <div class="colour-heading"><h3>Ball sets</h3><a href="#colour-resin">Set names ↓</a></div>
+    <div id="colour-balls"></div>
+    <p class="caption">Each stripe uses the colour of the solid eight numbers below it. The cue ball and stripe caps share each set’s ivory. The number discs have a separate white.</p>
+    <div class="colour-heading"><h3>Rails, castings and cue</h3><a href="materials.html">Magnify a material ↗</a></div>
+    <div class="colour-cuts">
+      <button data-paint="Rails"><span class="colour-patch" id="colour-walnut"></span>Walnut <small>Bronze</small></button>
+      <button data-paint="Castings"><span class="colour-patch" id="colour-nickel"></span>Black <small>Nickel</small></button>
+      <button data-paint="Cue"><span class="colour-patch" id="colour-stick"></span>Cue tip <small>Chalk and carbon</small></button>
+    </div>
+    <div id="colour-review" class="heading"><h3>Physical references</h3><a href="materials.html">Materials ↗</a><a href="#colour-library">Source index ↓</a></div>
+    <div class="colour-crit">
+      <article><h4>Cloth <span>Shared dye</span></h4>
+        <p>The game uses one blue for all three cloth presets. Switching cloth changes how the ball slides, rolls and spins. Both <a href="https://www.simoniscloth.com/product/simonis-860/">Simonis 860</a> and <a href="https://www.simoniscloth.com/product/simonis-760/">760</a> come in Tournament Blue and other dyes.</p>
+        <p>The bed and cushions share a dye. Worn cloth adds scuffs. Compare a <a href="https://www.simoniscloth.com/color-styles/">physical swatch</a> under neutral light before naming this blue.</p></article>
+      <article id="colour-resin"><h4>Ball sets <span>TV colours</span></h4>
+        <p>The game calls its default set “Aramith Pro”. Its pink 4 and 12 and brown 7 and 15 follow <a href="https://aramith.com/story-behind-aramith-tournament-black-colours/">Aramith’s TV convention</a>. The regular Pro set uses traditional colours.</p>
+        <p>The teal 6 and 14 are visual estimates. The <a href="https://aramith.com/cue-ball/">six red dots</a> are a cue ball feature. The spin control keeps a fixed front view even when dots are off.</p></article>
+      <article><h4>Equipment <span>Shaft finishes</span></h4>
+        <p>The opening break cue has a dark carbon shaft and phenolic tip. Wood finishes vary by build. The grain, chalk and ferrule colours are authored approximations.</p>
+        <p>Settings calls the warm casting bronze. The drawing describes dark copper. Both refer to the same finish.</p></article>
+      <article><h4>Lighting <span>Edge falloff</span></h4>
+        <p>The centre lamp is slightly stronger than the outer two. As a ball moves away from the lamps, <code>--dim</code> darkens its resin while the highlights follow the fixture.</p>
+        <p>Compare the same ball at the centre and near a pocket under fixed lighting before adjusting the resin. A darker edge can come from the light falling off.</p></article>
+      <article><h4>Cue ball <span>Spot colour</span></h4>
+        <p>The six marks on the dotted cue ball use the same red as the tip warning on the spin control. The pigment stays fixed as the ball turns.</p>
+        <p>In <a href="materials.html">Materials</a>, select Balls to inspect the projection and switch between plain and dotted ivory.</p></article>
+      <article><h4>Interface <span>Fixed accents</span></h4>
+        <p>Keep the fixed yellow accent. Tying the controls to the chosen ball set would change the identity with every switch. The jump zone already follows this rule when it changes from muted ink to yellow.</p>
+        <p>Cloth blue also fills the power gauge and write-up bars. Use the depiction tokens when drawing equipment. Keep data series stable across tables.</p></article>
+    </div>
+    <p class="caption">The earliest table in this checkout already has the blue bed and both sets. These sRGB colours are authored approximations. The repository has no calibrated measurements of fabric, resin, timber or metal.</p>
+    <details id="colour-evidence"><summary>Source history and limits</summary>
+      <ul>
+        <li><a href="https://github.com/kimgranlund/pool-hall/commit/4a578a9">First table</a> · The original paint for the bed and sets precedes the named interface tokens.</li>
+        <li><a href="https://github.com/kimgranlund/pool-hall/commit/dfdad0a">Brand colours</a> · The interface takes its accent and ivory from the default set. A 19-step Display P3 study using the 1 ball as the HCT source gave a smooth tonal scale. None of those stops replaces the exact source swatch.</li>
+        <li><a href="https://github.com/kimgranlund/pool-hall/commit/a89a478">Shadow adjustment</a> · The project reduced ball shadow opacity by a third. The lamp arrangement is a visual choice.</li>
+        <li><a href="../src/physics/params.js">Cloth presets</a> specify friction and spin. <a href="../src/view/scene.js">Scene settings</a> supply lamp positions and resin colours. The <a href="../index.html#play">game</a> supplies the paint layers.</li>
+      </ul>
+    </details>
+    <div id="colour-library" class="heading"><h3>Colour index</h3><a href="#colour-live">In play ↑</a></div>
+    <p class="intro">Open a swatch for its use, source locations and a related game example. Shared values appear under each role. Transparent paints sit over a chequered ground.</p>
+    <div class="tools" id="colour-tools">
+      <select id="colour-group" aria-label="Colour group"><option value="">All groups</option></select>
+      <input type="search" id="colour-search" aria-label="Search colour names, values, uses and sources" placeholder="Find a colour, token or material">
+      <button id="colour-clear">Reset</button>
+    </div>
+    <p id="colour-count" class="caption" role="status">Reading game colours…</p>
+    <div id="colour-grid"></div>
+    <details><summary>What the index counts</summary>
+      <p>Each entry is a paint, a gradient stop or an input to the renderer. Repeated uses share a source list. Masks control visibility and inherited inks follow their parent. The index records the inputs to lighting, blending and motion. Lamp intensities are sampled from the light map. Moving reflections use a ball at the centre of the table.</p>
+    </details>
+    <dialog id="colour-detail" aria-labelledby="colour-name">
+      <div class="tools"><button id="colour-prev" aria-label="Previous colour">←</button><span class="caption" id="colour-position"></span><button id="colour-next" aria-label="Next colour">→</button><button id="colour-done" autofocus>Done</button></div>
+      <div id="colour-detail-content"></div>
+      <button id="colour-open">View in game</button>
+    </dialog>
+  </section>
+</main>
+</body>
+</html>

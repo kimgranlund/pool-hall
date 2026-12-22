@@ -8,7 +8,6 @@ import { bindKeys } from './keys.js';
 import { bindPanel } from './panel.js';
 import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
-import { bindSettingsTabs } from './settings.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 import { bindOnboarding } from './onboarding.js';
 export { bindSound } from './sound.js';
@@ -19,6 +18,10 @@ export { bindSound } from './sound.js';
 /** @typedef {import('../contracts').ToolState} ToolState */
 /**
  * @typedef {object} Shared
+ * @property {() => boolean} replaying
+ * @property {(redo: boolean) => void} history
+ * @property {() => void} showChoice
+ * @property {Partial<Record<'points'|'race', number>>} [lengths]
  * @property {boolean} mac
  * @property {{ stroke: string }} names   key names as this platform prints them
  * @property {() => { call: boolean, angle: boolean }} held   the held letters: C calls, V sets the cue angle
@@ -35,10 +38,48 @@ export { bindSound } from './sound.js';
  */
 export function bindInput(tableEl, c, view, nav, flow) {
   const mac = isMac(nav);
+  const replay = () => /** @type {import('./player.js').Replay | undefined} */ (/** @type {any} */ (window).__pool?.replay);
+  // Consume a held Escape before another layer can act on its repeats. More
+  // can have focus on its invoker or on the table, outside the popover.
+  const more = document.getElementById('moremenu');
+  /** @type {KeyboardEvent | null} */ let firstEscape = null;
+  let nativeEscape = false;
+  addEventListener('keyup', e => { if (e.key === 'Escape') firstEscape = null; }, true);
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (e.repeat) {
+      if (firstEscape && (nativeEscape || firstEscape.defaultPrevented)) { e.preventDefault(); e.stopImmediatePropagation(); }
+      return;
+    }
+    // Native dialogs dismiss after keydown. Other handlers signal ownership
+    // with preventDefault. Leave repeats alone when nothing took the key.
+    firstEscape = e;
+    nativeEscape = !!document.querySelector('dialog[open], #obcall:not([hidden])');
+    if (!more?.matches(':popover-open')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    more.hidePopover();
+    document.getElementById('morebtn')?.focus({ preventScroll:true });
+  }, true);
   /** @type {ToolState} */ let tool = { tool: 'aim', fine: false };
   /** @type {null | 'power' | 'spin' | 'angle'} */ let locked = null;
+  let receipt = '';
   /** @type {Shared} */
   const sh = {
+    showChoice: () => {},
+    history(redo) {
+      if (sh.replaying() || c.model().mode === 'run') return;
+      if (!(redo ? c.redo() : c.undo())) {
+        view.status(redo ? 'Nothing to redo.' : 'Nothing to undo.');
+        return;
+      }
+      view.clearTrace();
+      // Write after the board refresh. Keep the restored referee record intact.
+      const m = c.model();
+      receipt = redo ? (m.canRedo ? 'Next position restored.' : 'Latest position restored.')
+        : (m.canUndo ? 'Previous position restored.' : 'First position restored.');
+    },
+    replaying: () => replay()?.state().active ?? false,
     mac, names: mac ? { stroke: 'Cmd' } : { stroke: 'Ctrl' },
     held: () => ({ call: false, angle: false }),
     setMods(m) {
@@ -64,12 +105,19 @@ export function bindInput(tableEl, c, view, nav, flow) {
     learn([[e.code, e.key]]);
   }, true);
   bindKeys(c, view, sh);
-  bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
+  const updateAim = bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
-  bindSettingsTabs();
-  bindPlayer();
-  bindReplay(() => /** @type {any} */ (window).__pool?.replay);
+  bindPlayer(view);
+  const updateReplay = bindReplay(replay, () => c.model().mode === 'aim');
   bindLog(() => /** @type {any} */ (window).__pool?.log);
   if (flow) bindOnboarding(c, view, sh, flow);
+  return (/** @type {ReturnType<Controller['model']>} */ model) => {
+    updateAim(model);
+    updateReplay?.(model.mode === 'aim');
+    if (receipt) {
+      if (model.mode !== 'run') view.status(receipt);
+      receipt = '';
+    }
+  };
 }

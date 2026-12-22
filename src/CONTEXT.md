@@ -10,6 +10,8 @@
 
 ## Decisions
 
+- Pass the same model to the view and the input controls after advancing play. This keeps aim feedback in sync with the balls and lets a history receipt follow the referee redraw.
+
 - No bundler and no framework: the page is `index.html` plus these modules, served over HTTP as they are.
 - One `requestAnimationFrame` loop in `src/main.js` drives every frame; the controller advances, then the view draws.
 

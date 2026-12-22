@@ -31,6 +31,8 @@ src/rng.js           the seeded random source
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/               the checks npm run verify runs, the merge gate, and the benches and profilers
 docs/                guides AGENTS.md routes to (adding a game, merging, the brand, the Thumb geometry, the phone layout)
+styles/              shared CSS entry, layers, foundations and components for the game and guide
+design-system/       local brand and product reference, live table example and token inventory
 .github/             CI, the PR gate, CI-on-main, Pages and stale workflows, the PR template, the ruleset for main
 .claude/             rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```
@@ -51,6 +53,7 @@ npm run verify         check + test + fail if doc.html, vocabulary.json, the fol
 ```
 
 Serve the folder over HTTP to play (ES modules do not load from `file://`), for example `npx serve .`.
+Open `/design-system/` on the same server for the [design reference](design-system/INDEX.md) and its [research plan](design-system/PLAN.md).
 
 `tests/fixtures/physics-golden.json` holds the output of the pre-module engine; the golden tests
 require the physics to reproduce it bit for bit. Change it only for a deliberate physics change;

@@ -9,5 +9,6 @@ folder disagree.
 - `balls.js`: ball views: the disc and its turning interior, stripe caps, motion-blur rings, shading and lamp shadows.
 - `overlay.js`: what is drawn over the cloth: the cue and its shadows, aim guide and ghost ball, call marks, head string, cue-ball trace, the pod.
 - `hud.js`: the chrome round the table: score line (with the potted-ball dots full bleed shows instead of trays), status, choices, hint, toolbar state, end-of-rack card, shot controls' display, settings pickers.
+- `icons.js`: shared SVG drawings and mask renderer for controls, game tiles and pocket settings.
 - `onboarding.js`: the first-run onboarding's screens: the welcome or resume card, a lesson's spotlight (a veil with one lit circle that follows the balls), its callout and the lit key strip, and the setup shelf of games.
 - `tray.js`: the potted-ball trays, one per player.

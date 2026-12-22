@@ -5,8 +5,9 @@
 // pointer; with Shift held it moves a tenth as far, and once a drag has gone fine it stays
 // relative, so letting go of Shift never makes the value jump.
 
-import { showTab } from './settings.js';
-import { DRAG_PX, ELEV_PX, FINE, NUDGE, NUDGE_EVERY, NUDGE_FAST, NUDGE_HOLD, STEP, SWIPE_LINGER, WHEEL_PX, quickTip } from './gestures.js';
+import { bindSettingsTabs, showTab } from './settings.js';
+import { pickGame } from './onboarding.js';
+import { armPx, ELEV_PX, FINE, QUICK_STEPS, NUDGE, NUDGE_EVERY, NUDGE_FAST, NUDGE_HOLD, STEP, SWIPE_LINGER, WHEEL_PX, quickTip } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').InputView} InputView */
@@ -24,35 +25,6 @@ const $ = sel => /** @type {HTMLInputElement} */ (document.querySelector(sel));
 const BLEED_KEY = 'pool.bleed';
 
 /**
- * A pointer slider: absolute while plain, relative (and a tenth as fast) from the moment Shift is held.
- * @param {HTMLElement} el
- * @param {(e: PointerEvent, rc: DOMRect) => void} abs
- * @param {(dx: number, dy: number, rc: DOMRect) => void} rel   deltas already scaled by FINE
- * @param {() => void} [done]
- */
-function slider(el, abs, rel, done) {
-  /** @type {{ x: number, y: number, relative: boolean } | null} */ let d = null;
-  const swipe = () => !!el.closest('[data-two]');   // two fingers down on the spin control: a swipe, not a drag
-  el.addEventListener('pointerdown', e => {
-    if (e.button !== 0 || swipe()) { d = null; return; }
-    // no focus on a pointer press: the arrow keys stay with aiming (a slider reached with Tab keeps them)
-    el.setPointerCapture(e.pointerId); e.preventDefault(); if (document.activeElement instanceof HTMLElement && document.activeElement !== el) document.activeElement.blur();
-    d = { x: e.clientX, y: e.clientY, relative: e.shiftKey };
-    if (!e.shiftKey) abs(e, el.getBoundingClientRect());
-  });
-  el.addEventListener('pointermove', e => {
-    if (d && swipe()) d = null;
-    if (!d) return;
-    if (e.shiftKey) d.relative = true;
-    if (d.relative) rel((e.clientX - d.x)*(e.shiftKey ? FINE : 1), (e.clientY - d.y)*(e.shiftKey ? FINE : 1), el.getBoundingClientRect());
-    else abs(e, el.getBoundingClientRect());
-    d.x = e.clientX; d.y = e.clientY;
-  });
-  const end = () => { if (d) { d = null; done?.(); } };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-}
-
-/**
  * Arrow keys on a focused slider: they belong to the slider, not to aiming.
  * @param {HTMLElement} el @param {(dx: number, dy: number) => void} step  unit steps, Shift scaled
  */
@@ -67,48 +39,51 @@ function sliderKeys(el, step) {
 
 /** @param {Controller} c @param {InputView} view @param {Shared} sh */
 export function bindPanel(c, view, sh) {
-  // ---- spin control: the ball seen down the cue; a press or drag on it sets the tip
-  const pad = $('#pad');
-  slider(pad,
-    (e, rc) => c.setTip((e.clientX - rc.left)/rc.width*2 - 1, -((e.clientY - rc.top)/rc.height*2 - 1)),
-    (dx, dy, rc) => c.nudgeTip(dx/rc.width*2, -dy/rc.height*2));
+  // ---- spin control. One tab stop drives both named native ranges. Keep arrow
+  // presses on the untouched axis exact, including at the curved grip limit.
+  const pad = $('#pad'), ang = $('#angle'), knob = $('#angknob'), wrap = $('#sbwrap');
+  const tipX = $('#tipx'), tipY = $('#tipy');
+  tipX.addEventListener('input', () => c.setTipAxis(tipX.valueAsNumber, c.model().stroke.b, true));
+  tipY.addEventListener('input', () => c.setTipAxis(c.model().stroke.a, tipY.valueAsNumber, false));
   sliderKeys(pad, (x, y) => c.nudgeTip(x*STEP.tip, y*STEP.tip));
-
-  // ---- cue angle: the dial on the ball's rim; the angle follows the pointer around the ball's centre,
-  // 0° at 9 o'clock rising toward 12. The track and the knob are both handles.
-  const ang = $('#angle'), knob = $('#angknob'), wrap = $('#sbwrap');
-  /** @param {PointerEvent} e */
-  const dial = e => {
-    const r = pad.getBoundingClientRect(), cx = r.left + r.width/2, cy = r.top + r.height/2;
-    let th = 180 - Math.atan2(cy - e.clientY, e.clientX - cx)*180/Math.PI;
-    if (th > 180) th -= 360;   // below 9 o'clock: under 0°, clamped
-    c.setElevation(th);
-  };
-  for (const el of [ang, knob]) slider(el, dial, (dx, dy) => c.setElevation(c.elevation() - dy/ELEV_PX));
   sliderKeys(ang, (x, y) => c.setElevation(c.elevation() + (y || x)*STEP.elevation));
-  // the named spins under the spin face (full-bleed layout): a tap sets a standard tip, a second tap goes a step stronger
+  view.setShotSteps(QUICK_STEPS, FINE);
+  for (const sign of [-1, 1]) {
+    $(sign < 0 ? '#lowercue' : '#raisecue').addEventListener('click', () => {
+      if (sh.replaying() || c.model().mode !== 'aim') return;
+      c.setElevation(c.elevation() + sign * STEP.elevation);
+      view.status('Cue angle ' + Number(c.elevation().toFixed(1)) + '°.');
+    });
+  }
+  // Each named spin replaces both axes and cycles through its strength levels.
   for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#quick [data-quick]'))) {
     b.addEventListener('click', () => {
+      if (sh.replaying()) return;
       const s = c.model().stroke, [a, bb] = quickTip(/** @type {import('./gestures.js').QuickSpin} */ (b.dataset.quick), s.a, s.b);
       c.setTip(a, bb);
     });
   }
-  // the aim nudge buttons (full-bleed layout): a tap turns the aim NUDGE; held, it repeats, four steps at a time after a while
+  // A pointer press steps once immediately. Only keyboard and assistive clicks
+  // need a step on click. An interrupted press cannot consume a later click.
   for (const [sel, dir] of /** @type {[string, number][]} */ ([['#nudgel', 1], ['#nudger', -1]])) {
-    const b = document.querySelector(sel); if (!b) continue;
-    let timer = 0, n = 0, held = false;
+    const b = $(sel);
+    let timer = 0, n = 0;
     const step = () => { c.nudgeAim(dir*NUDGE*(n > NUDGE_FAST ? 4 : 1)); n++; timer = window.setTimeout(step, n === 1 ? NUDGE_HOLD : NUDGE_EVERY); };
-    const stop = () => { clearTimeout(timer); };
-    b.addEventListener('pointerdown', e => { if (/** @type {PointerEvent} */ (e).button !== 0) return; held = true; n = 0; step(); });
-    for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, stop);
-    // a keyboard press (Enter, Space) steps once; the click that ends a pointer press has stepped already
-    b.addEventListener('click', () => { if (held) held = false; else c.nudgeAim(dir*NUDGE); });
+    const stop = () => clearTimeout(timer);
+    b.addEventListener('pointerdown', e => { if (!e.isPrimary || e.button !== 0) return; stop(); n = 0; step(); });
+    for (const t of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) b.addEventListener(t, stop);
+    window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', stop);
+    b.addEventListener('click', e => { if (e.detail === 0) c.nudgeAim(dir*NUDGE); });
   }
-  wrap.addEventListener('pointerdown', () => wrap.classList.add('dragging'));
-  for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => wrap.classList.remove('dragging'));
 
-  // ---- two-finger swipe on the spin control raises or lowers the cue: a trackpad scroll arrives as
-  // wheel events, a touch screen as two pointers. The cloth shows while it runs and a moment after.
+  // The angle follows the rim from 9 o'clock (0°) towards 12. A knob grab
+  // retains its offset. A track press and a tap away from the dot jump directly.
+  /** @param {PointerEvent} e @param {DOMRect} r */
+  const angleAt = (e, r) => {
+    const th = 180 - Math.atan2(r.top + r.height/2 - e.clientY, e.clientX - r.left - r.width/2)*180/Math.PI;
+    return th > 180 ? th - 360 : th;
+  };
   let linger = 0;
   /** @param {boolean} running */
   const swiping = running => {
@@ -117,64 +92,172 @@ export function bindPanel(c, view, sh) {
   };
   wrap.addEventListener('wheel', e => {
     e.preventDefault();
-    const px = e.deltaMode === 1 ? e.deltaY*16 : e.deltaY;   // lines to pixels
+    const px = e.deltaMode === 1 ? e.deltaY*16 : e.deltaY;
     c.setElevation(c.elevation() - px/WHEEL_PX*(e.shiftKey ? FINE : 1)); swiping(false);
   }, { passive: false });
-  /** @type {Map<number, number>} */ const touches = new Map();
-  let midY = 0;
-  /** @type {[number, number] | null} */ let tipAtStart = null;
-  const mid = () => [...touches.values()].reduce((s, y) => s + y, 0)/touches.size;
-  wrap.addEventListener('pointerdown', e => {
-    if (e.pointerType !== 'touch') return;
-    if (!touches.size) { const s = c.model().stroke; tipAtStart = [s.a, s.b]; }
-    touches.set(e.pointerId, e.clientY);
-    if (touches.size === 2) {   // the first finger may have moved the tip before the second landed: put it back
-      midY = mid(); wrap.dataset.two = '';
-      if (tipAtStart) c.setTip(tipAtStart[0], tipAtStart[1]);
-      swiping(true);
-    }
-  }, true);
-  wrap.addEventListener('pointermove', e => {
-    if (!touches.has(e.pointerId)) return;
-    touches.set(e.pointerId, e.clientY);
-    if ('two' in wrap.dataset && touches.size >= 2) { const m = mid(); c.setElevation(c.elevation() - (m - midY)/ELEV_PX*(e.shiftKey ? FINE : 1)); midY = m; }
-  }, true);
-  /** @param {PointerEvent} e */
-  const lift = e => {
-    if (!touches.delete(e.pointerId)) return;
-    if ('two' in wrap.dataset && touches.size < 2) swiping(false);
-    if (!touches.size) delete wrap.dataset.two;   // a finger left over from a swipe never moves the tip
-  };
-  wrap.addEventListener('pointerup', lift, true); wrap.addEventListener('pointercancel', lift, true);
 
-  // ---- power: pull the bar down to load power, like drawing the cue back; release shoots (push back to the top to call it off)
-  // A press alone never shoots: the bar takes over only once the pointer has moved DRAG_PX, and only a release
-  // after that fires. Esc during the drag (or a push back to the top) calls it off.
-  const pw = $('#power');
-  /** @type {{ y: number, y0: number, armed: boolean, relative: boolean, before: number } | null} */ let pd = null;
+  // One snapshot covers the face, dial and a second finger taking over for a
+  // swipe. Restore the angle first, since the cue it selects can change grip.
+  /** @type {Map<number, number>} */ const pointers = new Map();
+  /** @type {{a:number, b:number, angle:number, tool:'pad'|'angle'|'swipe'|'none', x:number, y:number, relative:boolean, offset:number, grab:boolean, startX:number, startY:number} | null} */
+  let drag = null;
+  const restore = () => {
+    if (!drag) return;
+    c.setElevation(drag.angle);
+    c.setTip(drag.a, drag.b);
+  };
+  wrap.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || (drag && (e.pointerType !== 'touch' || e.isPrimary || drag.tool === 'swipe'))) return;
+    e.preventDefault();
+    // Leave the arrows with aim after a pointer press.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    wrap.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, e.clientY);
+    if (drag) {
+      restore();
+      drag.tool = 'swipe';
+      swiping(true);
+      return;
+    }
+    const { a, b } = c.model().stroke, angle = c.elevation();
+    const target = /** @type {Element} */ (e.target), r = pad.getBoundingClientRect();
+    const tool = pad.contains(target) ? 'pad' : ang.contains(target) || target === knob ? 'angle' : 'none';
+    const grab = target === $('#paddot');
+    drag = { a, b, angle, tool, x:e.clientX, y:e.clientY, relative:e.shiftKey, grab, startX:e.clientX, startY:e.clientY,
+      offset:target === knob ? angle - angleAt(e, r) : 0 };
+    wrap.classList.add('dragging');
+    if (e.shiftKey) return;
+    if (tool === 'pad' && !grab) c.setTip(2*(e.clientX - r.left)/r.width - 1, 1 - 2*(e.clientY - r.top)/r.height);
+    if (tool === 'angle' && target !== knob) c.setElevation(angleAt(e, r));
+  });
+  wrap.addEventListener('pointermove', e => {
+    const d = drag, prev = pointers.get(e.pointerId);
+    if (!d || prev == null) return;
+    pointers.set(e.pointerId, e.clientY);
+    const scale = e.shiftKey ? FINE : 1;
+    if (d.tool === 'swipe') {
+      if (pointers.size === 2) c.setElevation(c.elevation() - (e.clientY - prev)*scale/(2*ELEV_PX));
+      return;   // a finger left over from a swipe never moves the tip
+    }
+    const r = pad.getBoundingClientRect();
+    if (e.shiftKey) d.relative = true;
+    const dx = (e.clientX - d.x)*scale, dy = (e.clientY - d.y)*scale;
+    if (d.tool === 'angle') {
+      c.setElevation(d.relative ? c.elevation() - dy/ELEV_PX : angleAt(e, r) + d.offset);
+    } else if (d.tool === 'pad') {
+      if (!d.relative && !d.grab) c.setTip(2*(e.clientX - r.left)/r.width - 1, 1 - 2*(e.clientY - r.top)/r.height);
+      else {
+        // A grab is measured from the press, even after the dot has hit
+        // the grip limit. Shift switches to fine steps at the current dot.
+        const { a, b } = d.relative ? c.model().stroke : d;
+        const x = a + 2*(d.relative ? dx : e.clientX - d.startX)/r.width;
+        const y = b - 2*(d.relative ? dy : e.clientY - d.startY)/r.height;
+        if (a === x || b === y) c.setTipAxis(x, y, a !== x);
+        else c.setTip(x, y);
+      }
+    }
+    d.x = e.clientX; d.y = e.clientY;
+  });
+  const finish = () => {
+    const ids = [...pointers.keys()];
+    pointers.clear(); drag = null;
+    for (const id of ids) if (wrap.hasPointerCapture(id)) wrap.releasePointerCapture(id);
+    wrap.classList.remove('dragging');
+  };
+  const cancel = () => {
+    if (!drag) return;
+    restore();
+    finish();
+    clearTimeout(linger);
+    wrap.classList.remove('swiping');
+    view.status('Spin and cue angle restored.');
+  };
+  wrap.addEventListener('pointerup', e => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (drag?.tool === 'swipe' && pointers.size === 1) swiping(false);
+    if (!pointers.size) finish();
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) {
+    document.addEventListener(type, e => { if (pointers.has(/** @type {PointerEvent} */ (e).pointerId)) cancel(); }, true);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
+  window.addEventListener('blur', cancel);
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !drag) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    cancel();
+  }, true);
+
+  // Stepping never fires. The cue pull and the bar still fire on deliberate release.
+  const finePull = $('#finepull');
+  finePull.addEventListener('click', () => {
+    if (sh.replaying()) return;
+    const on = finePull.ariaPressed !== 'true';
+    finePull.ariaPressed = String(on);
+    // On a phone the toolbar sits over the cue. Uncover the stick before the pull.
+    if ($('.game').hasAttribute('data-bleed')) {
+      sh.acted();
+      $('#table').focus({preventScroll:true});
+      view.status(on ? 'Fine pull on. Pull back on the cue.' : 'Fine pull off.');
+    }
+  });
+  for (const sign of [-1, 1]) {
+    $(sign < 0 ? '#lesspower' : '#morepower').addEventListener('click', () => {
+      if (sh.replaying() || c.model().mode !== 'aim') return;
+      c.setPower(Number((c.power().fraction + sign * STEP.powerButton).toFixed(6)));
+    });
+  }
+  $('#shoot').addEventListener('click', () => {
+    if (!sh.replaying() && c.fire()) $('#table').focus({ preventScroll:true });
+  });
+  const pw = $('#power'), label = $('.powlab h2');
+  /** @type {{id:number, y:number, start:number, armed:boolean, relative:boolean, before:number} | null} */
+  let pd = null;
   pw.addEventListener('pointerdown', e => {
-    if (e.button !== 0) return;
-    pw.setPointerCapture(e.pointerId); e.preventDefault();
-    if (document.activeElement instanceof HTMLElement && document.activeElement !== pw) document.activeElement.blur();
-    pd = { y: e.clientY, y0: e.clientY, armed: false, relative: e.shiftKey, before: c.power().fraction };
+    if (pd || !e.isPrimary || e.button !== 0 || c.model().mode !== 'aim' || sh.replaying()) return;
+    e.preventDefault();
+    pw.focus({preventScroll:true});
+    pw.setPointerCapture(e.pointerId);
+    pd = { id:e.pointerId, y:e.clientY, start:e.clientY, armed:false, relative:e.shiftKey, before:c.pull() };
+    label.textContent = 'Drag to load';
   });
   pw.addEventListener('pointermove', e => {
-    if (!pd) return;
-    if (!pd.armed) { if (Math.abs(e.clientY - pd.y0) < DRAG_PX) return; pd.armed = true; }
+    if (!pd || pd.id !== e.pointerId || sh.replaying()) return;
+    if (!pd.armed && Math.abs(e.clientY - pd.start) < armPx(e.pointerType)) return;
+    pd.armed = true;
     const rc = pw.getBoundingClientRect();
     if (e.shiftKey) pd.relative = true;
     if (pd.relative) c.setPower(c.power().fraction + (e.clientY - pd.y)*(e.shiftKey ? FINE : 1)/rc.height);
     else c.setPower((e.clientY - rc.top)/rc.height);
     pd.y = e.clientY;
+    const ready = !!c.power().V;
+    label.toggleAttribute('data-armed', ready);
+    const text = ready ? 'Release to shoot' : c.pull() ? 'Below minimum' : 'Release to clear';
+    if (label.textContent !== text) label.textContent = text;
   });
   const powerEnd = (/** @type {boolean} */ shoot) => {
     const d = pd; pd = null; if (!d) return;
-    if (!d.armed) return;   // a click: nothing happens
-    if (!shoot) { c.setPower(d.before); return; }
-    if (!c.fire() && c.model().match.choice) view.status('Choose an option first.');
+    if (pw.hasPointerCapture(d.id)) pw.releasePointerCapture(d.id);
+    label.removeAttribute('data-armed');
+    label.textContent = 'Power';
+    if (!d.armed) return;
+    if (!shoot || sh.replaying()) {
+      c.setPull(d.before);
+      view.status('Stroke cancelled. Power restored to ' + Math.round(c.power().fraction*1000)/10 + '%.');
+    } else if (!c.fire() && c.model().match.choice) sh.showChoice();
   };
-  pw.addEventListener('pointerup', () => powerEnd(true)); pw.addEventListener('pointercancel', () => powerEnd(false));
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && pd) { const d = pd; pd = null; if (d.armed) c.setPower(d.before); view.status('Stroke called off.'); e.stopPropagation(); } }, true);
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    document.addEventListener(type, e => {
+      if (pd?.id === /** @type {PointerEvent} */ (e).pointerId) powerEnd(type === 'pointerup');
+    }, true);
+  }
+  window.addEventListener('blur', () => powerEnd(false));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) powerEnd(false); });
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !pd) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    powerEnd(false);
+  }, true);
   sliderKeys(pw, (x, y) => c.setPower(c.power().fraction + (y || x)*STEP.power));
 
   // ---- settings, the toolbar's rack and history buttons, the end card
@@ -183,10 +266,14 @@ export function bindPanel(c, view, sh) {
   /** @returns {{ setLevel(level: null | 'club' | 'strong' | 'pro'): void, thinking(): boolean, level?(): null | 'club' | 'strong' | 'pro' } | undefined} */
   const ai = () => /** @type {any} */ (window).__pool?.ai;
   const p2 = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#p2')));
+  // More options keeps the shelf open. Its match controls edit the pick until Start.
+  const setup = view.onboarding;
   const syncP2 = () => { const a = ai(); p2.disabled = !a; p2.value = a?.level?.() ?? ''; };   // matches the opponent after a hot reload too
+  $('#obsetup').addEventListener('close', syncP2);   // discard the pending opponent when leaving the shelf for a drill or via Escape
   p2.addEventListener('change', () => {
     const a = ai(); if (!a) { p2.value = ''; return; }
     const v = p2.value; if (v !== '' && v !== 'club' && v !== 'strong' && v !== 'pro') throw new Error(`unknown Player 2 level ${v}`);
+    if (setup.screen() === 'setup') { setup.setPick({ ...setup.pick(), opponent: v || 'human' }); return; }
     a.setLevel(v === '' ? null : v);
     view.status(v ? `Player 2 is the computer (${p2.selectedOptions[0].textContent}).` : 'Player 2 is human.');
   });
@@ -195,48 +282,92 @@ export function bindPanel(c, view, sh) {
   $('#settingsbtn').addEventListener('click', () => { syncP2(); dlg.showModal(); });
   $('#closesettings').addEventListener('click', () => dlg.close());
   dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });   // a click on the backdrop
-  $('#undo').addEventListener('click', () => { if (c.undo()) view.clearTrace(); });
-  $('#redo').addEventListener('click', () => { if (c.redo()) view.clearTrace(); });
-  /** The Game picker holds a game key, or drill:<key> for a drill. The last match game is kept for Play a match. */
-  let lastMatchGame = /** @type {GameKey} */ ('nine');
+  $('#undo').addEventListener('click', () => sh.history(false));
+  $('#redo').addEventListener('click', () => sh.history(true));
+  // The game picker holds a game key, or drill:<key> for a drill.
   /** @param {string} v @param {number} [race] */
   const startPicked = (v, race) => {
     if (v.startsWith('drill:')) {
-      const was = c.model().match.game; if (was !== 'drill') lastMatchGame = was;
       const k = v.slice('drill:'.length); if (k !== 'stop' && k !== 'cut' && k !== 'lineup') throw new Error(`unknown drill ${k}`);
       c.newGame('drill', undefined, { drill: k });
-    } else { lastMatchGame = /** @type {GameKey} */ (v); c.newGame(lastMatchGame, +$('#goal').value, { race }); }
+    } else c.newGame(/** @type {GameKey} */ (v), +$('#goal').value, { race });
     view.clearTrace();
   };
   $('#restart').addEventListener('click', () => {
     if (c.model().match.winner != null) c.nextRack(); else c.restart();
     view.clearTrace();
   });
-  $('#push').addEventListener('click', () => c.togglePush());
+  $('#push').addEventListener('click', () => {
+    if (sh.replaying() || !c.model().match.pushAvail) return;
+    c.togglePush();
+    view.status(c.model().pushArmed ? 'Push out on for this shot.' : 'Push out cancelled.');
+  });
 
   // ---- end of a rack or match: the card over the table
   const wrap2 = $('#tablewrap');
   $('#endnext').addEventListener('click', () => { c.nextRack(); view.clearTrace(); });
-  $('#endundo').addEventListener('click', () => { if (c.undo()) view.clearTrace(); });
+  $('#endundo').addEventListener('click', () => sh.history(false));
   $('#endnew').addEventListener('click', () => {
-    if (c.model().match.drill) startPicked(lastMatchGame); else c.restart();
+    if (c.model().match.drill) startPicked($('#endnew').value); else c.restart();
     view.clearTrace();
   });
-  $('#endchange').addEventListener('click', () => { showTab('play'); dlg.showModal(); $('#game').focus(); });
-  $('#endhide').addEventListener('click', () => { wrap2.classList.add('endmin'); $('#endshow').focus(); });
+  $('#endchange').addEventListener('click', () => {
+    // WebKit does not focus a clicked button. Give the dialog a return target before it opens.
+    $('#endchange').focus();
+    showTab('play'); dlg.showModal(); $('#game').focus();
+  });
+  for (const card of ['end', 'choice']) {
+    const hide = () => {
+      wrap2.classList.add(card + 'min');
+      $('#' + card + 'show').focus();
+    };
+    $('#' + card + 'hide').addEventListener('click', hide);
+    $('#' + card + 'card').addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();   // keep repeats on this layer after focus moves
+      e.stopPropagation();
+      hide();
+    });
+  }
   $('#endshow').addEventListener('click', () => { wrap2.classList.remove('endmin'); $('#endnext').focus(); });
-  $('#endcard').addEventListener('keydown', e => { if (e.key === 'Escape') { wrap2.classList.add('endmin'); $('#endshow').focus(); e.stopPropagation(); } });
-  $('#choicehide').addEventListener('click', () => { wrap2.classList.add('choicemin'); $('#choiceshow').focus(); });
-  $('#choiceshow').addEventListener('click', () => { wrap2.classList.remove('choicemin'); /** @type {HTMLElement | null} */ ($('#choice button'))?.focus(); });
-  $('#choicecard').addEventListener('keydown', e => { if (e.key === 'Escape') { wrap2.classList.add('choicemin'); $('#choiceshow').focus(); e.stopPropagation(); } });
-  $('#choice').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b && b.dataset.choice) c.choose(/** @type {ChoiceId} */ (b.dataset.choice)); });
+  const openChoice = () => {
+    wrap2.classList.remove('choicemin');
+    $('#choice button')?.focus();
+  };
+  $('#choiceshow').addEventListener('click', openChoice);
+  sh.showChoice = () => {
+    if (!c.model().match.choice || $('#choicecard').hidden || sh.replaying()) return;
+    view.status('Choose an option first.');
+    openChoice();
+  };
+  $('#choice').addEventListener('click', e => {
+    const id = /** @type {HTMLElement} */ (e.target).closest('button')?.dataset.choice;
+    if (!id || sh.replaying()) return;
+    c.choose(/** @type {ChoiceId} */ (id));
+    if (!c.model().match.choice) {
+      const table = $('#table');
+      table.focus({ preventScroll:true });
+      // When the page has scrolled to a card, focus alone may leave less than
+      // half the cloth visible. The shot keys require the table back in view.
+      if (!view.tableOnScreen()) table.scrollIntoView({ block:'nearest', inline:'nearest' });
+    }
+  });
 
   // ---- settings
   // a new game starts at its own race (the picker then follows the model); a new race or goal restarts this game with it
-  $('#game').addEventListener('change', () => startPicked($('#game').value));
-  $('#goal').addEventListener('change', () => { const st = c.model().match; c.newGame(st.game, +$('#goal').value, { race: st.race }); view.clearTrace(); });
+  $('#game').addEventListener('change', () => {
+    const game = /** @type {import('../view/onboarding.js').SetupPick['game']} */ ($('#game').value);
+    if (setup.screen() === 'setup') setup.setPick(pickGame(setup.pick(), game, sh.lengths));
+    else startPicked(game);
+  });
+  $('#goal').addEventListener('change', () => {
+    const st = c.model().match, goal = +$('#goal').value;
+    if (setup.screen() === 'setup') { setup.setPick({ ...setup.pick(), length: goal }); return; }
+    c.newGame(st.game, goal, { race: st.race }); view.clearTrace();
+  });
   $('#race').addEventListener('change', () => {
     const st = c.model().match, race = +$('#race').value;
+    if (setup.screen() === 'setup') { setup.setPick({ ...setup.pick(), length: race }); return; }
     c.newGame(st.game, st.goal, { race }); view.clearTrace();
     view.status(race ? `New match: first to ${race}.` : 'New match: open play.');
   });
@@ -268,6 +399,7 @@ export function bindPanel(c, view, sh) {
       `<td><span class="vh">${what} </span>${v}<small><span class="vh">${score} score </span>${n}<span class="vh"> of 100</span></small></td>`;
     const rows = rack.slots.map(k => {
       const sh = rack.sheet(l[k]), x = sh.metrics, sc = sh.scores, hand = m.match.turn === seat() && m.cueSlot === k;
+      if (k === 'break' || k === 'jump') $('#rating-' + k).textContent = `Rating ${sh.rating[k]} / 100`;
       const est = /^inferred/.test(sh.basis) ? ' Its squirt is an estimate.' : '';
       return `<tr${hand ? ' class="hand"' : ''}><th scope="row">${rack.names[k]}<b>${sh.build.name}${hand ? ' <em>in hand</em>' : ''}</b></th>`
         + cell('squirt', `${fmt(x.squirt, 2)}°`, 'accuracy', sc.accuracy) + cell('spin reach', `${fmt(x.reach, 2)} R`, 'spin', sc.spin)
@@ -290,6 +422,7 @@ export function bindPanel(c, view, sh) {
   });
   const openRack = () => { seatSel.value = String(c.model().match.turn); renderRack(); };
   $('#settingsbtn').addEventListener('click', openRack); $('#endchange').addEventListener('click', openRack); renderRack();
+  bindSettingsTabs(renderRack);
   $('#cloth').addEventListener('change', e => { const cl = c.setCloth(/** @type {ClothKey} */ (/** @type {HTMLSelectElement} */ (e.target).value)); view.status(`${cl.name}: slide μ ${cl.muS}, roll μ ${cl.muR}.`); });
   $('#metal').addEventListener('change', e => view.setMetal(/** @type {HTMLSelectElement} */ (e.target).value));
   $('#railfin').addEventListener('change', e => view.setRail(/** @type {HTMLSelectElement} */ (e.target).value));
@@ -316,7 +449,7 @@ export function bindPanel(c, view, sh) {
   });
   $('#set').addEventListener('change', e => {
     const v = /** @type {'aramith' | 'traditional'} */ (/** @type {HTMLSelectElement} */ (e.target).value);
-    view.setBallSet(v); $('#spots').checked = v === 'aramith'; view.setSpots(v === 'aramith');
+    view.setBallSet(v);
   });
 
   // A button clicked with the mouse gives focus back, so Space shoots instead of clicking it again.

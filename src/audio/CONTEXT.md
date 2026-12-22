@@ -7,18 +7,28 @@
 - Nothing plays before the player's own first gesture: the `AudioContext` is made in `unlock()`, which `bindSound` in
   `src/input/sound.js` calls on the first pointerdown or keydown. Browsers start a context made
   earlier suspended (Chrome's autoplay policy, and Safari's).
-- Sound never carries information alone: fouls, calls and results keep their text. The chrome is silent; only the
-  table makes sound.
+- Fouls, calls and results keep their text. Controls stay silent. During play only the table makes sound.
 - An event at play time `t` in a frame whose playhead is `p` plays at `now + LOOKAHEAD - (p - t)/timeScale`, never
   before now: gaps stretch in slow motion and pitch stays fixed.
 
 ## Decisions
 
-- Synthesized, not recorded (Kim, 2026-12-19: synthesize first, a recording only where a blind A/B against one says the
-  synthesis falls short). A contact is modal synthesis (van den Doel and Pai): a half-sine force pulse into a few
-  damped sines. The pulse length is the one physical input: ball on ball about 0.25 to 0.3 ms (Marlow; Sorokin; as
-  Dr. Dave reports them), a cue tip about 1 ms (Billiards Digest, Jan 2017), and it falls as speed to the -1/5 (Hertz
-  contact). The resonances' frequencies and decays in `RECIPES` are starting values tuned by ear, not measured.
+- The optional [room](room.js) uses a [pool hall recording](https://www.youtube.com/watch?v=jcOthrKND2Y)
+  as a listening reference. The game generates all the audio locally. Varying vowel resonances and pauses
+  suggest a crowd without words. Two loops of different lengths drift past each other across the stereo field.
+  Distant shots reuse the table resonances with softer reflections. A private random stream keeps ambience
+  independent of gameplay. Only one distant shot is scheduled ahead. Stopping the room also stops the
+  loops and prevents the last shot’s end event from scheduling another.
+
+- Generate audio on demand. Each hit drives both short damped modes and irregular pressure bursts in
+  material-specific frequency bands. Seed the excitation from the contact time and ball IDs so the same
+  physical replay has the same sound. Normalize the first three milliseconds to control loudness across
+  seeds and sample rates. The half-sine pulse length follows Hertz contact scaling with speed.
+- The [references](../../design-system/index.html#sound) informed the attack and decay. In the isolated
+  hit clip, the cue has strong energy around 500–900 Hz and the first few milliseconds of the ball
+  crack cluster around 2–3 kHz. These are listening targets from playback including room and microphone
+  colour. The published contact times are separate physical inputs (see the [write-up](../../doc.html#sound)).
+  The mixer adds shared reflections after the direct attack. The diagnostic mix measures dry impacts.
 - At most `MAX_VOICES` (24) voices sound at once; a new one past the cap cuts the quietest by level (`levelOf`, not
   speed: the kinds reach full level at different speeds), fading it in 2 ms, or is dropped if it is quieter still. The app also hands on at most 24 sound events a frame (`src/app/sound.js`).
 - The iOS silent switch is respected: Web Audio plays in the ambient session by default, as native games do, so the
@@ -27,10 +37,10 @@
 
 ## Traps
 
-- Each voice is a handful of nodes (an oscillator and a gain per partial, a voice gain, a panner); they are
-  disconnected when the longest-lived source ends. Hooking the last-made source instead cut every ball click to its
-  2 ms noise burst (review of PR 132). A recipe with many modes multiplies the break's node count by its mode count.
+- Each contact uses one generated buffer, with a second one for the ball in an occupied pocket. Keep
+  the voice alive until the longest source ends so the later knock cannot cut off the liner decay.
 - The master runs into a compressor at -3 dB, ratio 20, 1 ms attack: a fast limiter, not a brick wall. The break's
-  first contacts sum past full scale without it.
+  first contacts sum past full scale without it. Keep 6 dB of output headroom after compression.
+  The compressor alone let short transients exceed full scale in Chromium at 44.1 and 48 kHz.
 - Headless Chromium has no sound device; tests use a recording fake (`tests/audio.test.js`). A browser test that needs a
   running context has to launch Chromium with `--autoplay-policy=no-user-gesture-required`.

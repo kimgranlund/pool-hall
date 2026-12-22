@@ -337,7 +337,7 @@
     ├ .caps   stripe caps, exact 2D projection
     └ .ori    transform-style:preserve-3d; matrix3d(S·Q·S)
         ├ number discs ×2   tangent-plane tiles, translateZ(R), backface hidden
-        └ cue-ball dots ×6
+        └ cue-ball dots ×6   preserve-3d, local y reversed
  ├ .shd   multiply  — diffuse falloff toward the lamps
  ├ .spc   screen    — one highlight per lamp
  └ .blur  motion trails, only when the ball turns fast</pre>
@@ -345,7 +345,7 @@
 <p><b>Orientation.</b> The physics carries a rotation matrix Q, updated with Rodrigues' formula every substep. CSS's y axis points down, so the transform is <code>S·Q·S</code> with <code>S = diag(1, −1, 1)</code>. With no <code>perspective</code>, CSS 3D is orthographic, which is exactly a camera looking straight down. Number discs and dots are flat tiles on the ball's surface; <code>backface-visibility</code> hides the far side and the globe's <code>overflow:hidden</code> trims anything past the edge.</p>
 <p><b>Stripes are drawn, not built.</b> A band of 40 tangent tiles rendered as a sawtooth, and stacked slices showed through from the back. What works is drawing the exact projection: seen from above, a stripe's cap is an ellipse plus a disc segment, four rotated divs per stripe ball.</p>
 </div><div>
-<p><b>Shading follows the lights, not the ball.</b> For each lamp, JavaScript finds the highlight position from the half-vector between the lamp and the camera, so highlights slide across a ball as it passes under the lamps. These values live in <code>@property</code>-registered custom properties with <code>inherits: false</code>, which web.dev measured as hundreds of times cheaper to update than inheriting ones.</p>
+<p><b>Shading follows the lights, not the ball.</b> For each lamp, JavaScript finds the highlight position from the half-vector between the lamp and the camera, so highlights slide across a ball as it passes under the lamps. The diffuse layer reads the light direction and the missing fraction of incident light from <code>--lx</code>, <code>--ly</code> and <code>--dim</code>. A pale rim on the specular layer reflects the blue cloth.</p>
 <p><b>Fast balls get motion trails.</b> At 60 frames a second a ball at 3 m/s turns about 100° between frames, so its dots jump and can seem to roll backwards. Past about 35° a frame, each marking fades into the ellipse it sweeps around the spin axis.</p>
 </div></div>
 
@@ -365,7 +365,7 @@
 <text x="346" y="148">this lamp's ball and cue</text><text x="346" y="166">shadows: multiply (×)</text>
 <text x="566" y="148">this lamp's ball and cue</text><text x="566" y="166">shadows: multiply (×)</text>
 <text x="786" y="148">this lamp's ball and cue</text><text x="786" y="166">shadows: multiply (×)</text>
-<text x="346" y="190">3× the fills</text></g>
+<text x="346" y="190">0.23</text><text x="566" y="190">0.19</text><text x="786" y="190">0.19</text><text x="126" y="190">0.44</text></g>
 </svg>
 <figcaption>Each group is isolated, so a shadow darkens only its own lamp's light. Where two lamps' shadows overlap, the ambient term and the third lamp still light the cloth, as under a real three-shade fixture.</figcaption>
 </figure>
@@ -391,7 +391,7 @@
 <thead><tr><th>Claim</th><th>How sure</th><th>Source</th></tr></thead>
 <tbody>
 <tr><td>Shadow centre and size follow from the lamp height H: centred <code>(C − L)·R/(H − R)</code> away, minor semi-axis <code>R·H/(H − R)</code>, penumbra about <code>S·z/(H − z)</code></td><td><span class="tag i">derived</span></td><td>The geometry of a ball lit by a lamp of size S at height H</td></tr>
-<tr><td>The drawn penumbra is 2.5 times the geometric one, and the cores are kept light (at most 34% per lamp, 50% at the contact point)</td><td><span class="tag i">inferred</span></td><td>Tuned: the geometric values read too hard on screen, and a full rack's overlapping shadows went muddy</td></tr>
+<tr><td>The renderer widens the penumbra to <code>4·S·z/H</code> with <i>z</i> at the ball centre. Core opacity peaks at 11.4% per lamp and 25% at contact.</td><td><span class="tag i">inferred</span></td><td>Tuned: the geometric values read too hard on screen, and a full rack's overlapping shadows went muddy</td></tr>
 </tbody></table></div>
 
 <h3 id="profile">Profiled at phone size: the paint, not the blends, filled the frame <span class="tag k">known</span></h3>
@@ -410,20 +410,20 @@
 <h2 id="protable">Table and rules: a WPA table, six games refereed from the physics</h2>
 <p class="take">The table is built to the WPA tournament specification, with four pocket sizes to pick from. The rules never move a ball: they read what the physics logged during the shot and decide what happens next.</p>
 
-<h3 id="tablespec">The table: WPA dimensions on a Gold Crown VI</h3>
-<p><span class="tag k">known</span> The table follows the WPA tournament specification and a Brunswick Gold Crown VI.</p>
+<h3 id="tablespec">Playing surface and rails</h3>
+<p>The playing surface measures 100 by 50 inches between the cushion noses. The exposed wood and castings follow the proportions of a photographed table. The sights sit halfway across the wood.</p>
 <div class="scroll"><table class="facts">
 <thead><tr><th>Part</th><th>As built</th></tr></thead>
 <tbody>
-<tr><td>Rails</td><td>7.3 in, including a 2 in cushion</td></tr>
+<tr><td>Rails</td><td>137.4 mm from nose to outer edge, including a 50 mm cushion</td></tr>
 <tr><td>Sights</td><td>18 pearl sights, 12.5 in apart and 3 11/16 in behind the cushion nose</td></tr>
 <tr><td>Cushion nose</td><td>At 63.5% of the ball's diameter</td></tr>
 <tr><td>Jaws</td><td>1/8 in hard rubber facings</td></tr>
 <tr><td>Cushions</td><td>Each one solid piece, cut straight through at its jaws, with a darker rubber bevel under a lit top</td></tr>
-<tr><td>Rail corners</td><td>Follow the curve of the copper castings</td></tr>
+<tr><td>Rail corners</td><td>Follow the curve of the bronze or nickel castings</td></tr>
 <tr><td>Walnut grain</td><td>Three low-contrast stripe patterns whose periods never line up, so it never visibly repeats</td></tr>
 </tbody></table></div>
-<p><span class="tag i">inferred</span> The lamps hang 1.02 m above the bed, inside the WPA minimum. The WPA asks for even light across the table. This one breaks that on purpose, with the centre shade three times as bright as the two fills, because it reads better on screen.</p>
+<p><span class="tag i">inferred</span> The lamps hang 1.02 m above the bed, spaced 0.75 m apart. The centre shade contributes 0.23 and each outer shade 0.19 before distance falloff. These relative strengths spread light across the rack and the cushions while keeping the centre slightly brighter.</p>
 
 <h3 id="pocket-mouths">Pockets: four mouth sizes, and the hole drawn where the lip is</h3>
 <div class="scroll"><table class="facts">
@@ -441,7 +441,7 @@
 <div><b><span data-fig="jaw-graze">14</span>°</b><span>turned by a 0.5 mm graze of a rounded jaw, where a knife edge gives 21°</span></div>
 </div>
 <p>A ball fired straight at a pocket inside the mouth's window drops; outside it, the ball hits a jaw. Jaw tips are rounded (20.95 mm corners, 7.95 mm sides, from the OpenBilliards WPA table). A ball drops once its centre passes the slate lip, inside the WPA shelf ranges, so a slow ball can die on the shelf and hang there.</p>
-<p>The hole is drawn where the lip is. Each pocket's circle sits on the pocket axis, its centre the shelf plus its radius behind the mouth, so its nearest edge is the lip. That is how pooltool places its pocket circles:</p>
+<p>At the centre of the mouth, the curved slate cut meets the line where the ball drops. The cut follows a circular arc out to each cushion facing. Behind the facings a rubber liner wraps around the back of the pocket. The drop test uses the shelf depth across the mouth. The arc uses the same circle placement as pooltool, with its centre one radius behind the lip.</p>
 <div class="scroll"><table class="facts">
 <thead><tr><th>Side pocket</th><th class="n">Radius</th><th class="n">Shelf</th><th>Centre</th></tr></thead>
 <tbody>
@@ -617,7 +617,7 @@
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
-<p class="take">Every change runs <span data-fig="n-total">475</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
+<p class="take">Every change runs <span data-fig="n-total">477</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
 
 <h3 id="suite">What runs on every change <span class="tag k">known</span></h3>
 <div class="scroll"><table class="facts">
@@ -632,9 +632,9 @@
 <tr><td>Controller</td><td class="n"><span data-fig="n-controller">71</span></td><td></td></tr>
 <tr><td>Input</td><td class="n"><span data-fig="n-input">46</span></td><td></td></tr>
 <tr><td>Shot worker</td><td class="n"><span data-fig="n-shot">16</span></td><td></td></tr>
-<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">64</span></td><td>Which layer may import which</td></tr>
+<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">66</span></td><td>Which layer may import which</td></tr>
 </tbody></table></div>
-<p><span data-fig="n-browser">56</span> browser tests drive the real page:</p>
+<p><span data-fig="n-browser">69</span> browser tests drive the real page:</p>
 <ul>
 <li><b>Shots and replays:</b> shots run in the worker with short main-thread frames; a replay plays the last shot back and its keys work; a shared shot link replays the same shot in a fresh page.</li>
 <li><b>Aim preview:</b> drawn from its paths, it ends where the balls really stop, and the Settings choice switches it off.</li>
@@ -738,20 +738,21 @@
 
 <h2 id="sound">Sound: synthesized from the physics</h2>
 <p class="take">Every sound on the table is synthesized from the shot itself: no audio files. Each contact the physics logs becomes a short force pulse into a few damped resonances, at the strength the samples say it had, played on the Web Audio clock at its own moment inside the frame.</p>
+<p>The optional pool hall ambience on the welcome and game selection screens mixes synthesized voices with distant shots. It starts off, follows the saved sound and volume settings and fades out on entry to a lesson or game. <a href="design-system/#sound">Listen to the sounds and their references.</a></p>
 <p>The physics logs when each contact happened and which balls it involved, not how hard. The app reads that from the 2 ms samples either side of the event: the pair's closing speed along the line of centres, or a ball's speed into the cushion or jaw, whichever of the speed before and the parting speed after is larger. The sample before alone reads zero for a contact that an earlier one in the same 2 ms set going, which silenced the rack's second row on the break. A pocket drop also counts the balls already in that pocket, and a ball that leaves the table lands on the floor a 0.75 m fall later. Contacts of one pair within 3 ms merge into one sound, and at most 24 voices sound at once, the quietest cut first.</p>
 <p>Each sound plays at <code>now + lookahead − (playhead − t)/timeScale</code>, with a lookahead of one frame, so a contact lands at its own time and not on the frame's edge. In a replay the gaps stretch with the replay rate and the pitch stays: below a quarter speed the rolling is silent, and above twice speed only the harder contacts play. The aim preview is silent, and so is the chrome: fouls, calls and results keep their text, so sound never carries information alone.</p>
 <div class="cols"><div>
 <p><b>Why a click is bright and a stroke is dull.</b> A contact is modeled as a half-sine force pulse of length T, and such a pulse has almost no energy above about 1.5/T. A ball-to-ball contact lasts about 0.25–0.3 ms, so it rings the ball's modes near 3 kHz. A cue tip stays on the ball about 1 ms and mostly does not reach them. Hertz contact makes T fall as speed<sup>−1/5</sup>, so a harder hit is brighter as well as louder.</p>
 </div><div>
-<p><b>Loudness</b> follows the contact speed in decibels, from full level at a reference speed per kind (5 m/s for ball on ball) down to a floor. The break's first contacts still add up to about 2.7 times full scale (measured by <code>tools/sound-render.js</code>), so the master runs into a limiter. Rolling is low band-passed noise at a fifth of a contact's level, following the sum of the balls' speeds, and slightly brighter while a ball slides.</p>
+<p><b>Loudness</b> follows the contact speed in decibels, from full level at a reference speed per kind (5 m/s for ball on ball) down to a floor. Overlapping contacts can exceed full scale on the break, so the master runs into a limiter. A short shared reflection follows the direct sound of each impact. The cloth filters rolling noise. Its level follows the sum of the balls’ speeds and it sounds slightly brighter while a ball slides.</p>
 </div></div>
 <table>
 <tr><th>Claim</th><th>How sure</th><th>Basis</th></tr>
 <tr><td>Ball on ball contact lasts 0.25–0.3 ms; a cue tip about 1 ms</td><td><span class="tag k">known</span></td><td>Marlow and Sorokin, as Dr Dave reports them; Billiards Digest, January 2017</td></tr>
 <tr><td>A harder hit is shorter, as speed<sup>−1/5</sup></td><td><span class="tag k">known</span></td><td>Hertz contact; <code>tests/audio.test.js</code> holds the brighter spectrum</td></tr>
 <tr><td>A contact sounds at the speed the shot gave it</td><td><span class="tag k">known</span></td><td><code>tests/sound.test.js</code>: a head-on hit and a 30° cut within 2% of the speed worked out from the setup, a 45° cushion hit within 5%</td></tr>
-<tr><td>The resonances' frequencies, decays and weights</td><td><span class="tag i">inferred</span></td><td>Starting values tuned by ear: no published modes for phenolic balls, cushion rubber or rail wood. <code>tools/sound-spectrum.js</code> measures them from a recording</td></tr>
-<tr><td>Synthesis passes for a recording</td><td><span class="tag u">open</span></td><td>A 2019 study (Pauletto and Barahona) found listeners could not tell modal synthesis from recordings for four materials, not pool balls. A blind A/B on a real device decides, and a sound that fails it gets a recorded sample</td></tr>
+<tr><td>The resonances' frequencies, decays and weights</td><td><span class="tag i">inferred</span></td><td>Tuned against the attacks, frequency bands and decays in the <a href="design-system/#sound">listening references</a>. These are estimates of the sound in the room, including the microphone response.</td></tr>
+<tr><td>Synthesis passes for a recording</td><td><span class="tag u">open</span></td><td>A 2019 study (Pauletto and Barahona) found listeners could not tell modal synthesis from recordings for four materials, not pool balls. A blind listening test on a real device would guide further tuning of the generator</td></tr>
 <tr><td>One frame of lookahead is not heard as lag</td><td><span class="tag u">open</span></td><td>Not checked against the picture on a real device</td></tr>
 </table>
 <p><span class="tag i">inferred</span> Scheduling a contact costs a few node creations on the main thread, and the mixing runs on the audio thread. On a scripted 9-ball break at phone size with the CPU slowed 4 times, headless Chromium kept 39 frames a second with sound as without it, within the run-to-run spread. No phone has been measured.</p>
@@ -780,27 +781,28 @@
  <div><span>view/</span><span>Reads one model from the controller each frame and writes the DOM: one <code>translate3d</code> and one <code>matrix3d</code> per moving ball, the lamp shadows and a few registered custom properties for shading. A ball redraws only when its state changed. Rails, cushions, pockets and light pools are rebuilt only on a resize or a pocket change.</span></div>
  <div><span>audio/</span><span>Plays each frame's sound events on the Web Audio clock (<a href="#sound">sound</a>). Like the view it reads only the model and imports no other layer; <code>main.js</code> hands it the frame.</span></div>
  <div><span>input/</span><span>Turns pointer and keyboard events into controller commands. The held keys pick what a drag does (<code>toolOf</code> in <code>gestures.js</code>), and letter keys are read by where they sit (<code>keyAt</code> in <code>bindings.js</code>); <a href="#input">below</a>.</span></div>
- <div><span>CSS</span><span>Draws everything on the table: wood and felt gradients, cushions as <code>clip-path</code> polygons from the same geometry the physics collides with, the light map, ball shading and the cue. The table uses no canvas, SVG or WebGL; only the diagrams on this page are SVG.</span></div>
+ <div><span>CSS</span><span>Draws everything on the table: wood and felt gradients, cushions as <code>clip-path</code> polygons from the same geometry the physics collides with, the light map, ball shading and the cue. A small, repeating SVG noise texture gives the bed and cushions their grain.</span></div>
 </div>
 
 <h3 id="input">Input: held keys pick the drag, letters are read by position</h3>
 <div class="scroll"><table class="facts">
 <thead><tr><th>Held</th><th>What a drag does</th></tr></thead>
 <tbody>
-<tr><td>Nothing</td><td>Aims, once the pointer has moved 4 px, so a click never re-aims</td></tr>
+<tr><td>Nothing</td><td>Turns the cue after 4 px with a mouse or 10 px with a finger. A click on empty cloth leaves the aim alone.</td></tr>
 <tr><td>Cmd+Shift (Ctrl+Shift off a Mac)</td><td>Spin</td></tr>
 <tr><td>V</td><td>The cue angle</td></tr>
-<tr><td>Cmd (Ctrl)</td><td>A stroke: twice the distance from the press, in any direction, is the pull, and letting go of the button shoots. Letting go of Cmd first calls the stroke off, as Esc does</td></tr>
+<tr><td>Cmd (Ctrl)</td><td>A stroke: twice the distance from the press, in any direction, is the pull, and letting go of the button shoots. Letting go of Cmd first or pressing Esc cancels the stroke and restores the previous power</td></tr>
 <tr><td>Shift, with any of the above</td><td>An aim, cue angle or stroke drag ten times finer</td></tr>
 <tr><td>Option (Alt)</td><td>Not used, because Claude's artifact viewer opens commenting with it</td></tr>
 </tbody></table></div>
 <p>Letter keys are read by where they sit, so W A S D, I J K L, Q E and R F keep their shape on AZERTY, Dvorak or any layout. The help, the legend and the hints print the letter the player's layout has there: from the browser's layout map where it has one (Chromium), otherwise learnt from each letter pressed, so until then they show the US letters. Undo and redo read the character, like the system's own shortcuts.</p>
 <p>The power bar shoots only after a real drag down, so a click on it does nothing, and a pointer press on a shot control doesn't take the arrow keys away from aiming. In the shot controls (the toolbar's spin button shows them, and they show from the start on a touch screen), spin and cue angle share one control: the cue ball seen down the cue, with the angle dial on its rim.</p>
-<p>On an upright phone the table fills the screen and takes taps and drags instead of held keys:</p>
+<p>On desktop and phone, select an object ball and then a pocket to line up a cut. With ball in hand, choose Place cue ball and press a legal spot on the cloth. The power steps load a stroke in increments of 10%. Choose Shoot to release it.</p>
+<p>On an upright phone, Controls opens the score and toolbar. The table also takes these gestures.</p>
 <div class="scroll"><table class="facts">
 <thead><tr><th>Touch</th><th>What it does</th></tr></thead>
 <tbody>
-<tr><td>Tap the table</td><td>Shows or hides the score line and the toolbar</td></tr>
+<tr><td>Tap bare cloth</td><td>Shows or hides the score line and the toolbar</td></tr>
 <tr><td>Tap an object ball, then a pocket</td><td>Aims full at the ball, then at the ghost ball that pots it into that pocket (geometry only, so throw can still miss the cut)</td></tr>
 <tr><td>Drag on the cloth</td><td>The lever: fine aim, 0.2° a point near the cue ball down to 0.02° far from it</td></tr>
 <tr><td>Press the drawn cue and pull back</td><td>Loads power along the line; letting go shoots</td></tr>
@@ -822,7 +824,7 @@
 <p>Inside a substep, motion follows the closed-form solutions for sliding and rolling, so there is no Euler drift. Impact times are solved as a quadratic at constant velocity; at 10 m/s a ball moves 5 mm per substep, under a fifth of its radius, so nothing tunnels. It is now the reference the tests and golden runs hold the second solver to, and the second solver runs live play.</p>
 <div class="glance">
 <div><b><span data-fig="t-break-play">6.3</span> s</b><span>of play in a 15-ball break at an 8 m/s cue, sampled every 2 ms as live play runs it</span></div>
-<div><b><span data-fig="t-break-ms">160</span> ms</b><span>to compute it in Node on the last <code>npm run docs</code></span></div>
+<div><b><span data-fig="t-break-ms">160</span> ms</b><span>to compute it in Node during a recorded <code>npm run docs</code> run</span></div>
 <div><b><span data-fig="t-break-share">3</span>%</b><span>of the frame budget on average</span></div>
 <div><b><span data-fig="t-break-worst">15</span> ms</b><span>the worst 60 Hz frame</span></div>
 </div>

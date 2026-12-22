@@ -1,0 +1,82 @@
+@layer components {
+  /* Both variants use the same 48 px row. The tablist owns the space
+     between targets. The host decides how much width is available. */
+  .ui-tabs {
+    display: flex;
+    align-items: stretch;
+    height: var(--control-h);
+    padding-block: var(--seg-pad);
+    gap: var(--caption-gap);
+  }
+  .ui-tabs__tab {
+    position: relative;
+    min-width: 40px;
+    padding: 0 var(--control-pad);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font: 600 var(--text-m)/var(--control-line) var(--font-ui);
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--bg2);
+    cursor: pointer;
+  }
+  /* Extend the face to at least 44 px without overlapping adjacent targets. */
+  .ui-tabs__tab::before {
+    content: "";
+    position: absolute;
+    inset: calc(1px - var(--seg-pad)) calc(-1 * var(--seg-pad) / 2);
+  }
+
+  .ui-tabs[data-variant=track] {
+    container: tab-track / inline-size;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(max-content, 1fr);
+    padding-inline: var(--seg-pad);
+    gap: var(--seg-pad);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+  }
+  :where(.ui-tabs[data-variant=track]) .ui-tabs__tab {
+    padding-inline: 3px;
+    background: transparent;
+  }
+  @container tab-track (min-width: 480px) {
+    .ui-tabs__tab {
+      padding-inline: calc(var(--control-inset) + 1px);
+      font-size: var(--text-body);
+      line-height: var(--reading-line);
+    }
+  }
+
+  @media (hover: hover) {
+    .ui-tabs__tab:enabled:where(:hover) { background: var(--face-hover); }
+  }
+  .ui-tabs__tab:enabled:where([data-look=hover]) { background: var(--face-hover); }
+  .ui-tabs__tab[aria-selected=true] {
+    background: var(--segment);
+    color: var(--inverse);
+  }
+  .ui-tabs__tab:enabled:where(:active, [data-look=active]) {
+    background: var(--edge);
+    color: var(--ivory);
+  }
+  .ui-tabs__tab:disabled { opacity: .45; cursor: default; }
+
+  /* Automatic activation keeps the selected face under keyboard focus. */
+  :where(.ui-tabs[data-variant=chips]) .ui-tabs__tab:is(:focus-visible, [data-look=focus]),
+  .ui-tabs:where([data-variant=track]):has(> :is(:focus-visible, [data-look=focus])) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  :where(.ui-tabs[data-variant=track]) .ui-tabs__tab:focus-visible { outline: none; }
+
+  @media (forced-colors: active) {
+    .ui-tabs__tab[aria-selected=true] {
+      text-decoration: underline;
+      text-underline-offset: .2em;
+    }
+    .ui-tabs__tab:disabled { color: GrayText; opacity: 1; }
+  }
+}

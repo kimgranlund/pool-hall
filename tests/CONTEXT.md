@@ -2,6 +2,8 @@
 
 ## Invariants
 
+- The CSS architecture check applies the new selector conventions to layered sheets. Existing game and guide rules are reported in the [inventory](../design-system/architecture.html) so migration can happen one component at a time. Keep the unlayered exception list short and remove each sheet when migrated.
+
 - Every run is identical: each file seeds its own random source (`seeded` in `src/rng.js`), never `Math.random`.
 - A check that guards a rule proves it can fail: the repo's own checks plant a fault in a copy and expect a finding
   (`tests/check-context.test.js`, `tests/css-motion.test.js`, `tests/tokens.test.js`, `tests/pr-gate.test.js`), and a feature test keeps a
@@ -11,17 +13,36 @@
 
 ## Decisions
 
+- Compare toolbar icons to the nearest opaque background. Selected tools have their own ivory face. Resting icons inherit the surface behind the transparent button.
+
+- Use consecutive presses to exercise aim, placement and calls. Assert the resulting table state and wait for the next render before reading a highlight. Exercise active controls in each layout since a change in panel height can also change the table orientation.
+
 - Node's own runner (`node --test`), no framework, so `npm ci` installs only TypeScript and Playwright.
 - The golden fixture is re-recorded only for a deliberate physics change, after the shot-link `VERSION` bump
   (`.claude/rules/physics.md`); `recordRefusal` in `tests/helpers.js` refuses a re-record under an unchanged `VERSION`.
 - The headless suites cover physics, rules, the controller, the pure input rules and the worker protocol (driven
   through `handle`); anything that needs a page (the DOM, real workers, the frame loop) is a browser suite.
 
+- [Table cuts](browser/table-cut.test.js) checks the rendered paths through browser hit testing. Probe
+  both sides of the slate edge and both cushion layers so a circle covering an uncut bed fails. Check the
+  wood and metal against the bed scale independently of the mapping used to check ball positions.
+
 ## Traps
+
+- Test placement with a real touch release. Verify the final position and that the returning button stayed unpressed. For copy feedback use a legal break with Push out available, since a replay alone hides the competing action.
+- For the end of a rack, inspect opacity when Next rack receives focus. An eventual visibility check misses the interval when Enter could advance a hidden result. For toolbar changes, resize the same page with More open and hit-test the inline actions. A fresh page skips the transition.
+
+- The design reference uses the same server as the game tests. Serve SVG as an image or Chromium rejects the icon even when the request succeeds.
+- A restored match can change the pocket size without a select event. `browser/settings-tabs.test.js` checks that the symbol follows both the picker and a restored model.
 
 - Kim paths (`docs/merging.md`): `tests/fixtures/`, `tests/golden.test.js`, `tests/shotcode.test.js`, `tests/helpers.js` and
   `tests/pr-gate.test.js`. A pull request touching one waits for Kim.
 - `tests/browser/ai.test.js` can time out on a loaded machine; the `verify` skill says what to do.
-- Browser suites run on Linux, so a stroke is a Ctrl-drag (`tests/browser/ui.js`).
+- Chromium can keep `:hover` matched after a tap. Test the resulting paint on a touch page after the dial settles.
+- Check the opacity of the phone spin panel as well as the controls inside it. A child with explicit
+  visibility can still take taps inside a fully transparent parent.
+- Check a cancelled drag after release as well as at Escape. A native range can still emit input while
+  the pointer is down. Compare the controller values to the snapshot, including the untouched spin axis.
+- Use Playwright’s ControlOrMeta for strokes, spin and undo. CI runs Linux, while local macOS uses Command for those actions.
 - `doc.html` quotes the check counts of the files `tools/doc-figures.js` counts (`boundaries` among them, so a new
   `src/` file moves one); `npm run docs` rewrites them.

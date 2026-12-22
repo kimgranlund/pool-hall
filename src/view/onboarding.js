@@ -3,8 +3,6 @@
 // button (each carries data-ob, data-game, data-opp or data-len). Spec: the onboarding Claude Doc (Kim, 2026-12-18),
 // concepts B (spotlight) with D (lit key strip) for the lessons and G (shelf of games) for the setup.
 
-import { SETS, colorOf } from './scene.js';
-
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').LessonKey} LessonKey */
 /** @typedef {import('../contracts').GameKey} GameKey */
@@ -40,22 +38,20 @@ export const SETUP_DEFAULT = /** @type {SetupPick} */ (Object.freeze({ game: 'ni
  * Each lesson's title and one sentence, the same on every device: the ways to do it are the rows under it. The voice
  * is the brand's (docs/brand.md, Voice): quiet, exact, dry. A Record over LessonKey, so a new lesson without copy
  * fails the type check. `control` names the shot control the lesson lights, if any.
- * @type {Readonly<Record<LessonKey, { name: string, line: string, control?: 'power' | 'pad' | 'angle' }>>}
+ * @type {Readonly<Record<LessonKey, { name: string, line: string, retry: string, control?: 'power' | 'pad' | 'angle' }>>}
  */
 export const LESSON_COPY = Object.freeze({
-  'lesson-aim': { name: 'Aim', line: 'Turn the cue until the line meets the pocket.' },
-  'lesson-shoot': { name: 'Shoot', line: 'Load some power and shoot. Halfway is plenty.', control: 'power' },
-  'lesson-power': { name: 'Power', line: 'Softer. Stop the cue ball in the ring.', control: 'power' },
-  'lesson-draw': { name: 'Spin', line: 'Hit low on the cue ball. Pot the 1 and draw back into the ring.', control: 'pad' },
-  'lesson-angle': { name: 'Cue angle', line: 'Raise the butt of the cue until the jump cue comes up.', control: 'angle' },
-  'lesson-call': { name: 'Ball in hand and call', line: 'Place the cue ball, call a ball and a pocket, then pot it.' },
+  'lesson-aim': { name: 'Aim', line: 'Turn the cue until the line meets the pocket.', retry: 'Hold the line in the pocket for half a second.' },
+  'lesson-shoot': { name: 'Shoot', line: 'Load some power and shoot. Halfway is plenty.', retry: 'Line up the 1 with the marked corner. Try half power.', control: 'power' },
+  'lesson-power': { name: 'Power', line: 'Softer. Stop the cue ball in the ring.', retry: 'Past the ring? Use less power. Short? Add a little.', control: 'power' },
+  'lesson-draw': { name: 'Spin', line: 'Hit low on the cue ball. Pot the 1 and draw back into the ring.', retry: 'Aim straight at the 1. Lower the tip for more draw.', control: 'pad' },
+  'lesson-angle': { name: 'Cue angle', line: 'Raise the butt of the cue until the jump cue comes up.', retry: 'Raise the cue angle to 40°. No shot needed.', control: 'angle' },
+  'lesson-call': { name: 'Ball in hand and call', line: 'Place the cue ball, call a ball and a pocket, then pot it.', retry: 'Set up a straight shot. Call both ball and pocket before shooting.' },
 });
 const ORDER = /** @type {LessonKey[]} */ (Object.keys(LESSON_COPY));
 
 /** The welcome's device line. */
 const DEVICE_LINE = { desk: 'You’re on a mouse and keyboard.', keys: 'You’re on a keyboard.', touch: 'You’re on a touch screen.' };
-/** The racks drawn on the game tiles: a few balls of each game's rack, as the game racks them. */
-const RACKS = /** @type {Record<string, number[]>} */ ({ eight: [1, 9, 8, 10, 2], nine: [1, 2, 9, 3, 4], ten: [1, 2, 10, 3, 4], straight: [5, 12, 3, 14, 7], onepocket: [6, 13, 4, 11, 2], bank: [7, 15, 1, 9, 3] });
 
 /** The lit circle: its hole is HOLE px across at scale 1 (index.html, .obspot), and never smaller than that. */
 const HOLE = 32;
@@ -91,20 +87,25 @@ const putAttr = (e, k, v) => { if (!e) return; if (v == null) { if (e.hasAttribu
 export function createOnboardingView(els) {
   const doc = document, $ = (/** @type {string} */ s) => doc.querySelector(s);
   const welcome = /** @type {HTMLElement | null} */ ($('#obwelcome')), call = /** @type {HTMLElement | null} */ ($('#obcall'));
-  const strip = /** @type {HTMLElement | null} */ ($('#obstrip')), setup = /** @type {HTMLElement | null} */ ($('#obsetup'));
+  const strip = /** @type {HTMLElement | null} */ ($('#obstrip')), setup = /** @type {HTMLDialogElement | null} */ ($('#obsetup'));
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse) and (hover: none)').matches;
   /** @type {Screen} */ let screen = null;
   /** @type {LessonDevice} */ let device = coarse ? 'touch' : 'desk';
   /** @type {((d: LessonDevice) => LessonHints) | null} */ let hintSource = null;
   /** @type {LessonHints | null} */ let hints = null;
   /** @type {SetupPick} */ let pick = { ...SETUP_DEFAULT };
+  /** @type {((p: SetupPick, dir: 1 | -1) => number) | null} */ let lengthStep = null;
+  /** @type {number[] | null} */ let callStart = null;
+  /** @type {{x:number, y:number, until:number} | null} */ let lastStop = null;
+  /** @type {HTMLElement | null} */ let marker = null;
+  let callAttempt = -1;
   /** the lit circle and its veil, rebuilt with the table */
   /** @type {HTMLElement | null} */ let spot = null;
   /** @type {Mapping | null} */ let M = null;
   let rot = false, table = /** @type {HTMLElement | null} */ (null);
   /** the caps held down now: a rebuild of the strip or the callout's rows presses them again */
   const held = /** @type {Set<string>} */ (new Set());
-  let spotKey = '', callKey = '', bodyKey = '', stripKey = '', screenShown = /** @type {Screen | 'init'} */ ('init'), racksDrawn = false;
+  let spotKey = '', callKey = '', bodyKey = '', stripKey = '', screenShown = /** @type {Screen | 'init'} */ ('init');
 
   /** Press the held caps in a host, after its markup was rebuilt. @param {Element | null} host */
   function pressHeld(host) {
@@ -116,15 +117,23 @@ export function createOnboardingView(els) {
     if (s === screenShown) return;
     screenShown = s;
     if (welcome) welcome.hidden = s !== 'welcome' && s !== 'resume';
-    if (setup) setup.hidden = s !== 'setup';
+    if (setup) {
+      setup.hidden = s !== 'setup';
+      if (s === 'setup') setup.showModal();
+      else if (setup.open) setup.close();
+    }
     if (call) call.hidden = s !== 'lesson';
     if (strip) strip.hidden = s !== 'lesson' || !hints;
     if (spot) spot.parentElement?.toggleAttribute('hidden', s !== 'lesson');
     putAttr(els.game, 'data-onboard', s);
-    if (s !== 'lesson') { putAttr(els.game, 'data-lesson', null); putAttr(els.game, 'data-light', null); }
+    if (s !== 'lesson') {
+      putAttr(els.game, 'data-lesson', null); putAttr(els.game, 'data-light', null);
+      callStart = lastStop = null;
+      marker?.remove(); marker = null;
+    }
     callKey = bodyKey = stripKey = spotKey = '';
-    // focus the first thing to do (spec, stories 1 and 7): Show me on the welcome, Start on the setup
-    const first = s === 'welcome' || s === 'resume' ? welcome?.querySelector('[data-ob=begin]') : s === 'setup' ? setup?.querySelector('[data-ob=start]') : null;
+    // Start has native autofocus in the setup dialog.
+    const first = s === 'welcome' || s === 'resume' ? welcome?.querySelector('[data-ob=begin]') : null;
     if (first instanceof HTMLElement) requestAnimationFrame(() => first.focus({ preventScroll: true }));
   }
 
@@ -147,18 +156,55 @@ export function createOnboardingView(els) {
     // the lesson's own place, not the record's step: the record moves on at the pass, while this lesson still shows Done
     const c = LESSON_COPY[key], ob = m.onboarding, i = ORDER.indexOf(key), of = ob?.of ?? ORDER.length;
     const passed = m.match.winner === 0, rows = hints?.rows[key] ?? [];
-    const body = JSON.stringify([key, i, of, passed, !!ob?.showMe, device, rows]);
+    if (key === 'lesson-call' && !passed && m.mode !== 'run') {
+      const cue = m.balls.find(b => b.id === 0);
+      const attempt = m.match.drill?.tries ?? 0;
+      if (cue && (!callStart || attempt !== callAttempt)) {
+        callStart = [cue.x, cue.y]; callAttempt = attempt;
+      }
+      const placed = cue && callStart && (cue.x !== callStart[0] || cue.y !== callStart[1]);
+      const { ball, pocket } = m.picks;
+      const name = pocket == null ? null : table?.querySelector(`.pmark[data-pocket="${pocket}"]`)?.getAttribute('title');
+      putText(call.querySelector('.obprogress'), [
+        placed ? 'Placed' : 'Place', ball == null ? 'call a ball' : 'ball ' + ball, name || 'call a pocket'
+      ].join(' · '));
+      putAttr(call.querySelector('[data-ob=ball]'), 'aria-pressed', String(ball != null));
+      putAttr(call.querySelector('[data-ob=pocket]'), 'aria-pressed', String(pocket != null));
+    } else callStart = null;
+    const atZero = key === 'lesson-shoot' && m.mode === 'pull' && !m.stroke.pull;
+    const body = JSON.stringify([key, i, of, passed, !!ob?.showMe, device, rows, atZero]);
     if (body === bodyKey) return;
     bodyKey = body;
     putText(call.querySelector('.obstep'), `${i + 1} of ${of}`);
     putText(call.querySelector('.obname'), c.name);
     putAttr(call, 'data-passed', passed ? '' : null);
-    putText(call.querySelector('.obline'), passed ? 'Done.' : c.line);
+    const done = key === 'lesson-angle' ? 'Jump cue ready.' : 'Done.';
+    putText(call.querySelector('.obline'), passed ? done : ob?.showMe ? c.retry : c.line);
+    const shoot = !passed && key === 'lesson-shoot' && device !== 'keys';
+    putText(call.querySelector('.obrelease'), shoot ? (atZero ? 'At zero, lift to cancel.' : 'Slide back to zero to cancel.') : '');
+    putAttr(call.querySelector('[data-ob=raise]'), 'hidden', passed || key !== 'lesson-angle' ? '' : null);
+    putAttr(call.querySelector('.obcalls'), 'hidden', passed || key !== 'lesson-call' ? '' : null);
     putHtml(call.querySelector('.obrows'), passed ? '' : rows.map(r => `<li><span>${rowInput(r)}</span><span>${esc(r.what)}</span></li>`).join(''));
     pressHeld(call.querySelector('.obrows'));
-    putAttr(call.querySelector('[data-ob=showme]'), 'hidden', ob?.showMe && !passed ? null : '');
+    // A short phone can scroll down to the shot controls. Bring back the directions
+    // on the next lesson, without moving the table when a hint changes mid-stroke.
+    if (els.game && els.game.dataset.lesson !== key) els.game.scrollTop = 0;
     putAttr(els.game, 'data-lesson', key);
     putAttr(els.game, 'data-light', c.control ?? null);
+  }
+
+  // Store the stop in table coordinates so the mark survives a resize or rotation.
+  /** @param {Model} m */
+  function renderStop(m) {
+    if (!lastStop || !M || !table) return;
+    if (m.match.drill?.key !== 'lesson-power' || m.mode === 'run' || performance.now() >= lastStop.until) {
+      marker?.remove(); marker = lastStop = null;
+    } else if (!marker) {
+      marker = doc.createElement('i');
+      marker.className = 'last-stop';
+      marker.style.transform = `translate(${M.X(lastStop.x)}px,${M.Y(lastStop.y)}px)`;
+      table.append(marker);
+    }
   }
 
   /** The key strip: every cap of the lessons, this lesson's lit. Placed with the score line, which it stands in for. @param {LessonKey} key */
@@ -198,8 +244,8 @@ export function createOnboardingView(els) {
   }
 
   /**
-   * The callout sits in the table's corner farthest from the circle, or across the table's top or bottom edge on a
-   * narrow table. Placed when the lesson, the build or the screen changes, never per frame (one layout read then).
+   * Place the overlay far from the circle. On phones outside full bleed, CSS gives the callout
+   * its own grid cell and ignores the offsets. Run only on a change of lesson, build or screen.
    * @param {Model} m @param {LessonKey} key
    */
   function placeCall(m, key) {
@@ -212,35 +258,35 @@ export function createOnboardingView(els) {
     const d = m.match.drill, P = m.params, cue = m.balls.find(b => b.id === 0);
     const wx = d?.target?.x ?? cue?.x ?? P.L/2, wy = d?.target?.y ?? cue?.y ?? P.W/2;
     const tx = M.X(wx), ty = M.Y(wy), sx = rot ? ty : tx, sy = rot ? table.offsetWidth - tx : ty;
-    const left = tr.left - wr.left, top = tr.top - wr.top, low = sy > tr.height/2, right = sx > tr.width/2;
-    const narrow = tr.width < CALL_NARROW, cs = call.style;
+    // Full bleed crops the rails on either axis. Anchor the text inside the visible cloth.
+    const left = Math.max(0, tr.left - wr.left), top = Math.max(0, tr.top - wr.top);
+    const width = Math.min(wr.right, tr.right) - wr.left - left;
+    const bottom = Math.max(0, wr.bottom - tr.bottom);
+    // The power target sits at centre. Keep the cue and the whole pull behind it clear.
+    const power = key === 'lesson-power';
+    const narrow = width < CALL_NARROW, low = power ? rot : sy > tr.height/2, right = power ? false : sx > tr.width/2;
+    const centered = key === 'lesson-call' && narrow;
+    const w = centered ? Math.min(CALL_W, width - 88) : narrow ? width - 2*CALL_INSET : Math.min(CALL_W, width*CALL_SHARE);
+    const cs = call.style;
     call.toggleAttribute('data-narrow', narrow);
-    if (narrow) {
-      cs.width = tr.width - 2*CALL_INSET + 'px'; cs.left = left + CALL_INSET + 'px';
-      cs.top = low ? top + CALL_INSET + 'px' : ''; cs.bottom = low ? '' : wr.height - (top + tr.height) + CALL_INSET + 'px';
-    } else {
-      const w = Math.min(CALL_W, tr.width*CALL_SHARE);
-      cs.width = w + 'px'; cs.left = (right ? left + CALL_INSET : left + tr.width - w - CALL_INSET) + 'px';
-      cs.top = low ? top + CALL_INSET + 'px' : ''; cs.bottom = low ? '' : wr.height - (top + tr.height) + CALL_INSET + 'px';
-    }
+    cs.width = w + 'px';
+    cs.left = (centered ? left + (width - w)/2 : narrow || right ? left + CALL_INSET : left + width - w - CALL_INSET) + 'px';
+    cs.top = low ? top + CALL_INSET + 'px' : '';
+    cs.bottom = low ? '' : bottom + CALL_INSET + 'px';
   }
 
   /** The setup shelf: the pick pressed, the rows a drill has no use for hidden, the length printed. */
   function renderSetup() {
     if (!setup) return;
-    if (!racksDrawn) {   // the racks on the tiles: balls are data, so they take the ball set's colours (docs/brand.md)
-      racksDrawn = true;
-      setup.querySelectorAll('.tile .rack').forEach(e => {
-        const g = /** @type {HTMLElement} */ (e).closest('[data-game]')?.getAttribute('data-game') ?? '', set = SETS.aramith;
-        for (const id of RACKS[g] ?? []) {
-          const d = doc.createElement('i'); d.className = id > 8 ? 'dot stripe' : 'dot';
-          d.style.setProperty('--dot', colorOf(set, id)); d.style.setProperty('--iv', set.ivory); e.appendChild(d);
-        }
-      });
-    }
     const drill = pick.game.startsWith('drill:');
     setup.querySelectorAll('[data-game]').forEach(e => putAttr(e, 'aria-pressed', String(e.getAttribute('data-game') === pick.game)));
-    setup.querySelectorAll('[data-opp]').forEach(e => putAttr(e, 'aria-pressed', String(e.getAttribute('data-opp') === pick.opponent)));
+    setup.querySelectorAll('input[name=opponent]').forEach(e => {
+      if (e instanceof HTMLInputElement && e.checked !== (e.value === pick.opponent)) e.checked = e.value === pick.opponent;
+    });
+    for (const dir of [-1, 1]) {
+      const limit = lengthStep?.(pick, dir < 0 ? -1 : 1) === pick.length;
+      putAttr(setup.querySelector(`[data-len="${dir}"]`), 'aria-disabled', String(limit));
+    }
     putAttr(setup.querySelector('#obopp'), 'hidden', drill ? '' : null);
     putAttr(setup.querySelector('#oblen'), 'hidden', drill ? '' : null);
     putText(setup.querySelector('#oblenv'), lengthText(pick));
@@ -250,6 +296,7 @@ export function createOnboardingView(els) {
     /** The table was rebuilt: put the veil and its circle back on top of it. @param {HTMLElement} root @param {Mapping} mapping @param {boolean} turned */
     attach(root, mapping, turned) {
       table = root; M = mapping; rot = turned; spotKey = callKey = '';
+      marker = null;
       const veil = doc.createElement('div'); veil.className = 'obveil'; veil.setAttribute('aria-hidden', 'true');
       veil.hidden = screen !== 'lesson';
       spot = doc.createElement('i'); spot.className = 'obspot';
@@ -267,16 +314,17 @@ export function createOnboardingView(els) {
         const key = m.match.drill?.key;
         if (!key || !(key in LESSON_COPY)) return;
         const lk = /** @type {LessonKey} */ (key);
-        renderCall(m, lk); renderStrip(lk); renderSpot(m); placeCall(m, lk);
+        renderCall(m, lk); renderStrip(lk); renderSpot(m); placeCall(m, lk); renderStop(m);
         // the callout steps aside while the balls run, and comes back when they stop
         putAttr(call, 'data-run', m.mode === 'run' ? '' : null);
+        putAttr(call, 'inert', m.mode === 'run' ? '' : null);
       }
     },
     /** Show a screen of the flow, or none. @param {Screen} s */
     show(s) { screen = s; },
     /** The screen shown. @returns {Screen} */
     screen() { return screen; },
-    /** The input the hints are for: from the pointer at first, then whatever the player last used. @param {LessonDevice} d */
+    /** The input the hints are for, detected or selected on the welcome. @param {LessonDevice} d */
     setDevice(d) { if (d !== device) { device = d; hints = hintSource?.(d) ?? null; bodyKey = stripKey = callKey = ''; } },
     /** @returns {LessonDevice} */
     device() { return device; },
@@ -292,6 +340,15 @@ export function createOnboardingView(els) {
       held.clear();
       for (const host of [strip, call]) host?.querySelectorAll('.hit').forEach(e => e.classList.remove('hit'));
     },
+    /** @param {boolean} hint */
+    skipHint(hint) { putText(call?.querySelector('[data-ob=skip]') ?? null, hint ? 'Esc again · Skip to a game' : 'Skip to a game'); },
+    /** @param {number[] | null} cue */
+    markStop(cue) {
+      marker?.remove(); marker = null;
+      lastStop = cue ? { x:cue[0], y:cue[1], until:performance.now()+4000 } : null;
+    },
+    /** @param {(pick:SetupPick, dir:1 | -1) => number} step */
+    setLengthStep(step) { lengthStep = step; },
     /** What the setup shelf shows picked. @param {SetupPick} p */
     setPick(p) { pick = { ...p }; },
     /** @returns {SetupPick} */

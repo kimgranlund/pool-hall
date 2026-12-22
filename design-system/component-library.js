@@ -1,0 +1,324 @@
+// Shared by the gallery, state shortcuts and guide search. Existing links
+// include trailing punctuation converted to a hyphen (for example 40°).
+export const componentSlug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+export const componentId = (family, label) => 'component-' + componentSlug(family) + '-' + componentSlug(label);
+
+// Label, inspection target, states (the first is the default), optional preview
+// container and phone source. Keep the control itself selected inside a group.
+export const components = [
+  ['Buttons and fields', [
+    ['Welcome action', '[data-ob=begin]', 'welcome welcome-back'],
+    ['Skip to a game', '#obwelcome [data-ob=skip]', 'welcome welcome-back'],
+    ['Device hints', '[data-ob=device]', 'welcome welcome-keys', '.obdev'],
+    ['Settings', '#settingsbtn', 'toolbar'],
+    ['Game', '#game', 'settings-play play-drill play-goal'],
+    ['Sound', '#sound', 'view-sound view-muted', '.ui-switch:has(#sound)'],
+    ['Opponent', '[data-opp] input:checked', 'setup setup-eight setup-ten setup-bank', '.obseg', true],
+    ['Match stepper', '#oblenv', 'setup setup-one setup-bank setup-straight', '.obstepper'],
+    ['Tab strip', '.settabs [aria-selected=true]', 'settings-play equipment settings settings-controls', '.settabs', true],
+    ['Selected link', '#sharelink', 'replay-refused'],
+    ['Game log', '#logtext', 'log-manual', '#logtext', true],
+    ['Scrubber', '#scrub', 'replay-seek-500 replay-seek-0 replay-seek-1000 replay-invalid']
+  ]],
+  ['Welcome and lessons', [
+    ['Welcome card', '#obwelcome', 'welcome welcome-back welcome-keys'],
+    ['Pool hall ambience', '#welcome-room', 'welcome welcome-back', '.set:has(#welcome-room)'],
+    ['Lesson callout', '#obcall', 'lesson lesson-shoot lesson-power lesson-draw lesson-angle lesson-call lesson-held lesson-running lesson-miss lesson-done'],
+    ['Input strip', '#obstrip', 'lesson lesson-held lesson-running', '#obstrip', true],
+    ['Lesson keys', '#obcall kbd.hit', 'lesson-held', '#obcall .obrows'],
+    ['Raise to 40°', '[data-ob=raise]', 'lesson-angle'],
+    ['Place and call', '[data-ob=place]', 'lesson-call', '.call-steps'],
+    ['Skip lesson', '#obcall [data-ob=skip]', 'lesson lesson-shoot lesson-miss'],
+    ['Target ring', '.drillring', 'lesson-power']
+  ]],
+  ['Game shelf', [
+    ['Game selection dialog', '#obsetup', 'setup setup-eight setup-stop', '.obpanel'],
+    ['Game tiles', '.tile[aria-pressed=true]', 'setup setup-eight setup-ten setup-straight setup-one setup-bank setup-stop setup-cut setup-lineup'],
+    ['Drill tiles', '.tile[aria-pressed=true]', 'setup-stop setup-cut setup-lineup'],
+    ['Setup ambience', '#setup-room', 'setup', '.set:has(#setup-room)', true],
+    ['More options', '[data-ob=more]', 'setup'],
+    ['Back to table', '[data-ob=back]', 'setup'],
+    ['Start', '[data-ob=start]', 'setup setup-stop']
+  ]],
+  ['Settings', [
+    ['Settings dialog', '#settings', 'settings-play equipment settings settings-controls'],
+    ['Settings header', '.sethead', 'settings-play equipment settings settings-controls', '.sethead', true],
+    ['Done', '#closesettings', 'settings-play equipment settings settings-controls'],
+    ['Race to', '#race', 'settings-play play-race play-goal'],
+    ['Points', '#goal', 'play-goal'],
+    ['Player 2', '#p2', 'settings-play play-computer'],
+    ['Copy log', '#logbtn', 'settings-play log-copied log-manual'],
+    ['Log feedback', '#lognote', 'log-copied log-manual', '#lognote', true],
+    ['Retry log', '#retrylog', 'log-manual'],
+    ['Aim preview', '#previewlen', 'settings view-off view-full'],
+    ['Aim guide', '#guide', 'settings view-off', '.ui-switch:has(#guide)'],
+    ['Aim key', '.aim-key', 'settings view-off view-full', '.aim-key', true],
+    ['Trace', '#trace', 'view-trace settings', '.ui-switch:has(#trace)'],
+    ['Dots', '#spots', 'settings view-full', '.ui-switch:has(#spots)'],
+    ['Playback', '#speed', 'view-speed settings'],
+    ['Pool hall ambience', '#room', 'view-muted view-sound', '.ui-switch:has(#room)'],
+    ['Volume', '#volume', 'view-sound view-muted'],
+    ['Test strike', '#teststrike', 'view-sound view-muted'],
+    ['Phone layout', '#bleedset', 'settings view-bleed', '.ui-switch:has(#bleedset)', true],
+    ['Key list', '#keyhelp', 'settings-controls settings-keys'],
+    ['Touch help', '#touchhelp', 'settings-controls', '#touchhelp', true]
+  ]],
+  ['Equipment', [
+    ['Pockets', '#pockets', 'equipment equipment-tight'],
+    ['Cloth', '#cloth', 'equipment equipment-tight'],
+    ['Finish sample', '.finish-sample', 'equipment equipment-rails equipment-metal'],
+    ['Rails', '#railfin', 'equipment equipment-rails'],
+    ['Castings', '#metal', 'equipment equipment-metal'],
+    ['Ball set', '#set', 'equipment equipment-balls'],
+    ['Cue rack', '#cueseat', 'cues cues-second'],
+    ['Experience', '#xpline', 'cues cues-unlocked', '#xpline', true],
+    ['Cue rating', '#rating-break', 'cues cues-unlocked'],
+    ['Break cue', '#cue-break', 'cues cues-unlocked'],
+    ['Jump cue', '#cue-jump', 'cues cues-jump'],
+    ['Playing cue', '#cue-game', 'cues cues-game'],
+    ['14.1 cue', '#cue-straight', 'cues cues-straight'],
+    ['Cue metrics', '#cuecard tr.hand', 'rack-break rack-game rack-jump rack-straight', '#cuecard']
+  ]],
+  ['Toolbar', [
+    ['Game controls', '#gamebar', 'toolbar play-standard play-more play-hidden play-running play-speed-05 replay-seek-500 replay-stopped'],
+    ['Controls button', '#ctrlbtn', 'play-hint play-hidden', '#ctrlbtn', true],
+    ['Tap hint', '#taphint', 'play-hint', '#taphint', true],
+    ['Full screen', '#fullbtn', 'play-more toolbar play-standard'],
+    ['More', '#morebtn', 'toolbar play-more', '#morebtn', true],
+    ['More menu', '#moremenu', 'play-more', '#moremenu', true],
+    ['Spin', '#spinbtn', 'toolbar spin-follow-1'],
+    ['Nudge left / right', '#nudgel', 'toolbar aim-fine', '.nudge'],
+    ['Keys', '#keysbtn', 'toolbar play-more play-keys'],
+    ['Key legend', '#legend', 'play-keys'],
+    ['How it works', '.writeup-link', 'play-standard'],
+    ['Speed', '#speedbtn', 'play-speed-05 play-speed-1 play-speed-025 play-speed-01'],
+    ['Share', '#sharebtn', 'replay-ready play-more replay-copy replay-refused'],
+    ['Restart', '#restart', 'play-more play-running play-restart'],
+    ['Undo', '#undo', 'play-both toolbar play-restart play-undo'],
+    ['Redo', '#redo', 'play-both toolbar play-undo play-redo']
+  ]],
+  ['Aim and stroke', [
+    ['Table', '#table', 'aim-straight aim-cut aim-clean aim-preview-off aim-preview-short aim-preview-full aim-fine'],
+    ['Aim lines', '.guide.nothrow', 'aim-cut aim-straight aim-rail aim-fine', '#table'],
+    ['Ghost ball', '.ghost', 'aim-straight aim-cut aim-wrong aim-rail'],
+    ['First contact', '#firstcontact', 'aim-wrong aim-straight aim-called'],
+    ['Place cue ball', '#placecue', 'aim-place ref-scratch ref-kitchen'],
+    ['Call ball', '#callball', 'aim-call aim-called'],
+    ['Call ring', '.callring', 'aim-called aim-call'],
+    ['Pocket marker', '.pmark.on', 'aim-called choice-hidden'],
+    ['Spin panel', '#shot', 'spin-draw-2 spin-angle-jump spin-offset'],
+    ['Tip pad', '#pad', 'spin-draw-2 spin-stop-1 spin-draw-1 spin-offset spin-swipe', '#sbwrap'],
+    ['Angle dial', '#angle', 'spin-angle-jump spin-angle-break spin-angle-low spin-angle-high spin-angle-limit', '#sbwrap'],
+    ['Angle steps', '#raisecue', 'spin-angle-jump spin-stop-1 spin-angle-limit', '.angle-steps'],
+    ['Named spins', '#quick [aria-pressed=true]', 'spin-draw-2 spin-stop-1 spin-draw-1 spin-follow-1 spin-follow-2 spin-left-1 spin-left-2 spin-right-1 spin-right-2', '#quick', true],
+    ['Tip reading', '#tipv', 'spin-draw-2 spin-offset spin-stop-1'],
+    ['On-table controls', '.pod', 'power-pod-spin power-pod-angle power-pod-power'],
+    ['Power bar', '#power', 'power-medium power-empty power-soft power-firm power-power power-break', '.powrow'],
+    ['Power steps', '#morepower', 'power-medium power-empty power-break', '#stroke-actions', true],
+    ['Fine pull', '#finepull', 'power-medium power-empty'],
+    ['Shoot', '#shoot', 'power-medium power-empty power-break']
+  ]],
+  ['Replay and sharing', [
+    ['Replay', '#replaybtn', 'replay-ready toolbar replay-playing replay-stopped replay-trace'],
+    ['Replay controls', '#replay', 'replay-seek-500 replay-playing replay-link replay-refused'],
+    ['Pause and resume', '#replaypause', 'replay-seek-500 replay-playing'],
+    ['Replay time', '#replaytime', 'replay-seek-500 replay-seek-0 replay-seek-1000', '.replay-time'],
+    ['Replay steps', '[data-skip=ArrowRight]', 'replay-seek-500 replay-seek-0 replay-seek-1000', '.replay-steps'],
+    ['Speed segments', '.rates [aria-pressed=true]', 'replay-seek-500 replay-seek-0 replay-seek-1000', '.rates'],
+    ['Link feedback', '#sharenote', 'replay-refused replay-link replay-copy replay-invalid'],
+    ['Retry copy', '#retryshare', 'replay-refused'],
+    ['Dismiss', '#dismissshare', 'replay-refused replay-copy replay-invalid']
+  ]],
+  ['Score and referee', [
+    ['Score', '#scoreline', 'score-nine score-eight score-ten score-straight score-bank score-pocket score-winner score-stop score-cut score-lineup', '#scoreline', true],
+    ['Player and turn dot', '#p0', 'score-nine score-groups score-bank score-pocket score-winner'],
+    ['Trays and dots', '.gully', 'score-trays score-groups'],
+    ['Potted balls', '#p0 .pot', 'score-trays score-groups', '#p0 .pot', true],
+    ['Referee', '#status', 'ref-scratch ref-keep ref-pass ref-kitchen ref-wrong ref-no-hit ref-no-rail ref-jumped ref-illegal ref-rerack ref-dismissed'],
+    ['Returned ball', '.ball[data-returned]', 'ref-jumped'],
+    ['Computer thinking', '#thinking', 'ref-thinking']
+  ]],
+  ['Decisions and results', [
+    ['Push out', '#push', 'push-available push-armed replay-refused'],
+    ['Choice card', '#choicecard', 'choice choice-hidden choice-restored choice-rerack choice-push choice-call choice-straight choice-drill choice-run'],
+    ['Choice buttons', '#choice button', 'choice choice-rerack choice-push choice-call choice-drill choice-run', '#choice'],
+    ['Attempt count', '#attempt', 'choice-drill'],
+    ['Hide choice', '#choicehide', 'choice choice-restored'],
+    ['Show choice', '#choiceshow', 'choice-hidden'],
+    ['Result card', '#endcard', 'result result-match result-hidden result-restored result-drill result-lineup result-open result-fouls result-points-1 result-points-3'],
+    ['Final score', '#endscore', 'result result-match result-open'],
+    ['Match stats', '#endstats', 'result result-match'],
+    ['Experience earned', '#endxp', 'result result-match'],
+    ['Next action', '#endnext', 'result result-match result-drill result-points-3 after-undo after-next after-new after-rematch after-again after-match'],
+    ['Undo shot', '#endundo', 'result result-match'],
+    ['New match', '#endnew', 'result result-drill'],
+    ['Change game', '#endchange', 'result result-match'],
+    ['Hide result', '#endhide', 'result result-restored'],
+    ['Show result', '#endshow', 'result-hidden']
+  ]]
+];
+
+// Index reusable components by their names in the live gallery. A single
+// example can demonstrate more than one component.
+const switches = ['Sound', 'Pool hall ambience', 'Setup ambience', 'Aim guide', 'Trace', 'Dots', 'Phone layout'];
+export const componentIndex = {
+  Button: [
+    'Welcome action', 'Skip to a game', 'Device hints', 'Settings', 'Raise to 40°', 'Place and call',
+    'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy log', 'Retry log', 'Test strike',
+    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Keys', 'Speed', 'Share',
+    'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
+    'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
+    'Choice buttons', 'Hide choice', 'Show choice', 'Next action', 'Undo shot', 'New match', 'Change game',
+    'Hide result', 'Show result'
+  ],
+  Callout: ['Lesson callout', 'Tap hint', 'First contact'],
+  Card: ['Welcome card', 'Choice card', 'Result card'],
+  Checkbox: switches,
+  Dial: ['Angle dial'],
+  Dialog: ['Game selection dialog', 'Settings dialog', 'Choice card', 'Result card'],
+  Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
+    'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
+  Input: ['Selected link', 'Game log'],
+  Keycap: ['Lesson keys', 'Key legend'],
+  Link: ['How it works'],
+  List: ['Key list', 'Touch help'],
+  Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
+  Menu: ['More menu'],
+  Panel: ['Settings header', 'Aim key', 'Finish sample', 'Spin panel', 'Replay controls'],
+  'Play area': ['Table', 'Tip pad'],
+  Radio: ['Opponent'],
+  Scoreboard: ['Score', 'Final score'],
+  'Segmented control': ['Opponent', 'Speed segments'],
+  Select: ['Game', 'Race to', 'Points', 'Player 2', 'Aim preview', 'Playback', 'Volume', 'Pockets', 'Cloth',
+    'Rails', 'Castings', 'Ball set', 'Cue rack', 'Break cue', 'Jump cue', 'Playing cue', '14.1 cue'],
+  Slider: ['Scrubber', 'Power bar'],
+  'Status message': ['Log feedback', 'Link feedback', 'Referee', 'Computer thinking'],
+  Stepper: ['Match stepper', 'Angle steps', 'Power steps', 'Replay steps'],
+  Switch: switches,
+  Table: ['Cue metrics', 'Match stats'],
+  Tabs: ['Tab strip'],
+  'Text area': ['Game log'],
+  Tile: ['Game tiles', 'Drill tiles'],
+  Toolbar: ['Input strip', 'Game controls', 'On-table controls', 'Replay controls']
+};
+
+// Usage notes belong to the same control on both devices.
+export const guidance = new Map();
+function note(labels, text) {
+  for (const label of labels) guidance.set(label,text);
+}
+
+note(['Welcome action','Start'],
+  'Use the ivory primary button for the next step. Keep the alternative visible beside it.');
+note(['Skip to a game','Back to table'],
+  'A secondary button keeps the same height as the main action alongside it.');
+note(['More options'],
+  'The quiet button uses an underline and leaves Start as the main action.');
+note(['Raise to 40°'],
+  'The inverted button stands out against the light lesson card. Its focus ring uses the dark ink.');
+note(['Settings'],
+  'Use an accessible name for an icon button. Hover or keyboard focus reveals the label on desktop.');
+note(['Spin'],
+  'In the standard layout Spin stays selected while the panel is open. On a full-bleed phone the spin face replaces the toolbar.');
+note(['Keys'],
+  'This disclosure toggles the key legend. Compare collapsed and expanded in the standard phone layout.');
+note(['Restart'],
+  'The toolbar shows an icon on desktop. More pairs the same icon with its label on the phone. Restart waits while the balls move.');
+note(['Replay'],
+  'Replay is disabled until a shot finishes. Its icon changes to Stop while a recording plays.');
+note(['Shoot'],
+  'Load power to enable Shoot. At zero power the button stays in place and cannot fire.');
+note(['Next action'],
+  'Keep the main result action full width. The second line explains what carries over to the next rack.');
+note(['Opponent'],
+  'Choose Person, Club, Strong or Pro. The arrow keys move the selection within the group. Each 40 px face has a 44 px target.');
+note(['Match stepper'],
+  'The 40 px faces sit inside 4 px of padding. Their targets extend to 44 px.');
+note(['Tab strip'],
+  'Use Left and Right to switch panels. The 48 px track keeps each target at least 44 px across, including at 320 px.');
+note(['Selected link'],
+  'The 48 px link field uses a 24 px corner. Text starts 18 px from its edge, including the border.');
+note(['Game log'],
+  'The log has 12 px of padding on every side and a 12 px corner.');
+note(['Retry log'],
+  'A 9 px gap separates Retry from the log and leaves space for the focus ring.');
+note(['Welcome card'],
+  'A 36 px corner around 24 px of padding leaves the same 12 px inner curve as Settings.');
+note(['Lesson callout'],
+  'A 4 px gap separates the lesson heading and instruction.');
+note(['Game selection dialog'],
+  'At 390 px the footer and tiles share a 24 px inset. The footer narrows its inset on smaller screens to keep three actions in reach.');
+note(['Done', 'Copy log', 'Test strike'],
+  'The 1 px border and 17 px padding put text on the same 18 px edge as the pickers.');
+note(['Pockets'],
+  'Keep both edges aligned with Cloth. Allow the pocket measurements to set the width of the shared column.');
+note(['Cloth'],
+  'Keep the cloth description with its label. When the field stacks, align its value with the label above.');
+note(['Rails', 'Castings'],
+  'The label starts 18 px inside the field edge, directly above the value.');
+note(['Break cue', 'Jump cue', 'Playing cue', '14.1 cue'],
+  'The longest cue option sets the column width for all four pickers. When stacked, the label and value share an 18 px inset.');
+note(['More menu'],
+  'The 29 px outer radius includes the 24 px button corner, 4 px padding and 1 px border.');
+note(['How it works'],
+  'The text sits in a 48 px target at the bottom of the left column.');
+note(['Place cue ball'],
+  'The overlay leaves both ends of the table available for placement. Full bleed reserves a row for Cancel placement. The standard layout uses the space for power steps.');
+note(['Pocket marker'],
+  'The call area extends at least 44 px across and moves inward at cropped edges. A ball directly under the press keeps priority in the extra area.');
+note(['Angle dial'],
+  'The focus arc follows the visible track. Tab to the dial to check clearance around the jump label.');
+note(['Named spins'],
+  'There are 9 px above the presets and 4 px between buttons.');
+note(['Tip reading'],
+  'The reading reserves three complete 14 px lines so the controls stay in place as text wraps.');
+note(['Power steps'],
+  'At 320 px, the tray adds 4 px around the 24 px button corners for a 28 px bottom radius.');
+note(['Replay controls'],
+  'The steps have 4 px of space above and below on both layouts.');
+note(['Link feedback', 'Dismiss'],
+  'A single 9 px gap separates the message, manual copy field and Dismiss.');
+note(['Score', 'Referee'],
+  'The message clears the measured score by 6 px. Tap the 8 in the full tray state and reopen Controls to see both rows.');
+note(['Push out'],
+  'Leave 9 px above the copy panel. Open Copy unavailable and try Push out while the link is visible.');
+note(['Show choice', 'Show result'],
+  'Place the return button below the score when Controls are open. Start its text 18 px inside the edge, including the border.');
+note(['Choice card'],
+  'On phones, put the ruling in the prompt once. A 24 px corner and 12 px padding preserve the inner curve when the 14.1 penalty wraps.');
+note(['Result card'],
+  'Pair a 36 px corner with 24 px padding on desktop and 24 px with 12 px on phones. Let the card scroll on short screens.');
+note(['Choice buttons'],
+  'Outline buttons have a 9 px gap and 18 px text inset. The row can wrap at narrow widths.');
+note(['Hide choice', 'Hide result'],
+  'Close sits 7 px inside the desktop card and 6 px inside the phone card to clear the rounded corner when focused.');
+note(['Undo shot'],
+  'Keep the full 48 px row tappable. At 320 px, hide the raised aim buttons while the result is open.');
+note(['New match', 'Change game'],
+  'Two 20 px lines, 3 px padding above and below, and a 1 px border fit the 48 px row. Longer labels can wrap.');
+
+for (const [label,text] of Object.entries({
+  'Scrubber': 'The thin track has a 44 px input box.',
+  'Device hints': 'The inline Change action keeps a 44 px target inside the hint.',
+  'Speed segments': 'Switch between 1×, ½× and ¼× without moving the playhead. A 1 px border and 4 px inset leave 38 px faces and 44 px tall targets.',
+  'Sound': 'A 30 px switch track is centred in a 48 px target.',
+  'Game controls': 'Keep related actions together. In full bleed, eight buttons share the row at 390 px and the aim pair sits above it at 320 px. Turn the phone sideways for a vertical toolbar. More holds the actions that no longer fit.',
+  'Game': 'The border counts toward the 18 px label edge. The 30 px caret slot leaves 9 px on each side.',
+  'Settings dialog': 'The header and body provide the 24 px inset. At 370 px and below the side insets narrow to 12 px.',
+  'Fine pull': 'The toggle stays selected between pulls. The compact phone button reaches 44 px across and keeps its 48 px height.',
+  'Table': 'The phone crops the outer rails to give the playing surface more room.',
+  'Power bar': 'The desktop bar follows the cue ball centre at 55% of the column width.',
+  'Potted balls': 'The dots are readouts. Their 13 px inset aligns them with the player name.',
+  'Trays and dots': 'Desktop uses a tray. The phone puts dots under the player name.'
+})) guidance.set(label,text);
+
+export const absent = {
+  'More': 'Desktop shows these actions directly in the toolbar.',
+  'Controls button': 'Desktop keeps the toolbar in view.',
+  'Tap hint': 'The hint belongs to the full-bleed phone layout.',
+  'Touch help': 'The fine-pointer layout uses the key list.',
+  'Keys': 'Full bleed hides Keys. Leave player mode to reach it through More.',
+  'How it works': 'The upright phone hides the left column.',
+  'Trays and dots': 'See Potted balls for the phone treatment.',
+  'Potted balls': 'See Trays and dots for the desktop treatment.'
+};

@@ -48,7 +48,9 @@ export function bindKeys(c, view, sh) {
     shoot: (_f, _shift, repeat) => {
       const m = c.model(), next = m.match.choice?.options.find(o => o.id === 'next');
       if (next && !m.match.choice?.options.some(o => o.id === 'take' || o.id === 'accept')) { if (!repeat) c.choose('next'); return; }   // a held key never skips the result   // a drill: Space sets up the next attempt
-      if (!c.fire()) view.status(m.match.choice ? 'Choose an option first.' : `Load power first: ${sh.names.stroke}-drag on the table, press ${capAt(POWER_KEY)}, or drag the power bar and let go.`); },
+      if (c.fire()) return;
+      if (m.match.choice) { sh.showChoice(); return; }
+      view.status(m.stroke.pull && !c.power().V ? 'Below minimum. Add more power to shoot.' : `Load power first: ${sh.names.stroke}-drag on the table, press ${capAt(POWER_KEY)}, or drag the power bar and let go.`); },
     callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
     cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),
   };
@@ -56,8 +58,8 @@ export function bindKeys(c, view, sh) {
   /** Shot keys apply only when nothing else wants the key: no form field, no open dialog, and the table on screen. @param {KeyboardEvent} e */
   const forGame = e => {
     const t = e.target;
-    if (t instanceof Element && (t.matches('input,select,textarea,[contenteditable]') || t.closest('dialog,[popover]'))) return false;
-    if (document.querySelector('dialog[open]')) return false;
+    if (t instanceof Element && (t.matches('input,select,textarea,[contenteditable]') || t.closest('dialog'))) return false;
+    if (document.querySelector('dialog[open],#obwelcome:not([hidden]),#moremenu:popover-open')) return false;
     return view.tableOnScreen();
   };
 
@@ -67,23 +69,35 @@ export function bindKeys(c, view, sh) {
     if (e.key === 'Meta') callDown = angleDown = false;
     if (!e.metaKey && !e.ctrlKey && !e.altKey && forGame(e)) { if (keyAt(e) === CALL_KEY) callDown = true; if (keyAt(e) === ANGLE_KEY) angleDown = true; }
     sh.setMods(modsOf(e, sh.mac, sh.held()));
-    if (!forGame(e)) return;
+    const scrub = e.target instanceof HTMLInputElement && e.target.id === 'scrub';
+    if (scrub && (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented)) return;
+    // Leave focus traversal to the browser, including during a paused replay.
+    if (e.key === 'Tab' || (!scrub && !forGame(e))) return;
     // undo and redo read the character, as the system's shortcuts do; every game key reads letters by position
     const mod = sh.mac ? e.metaKey : e.ctrlKey, ch = keyOf(e.key), k = keyAt(e), f = e.shiftKey ? FINE : 1;
     const ma = mod ? MOD_ROW.keys[ch] : undefined;
-    if (ma && !(sh.mac && MOD_ROW.notMac?.includes(ch))) { (ma === 'redo' || e.shiftKey ? c.redo : c.undo)() && view.clearTrace(); e.preventDefault(); return; }
+    if (ma && !(sh.mac && MOD_ROW.notMac?.includes(ch))) {
+      e.preventDefault();
+      sh.history(ma === 'redo' || e.shiftKey);
+      return;
+    }
     // replay (window.__pool.replay, wired in main.js when the page has it) comes before every shot key
     const rp = /** @type {any} */ (window).__pool?.replay;
     if (rp && !e.metaKey && !e.ctrlKey && !e.altKey && !(e.target instanceof HTMLButtonElement && SHOT_KEYS.get(k) === 'shoot')) {
       const act = replayKey(k, rp.state(), rp.count());
+      // The range keeps native Home, End and other unbound input. Its
+      // arrows and Space use the same transport commands as the table.
+      if (scrub && (!act || act.do === 'block')) return;
       if (act) {
         e.preventDefault();
+        if (act.do === 'play' && c.model().mode !== 'aim') return;
         if (act.do === 'rate') rp.setRate(act.rate);
         else if (act.do === 'seek') rp.seek(act.fraction);
-        else if (act.do !== 'block') rp[act.do]();
+        else if (act.do !== 'block' && !e.repeat) rp[act.do]();
         return;
       }
     }
+    if (scrub) return;
     if (CANCEL_KEYS.includes(k)) { c.cancelPull(); return; }   // also while the stroke key is still held
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const m = c.model();

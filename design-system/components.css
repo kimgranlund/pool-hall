@@ -1,0 +1,132 @@
+/* The gallery keeps production CSS pixels, including at narrow widths. */
+#components { scroll-margin-top:6rem }
+#geometry { scroll-margin-top:10rem }
+#component-tools,.component-summary,#component-devices,#component-tools label,.sample-head {
+  display:flex; align-items:center; gap:var(--caption-gap); font:var(--text-m)/var(--control-line) var(--font-ui)
+}
+#component-index { list-style:none; columns:4; column-gap:var(--group-gap); margin:0 0 var(--panel-pad); padding:0 }
+#component-index li { break-inside:avoid; border-bottom:1px solid var(--line) }
+#component-index button { display:block; width:100%; min-height:44px; text-align:left; padding:0; background:none; border:0; border-radius:0; font-weight:500 }
+#component-index button[aria-pressed=true],#component-index button:hover { color:var(--accent) }
+#component-examples { scroll-margin-top:10rem; border-top:1px solid var(--edge); padding-block:var(--group-gap) }
+#component-tools { flex-wrap:wrap }
+@media(max-width:850px) { #component-index { columns:2 } }
+@media(max-width:400px) { #component-index button { font-size:var(--text-m) } }
+#component-tools #component-search { flex:1 1 196px; min-width:0; font-size:var(--text-body) }
+#component-tools .ui-select { max-width:100% }
+#component-tools .ui-select select { min-width:0 }
+#component-tools label { min-height:var(--control-h); cursor:pointer; padding-inline:var(--caption-gap) }
+#component-tools input[type=checkbox] { margin:0; width:var(--control-pad); height:var(--control-pad); accent-color:var(--accent) }
+#component-devices { gap:var(--seg-pad); padding:var(--seg-pad); border-radius:var(--radius-pill); border:1px solid var(--line); background:var(--bg2) }
+#component-devices button { position:relative; flex:auto; min-height:38px; padding:0 var(--row-pad); border:0; background:none; color:var(--mute); font-size:var(--text-m) }
+#component-devices button::before { content:""; position:absolute; inset:-3px -2px }
+#component-devices button[aria-pressed=true] { color:var(--bg); background:var(--ivory) }
+.component-summary { justify-content:space-between; min-height:44px; color:var(--mute) }
+.component-summary button,.sample-head button { padding:0 var(--seg-pad); min-height:44px; font:600 var(--text-m)/var(--control-line) var(--font-ui); border:0; background:none; white-space:nowrap }
+@media(hover:hover) {
+  .component-summary button:hover:enabled,.sample-head button:hover:enabled { background:none; text-decoration:underline }
+  #component-devices button[aria-pressed=false]:hover { color:var(--ink) }
+}
+#by-control h3 { display:flex; align-items:baseline; gap:var(--row-pad); padding:var(--panel-pad) 0 var(--row-pad); font-size:var(--text-xl); font-stretch:80% }
+#by-control h3 span { color:var(--accent); font:var(--text-m) var(--font-mono) }
+#by-control article { display:grid; grid-template-columns:minmax(218px,.66fr) repeat(2,minmax(0,1fr)); gap:var(--group-gap);
+  padding-block:var(--group-gap) var(--panel-pad); border-top:1px solid var(--line); scroll-margin-top:10rem }
+#by-control article:target { border-color:var(--accent) }
+.component-info h4 { margin:var(--caption-gap) 0 0; font:700 var(--text-l)/var(--reading-line) var(--font-display) }
+.component-info h4 a { text-decoration:none }
+.component-info h4 a:hover { text-decoration:underline }
+.component-info p,.sample .absent { margin-top:var(--caption-gap); color:var(--mute); font:var(--text-m)/var(--control-line) var(--font-ui) }
+.component-info details { border:0; padding:0 }
+.component-info summary,.component-info details a { padding:var(--row-pad) 0; font:var(--text-m)/var(--control-line) var(--font-ui); color:var(--mute); letter-spacing:0 }
+.component-info summary { width:fit-content }
+.component-info summary:hover { color:var(--ivory) }
+.component-info details a { display:block; color:var(--ivory); border-top:1px solid var(--line); text-decoration:none }
+.component-info details a:hover { text-decoration:underline }
+#by-control article.wide { grid-template-columns:minmax(0,2fr) minmax(418px,1fr); row-gap:0 }
+#by-control .wide .component-info { grid-column:1/-1 }
+#by-control .sample { min-width:0; display:flex; flex-direction:column }
+.sample-head { gap:var(--seg-pad); min-height:44px; flex-wrap:wrap }
+.sample-head h5 { margin:0; font:600 var(--text-m)/var(--control-line) var(--font-ui) }
+.sample-head .dimensions { color:var(--mute); font:var(--text-s)/var(--caption-line) var(--font-mono); margin-right:auto; padding-inline-start:var(--seg-pad) }
+#by-control .component-preview,.sample .absent { position:relative; isolation:isolate; display:flex; flex:auto; align-items:center; min-height:106px;
+  max-height:920px; overflow:auto; padding:var(--row-pad); border-radius:var(--radius-s); background:var(--bg2); color:var(--mute); font-size:var(--text-m) }
+#by-control .component-preview { height:calc(var(--sample-height,48px) + 2 * var(--row-pad)) }
+.sample .absent { margin:0; justify-content:center; text-align:center; border:1px dashed var(--edge); background:transparent }
+.component-window { position:relative; flex:none; overflow:clip; margin:auto; border-radius:var(--arc) }
+.component-window:focus-within { overflow-clip-margin:5px }
+.component-window iframe { position:absolute; max-width:none; margin:0; outline:none }
+.component-window.whole { border-radius:0 }
+/* A nonzero viewport lets WebKit run the recipe before it is framed. */
+.component-preview:not([data-live]) .component-window { opacity:0; position:absolute; inset:0; pointer-events:none }
+#by-control .sample dl { display:none; margin:var(--caption-gap) 0 0; gap:var(--seg-pad) var(--row-pad); flex-wrap:wrap; font:var(--text-m)/var(--control-line) var(--font-ui) }
+#by-control.guides .sample dl { display:flex }
+.sample dl div { display:flex; gap:var(--seg-pad); align-items:baseline }
+.sample dt { color:var(--mute) }
+.sample dd { margin:0; font:var(--text-s)/var(--caption-line) var(--font-mono) }
+.guides .component-window:not(.whole) { outline:1px solid var(--accent) }
+.guides .component-window:not(.whole)::after { content:""; position:absolute; pointer-events:none; inset:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left); outline:1px dashed var(--focus); outline-offset:-1px }
+#by-control[data-mode=desktop] .sample:not([data-device=desktop]),#by-control[data-mode=phone] .sample[data-device=desktop] { display:none }
+#by-control:not([data-mode=both]) article { grid-template-columns:minmax(220px,1fr) minmax(0,3fr) }
+#by-control:not([data-mode=both]) .component-info { grid-column:auto }
+@media(min-width:921px) {
+  .wide .component-info { display:flex; gap:var(--group-gap); align-items:baseline; flex-wrap:wrap }
+  .wide .component-info p { max-width:65ch }
+  .wide .component-info details { margin-left:auto }
+}
+@media(max-width:1210px) {
+  #by-control article.wide { grid-template-columns:minmax(0,1fr) }
+}
+@media(max-width:1050px) {
+  #by-control article { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:0 }
+  #by-control .component-info { grid-column:1/-1 }
+  #component-tools #component-search { flex-basis:45% }
+  #component-tools .ui-select:first-of-type { flex:1 1 40% }
+}
+@media(max-width:820px) {
+  #by-control article,#by-control:not([data-mode=both]) article { grid-template-columns:minmax(0,1fr) }
+  /* The game pairs put the phone in row one. Here the name comes first. */
+  #by-control .component-info { grid-row:1 }
+  #by-control .sample:not([data-device=desktop]) { grid-row:2 }
+  #by-control article .sample + .sample { margin-top:var(--caption-gap) }
+  #component-tools .ui-select select { font-size:var(--text-m) }
+  .sample .absent { min-height:0 }
+}
+@media(max-width:540px) {
+  #components { width:100%; margin:0; scroll-margin-top:10rem }
+  #component-tools #component-search,#component-devices { flex-basis:100% }
+  #component-tools .ui-select:first-of-type { flex-basis:100% }
+  #component-tools .ui-select { flex:auto }
+  #by-control .component-preview { margin-inline:-5vw; border-radius:0; padding-inline:0 }
+}
+
+#glass {
+  margin-block:var(--group-gap);
+  padding-block:var(--group-gap);
+  border-top:1px solid var(--edge);
+  scroll-margin-top:9rem;
+}
+#glass .heading { padding:0; gap:var(--caption-gap) }
+#glass p { color:var(--mute) }
+@media (min-width:1080px) { #glass { scroll-margin-top:5rem } }
+#glass .tools { margin-block:var(--group-gap) }
+#glass .ui-select { max-width:100%; min-width:0 }
+#glass-scale { margin-right:0 }
+#glass-host {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--row-pad);
+  margin:auto;
+}
+#glass-host[data-view=phone] { max-width:calc(780px + var(--row-pad)) }
+#glass-host .view-heading { justify-content:space-between }
+#glass-status { text-align:center }
+@media (max-width:760px) {
+  #glass-host .view-heading span { display:none }
+  #glass { margin-block:var(--row-pad); padding-block:var(--row-pad) }
+  #glass p { font-size:var(--text-m) }
+  #glass .tools { margin-block:var(--row-pad) }
+  #glass .tools { display:grid; grid-template-columns:minmax(0,1fr) auto }
+  #glass-devices,#glass .ui-select { grid-column:1/-1; width:100% }
+  #glass .icon-mode button { padding-inline:var(--seg-pad) }
+  #glass .tools > button { font-size:var(--text-m); padding-inline:var(--row-pad) }
+}

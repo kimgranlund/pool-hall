@@ -17,15 +17,54 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 ## Decisions
 
+- Render the race as text on both layouts. Use games for 14.1 totals and explain bank debt beside the score. The thinking indicator remains visible in full bleed. Only a returned ball listed by the referee receives a temporary outline. The next press removes it. The Equipment sample renders a static corner at the visible size of its container.
+
+- Keep the full-bleed toolbar and score visibility selectors separate from the spin panel.
+  An ID inside :is() gave the hidden toolbar state precedence over the open face. Its children still
+  took taps at zero opacity. Reduced motion must also preserve the transform positioning that face.
+
+- Centre the sights between the back of the cushion and the outside edge of the rail. [Scene geometry](scene.js)
+  derives the rail width from those two landmarks. The casting sizes stay fixed across pocket presets, with enough
+  metal for the widest liner. Judge these proportions on the whole table as well as at each opening.
+
+- [Cut the bed](table.js) at the pocket facings. The centre of the circular slate arc sits one radius beyond
+  the drop line. The arc meets that line on the pocket axis. Collision detection uses the shelf depth across
+  the mouth. Extend the same facings into the casting for the liner and use the jaw centres from the physics
+  table for both cushion surfaces. Keep the clips on static siblings so the moving balls stay independent.
+
+- [Equipment paint](overlay.js) follows the model's cloth, shaft and tip. Update only changed attributes so a
+  change of seat, jump cue or restored shot gets the right finish without rebuilding the table. The bed and
+  cushions share one dye and a static grain tile. Tune its opacity in the SVG colour matrix to leave the
+  weave scale, light map and wear alone. The pocket liner repeats that tile for a stronger texture.
+- Use the same [lamps](scene.js) for the light map, ball shading, highlights and casts. [Ball lighting](balls.js)
+  supplies the diffuse loss as `--dim`. Keep the table's resin finish separate from the tray's fixed lighting.
+- Both sets use the same plain number tile so the numeral has room at playing size.
+  Keep the 6 and 9 underlines. Cue ball dots and high-speed trails are independent of the number tile.
+- Keep the cue ball dots in 3D until the globe clips them. Their local Y axis must flip once to agree with
+  `poseBall`'s world-to-screen rotation and its visibility check. A 45° turn about X shows two distinct dots.
+
+- [Icon geometry](icons.js) belongs to the view so the standalone game and the design reference use the same drawings.
+  [The HUD](hud.js) installs the fixed slots at startup, with CSS switching the groups on the full screen and replay
+  buttons. Keep the pocket symbol in `renderBoard` so restoring a snapshot changes it along with the setting. The game
+  tiles use the game keys directly. The coloured score dots in a full-bleed game still represent individual balls.
+
 - Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
+- During unrestricted placement, use the observed table wrapper height to fit the full-bleed table above Cancel. The same size key controls the drawing and input mapping, and a held pointer defers resizing.
 - On an upright screen the table turns on its side when that fits the box better; aiming maps through the same
   turn (`tests/browser/player-mode.test.js`).
 - The jump cue in hand shows on the dial and the pod by colour (the accent) and by the zone band, never by a word added to a readout: " jump" changed the angle readout's width and spilled off the pod's 7-radius side box on a phone (PR 57 review). The dial's fixed "jump" label and `aria-valuetext` carry the word.
 
 - In full bleed the referee's messages show as a pill: the view sets `data-say` on `.game` when a new message
   arrives and clears it when the balls run; a tap clears it in `src/input/controls.js`. No timer hides it, so a slow
-  reader is not rushed (docs/mobile-full-bleed.md section 3).
+  reader is not rushed (docs/mobile-full-bleed.md section 3). Use the score's observed height to place
+  the message. Details and dots can wrap independently, so a fixed offset can cover a tray.
 
+- Rules and saved shots keep the original pocket numbers. Translate the names once for the current table
+  orientation in the view, including the score, hints, keyboard feedback and choice labels. Refresh them
+  on rotation even when the match is unchanged. Keep the focused button attached to its physical pocket.
+- Next rack accepts Enter on focus, so the result is opaque from the first frame. Reserve the score's actual height for the collapsed phone result. Its return button names the winner and the ruling stays available to screen readers.
+- In full bleed, reserve the measured copy panel height above the toolbar. Keep the score, ruling and decision in separate rows while the table spans all rows. Suppress the second visual copy of an identical choice prompt, keeping the live region and any distinct feedback. Read sizes on resize, never per frame.
+- Create each choice as a shared outline Button in [hud.js](hud.js). Keep the existing node when only the label changes so keyboard focus survives rotation.
 - A pending choice is a card over the table (`#choicecard`), not a row under it: the status line held the prompt, and a
   refused shot ("Choose an option first.") overwrote it, so the question got lost (Kim, 19 Dec 2026). The card does not
   take focus, so the game keys keep working (Space sets up a drill's next shot); a hide button and Escape fold it to a
@@ -34,7 +73,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
   Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
-  `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title and one device-free sentence
+  `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title, instruction and recovery hint
   (`LESSON_COPY`). Without a source the callout shows its sentence alone and the strip stays hidden.
 - A pressed cap (`.hit`) is state the view keeps (`held`), not only a class: the strip and the callout rows are rebuilt
   with `innerHTML` when the device changes, and the first shot key does change it (desk to keys), so a class set by
@@ -43,8 +82,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The spotlight is a veil inside `.table` (rebuilt with it) that clips one big element with a radial-gradient hole,
   moved and sized by `transform` only: a mask or clip on `.table` would repaint every moving ball (css-motion.md). It
   follows every ball still on the table, the ring and the marked pocket, so a long or missed shot stays lit.
-- The callout is placed once per lesson, build and device, in the table's corner farthest from the lesson's target (or
+- Put the lesson callout under .center alongside #tablewrap. Standard phones use a separate row or column to keep the measured table clear. Reset the game scroll only on lesson changes so an updated hint cannot interrupt a stroke.
+- On desktop and full bleed the callout is placed once per lesson, build and device, in the table's corner farthest from the lesson's target (or
   across the table's top or bottom edge on a table under 520 px), with one layout read then, never per frame.
+  Use the intersection of the table and its wrapper. Full bleed can crop both sides and either end, taking the lesson
+  name, counter or Skip action offscreen if the callout follows the outside rail.
 - During a lesson the key strip takes the score line's row and the score line and trays hide: a lesson has no score.
 - A lesson passed sets the drill's winner, but it is no finished drill: the end card does not show or take focus for
   it (`renderEnd`), and the callout counts the lesson's own place, not the record's step, which moves on at the pass.

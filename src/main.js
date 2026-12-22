@@ -48,7 +48,7 @@ const view = createView({ table: tableEl, wrap, trays: document.getElementById('
 // under automation (navigator.webdriver): the browser tests and tools open a fresh page each time, and the onboarding
 // test turns the flag off to see the first visit
 const link = location.hash.startsWith('#shot-') || location.hash === '#play';
-bindInput(tableEl, c, view, navigator, { record: onboarding, setOpponent: l => ai.setLevel(l),
+const updateControls = bindInput(tableEl, c, view, navigator, { record: onboarding, setOpponent: l => ai.setLevel(l),
   first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) });
 
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
@@ -71,7 +71,9 @@ const frame = (/** @type {number} */ dt) => {
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   const shown = replay.frame(c.model(), dt);
   if (!shown) { ai.tick(); preview.update(c, performance.now()); }   // both wait while a replay plays
-  view.render(shown ?? { ...c.model(), preview: preview.paths() }, GAMES[c.model().match.game], c.power());
+  const model = shown ?? { ...c.model(), preview: preview.paths() };
+  view.render(model, GAMES[c.model().match.game], c.power());
+  updateControls(model);
   audio.play((shown ?? c.model()).sounds);
 };
 

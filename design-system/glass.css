@@ -1,0 +1,126 @@
+/* Pool Hall's dark palette. Alpha stops follow UI Materials' dark paint
+   roles. The ladder preset uses q = 6 px, four drops and two inset layers. */
+[data-lighting=lit] {
+  --lit:var(--chalk-ring);
+  --shade:var(--chart-shadow);
+  --cast-1:rgb(from var(--shade) r g b / .165);
+  --cast-2:rgb(from var(--shade) r g b / .123);
+  --cast-3:rgb(from var(--shade) r g b / .093);
+  --cast-4:rgb(from var(--shade) r g b / .069);
+  --inner-1:rgb(from var(--shade) r g b / .171);
+  --inner-2:rgb(from var(--shade) r g b / .129);
+  --lip:rgb(from var(--lit) r g b / .113);
+  --rim:rgb(from var(--lit) r g b / .225);
+  --glint:rgb(from var(--lit) r g b / .45);
+  --reflection:rgb(from var(--lit) r g b / .07);
+  --haze:rgb(from var(--lit) r g b / .035);
+  --falloff:rgb(from var(--shade) r g b / .15);
+  --raised-shadow-1:0 .75px 1.5px var(--cast-1),0 1.5px 3px var(--cast-2),
+    0 3px 6px var(--cast-3),0 6px 12px var(--cast-4);
+  --popup-cast:0 1.5px 3px var(--cast-1),0 3px 6px var(--cast-2),
+    0 6px 12px var(--cast-3),0 12px 24px var(--cast-4);
+  --floating-cast:0 2.25px 4.5px var(--cast-1),0 4.5px 9px var(--cast-2),
+    0 9px 18px var(--cast-3),0 18px 36px var(--cast-4);
+  --pressed-shadow:inset 0 1.5px 3px var(--inner-1),inset 0 3px 6px var(--inner-2),0 1px var(--lip);
+  --recessed-shadow:inset 0 3px 6px var(--inner-1),inset 0 6px 12px var(--inner-2),
+    inset 0 0 0 .5px var(--falloff),0 1px var(--rim);
+
+  /* One curved highlight across the crown, reflected at the opposite lip. */
+  --crown:radial-gradient(ellipse 85% 70% at 27% -22%,var(--rim),transparent 82%),
+    radial-gradient(ellipse 72% 42% at 76% 114%,var(--lip),transparent);
+  --bevel:linear-gradient(155deg,var(--glint),var(--lip) 31%,var(--falloff) 58%,var(--rim) 91%,var(--lip));
+  --raised-face:var(--crown),linear-gradient(var(--haze),transparent 48%,var(--falloff));
+  --pressed-face:var(--bg);
+  --selected-face:linear-gradient(var(--glint),transparent 58%,var(--reflection)),var(--segment);
+  --on-selected:var(--inverse);
+  --recessed-face:radial-gradient(ellipse 86% 64% at 62% 120%,var(--rim),transparent 85%),
+    linear-gradient(var(--bg2),var(--kbd-face) 70%,var(--face));
+  --overlay-face:var(--crown),var(--face);
+  --overlay-shadow:inset 0 0 20px var(--haze),0 0 0 .5px var(--cast-1);
+  --overlay-backdrop:none;
+}
+
+[data-transmission=clear] {
+  --glass-k:.6;
+  --overlay-face:var(--crown),linear-gradient(rgb(from var(--face) r g b / .66),rgb(from var(--face) r g b / .54));
+  --overlay-backdrop:blur(3px) saturate(1.6) brightness(var(--glass-k));
+}
+
+/* The library and the comparison game share the same optional finish.
+   Keep native indicators and the standard field in high contrast. */
+@media (forced-colors:none) and (not (prefers-contrast:more)) {
+  /* Toolbar and its detached actions share one transmitting shell each. */
+  [data-finish=glass] :is(.ui-toolbar,.ui-toolbar__panel:is(:popover-open,[data-open])) {
+    background:var(--overlay-face);
+    border-color:var(--glint) var(--lip) var(--rim);
+    box-shadow:var(--overlay-shadow),var(--floating-cast);
+    -webkit-backdrop-filter:var(--overlay-backdrop);
+    backdrop-filter:var(--overlay-backdrop)
+  }
+  [data-finish=glass] .ui-toolbar__panel:is(:popover-open,[data-open]) {
+    box-shadow:var(--overlay-shadow),var(--popup-cast)
+  }
+  /* Use one key finish in the review sheet and the second game. Only
+     filled actions pick up a bevel. Icon and quiet actions stay flat. */
+  [data-material=glass] :is([data-finish=glass] .ui-button,.ui-menu > .ui-button),
+  [data-material=glass][data-finish=glass] .ui-button {
+    &:where([data-variant=secondary],[data-variant=primary],[data-variant=outline]) {
+      --key:var(--face);
+      background:var(--raised-face),linear-gradient(var(--key),var(--key)) padding-box,var(--bevel) border-box,var(--key);
+      background-origin:border-box;
+      border-color:transparent;
+      box-shadow:var(--raised-shadow-1);
+      &:where([data-variant=primary]) { --key:var(--ivory) }
+      &:where([data-look=hover],[aria-expanded=true]) { --key:var(--face-hover) }
+      &:where([data-variant=primary][data-look=hover]) { --key:var(--ivory-hover) }
+      @media (hover:hover) {
+        &:enabled:hover:where(:not([data-pointer=coarse] *)) { --key:var(--face-hover) }
+        &[data-variant=primary]:enabled:hover:where(:not([data-pointer=coarse] *)) { --key:var(--ivory-hover) }
+      }
+    }
+    &:where([aria-pressed=true],[data-variant=icon][aria-expanded=true]) {
+      background:var(--selected-face);
+      color:var(--on-selected);
+      border-color:transparent;
+      box-shadow:var(--raised-shadow-1);
+    }
+    &:enabled:is(:active,[data-look=active]) {
+      background:var(--pressed-face);
+      color:var(--ivory);
+      box-shadow:var(--pressed-shadow);
+      border-color:transparent;
+    }
+  }
+  :where([data-material=glass]) .ui-segmented:where(.obseg,.rates,[data-finish=glass] *),
+  :where([data-material=glass]) .ui-tabs:where([data-finish=glass],.settabs) {
+    background:var(--recessed-face);
+    box-shadow:var(--recessed-shadow);
+    border-color:transparent;
+  }
+  :where([data-material=glass] :is(.obseg,.rates,[data-finish=glass])) .ui-segmented__item:where([aria-pressed=true],:has(> :checked)),
+  :where([data-material=glass] .ui-tabs:is([data-finish=glass],.settabs)) .ui-tabs__tab[aria-selected=true] {
+    background:var(--selected-face);
+    color:var(--on-selected);
+    box-shadow:var(--raised-shadow-1);
+  }
+  :where([data-material=glass] :is(.obseg,.rates,[data-finish=glass])) .ui-segmented__item:where(:active,[data-look=active],:has(> :is(:active,[data-look=active]))):where(:not(:disabled,:has(> :disabled))),
+  :where([data-material=glass] .ui-tabs:is([data-finish=glass],.settabs)) .ui-tabs__tab:enabled:where(:active,[data-look=active]) {
+    background:var(--pressed-face);
+    color:var(--ivory);
+    box-shadow:var(--pressed-shadow);
+  }
+  :where([data-material=glass]) :where(.ui-select--glass,.set) .ui-select__input {
+    --key:var(--face);
+    background:var(--raised-face),linear-gradient(var(--key),var(--key)) padding-box,var(--bevel) border-box,var(--key);
+    background-origin:border-box;
+    border-color:transparent;
+    box-shadow:var(--raised-shadow-1);
+  }
+  :where([data-material=glass]) :where(.ui-select--glass,.set) .ui-select__input:enabled:where(:open,[data-look=open],[data-look=hover],:hover:not([data-pointer=coarse] *)) {
+    --key:var(--face-hover)
+  }
+  :where([data-material=glass]) :where(.ui-select--glass,.set) .ui-select__input:enabled:where(:active,[data-look=active]):not(:where(:open)) {
+    background:var(--pressed-face);
+    box-shadow:var(--pressed-shadow)
+  }
+}

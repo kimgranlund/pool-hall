@@ -237,7 +237,7 @@ function finish(st, d, last) {
 
 /**
  * A stroke in a lesson: a pass ends it (winner 0, the set of one made); a miss offers Try again, which lays out the
- * same shot. The tries count every stroke, so the app can offer Show me after a few. Nothing is scored.
+ * same shot. The tries count every stroke, so the app can offer a hint after a few. Nothing is scored.
  * @param {MatchState} st @param {DrillState} d @param {Board} board @param {ShotRecord} shot @param {RuleCtx} ctx
  */
 function judgeLesson(st, d, board, shot, ctx) {
