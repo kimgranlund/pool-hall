@@ -139,7 +139,7 @@ const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c
       const ch = g.model().match.choice; if (ch) { g.choose(ch.options[0].id); continue; }
       g.setAim(0); g.setPower(0.9); g.fire(); play(g);
     }
-    check(`cue rack: ${game} plays the 8, 9 and 10-ball cue after the break`, () => [!g.model().match.brk && !g.model().match.choice && g.model().cueSlot === 'game', `brk ${g.model().match.brk} ${g.model().cueSlot}`]);
+    check(`cue rack: ${game} uses the playing cue after the break`, () => [!g.model().match.brk && !g.model().match.choice && g.model().cueSlot === 'game', `brk ${g.model().match.brk} ${g.model().cueSlot}`]);
   }
   check('cue rack: setLoadouts checks both racks before changing either', () => { const before = c.model().loadouts; try { c.setLoadouts([{ break: 'brk-maple', jump: 'jmp-maple', game: 'pl-house', straight: 'pl-house' }, { break: 'nope', jump: 'jmp-maple', game: 'pl-house', straight: 'pl-house' }]); return [false, 'accepted']; } catch { return [c.model().loadouts[0] === before[0], c.model().loadouts[0].break]; } });
   check('cue rack: a bad rack given at start throws the rack error', () => { try { createController({ game: 'nine', loadouts: /** @type {any} */ ([{ break: 'x' }, {}]) }); return [false, 'accepted']; } catch (e) { return [/unknown cue/.test(String(e)), String(e)]; } });

@@ -87,7 +87,7 @@ function measurement(cell, target, el) {
       field('Clearance',px(status.getBoundingClientRect().top - score.getBoundingClientRect().bottom));
   }
   if (el.matches('.pmark')) field('Min target',POCKET_TARGET_PX);
-  if (el.matches('select, #sharelink, #settings button, #choice button, #endshow, #choiceshow, #push')) {
+  if (el.matches('select, #sharelink, #settings button, #lessonlist button, #choice button, #endshow, #choiceshow, #push')) {
     field('Text inset',parseFloat(css.paddingLeft)+parseFloat(css.borderLeftWidth));
   }
   if (el.matches('#retrylog,#dismissshare,.replay-steps,#quick')) {

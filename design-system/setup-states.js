@@ -54,7 +54,7 @@ const lessons = [
   },
   {
     group: 'Lessons', id: 'lesson-miss', label: 'After missed shots', target: '#obcall .obretry',
-    note: 'After three misses the lesson gives a more specific hint. Try again or select Choose a game.',
+    note: 'After three misses, select Show me to watch an example. Try the same shot when the example ends.',
     run(ctx) {
       teach(ctx, 'lesson-shoot');
       for (let i = 0; i < SHOW_ME_AFTER; i++) ctx.p.onboarding.missed('lesson-shoot');

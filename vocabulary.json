@@ -291,9 +291,10 @@
     {
       "id": "shot-link",
       "prefLabel": "shot link",
+      "altLabel": ["replay link"],
       "hiddenLabel": ["shot code"],
       "definition": "A URL that carries one shot, the table before it and the balls' state just after the strike, so another browser can replay it.",
-      "scopeNote": "The module and its tests are named shotcode (one word, an identifier); prose, UI and error text say shot link. The VERSION byte is the shot-link version that a physics change bumps.",
+      "scopeNote": "The module and its tests are named shotcode (one word, an identifier); the replay controls and game log use replay link for a shot link that plays a recording. The VERSION byte is the shot-link version that a physics change bumps.",
       "scheme": "pool",
       "evidence": ["src/app/shotcode.js#encodeShot", "src/app/shotcode.js#VERSION", "src/input/player.js"]
     },
@@ -317,10 +318,11 @@
     {
       "id": "aim-preview",
       "prefLabel": "aim preview",
+      "altLabel": ["shot prediction"],
       "definition": "The simulated paths of the balls if the shot were played now, drawn short or in full, or switched off in Settings.",
       "excludes": [{ "neighbor": "aim-guide", "statement": "The aim preview runs the physics; the aim guide is geometry (the ghost ball and the object ball's line). They are separate settings and must not be merged." }],
       "scheme": "pool",
-      "evidence": ["src/app/preview.js#previewPaths", "index.html: 'Aim preview'"]
+      "evidence": ["src/app/preview.js#previewPaths", "index.html: 'Shot prediction'"]
     },
     {
       "id": "aim-guide",

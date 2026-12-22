@@ -2,8 +2,6 @@
 
 ## Ownership
 
-- Inspect the top dialog in the same order the game opens them. The game shelf can open Settings and Settings can open Lessons. Use `activeDialog` in [moments.js](moments.js) for both control selection and component previews so a covered panel cannot supply the measurements.
-
 The game owns how it looks and behaves. The guide owns navigation, explanations and the choice of examples.
 Read [brand](../docs/brand.md), [Thumb](../docs/geometry.md) and the [phone plan](../docs/mobile-full-bleed.md) alongside the relevant implementation. When they disagree, record the difference in the [source map](PLAN.md) before changing a rule. Show the adopted drawings in the icon gallery.
 
@@ -93,8 +91,7 @@ Run `npm run verify` and `node design-system/check.js` from the repo root. The l
 
 - [Interaction design](interaction.html#interaction) organises the shipped game by player intent. Keep one action ID per intent. Each row lists group, action, space-separated state IDs (default first), desktop and phone directions, visible result, usage advice and ui-interaction-dev rule references. Preserve old action bookmarks when wording changes.
 - [The action directory](interaction-review.js) loads the same state recipes as States and observes the production game. Only setup may prepare a position. The guide owns the input trace, never the controls. Keep fitting writes outside ResizeObserver delivery to avoid WebKit feedback loops. The refused copy example rejects the first write and stores a retry in memory.
-- Only Settings has a sticky settings header. The game shelf is also a native dialog and scrolls inside
-  its own body. Inspect the top dialog and reveal targets in the correct scroll container.
+- The game shelf can open Settings and Settings can open Lessons. Use `activeDialog` in [moments.js](moments.js) for both control selection and component previews so a covered panel cannot supply the measurements. Settings and Lessons have sticky headers. Reveal targets in the body of the top dialog.
 - The two games own their own input. Observe events and status text after setup without intercepting commands or announcing the same message again. In WebKit a frame below the fold can miss animation frames while the parent’s setup timeout keeps running. Defer each review frame until its own window intersects the viewport. Keep it mounted as the reader scrolls to a note.
 - Run `node design-system/interaction-audit.js` to check the directory against every state and load every combination of action and starting state in both layouts. [Test notes](interaction-audit.md) distinguish this coverage from hands-on input tests.
 

@@ -8,7 +8,7 @@ import { states } from './moments.js';
 const ids = new Set(states.map(s => s.id));
 assert.equal(new Set(interactions.map(item => item.id)).size, interactions.length);
 assert.deepEqual(new Set(interactions.flatMap(i => i.states)), ids);
-assert.equal(interactions.length, 139);
+assert.equal(interactions.length, 140);
 assert.equal(new Set(interactions.map(i => i.usage)).size, interactions.length);
 for (const item of interactions) {
   assert.ok(Object.values(item).every(Boolean), item.id);

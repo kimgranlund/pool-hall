@@ -30,7 +30,9 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'endnext', 'focus goes to the next step');
     assert.match(await page.locator('#endscore').innerText(), /0[\s\S]*Player 1[\s\S]*1[\s\S]*Player 2/);
     assert.equal(await page.locator('#endcap').innerText(), 'Next rack keeps 0–1. Player 2 breaks next. New match resets the score to 0–0.');
-    assert.ok(await page.locator('#endxp').evaluate(el => !/\d XP/.test(el.textContent)));
+    const xp = await page.locator('#endxp').textContent();
+    assert.match(xp, /\d\u00a0XP total/);
+    assert.doesNotMatch(xp, /\d XP/);
     await page.locator('#endnew').focus();
     assert.equal(await page.locator('#endnew').getAttribute('aria-describedby'), 'endcap');
 

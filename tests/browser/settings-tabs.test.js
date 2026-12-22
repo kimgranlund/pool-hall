@@ -1,5 +1,5 @@
 // The settings dialog's tabs in a real browser: Play first, one panel at a time, arrow keys and Home and End move
-// between tabs (and never turn the aim), the last tab comes back next visit, Change game on the end card opens Play,
+// between tabs (and never turn the aim), the last tab comes back next visit, Settings on the end card opens Play,
 // and Controls lists the touch gestures on a phone but not with a mouse.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -150,9 +150,9 @@ test('settings tabs: Play, Equipment, Aim & view, Controls', async () => {
     await page.click('#settingsbtn');
     assert.equal((await shown()).tab, 'gear', 'the tab last shown comes back');
     await page.click('#closesettings');
-    // Change game on the end card opens Play, with the game picker focused
+    // Settings on the end card opens Play, with the game picker focused
     await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('#endchange')).click());
-    assert.deepEqual(await shown(), { tab: 'play', panels: ['set-play'], focus: 'game' }, 'Change game opens Play');
+    assert.deepEqual(await shown(), { tab: 'play', panels: ['set-play'], focus: 'game' }, 'Settings opens Play');
     assert.deepEqual(errors, []);
 
     // on a phone, Controls lists the touch gestures

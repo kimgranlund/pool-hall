@@ -19,7 +19,8 @@
 
 - Only tagged history entries undo shots. Restoring a restart or moving back from the next rack must preserve the previous ruling because the result card reads match.msg.
 
-- Carry lesson feedback across the automatic reset only for the current step. A rebound in Power can finish short after passing the ring. Use the cushion events in [controller.js](controller.js) to distinguish that shot from a weak one.
+- Carry lesson feedback across the automatic reset only for the current step. A rebound in Power can finish short after passing the ring. Check cushion events in [controller.js](controller.js) before recording the shot so the game log and the lesson give the same advice.
+- When leaving lessons, remove lesson snapshots from Undo. The lesson card lives outside the snapshot, so Undo must return to the preceding game with its controls available.
 
 - Restore cancelled placement from the saved coordinates. Dragging back through the safety inset would
   move a ball that started exactly on the head string. Restore cue angle and tip together because the cue

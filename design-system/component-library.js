@@ -37,6 +37,7 @@ export const components = [
     ['Lesson callout', '#obcall', 'lesson lesson-shoot lesson-power lesson-draw lesson-angle lesson-call lesson-held lesson-running lesson-miss lesson-done'],
     ['Input strip', '#obstrip', 'lesson lesson-held lesson-running', '#obstrip', true],
     ['Lesson keys', '#obcall kbd.hit', 'lesson-held', '#obcall .obrows'],
+    ['Show me', '[data-ob=showme]', 'lesson-miss'],
     ['Raise to 40°', '[data-ob=raise]', 'lesson-angle'],
     ['Place and call', '[data-ob=place]', 'lesson-call', '.call-steps'],
     ['Skip lesson', '#obcall [data-ob=skip]', 'lesson lesson-shoot lesson-miss'],
@@ -179,7 +180,7 @@ export const components = [
 const switches = ['Sound', 'Pool hall ambience', 'Setup ambience', 'Aim guide', 'Trace', 'Dots', 'Phone layout'];
 export const componentIndex = {
   Button: [
-    'Welcome action', 'Choose a game', 'Device hints', 'Settings', 'Raise to 40°', 'Place and call',
+    'Welcome action', 'Choose a game', 'Device hints', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
     'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
@@ -234,6 +235,8 @@ note(['Choose a game','Back to table'],
   'A secondary button keeps the same height as the main action alongside it.');
 note(['More options'],
   'The quiet button uses an underline. Start match or Start drill stays prominent.');
+note(['Show me'],
+  'After three misses, let the player watch an example and retry the same lesson.');
 note(['Raise to 40°'],
   'The inverted button stands out against the light lesson card. Its focus ring uses the dark ink.');
 note(['Settings'],

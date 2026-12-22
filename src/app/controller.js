@@ -312,18 +312,19 @@ export function createController(opts = {}) {
     if (match.winner == null && pending) {
       const before = match, events = sim.events(), record = shotRecord(events, match, pending);
       take(resolve(match, balls, record, ctx()));
+      const key = before.drill && isLesson(before.drill.key) ? before.drill.key : null;
+      // Power has no object ball, so railAfter misses rebounds. Correct the verdict
+      // before the game log and the automatic reset consume it.
+      if (key === 'lesson-power' && match.choice && !record.scratch && events.some(e => e.type === 'cushion' || e.type === 'jaw')) {
+        const msg = 'The cue ball hit a cushion. Aim at the ring and use less power.';
+        match = { ...match, msg, choice: { ...match.choice, prompt: msg } };
+      }
       const p = played;
       try { if (p && pending) opts.onSettled?.({ seat: p.seat, record, before, after: match, call: pending, stroke: { phi: p.phi, a: p.a, b: p.b, elevationDeg: p.elevationDeg, V: p.V }, cue: p.start }); }
       catch (e) { console.warn('game log:', e); }
-      const key = before.drill && isLesson(before.drill.key) ? before.drill.key : null;
       if (key && onboarding) {
         if (match.winner === 0) onboarding.passed(key);
-        else {
-          // Power has no object ball. A cushion rebound can stop short of the ring
-          // even after passing it, and ShotRecord only tracks rails after contact.
-          const rebound = key === 'lesson-power' && !record.scratch && events.some(e => e.type === 'cushion' || e.type === 'jaw');
-          onboarding.missed(key, rebound ? 'The cue ball hit a cushion. Use less power.' : match.choice?.prompt);
-        }
+        else onboarding.missed(key, match.choice?.prompt);
       }
       try { if (progress && p) progress.shot(p.tag, { facts: { record, foul: match.foul, a: p.a, b: p.b, elevationDeg: p.elevationDeg, slot: p.slot, aimHit: p.aimHit, aimFull: p.aimFull, over: p.over }, shooter: p.seat, earning: p.earning, before, after: match }); }
       finally { pending = null; played = null; aimAtNext(); }
@@ -580,7 +581,11 @@ export function createController(opts = {}) {
      */
     newGame(g, goal, more = {}) {
       if (mode === 'run') return;
+      const previousLesson = lesson();
       remember(); potted = []; take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) })); markRack();
+      // The lesson card closes outside the table snapshot. Restore the preceding
+      // game on Undo instead of a lesson with no instructions or controls.
+      if (previousLesson && !lesson()) history = history.filter(s => !s.match.drill || !isLesson(s.match.drill.key));
       mode = 'aim'; stroke.phi = 0; stroke.pull = 0; equip(); aimAtNext();
     },
     /** Start this match (or drill) again from 0–0, keeping its game, goal and race. */

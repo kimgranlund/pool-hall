@@ -84,6 +84,7 @@ try {
     'setup-one': '[data-len="-1"][aria-disabled=true]',
     'setup-bank': '[data-len="1"][aria-disabled=true]',
     'log-manual': '#retrylog',
+    'lesson-miss': '[data-ob=showme]:not([hidden])',
     'lesson-list': '#lessonlist[open] #lessonsall',
     'view-sound': '#teststrike:enabled',
     'aim-place': '#placecue',
@@ -133,7 +134,9 @@ try {
         await list.waitFor();
         assert.equal(await list.locator('[data-start-lesson]:visible').count(), 6);
         const options = page.locator(`#moment-host [data-device=${device}] .probe select option`);
-        assert.ok((await options.allTextContents()).includes('Start Aim'), 'Inspect Lessons above Play');
+        const names = await options.allTextContents();
+        assert.ok(names.includes('Start Aim'), 'Inspect Lessons above Play');
+        assert.ok(!names.includes('Done'), 'Ignore covered Settings controls');
         await list.locator('#lessonsback').click();
         await live.locator('#settings[open] #tab-play[aria-selected=true]').waitFor();
       }

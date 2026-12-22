@@ -16,7 +16,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `player2.test.js`: the Player 2 control and the computer's "Thinking" line.
 - `ai.test.js`: the computer player plays its shot on AI workers.
 - `cue-rack.test.js` covers cue selection, the jump cue angle and rating alignment when a player changes cues.
-- `onboarding.test.js` covers welcome and resume, keyboard and touch hints, lesson progress and recovery, both orders of calling a shot, and the draft settings in Choose a game.
+- `onboarding.test.js` covers welcome and resume, keyboard and touch hints, lesson progress, recovery and Show me examples, both orders of calling a shot, and the draft settings in Choose a game.
 - `drills.test.js`: a drill played through to the end of its set.
 - `end-of-rack.test.js` checks result actions, match stats, restored rulings after Undo and access to the buttons on a phone.
 - `trays.test.js`: a potted ball rolls into its player's tray; undo takes it out.

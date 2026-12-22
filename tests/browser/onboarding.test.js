@@ -83,11 +83,12 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
     assert.doesNotMatch(await page.textContent('#hint'), /called from your aim/);
     await page.locator('.pmark[data-pocket="3"]').click(); await frame(page);
     assert.match(await page.textContent('#hinttext'), /Choose Next ball/);
-    assert.equal(await page.evaluate(() => {
-      const c = window.__pool.controller;
-      c.setPower(.5);
-      return c.fire();
-    }), false);
+    await page.evaluate(() => {
+      document.activeElement?.blur();
+      window.__pool.controller.setPower(.5);
+    });
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => window.__pool.controller.model().mode), 'aim');
     await frame(page);
     assert.match(await page.textContent('#status'), /Call a ball/);
     await page.click('#obcall [data-ob=ball]'); await frame(page);

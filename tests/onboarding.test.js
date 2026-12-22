@@ -126,7 +126,9 @@ for (const key of LESSONS) {
     () => [g.fire() && t.fire() && t.lastCall()?.ball != null, `14.1 break called the ${t.lastCall()?.ball} from the aim`]); }
 { // misses are reported: an extra hint after three
   const ob = createOnboarding(); ob.open('lesson-shoot');
-  const c = lessonOn('lesson-shoot', ob);
+  const messages = [];
+  const c = createController({ seed: 1, onboarding: ob, onSettled: ({ after }) => messages.push(after.msg) });
+  c.newGame('drill', undefined, { drill: 'lesson-shoot' });
   for (let i = 0; i < SHOW_ME_AFTER; i++) { c.setAim(c.model().stroke.phi + 1.2); c.setPower(0.2); c.fire(); play(c); c.choose('again'); }
   const s = c.model().onboarding;
   ob.open('lesson-power');
@@ -134,7 +136,17 @@ for (const key of LESSONS) {
   const power = value => { c.setPower(value); c.fire(); play(c); c.choose('again'); return ob.state().feedback; };
   const short = power(0.07), rebound = power(0.45);
   check('lessons: missed strokes keep feedback after reset, including a rebound that finishes short', () =>
-    [s?.misses === SHOW_ME_AFTER && s.showMe && s.feedback && s.step === 'lesson-shoot' && /Add power/.test(short) && /Use less power/.test(rebound),
+    [s?.misses === SHOW_ME_AFTER && s.showMe && s.feedback && s.step === 'lesson-shoot' && /Add power/.test(short) && /hit a cushion/.test(rebound)
+      && messages.at(-2) === short && messages.at(-1) === rebound,
       JSON.stringify({ s, short, rebound })]); }
+for (const key of ['lesson-call', 'lesson-angle']) {
+  const ob = createOnboarding(); ob.open(key);
+  const c = lessonOn(key, ob);
+  if (key === 'lesson-angle') { c.setElevation(40); hold(c, 1); }
+  ob.skip();
+  c.newGame('nine');
+  check(`lessons: Undo leaves ${key} closed and restores the earlier game`, () =>
+    [c.undo() && c.model().match.game === 'eight' && c.redo() && c.model().match.game === 'nine', c.model().match.game]);
+}
 { const c = createController({ seed: 1 }); c.newGame('drill', undefined, { drill: 'lesson-aim' });
   check('lessons: a controller without onboarding plays them and shows none', () => [c.model().onboarding === null, 'no onboarding']); }

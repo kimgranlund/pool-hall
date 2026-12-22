@@ -1,6 +1,6 @@
 // Each change links to one example and follows the shared control into every
 // other affected moment. The game state recipes still own the live examples.
-const play = 'settings-play play-race play-goal play-drill play-computer log-copied log-manual';
+const play = 'settings-play play-race play-goal play-drill play-computer log-copied';
 const equipment = 'cues-jump cues cues-unlocked cues-second cues-game cues-straight rack-break rack-game rack-straight rack-jump equipment equipment-tight equipment-rails equipment-metal equipment-balls';
 const xp = 'result score-winner result-restored result-match result-open result-fouls';
 const competitiveResults = xp + ' result-points-1 result-points-3';
@@ -15,7 +15,7 @@ export const changes = [
     check: 'Read the deciding event. Choose the primary action, then select Undo on the toolbar. The original score and ruling return. Undo shot on the result card reverses the deciding shot.'
   },
   {
-    ids: play, title: 'Copy a game log',
+    ids: 'log-manual ' + play, title: 'Copy a game log',
     check: 'Check the accessible name “Copy game log”. The 500-shot limit and replay details belong to the description. On clipboard refusal, use Retry.'
   },
   {
@@ -23,7 +23,7 @@ export const changes = [
     check: 'Press S to lower the tip. Use ↑ to set power. Press Space to shoot. On a phone, pull back on the cue and release.'
   },
   {
-    ids: play, title: 'Reverse a restart',
+    ids: play + ' log-manual', title: 'Reverse a restart',
     check: 'Change the race, then change Player 2. Close Settings and select Undo. The previous match returns with the new opponent still selected.'
   },
   {
