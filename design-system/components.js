@@ -1,4 +1,3 @@
-import { gameFindings } from './geometry-review.js';
 import { articleExample } from './type-measure.js';
 import { absent, components, componentId, componentIndex, componentSlug, guidance } from './component-library.js';
 import { phoneSize, states } from './moments.js';
@@ -452,20 +451,9 @@ export function componentGallery(game) {
       for (const item of items) {
         const a = node('a',item.label);
         a.href = '#state-' + item.id + '/' + componentSlug(label) + (item.variant ? '/' + item.variant : '');
-        const finding = gameFindings.get(a.hash);
-        if (finding) {
-          a.className = 'review-mark';
-          a.setAttribute('aria-description',finding.title);
-          if (!info.querySelector('.review-link')) {
-            const review = node('a','Review · ' + finding.title);
-            review.className = 'review-mark review-link';
-            review.href = 'components.html#review-' + finding.id;
-            info.append(review);
-          }
-        }
         // Keep scripted focus out of the pair so only the keyboard preview
         // starts with a focus ring.
-        shortcuts.set(a.hash,{...item,selector:item.selector || target,fragment:a.hash,component:label,finding,
+        shortcuts.set(a.hash,{...item,selector:item.selector || target,fragment:a.hash,component:label,
           card:card.id,keepFocus:item.keepFocus || target === '#gamebar' || label === 'Tab strip' || componentIndex['Segmented control'].includes(label)});
         list.append(a);
         if (item === items[0]) link.href = a.href;

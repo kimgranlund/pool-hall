@@ -1,4 +1,4 @@
-#anatomy,#findings,.variant[id] { scroll-margin-top:92px }
+#anatomy,#scale,.variant[id] { scroll-margin-top:92px }
 #anatomy { padding-bottom:var(--panel-pad); font:var(--text-m)/var(--control-line) var(--font-ui) }
 .drawing { container-type:inline-size; background:var(--bg2); border:1px solid var(--line); border-radius:var(--radius-m); overflow:hidden }
 .drawing-head,.reading,.subject-choice,.view-choice { display:flex; align-items:center }
@@ -58,24 +58,22 @@
 .measure.vertical::after { top:100% }
 .measure.vertical span { left:0; top:50%; transform:translate(-78%,-50%) }
 .measure.vertical.end span { transform:translate(-22%,-50%) }
-.review-index { margin-top:var(--row-pad) }
-.review-index summary { display:flex; align-items:center; gap:var(--caption-gap); font-weight:600; min-height:var(--control-h); cursor:pointer }
-.review-index summary::-webkit-details-marker { display:none }
-.review-index summary::after { content:'+'; margin-left:auto; color:var(--mute); font:var(--text-l)/1 var(--font-mono) }
-.review-index [open] summary::after { content:'−' }
-.review-index details+details { border-top:1px solid var(--fine-line) }
-.updates { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr)); gap:var(--row-pad) var(--group-gap); padding-bottom:var(--row-pad) }
-.updates a { display:block; padding-block:6px; font-weight:600; text-decoration:none }
-.updates span { display:block; color:var(--mute); font-weight:400 }
-.review-item p,.review-scope { margin-block:var(--caption-gap); max-width:72ch; color:var(--mute) }
+#scale { margin-top:var(--row-pad) }
+#scale summary { display:flex; align-items:center; gap:var(--caption-gap); font-weight:600; min-height:var(--control-h); cursor:pointer }
+#scale summary::-webkit-details-marker { display:none }
+#scale summary::after { content:'+'; margin-left:auto; color:var(--mute); font:var(--text-l)/1 var(--font-mono) }
+#scale[open] summary::after { content:'−' }
+.geometry-examples { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,216px),1fr)); gap:var(--row-pad) var(--group-gap); padding-bottom:var(--row-pad) }
+.geometry-examples a { display:block; padding-block:6px; font-weight:600; text-decoration:none }
+.geometry-examples span { display:block; color:var(--mute); font-weight:400 }
 #scale p { color:var(--mute); max-width:70ch; margin-bottom:var(--row-pad) }
 #scale table { width:min(100%,540px); border-collapse:collapse; margin-block:var(--group-gap); font-family:var(--font-mono); text-align:right }
 #scale th { font-family:var(--font-ui); font-weight:500; color:var(--mute) }
 #scale th:first-child { text-align:left }
 #scale td,#scale th { padding-block:6px; border-bottom:1px solid var(--fine-line) }
 @media(hover:hover) {
-  .updates a:hover { text-decoration:underline }
-  .drawing-tools button[aria-pressed=false]:hover,.review-index summary:hover,.reading a:hover,.updates a:hover { color:var(--ivory-hover) }
+  .geometry-examples a:hover { text-decoration:underline }
+  .drawing-tools button[aria-pressed=false]:hover,#scale summary:hover,.reading a:hover,.geometry-examples a:hover { color:var(--ivory-hover) }
 }
 @media(max-width:600px) {
   .drawing-head,.reading { padding:var(--row-pad) var(--group-gap) 0 }
@@ -92,13 +90,3 @@
 
 .introduction a { color:var(--accent); font-weight:600 }
 .introduction a { display:inline-flex; align-items:center; min-height:44px; font-size:var(--text-m) }
-
-.review-item { border-top:1px solid var(--line); padding:var(--group-gap) var(--row-pad) var(--row-pad) }
-.review-item:where([aria-current]) { background:var(--bg2); outline:1px solid var(--edge-strong) }
-.review-item h3 { margin-top:6px; font-size:var(--text-body) }
-.review-item .review-mark { color:var(--mute) }
-.review-families { display:block; font-weight:600; color:var(--mute); margin-top:var(--row-pad) }
-.review-links { display:flex; flex-wrap:wrap; gap:0 var(--group-gap) }
-.review-links a { display:inline-flex; align-items:center; min-height:44px; font-weight:600 }
-.state-name.review-mark { color:var(--chart-known) }
-.state-name.review-mark::before { content:none }

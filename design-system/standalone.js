@@ -1,4 +1,3 @@
-import { findings } from './geometry-review.js';
 import { setupAnatomy } from './standalone-geometry.js';
 import { setupGlass } from './standalone-glass.js';
 import { el, icon } from './standalone-kit.js';
@@ -178,37 +177,6 @@ for (const [name,note] of Object.entries(usage)) {
   ]};
 }
 
-function reviewIndex() {
-  const summary = $('findings').querySelector('summary');
-  const count = new Set(findings.flatMap(issue => issue.families)).size;
-  summary.textContent = `Geometry fixes · ${count} components`;
-  document.querySelector('.introduction a[href="#findings"]').textContent = `Review ${findings.length} geometry fixes ↓`;
-  const list = $('findings').querySelector('.review-list');
-  $('findings').querySelector('.review-scope').textContent =
-    'Try the examples below at full size. Links marked ↗ open the game on desktop and phone. Use 1∶1 to inspect the controls and Narrow to 320 px to check the smallest layout.';
-  for (const issue of findings) {
-    const row = el('article','review-item');
-    row.id = 'review-' + issue.id;
-    row.append(el('span','review-mark',issue.scope),el('h3','',issue.title),
-      el('p','',issue.note),el('span','review-families',issue.families.join(' · ')));
-    const links = el('div','review-links');
-    function add(label,href) {
-      const link = el('a','',label);
-      link.href = href;
-      links.append(link);
-    }
-    for (const id of issue.samples || []) {
-      const sample = $(id);
-      const family = sample.closest('.component').querySelector('h2').textContent;
-      const variant = sample.querySelector(':scope > h3')?.textContent;
-      add(variant ? family + ' · ' + variant : family,'#' + id);
-    }
-    for (const [label,path] of issue.game || []) add(label + ' ↗','patterns.html#state-' + path);
-    row.append(links);
-    list.append(row);
-  }
-}
-
 function specimens(variant, states, width = 180) {
   const row = el('div','variant');
   if (variant) row.append(el('h3','',variant));
@@ -237,14 +205,6 @@ function populate(only) {
     const row = specimens(...args);
     if (name === 'Button') buttonHeading(row,args[0]);
     if (args[0]) row.id = slug(name) + '-' + componentSlug(args[0]);
-    for (const issue of findings) {
-      if (!issue.samples?.includes(row.id || slug(name))) continue;
-      for (const cell of row.querySelectorAll('.example')) {
-        if (issue.states && !issue.states.includes(cell.ariaLabel)) continue;
-        cell.setAttribute('aria-describedby','review-' + issue.id);
-        cell.querySelector('.state-name').classList.add('review-mark');
-      }
-    }
     rows.get(name).push(row);
   }
   controls(add);
@@ -291,12 +251,6 @@ export function build() {
       reset.onclick = () => populate(name);
       head.append(title,reset);
       section.append(head);
-      for (const issue of findings.filter(item => item.families.includes(name))) {
-        link.classList.add('review-nav');
-        const note = el('a','review-mark review-link','Review · ' + issue.title);
-        note.href = '#review-' + issue.id;
-        section.append(note);
-      }
       const reference = references[name];
       if (reference) {
         const links = el('nav','input-states');
@@ -317,7 +271,6 @@ export function build() {
     jump.append(options);
   }
   populate();
-  reviewIndex();
   const resetGlass = setupGlass();
   const resetDrawing = setupAnatomy();
   function setWidth(phone) {
@@ -326,15 +279,6 @@ export function build() {
     $('phone-width').ariaPressed = String(phone);
   }
   setWidth(new URLSearchParams(location.search).get('width') === 'phone');
-  // Direct links can arrive before the rows exist, so :target alone misses
-  // the highlight. The guide opens the disclosure and handles scrolling.
-  function highlightFinding() {
-    $('findings').querySelector('[aria-current]')?.removeAttribute('aria-current');
-    const row = $(location.hash.slice(1));
-    if (row?.matches('.review-item')) row.setAttribute('aria-current','location');
-  }
-  highlightFinding();
-  window.addEventListener('hashchange',highlightFinding);
   for (const name of Object.keys(componentIndex)) {
     const section = $(slug(name));
     const rows = section.querySelectorAll('.variant[id]');
