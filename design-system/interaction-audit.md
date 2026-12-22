@@ -14,7 +14,7 @@ The 140 actions span 17 groups. Each of the 17 previously reported failures pass
 | Settings, Match settings, Equipment, Aim & view, Sound | 29 | 3 | Each tab opens at the top with focus visible. Equipment follows the selected game. Controls explains two-tap aim in both layouts. |
 | Score, Referee, Choices, Results | 34 | 3 | The visible result receives focus immediately. Its return button clears the score. Closing Change game restores focus even in WebKit. |
 
-After leaving a lesson, Undo restores the game from before the lessons. The controller tests cover both skipped and passed lessons.
+Switching games in Settings closes the lesson and restores the score. After leaving a lesson, Undo restores the game from before the lessons. The controller tests cover both skipped and passed lessons.
 
 ## Open issues
 
@@ -26,7 +26,6 @@ After leaving a lesson, Undo restores the game from before the lessons. The cont
 | High | [Change precision](index.html#try-power-call-off-a-stroke) · Pull 42 px, press Shift, return exactly to the start and release. Repeat on the bar, returning above its top. | Both desktop engines fired. The return delta was scaled down even though the pointer reached the cancellation point. | Returning to the origin prevents the shot regardless of precision changes. Escape restores the original load. |
 | High | [Replay to live play](index.html#try-replay-stop-or-finish/replay-stopped) · Press R to load 2%, P to replay, then pause. Seek to the end. Hold Space to resume through completion. | Repeated Space input fires a new live shot on desktop and on a phone with a keyboard. | The key must be released and pressed again before it can act on the live table. Check recording count and power. |
 | High | [Welcome](index.html#try-welcome-start-the-lessons) · Cmd or Ctrl drag on exposed cloth, then choose Show me during the shot. On a phone, tap the 1 behind Welcome. | The table takes pointer input. A shot can leave a blank Aim card over 9-ball even after the balls stop. | Block underlying table input for the entire welcome screen. Show me must always start the named lesson. |
-| High | [Leave a lesson](index.html#try-lessons-leave-a-lesson) · Change to 8-ball in Settings and choose Done during a lesson. | The lesson instructions and hidden score survive the game change. | Starting the match clears the old instructions and restores the score. |
 | Medium | [Fine](index.html#try-power-drag-the-power-bar/power-medium) · Compare the same 50 px bar movement from the same location with Fine off and on. | The readout indicates ×0.1. The bar loads the same power both times on desktop and in the standard phone layout. | Either apply Fine to the bar or identify the cue pull as its only target. The displayed scale must match the gesture. |
 | Medium | [More](index.html#try-toolbar-open-more) · In the upright phone layout, focus Live speed inside More, then press H. | The invisible popover blocks table shortcuts until Escape. | Hiding the toolbar should close its menu and release the shortcut keys. |
 | Low | [Clipboard retry](index.html#try-replay-recover-a-refused-copy) · Focus Retry and activate it after the refused copy. | Success hides Retry and leaves focus on the page body in Chromium. | Move focus to Dismiss when the focused control disappears. Keep the address unchanged. |

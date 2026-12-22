@@ -63,7 +63,11 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
     const demo = page.locator('#obcall [data-ob=showme]');
     assert.ok(await demo.isHidden(), 'two misses still leave the player to try');
     await miss(); await frame(page);
-    assert.match(await page.locator('#obcall .obretry').innerText(), /Lower the tip for more draw\. Aim straight at the 1/);
+    const retry = page.locator('#obcall .obretry');
+    assert.equal(await retry.innerText(), 'Lower the tip for more draw.');
+    await page.evaluate(() => window.__pool.onboarding.missed('lesson-draw', 'Missed the pocket. Aim straight at the 1.'));
+    await frame(page);
+    assert.equal(await retry.innerText(), 'Missed the pocket. Aim straight at the 1.');
     const live = () => page.evaluate(() => {
       const p = window.__pool;
       return [p.controller.snapshot(), p.model().stroke, p.onboarding.state(), p.log.shots(), p.replay.count()];
@@ -521,5 +525,7 @@ test('onboarding flow: a game started during a lesson\'s Done is not replaced by
     await page.evaluate(() => window.__pool.controller.newGame('eight'));   // as Settings or a card would, inside the Done second
     await page.waitForTimeout(1500);
     assert.equal(await page.evaluate(() => window.__pool.model().match.game), 'eight', 'the game the player chose stays');
+    assert.ok(await page.locator('#obcall').isHidden());
+    assert.ok(await page.locator('#scoreline').isVisible());
   } finally { await browser.close(); await srv.close(); }
 });

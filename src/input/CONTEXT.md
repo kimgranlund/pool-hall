@@ -12,6 +12,7 @@
 
 ## Decisions
 
+- A live game change in Settings ends the current lesson. Close its card and cancel any scheduled advance so the new game's score and controls are visible.
 - Show me is available after three misses. Lesson examples have no share link. Copy link becomes available again when the player returns to a recorded shot.
 
 - During Call, report the explicit picks after the board updates. Keyboard, touch and pointer changes must replace stale instructions and refusals together. The portrait Player mode gestures require Phone layout, independently of browser full screen.

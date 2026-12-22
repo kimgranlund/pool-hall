@@ -95,7 +95,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { ctx: 'sound', keys: ['m'], help: 'Turn all sound on or off. Adjust volume and ambience in Settings → Aim & view.' },
   { ctx: 'note', dt: 'Keys button', help: 'Show the keyboard shortcuts. Holding a modifier key also shows them.' },
   { ctx: 'note', dt: 'Toolbar', help: 'Focus More and press [↓] or [↑] to open the menu. Use the arrows, [Home] or [End] to move. Press [Esc] to return to More.' },
-  { ctx: 'note', dt: 'Portrait layout', help: 'When the table turns, the head end is at the bottom. The ball trays stay below the table.' },
+  { ctx: 'note', dt: 'Portrait layout', help: 'When the table turns, the head end is at the bottom. In the standard layout, ball trays stay below the table.' },
 ]));
 
 /**

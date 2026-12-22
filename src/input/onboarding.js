@@ -201,9 +201,17 @@ export function bindOnboarding(c, view, sh, flow) {
 
   // the lesson's end: the controller judges it (src/app/controller.js); a pass shows Done, then the next step opens
   setInterval(() => {
-    if (!lessonOn() || settings.open || advancing) return;
+    if (!lessonOn() || settings.open) return;
     const m = c.model(), key = m.match.drill?.key;
-    if (!key?.startsWith('lesson-') || m.mode === 'run') return;
+    if (m.mode === 'run') return;
+    // A live game change in Settings replaces the lesson, even during Done.
+    if (!key?.startsWith('lesson-')) {
+      if (advancing) { clearTimeout(advancing); advancing = null; }
+      flow.record.skip();
+      ob.show(null);
+      return;
+    }
+    if (advancing) return;
     if (m.match.winner === 0) {
       advancing = setTimeout(() => {
         advancing = null;

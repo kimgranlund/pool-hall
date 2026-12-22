@@ -248,6 +248,10 @@ export function createController(opts = {}) {
 
   /** The lesson being played, or null. */
   const lesson = () => (match.game === 'drill' && match.drill && isLesson(match.drill.key) ? match.drill.key : null);
+  // A lesson snapshot only describes its table. Undo cannot switch the
+  // instruction card or put a closed lesson on the Redo stack.
+  const canUndo = () => mode !== 'run' && history.length > 0 &&
+    (!onboarding || !lesson() || history.at(-1)?.match.drill?.key === match.drill?.key);
   /**
    * The two lessons that pass before any stroke, judged here because the rules never see the aim or the cue angle
    * (src/rules/CONTEXT.md): aim passes once the guide sends the 1 into the marked pocket for AIM_HOLD seconds; cue angle
@@ -368,7 +372,7 @@ export function createController(opts = {}) {
         tip: tipContact(params, stroke).r,
         simDt, cuePath, sounds, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, onboarding: onboarding ? onboarding.state() : null, jumpZone: JUMP_ELEVATION,
         trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
-        canUndo: history.length > 0 && mode !== 'run', canRedo: future.length > 0 && mode !== 'run',
+        canUndo: canUndo(), canRedo: future.length > 0 && mode !== 'run',
       };
     },
     /** The call sent to the rules for the last stroke (tests and the HUD read it). */
@@ -546,7 +550,7 @@ export function createController(opts = {}) {
     setTimeScale(s) { scale = s; },
     /** Step back one shot or restart. */
     undo() {
-      const s = history.at(-1); if (!s || mode === 'run') return false;
+      const s = history.at(-1); if (!s || !canUndo()) return false;
       const tag = tags.get(s), after = snapshot(); future.push(after); history.pop(); api.restore(s);
       // Undoing a restart or advancing to the next rack restores the original ruling.
       if (tag != null) {

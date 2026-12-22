@@ -2,6 +2,7 @@
 // own pass tests (aim, cue angle), the hand-made call in the calling lesson, and the passes and misses it reports.
 import { createController, sendsInto, AIM_HOLD } from '../src/app/controller.js';
 import { lessonExample, recordExample, createOnboarding, parseOnboarding, entry, ONBOARDING_KEY, SHOW_ME_AFTER } from '../src/app/onboarding.js';
+import { createProgress } from '../src/app/progress.js';
 import { createReplay } from '../src/app/replay.js';
 import { LESSONS } from '../src/rules/index.js';
 import { check } from './helpers.js';
@@ -140,13 +141,21 @@ for (const key of LESSONS) {
       && messages.at(-2) === short && messages.at(-1) === rebound,
       JSON.stringify({ s, short, rebound })]); }
 for (const key of ['lesson-call', 'lesson-angle']) {
-  const ob = createOnboarding(); ob.open(key);
-  const c = lessonOn(key, ob);
+  const ob = createOnboarding();
+  const c = createController({ seed: 1, onboarding: ob, progress: createProgress() });
+  ob.open('lesson-shoot');
+  c.newGame('drill', undefined, { drill: 'lesson-shoot' });
+  const boundary = !c.model().canUndo && !c.undo() && !c.redo();
+  c.setAim(c.model().stroke.phi + 1.2); c.setPower(.2); c.fire(); play(c); c.choose('again');
+  const attempt = c.undo() && c.redo();
+  ob.open(key);
+  c.newGame('drill', undefined, { drill: key });
+  const atStart = !c.model().canUndo && !c.undo();
   if (key === 'lesson-angle') { c.setElevation(40); hold(c, 1); }
   ob.skip();
   c.newGame('nine');
   check(`lessons: Undo leaves ${key} closed and restores the earlier game`, () =>
-    [c.undo() && c.model().match.game === 'eight' && c.redo() && c.model().match.game === 'nine', c.model().match.game]);
+    [boundary && attempt && atStart && c.undo() && c.model().match.game === 'eight' && c.redo() && c.model().match.game === 'nine', c.model().match.game]);
 }
 { const c = createController({ seed: 1 }); c.newGame('drill', undefined, { drill: 'lesson-aim' });
   check('lessons: a controller without onboarding plays them and shows none', () => [c.model().onboarding === null, 'no onboarding']); }

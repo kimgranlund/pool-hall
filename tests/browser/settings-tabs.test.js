@@ -336,6 +336,10 @@ test('settings: a slow break locks live changes until the balls stop on desktop 
       });
       await page.waitForSelector('#gamewait');
       assert.equal(await page.evaluate(() => document.activeElement?.id), 'tab-play');
+      await page.click('#closesettings');
+      if (!await page.locator('#settingsbtn').isVisible()) await page.tap('#table');
+      await page.click('#settingsbtn');
+      await page.waitForSelector('#gamewait');
       const before = await page.evaluate(() => {
         const { match, pockets } = window.__pool.model();
         return { game: match.game, race: String(match.race), goal: String(match.goal), pockets };

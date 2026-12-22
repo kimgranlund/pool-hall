@@ -20,6 +20,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
 
 - Keep result actions on one line. The description above the actions explains who breaks and which score carries forward. Match stats use player and row headers. In short landscape layouts the table disclosure is separate from the guide to its definitions.
+- Disabling a focused picker drops keyboard focus. Move focus to the selected Settings tab first and leave it there when the shot ends.
 - Use game.showRacks for game and rack units across setup, score and results. Format score signs only for display. Keep the game log description separate from the button name so the action stays in the accessible name.
 
 - Aiming and calling are separate actions. Keep the Call goal and explicit picks visible together, including after a miss. Reserve enough cloth to select the ball on narrow screens.
@@ -85,7 +86,6 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 - The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
   Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
-- Before an opponent’s shot disables a focused picker, move focus to the selected Settings tab. Let the player decide where to go when the shot ends.
 - Build the Settings lesson list when opened using the callout titles and order. Rebuilding every frame would lose keyboard focus.
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
   `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title, instruction and recovery hint

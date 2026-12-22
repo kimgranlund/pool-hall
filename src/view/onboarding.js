@@ -184,7 +184,8 @@ export function createOnboardingView(els) {
     }
     const atZero = key === 'lesson-shoot' && m.mode === 'pull' && !m.stroke.pull;
     const feedback = ob?.step === key ? ob.feedback : '';
-    const hint = ob?.showMe && !feedback.includes(c.retry) ? c.retry : '';
+    // Spin already gives a specific direction for the miss or the amount of draw.
+    const hint = ob?.showMe && !(key === 'lesson-draw' && feedback) ? c.retry : '';
     const retry = [feedback, hint].filter(Boolean).join(' ');
     const body = JSON.stringify([key, i, of, passed, retry, device, rows, atZero]);
     if (body === bodyKey) return;
