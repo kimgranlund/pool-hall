@@ -178,7 +178,9 @@ test('Menu owns the open panel and its keyboard ring, including toolbar overflow
   const copies = audit.rows.filter(row =>
     (['standalone-controls.css','index.html'].includes(row.file) &&
       /\.ui-(options|menu)(?:\b|__)/.test(withoutExclusions(row.selector))) ||
-    row.file === 'styles/components/toolbar.css' && row.selector.startsWith('.ui-toolbar__panel:'));
+    (row.file === 'index.html' && /#moremenu\b(?!:not\(:popover-open\))/.test(row.selector) &&
+      row.declarations.some(d => /^(?:outline|background|color|box-shadow|border-radius)/.test(d.property))) ||
+    (row.file === 'styles/components/toolbar.css' && row.selector.startsWith('.ui-toolbar__panel:')));
   assert.deepEqual(copies.map(r => r.selector),[]);
   assert.match(html,/<button\b(?=[^>]*id="morebtn")[^>]*\bui-menu__trigger\b/);
   assert.match(html,/<div\b(?=[^>]*id="moremenu")(?=[^>]*popover)[^>]*\bui-menu\b/);

@@ -4,7 +4,7 @@ Run with `npm run test:browser` (the preinstalled Chromium; never `playwright in
 this folder too. `node tools/check-context.js` fails when this list and the folder disagree.
 
 - `serve.js`: the static server the suites and the profilers load the page from.
-- `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag.
+- `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
 - `smoke.test.js`: the opening break of every game: no page errors, the referee answers, every ball is drawn in place.
 - `controls.test.js`: the on-table drags by held modifier, keys, undo and redo, settings.

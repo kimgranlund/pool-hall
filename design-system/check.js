@@ -1449,7 +1449,8 @@ async function interfaceCheck(page) {
 }
 
 async function fieldCheck(page) {
-  await page.locator('#geometry').evaluate(el => el.open = true);
+  // A real press cancels the guide's post-font scroll back to #components.
+  await page.locator('#geometry > summary').click();
   const field = page.locator('#field-sample');
   await field.scrollIntoViewIfNeeded();
   for (const rtl of [false, true]) {

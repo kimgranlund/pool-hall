@@ -1,5 +1,22 @@
 // Strokes and shortcuts use Command on macOS and Control elsewhere.
 
+// CDP can acknowledge touchCancel before the renderer delivers pointercancel.
+// Wait for delivery so a missed or incomplete rollback still fails the caller's assertion.
+/** @param {import('playwright').Page} page @param {import('playwright').CDPSession} cdp */
+export async function cancelTouch(page, cdp) {
+  const cancel = await page.evaluateHandle(() => {
+    const event = { delivered:false };
+    document.addEventListener('pointercancel', () => { event.delivered = true; }, { capture:true, once:true });
+    return event;
+  });
+  try {
+    await cdp.send('Input.dispatchTouchEvent', { type:'touchCancel', touchPoints:[] });
+    await page.waitForFunction(event => event.delivered, cancel, { timeout:2000 });
+  } finally {
+    await cancel.dispose();
+  }
+}
+
 /** @param {import('playwright').Page} page @param {(dlg: import('playwright').Locator) => Promise<void>} fn */
 export async function inSettings(page, fn) {
   await page.click('#settingsbtn');

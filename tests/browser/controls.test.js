@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre, pickGame, stroke, openTable, showShotControls } from './ui.js';
+import { aimAt, cancelTouch, centre, pickGame, stroke, openTable, showShotControls } from './ui.js';
 
 const model = page => page.evaluate(() => { const m = window.__pool.model(); return { mode: m.mode, stroke: { ...m.stroke }, picks: { ...m.picks }, canUndo: m.canUndo, canRedo: m.canRedo, hit: m.aim.hit, msg: m.match.msg, choice: !!m.match.choice, cueOn: m.balls[0].on, cueX: m.balls[0].x }; });
 
@@ -25,7 +25,7 @@ test('table controls and keys', async () => {
     const session = await phone.context().newCDPSession(phone);
     const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
     await send('touchStart', [point]);
-    await send('touchCancel', []);
+    await cancelTouch(phone, session);
     const initial = (await model(phone)).stroke.phi;
     await left.press('Enter');
     const delta = (await model(phone)).stroke.phi - initial;
@@ -37,7 +37,7 @@ test('table controls and keys', async () => {
     await send('touchStart', [pos]);
     for (const shift of [12, 24, 36]) await send('touchMove', [{ x:pos.x + shift, y:pos.y }]);
     await phone.waitForFunction(() => window.__pool.model().stroke.a > 0.1, null, { timeout:2000 });
-    await send('touchCancel', []);
+    await cancelTouch(phone, session);
     assert.deepEqual((await model(phone)).stroke, start, 'cancelled touch restores the tip');
     await phone.close();
 

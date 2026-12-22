@@ -417,7 +417,7 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
 #moremenu:not(:popover-open){display:flex;position:static;inset:auto;width:auto;height:auto;margin:0;padding:0 0 0 var(--bar-gap);overflow:visible;border:0;border-left:1px solid var(--edge);background:none;color:inherit}
 /* no room for every button (a phone, a narrow window, a phone on its side): keys, speed, share and the rack fold behind
    More, a menu of 48 px rows (icon and name) over the bar's end, anchored to the button; light dismiss closes it, and
-   every row but Speed (which steps, so it stays open) closes it too (popovertargetaction=hide in the markup).
+   every row except Live speed and the two aim nudges closes it too (popovertargetaction=hide in the markup).
    A wide bar has twelve buttons, including the two aim nudges. */
 @media(orientation:landscape) and (min-width:900px) and (max-width:980px) and (min-height:521px){
  .toolbar,.toolbar .grp{gap:0}
@@ -832,7 +832,7 @@ html:has(#settings[open]){overflow:hidden}
 .game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
 @media(orientation:portrait) and (max-width:355px),(orientation:landscape) and (max-height:355px){
  .game:not([data-bleed]) .toolbar{gap:0;padding:var(--bar-gap)}
- .game:not([data-bleed]) #moremenu:popover-open{gap:inherit}
+ .game:not([data-bleed]) #moremenu:popover-open{gap:0}
  .game:not([data-bleed]) .toolbar>.grp:not(#moremenu){gap:0;border:0;padding:0}
  .game:not([data-bleed]) .toolbar>.grp:not(#moremenu) button.ic{width:44px;height:44px;min-height:44px}
 }

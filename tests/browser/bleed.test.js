@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre, settingTab } from './ui.js';
+import { aimAt, cancelTouch, centre, settingTab } from './ui.js';
 
 /** @param {import('playwright').Browser} browser @param {string} url @param {number} w @param {number} h @param {boolean} [touch] */
 async function open(browser, url, w, h, touch = true) {
@@ -88,16 +88,7 @@ async function checkInterruptedDrags(page, touch) {
     const during = await read();
     assert.notDeepEqual(during[field], start[field], name + ' must actually change');
     if (cdp) {
-      // CDP can acknowledge touchCancel before the renderer delivers pointercancel.
-      // Wait for the event itself so a missed or incomplete rollback still fails.
-      const cancel = await page.evaluateHandle(() => {
-        const event = { delivered:false };
-        document.addEventListener('pointercancel', () => { event.delivered = true; }, { capture:true, once:true });
-        return event;
-      });
-      await cdp.send('Input.dispatchTouchEvent', { type:'touchCancel', touchPoints:[] });
-      await page.waitForFunction(event => event.delivered, cancel, { timeout:2000 });
-      await cancel.dispose();
+      await cancelTouch(page, cdp);
     } else {
       await page.keyboard.press('Escape');
       await page.mouse.move(x + 10, y + 12);
