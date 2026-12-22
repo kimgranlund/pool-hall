@@ -35,6 +35,43 @@
       "evidence": ["src/contracts.d.ts#calledAtContact", "src/contracts.d.ts#kickNeedsBall", "src/contracts.d.ts#kick", "src/view/hud.js: 'Kick: click a pocket'"]
     },
     {
+      "id": "fine-pull",
+      "prefLabel": "fine pull",
+      "definition": "A control that reduces how far the cue moves for each unit of drag, so the player can set power in smaller steps.",
+      "scheme": "pool",
+      "related": ["pull", "power"],
+      "evidence": ["src/input/table.js#finePull", "src/input/panel.js#finePull"]
+    },
+    {
+      "id": "live-speed",
+      "prefLabel": "live speed",
+      "definition": "The rate at which a shot plays on the table during a game. Replay has its own speed control.",
+      "scheme": "pool",
+      "evidence": ["src/input/player.js#bindSpeed", "index.html#speedbtn"]
+    },
+    {
+      "id": "first-contact",
+      "prefLabel": "first contact",
+      "definition": "The first object ball or cushion the cue ball meets. The aim guide shows the expected first contact before the stroke.",
+      "scheme": "pool",
+      "related": ["aim-guide", "cushion"],
+      "evidence": ["src/input/controls.js#updateAim", "index.html#firstcontact"]
+    },
+    {
+      "id": "standard-layout",
+      "prefLabel": "standard layout",
+      "definition": "The game layout shown after leaving player mode. The table shares the page with the game controls and the write-up.",
+      "scheme": "pool",
+      "evidence": ["src/input/player.js#bindPlayer", "src/input/CONTEXT.md"]
+    },
+    {
+      "id": "pool-hall-ambience",
+      "prefLabel": "pool hall ambience",
+      "definition": "Optional generated room sound on the welcome and game selection screens. It fades out when play begins.",
+      "scheme": "pool",
+      "evidence": ["src/audio/room.js#createRoom", "index.html#welcome-room"]
+    },
+    {
       "id": "pull",
       "prefLabel": "pull",
       "altLabel": ["load power"],
