@@ -171,6 +171,8 @@ test('onboarding: the lesson and shot labels stay inside a phone, with and witho
       assert.ok(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
       // Start with the card partly scrolled toward the write-up.
       if (width === 375) {
+        // The write-up arrives after the load event; until then the page is too short to scroll this far.
+        await page.waitForFunction(() => document.documentElement.scrollHeight - innerHeight >= 120);
         await page.evaluate(() => window.scrollTo(0, 120));
         assert.equal(await page.evaluate(() => scrollY), 120);
         const start = await centre(page, '#obwelcome [data-ob=begin]');
