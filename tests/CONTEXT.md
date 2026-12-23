@@ -15,6 +15,17 @@
 
 - In [Welcome and Resume](browser/onboarding.test.js), wait for the shot to settle in the browser before checking the restored actions. A synchronous loop of controller ticks blocks delivery of the simulation worker’s samples. A delayed worker can leave the shot in motion for the entire loop.
 
+- [The computer player](browser/ai.test.js) judges "the search stays off the main thread" by each main-thread task's
+  CPU time (`tdur` in a Chrome trace), not the Long Tasks API's clock time. On a shared runner the renderer is put off
+  the CPU mid-task, so an ordinary frame's clock time grows with the other suites' load: CI logged 51 to 59 ms tasks
+  twice on one head (2026-12-23), and locally six busy loops stretched a 7 ms CPU task to 43 ms on the clock, while
+  the longest CPU time stayed 8 to 15 ms with or without load. A search on the main thread runs tasks of 50 to 400 ms
+  on the CPU; the test's control blocks the AI worker and expects the measure to catch that.
+
+- Wait for the render that follows the last input, by text only that render can show. In [the spin control](browser/spin-control.test.js)
+  the wait for "top 0.005 R" also matched the render after Shift+ArrowUp alone, so a loaded runner read the tip before
+  ArrowRight reached it (CI, 2026-12-23).
+
 - Test Undo from both sides of a result. Reversing the last shot changes the outcome, while reversing Next rack must restore the original ruling alongside the score.
 
 - Compare toolbar icons to the nearest opaque background. Selected tools have their own ivory face. Resting icons inherit the surface behind the transparent button.
