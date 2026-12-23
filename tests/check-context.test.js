@@ -68,6 +68,11 @@ const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
     v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['bumper'];
     writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'src/rng.js'), '\n// bumper\n');
   }, /src\/rng\.js:\d+: retired label "bumper"/],
+  ['a retired label in a stylesheet under styles/', dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['bumper'];
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'styles/components/button.css'), '\n/* bumper */\n');
+  }, /styles\/components\/button\.css:\d+: retired label "bumper"/],
 ]);
 for (const [name, plant, expect] of faults) test(`fails when ${name}`, () => {
   const r = runPlanted(plant); assert.equal(r.code, 1, r.out); assert.match(r.out, expect);

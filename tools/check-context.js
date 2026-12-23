@@ -43,9 +43,11 @@ function folderDocs() {
 /** Where labels are looked for: the code, the page and the docs. Retired labels must not appear in any of them. */
 function corpus() {
   /** @type {string[]} */ const files = ['index.html', 'doc.html', 'README.md', 'AGENTS.md'];
-  /** @param {string} dir */
-  const walk = dir => { for (const f of readdirSync(root + dir)) { const p = `${dir}/${f}`; if (statSync(root + p).isDirectory()) walk(p); else if (/\.(js|ts)$/.test(f)) files.push(p); } };
-  walk('src');
+  /** @param {string} dir @param {RegExp} ext */
+  const walk = (dir, ext) => { for (const f of readdirSync(root + dir)) { const p = `${dir}/${f}`; if (statSync(root + p).isDirectory()) walk(p, ext); else if (ext.test(f)) files.push(p); } };
+  walk('src', /\.(js|ts)$/);
+  // The page's shared CSS and its comments live under styles/, so the page is only read in full with them.
+  walk('styles', /\.css$/);
   files.push(...folderDocs());
   return files.filter(f => existsSync(root + f)).map(f => ({ f, text: read(f) }));
 }
@@ -70,7 +72,7 @@ function checkVocabulary() {
       labels.set(k, c.id);
     }
     const live = c.deprecated ? [] : [c.prefLabel, ...(c.altLabel ?? [])];
-    if (live.length && !files.some(({ text }) => live.some(l => termRe(l).test(text)))) fail(`${at}: no file under src/, index.html or the docs uses any of its labels; drop it or deprecate it`);
+    if (live.length && !files.some(({ text }) => live.some(l => termRe(l).test(text)))) fail(`${at}: no file under src/, styles/, index.html or the docs uses any of its labels; drop it or deprecate it`);
     const retired = [...(c.hiddenLabel ?? []), ...(c.deprecated ? [c.prefLabel, ...(c.altLabel ?? [])] : [])];
     for (const l of retired) for (const { f, text } of files) {
       const m = termRe(l).exec(text);

@@ -23,6 +23,10 @@
 - `tools/check-context.js` treats a backticked token as a repo path only when its first segment is a top-level entry
   of the repo, or when it is a bare file name with one of the extensions in `BARE` (not `.js`); that keeps prose such as `origin/main`
   or `Node.js` from failing the check. Write repo paths from the root in any routed file so the check covers them.
+- The vocabulary corpus in `tools/check-context.js` reads the CSS under `styles/` as well as `index.html`, `doc.html`
+  and `src/`. The page's CSS and its comments are read as part of `index.html` only while they are inline there; the
+  shared sheets already live under `styles/`, and CSS that moves out of the page would take its retired-label check
+  with it.
 - Which folders must carry an `INDEX.md` and a `CONTEXT.md` is `FOLDERS` in `tools/check-context.js`; subfolders that
   must carry an `INDEX.md` only are `SUBFOLDERS`. The checker walks the working tree, skipping dot entries and
   `node_modules`, so a stray untracked file in an indexed folder fails it locally.
