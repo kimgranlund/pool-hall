@@ -100,7 +100,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The spotlight is a veil inside `.table` (rebuilt with it) that clips one big element with a radial-gradient hole,
   moved and sized by `transform` only: a mask or clip on `.table` would repaint every moving ball (css-motion.md). It
   follows every ball still on the table, the ring and the marked pocket, so a long or missed shot stays lit.
-- Put the lesson callout under .center alongside #tablewrap. Standard phones use a separate row or column to keep the measured table clear. Reset the game scroll only on lesson changes so an updated hint cannot interrupt a stroke.
+- Put the lesson callout under .center alongside #tablewrap. Standard phones use a separate row or column to keep the measured table clear. Return the page to the top when starting from a partly scrolled Welcome or Resume card. Reset the game scroll only on lesson changes so an updated hint cannot interrupt a stroke.
 - On desktop and full bleed the callout is placed once per lesson, build and device, in the table's corner farthest from the lesson's target (or
   across the table's top or bottom edge on a table under 520 px), with one layout read then, never per frame.
   Use the intersection of the table and its wrapper. Full bleed can crop both sides and either end, taking the lesson

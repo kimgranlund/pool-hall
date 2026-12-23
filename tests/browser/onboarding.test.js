@@ -169,7 +169,13 @@ test('onboarding: the lesson and shot labels stay inside a phone, with and witho
       let page = await firstVisit(browser, opts);
       await page.goto(srv.url);
       assert.ok(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
-      await page.tap('#obwelcome [data-ob=begin]');
+      // Start with the card partly scrolled toward the write-up.
+      if (width === 375) {
+        await page.evaluate(() => window.scrollTo(0, 120));
+        assert.equal(await page.evaluate(() => scrollY), 120);
+        const start = await centre(page, '#obwelcome [data-ob=begin]');
+        await page.touchscreen.tap(start.x, start.y);
+      } else await page.tap('#obwelcome [data-ob=begin]');
       await page.waitForSelector('.game[data-lesson=lesson-aim]:not([data-bleed])');
       const check = async selector => {
         const box = await page.locator(selector).boundingBox();
