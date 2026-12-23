@@ -1471,6 +1471,25 @@ async function interfaceCheck(page) {
           el.offsetWidth === 50 && el.offsetHeight === 30 && el.parentElement.offsetHeight === 48)));
       }
     }
+    if (value === 'lesson' && await page.evaluate(() => matchMedia('(hover:hover)').matches)) {
+      const desk = page.locator('#moment-host [data-device=desktop]');
+      const skip = desk.frameLocator('iframe').locator('#obcall [data-ob=skip]');
+      const ink = () => skip.evaluate(node => getComputedStyle(node).color);
+      const rest = await ink();
+      await skip.hover();
+      assert.equal(await ink(),rest,'real hover preserves the lesson ink');
+      await skip.focus();
+      await desk.locator('[data-look=hover]').click();
+      assert.equal(await skip.getAttribute('data-look'),'hover');
+      assert.equal(await ink(),rest,'pinned hover preserves the lesson ink');
+      const paper = await skip.evaluate(node => getComputedStyle(node.closest('#obcall')).backgroundColor);
+      const luminance = rgb => rgb.match(/\d+/g).reduce((sum,n,i) => {
+        const c = Number(n) / 255;
+        return sum + [.2126,.7152,.0722][i] * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+      },0);
+      assert.ok((luminance(paper) + .05) / (luminance(rest) + .05) >= 4.5,'dark lesson text on ivory');
+      await desk.locator('[data-look=""]').click();
+    }
     if (value === 'settings') {
       const desk = page.locator('#moment-host [data-device=desktop]');
       const guide = desk.frameLocator('iframe').locator('#guide');
