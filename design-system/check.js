@@ -252,39 +252,66 @@ async function glassCheck(page, touch) {
   assert.match(pair[1].filter,/url\(/);
   if (!touch) {
     await host.evaluate(node => node.scrollIntoView({ block:'center' }));
-    const welcome = host.locator('iframe').last().contentFrame().locator('#obwelcome');
     const face = button => button.evaluate(node => {
       const style = getComputedStyle(node);
       return [style.backgroundImage,style.backgroundColor,style.boxShadow];
     });
-    const start = welcome.locator('[data-ob=begin]');
-    for (const button of [start,welcome.locator('[data-ob=skip]')]) {
+    // Compare the two finishes without a real hover or an active shot.
+    await page.mouse.move(0,0);
+    for (const [i,finish] of ['shared','glass'].entries()) {
+      const card = host.locator('iframe').nth(i).contentFrame().locator('#obwelcome');
+      for (const variant of ['primary','secondary']) {
+        const button = card.locator('[data-variant=' + variant + ']');
+        for (const state of ['enabled','aria-disabled','disabled']) {
+          const [rest,hover] = await button.evaluate((node,state) => {
+            const copy = node.cloneNode(true);
+            if (state !== 'enabled') copy.setAttribute(state,'true');
+            node.after(copy);
+            const face = () => {
+              const s = getComputedStyle(copy);
+              return [s.backgroundImage,s.backgroundColor,s.boxShadow];
+            };
+            const rest = face();
+            copy.dataset.look = 'hover';
+            const hover = face();
+            copy.remove();
+            return [rest,hover];
+          },state);
+          const compare = state === 'enabled' ? assert.notDeepEqual : assert.deepEqual;
+          compare(hover,rest,[finish,variant,state,'pinned hover'].join(' '));
+        }
+      }
+      const start = card.locator('[data-ob=begin]');
+      for (const button of [start,card.locator('[data-ob=skip]')]) {
+        await page.mouse.move(0,0);
+        const enabled = await face(button);
+        await button.hover();
+        assert.notDeepEqual(await face(button),enabled);
+      }
+      await start.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await card.evaluate(node => {
+        const game = node.ownerDocument.defaultView.__pool.controller;
+        game.setTimeScale(.1);
+        game.setPower(.3);
+        game.fire();
+      });
+      for (const action of ['begin','skip']) {
+        const button = card.locator('[data-ob=' + action + '][aria-disabled=true]');
+        await button.waitFor();
+        if (action === 'begin') assert.ok(await button.evaluate(node =>
+          node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none'));
+        await page.mouse.move(0,0);
+        const waiting = await face(button);
+        await button.hover({force:true});
+        assert.deepEqual(await face(button),waiting,action + ' waiting hover');
+        await page.mouse.down();
+        try { assert.deepEqual(await face(button),waiting,action + ' waiting press'); }
+        finally { await page.mouse.up(); }
+      }
+      await card.evaluate(node => node.ownerDocument.defaultView.__pool.controller.setTimeScale(1));
       await page.mouse.move(0,0);
-      const enabled = await face(button);
-      await button.hover();
-      assert.notDeepEqual(await face(button),enabled);
-    }
-    await start.focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await welcome.evaluate(node => {
-      const game = node.ownerDocument.defaultView.__pool.controller;
-      game.setTimeScale(.1);
-      game.setPower(.3);
-      game.fire();
-    });
-    for (const action of ['begin','skip']) {
-      const button = welcome.locator('[data-ob=' + action + '][aria-disabled=true]');
-      await button.waitFor();
-      if (action === 'begin') assert.ok(await button.evaluate(node =>
-        node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none'));
-      await page.mouse.move(0,0);
-      const waiting = await face(button);
-      await button.hover({force:true});
-      assert.deepEqual(await face(button),waiting,action + ' waiting hover');
-      await page.mouse.down();
-      try { assert.deepEqual(await face(button),waiting,action + ' waiting press'); }
-      finally { await page.mouse.up(); }
     }
   }
   await page.selectOption('#glass-scene','setup');
@@ -596,7 +623,11 @@ async function standaloneCheck(page, touch) {
   await checks.button(page, touch);
   await checks.link(page, touch);
   await checks.checkbox(page, touch);
+  await checks.radio(page, touch);
   await checks.switch(page, touch);
+  // The focused checks must account for every mark and switch in the full guide.
+  assert.equal(await page.locator('.ui-check:not(:is(#checkbox, #radio) .example .ui-check)').count(),0);
+  assert.equal(await page.locator('#switch input:not(.example input)').count(),0);
   // Compare positions within the stage before and after changing the label.
   for (const selector of ['#button .primary','#button .secondary','#button .quiet','#button .with-icon','.ui-status-message__retry button']) {
     const button = first(selector);
@@ -659,9 +690,11 @@ async function standaloneCheck(page, touch) {
       await page.fill('#find',query);
       assert.ok(await page.locator('#contents a[href="#button"]').isVisible());
     }
+    assert.equal(await page.locator('#contents a[href="#switch"]:visible').count(),0,'Disclosure excludes Switch');
     await page.fill('#find','no-such-family');
     assert.ok(await page.locator('#no-results').isVisible());
-    await page.press('#find','Escape');
+    // A synthetic event omits Chromium’s built-in search reset and exercises our fallback.
+    await page.dispatchEvent('#find','keydown',{ key:'Escape' });
     assert.equal(await page.locator('#contents a:visible').count(),names.length + 1);
     await page.fill('#find','switch');
     await page.locator('#contents a:visible').click();

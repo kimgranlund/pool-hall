@@ -72,7 +72,7 @@ export function callLessonHint(m) {
 /** The welcome's device line. */
 const DEVICE_LINE = { desk: 'Hints for mouse and keyboard', keys: 'Hints for keyboard only', touch: 'Hints for touch' };
 
-/** The lit circle: its hole is HOLE px across at scale 1 (index.html, .obspot), and never smaller than that. */
+/** The lit circle: its hole is HOLE px across at scale 1 (styles/game.css, .obspot), and never smaller than that. */
 const HOLE = 32;
 /** Room round the balls and marks in the circle, in ball radii. */
 const SPOT_PAD = 4;
@@ -135,7 +135,11 @@ export function createOnboardingView(els) {
     screenShown = s;
     const entry = s === 'welcome' || s === 'resume';
     if (welcome) welcome.hidden = !entry;
+    // The card shares the table frame. Leave the About link and write-up
+    // available while the separate game controls cannot change the shot.
     putAttr(table, 'inert', entry ? '' : null);
+    for (const node of doc.querySelectorAll('.game > :not(.center, .left, h1)'))
+      putAttr(node, 'inert', entry ? '' : null);
     if (setup) {
       setup.hidden = s !== 'setup';
       if (s === 'setup') setup.showModal();

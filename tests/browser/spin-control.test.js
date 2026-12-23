@@ -30,7 +30,9 @@ test('spin control: tip, dial, scroll and two-finger swipe', async () => {
     await page.keyboard.press('ArrowRight');
     const start = await st(page);
     assert.equal(start.b, 0.05*0.1); assert.equal(start.a, 0.05);
-    await page.waitForFunction(() => document.querySelector('#tipx').getAttribute('aria-valuetext')?.includes('top 0.005 R'));
+    // wait for the render after both presses: the one after Shift+ArrowUp alone already reads "top 0.005 R"
+    await page.waitForFunction(() => { const t = document.querySelector('#tipx').getAttribute('aria-valuetext') ?? ''; return t.includes('top 0.005 R') && t.includes('right'); });
+    assert.match(await page.locator('#tipx').getAttribute('aria-valuetext'), /right 0.050 R, top 0.005 R/);
     assert.match(await page.locator('#tipy').getAttribute('aria-valuetext'), /right 0.050 R/);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'raisecue', 'one tab leaves the two-axis pad for the first available angle step');

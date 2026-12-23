@@ -48,7 +48,7 @@ The repo's own checks
 - `charts.test.js`: plants a stale chart, an unknown chart and a broken series and checks `tools/charts.js` reports each; checks the measured ranges the charts draw against their sources, and the browser-test count against a planted folder.
 - `check-context.test.js`: plants route, index, README and retired-label drift and checks `tools/check-context.js` reports each.
 - `repo-context.test.js`: `CLAUDE.md` loads `AGENTS.md`; every skill has a name and a description.
-- `pr-gate.test.js`: every case the merge gate holds back (a Kim path).
+- `pr-gate.test.js`: every case the merge gate holds back, and each way an approval is stale or unproven (a Kim path).
 
 Shared
 - `helpers.js`: shared physics helpers (`P`, `check`, `run`, `solo`, `hasEvent`) and `recordRefusal`, which guards the golden re-record (a Kim path).

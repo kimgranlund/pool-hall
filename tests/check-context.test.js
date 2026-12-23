@@ -68,6 +68,16 @@ const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
     v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['bumper'];
     writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'src/rng.js'), '\n// bumper\n');
   }, /src\/rng\.js:\d+: retired label "bumper"/],
+  ['a retired label in a stylesheet under styles/', dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['fender'];
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'styles/components/button.css'), '\n/* fender */\n');
+  }, /styles\/components\/button\.css:\d+: retired label "fender"/],
+  ['a concept whose label appears only in a stylesheet', dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    v.concepts.push({ id: 'fender', prefLabel: 'fender', definition: 'A planted concept.', scheme: v.concepts[0].scheme });
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'styles/components/button.css'), '\n.fender { color: inherit }\n');
+  }, /vocabulary\.json fender: no file under src\/, index\.html or the docs uses any of its labels/],
 ]);
 for (const [name, plant, expect] of faults) test(`fails when ${name}`, () => {
   const r = runPlanted(plant); assert.equal(r.code, 1, r.out); assert.match(r.out, expect);

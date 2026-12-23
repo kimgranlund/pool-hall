@@ -61,7 +61,8 @@ Rules for changes:
   gets the independent review first: the `reviewer` agent (`.claude/agents/reviewer.md`, Fable, read-only) given the
   diff and not your conclusions; fix or answer what it finds, then add the `reviewed` label (a later push takes it off). The gate holds anything
   under its Kim paths (CI, the agents' rules, dependencies, the golden fixture and shot-link version) as `needs Kim`;
-  review those the same way, then ask Kim to merge. Commit and push work in progress on long tasks, as a draft.
+  review those the same way, add `reviewed`, then ask Kim to add `kim-approved` (it then merges itself on green) or to
+  merge. Never add or remove `kim-approved`: only Kim does (docs/merging.md). Commit and push work in progress on long tasks, as a draft.
 - Never use a `*_API_KEY` environment variable to call a model (Fable included) for reviews or development work. Those keys
   are for the game's runtime only (Kim, 2026-12-15).
 - Skills: `.claude/skills/verify` before calling work done; `.claude/skills/profile-break` for any rendering change.
