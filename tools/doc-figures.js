@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { figures, breakTiming, charts } from './figures.js';
 import { fillCharts } from './charts.js';
-import { COUNTS_FILE, readCounts } from './test-counts.js';
+import { COUNTS_FILE, notOk, readCounts } from './test-counts.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docPath = root + 'doc.html';
@@ -28,10 +28,13 @@ function counts() {
 /** Run the counted files and read the same record from the run's output. */
 function runSuites() {
   console.log(`no usable ${COUNTS_FILE} from npm test; running the ${SUITES.length} counted test files`);
-  const r = spawnSync(process.execPath, ['--test', '--test-reporter=./tools/test-counts.js', ...SUITES.map(f => `tests/${f}.test.js`)], { cwd: root, encoding: 'utf8' });
+  const env = { ...process.env }; delete env.NODE_OPTIONS; delete env.NODE_TEST_CONTEXT;   // a whole run of its own
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=./tools/test-counts.js', ...SUITES.map(f => `tests/${f}.test.js`)], { cwd: root, encoding: 'utf8', env });
   const got = r.status === 0 ? readCounts(root, r.stdout, SUITES) : null;
-  if (!got) throw new Error(`could not count the checks (exit ${r.status}): run npm test and fix what fails before documenting counts\n${r.stderr}`);
-  return got;
+  if (got) return got;
+  throw new Error(r.status === 0
+    ? `the tests passed but left no usable counts: a file changed while they ran, or this Node (${process.version}) reports no test:summary per file (Node 22.12 or later does)`
+    : `could not count the checks: ${notOk(r.stdout, SUITES).map(f => `tests/${f}.test.js`).join(', ') || `node --test exit ${r.status}`} failed; run npm test and fix it before documenting counts\n${r.stderr}`);
 }
 
 /**

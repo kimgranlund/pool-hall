@@ -56,7 +56,7 @@ test('drafts wait', () => assert.equal(decide(pr({ draft: true }), ['src/view/hu
 
 test('every deep path raises the lane', () => {
   for (const f of ['src/physics/params.js', 'src/rules/outcome.js', 'src/contracts.d.ts', 'tools/check-context.js', 'tools/doc-figures.js',
-    'tools/figures.js', 'tests/check-context.test.js', 'tests/boundaries.test.js', 'tests/repo-context.test.js'])
+    'tools/figures.js', 'tools/test-counts.js', 'tests/test-counts.test.js', 'tests/check-context.test.js', 'tests/boundaries.test.js', 'tests/repo-context.test.js'])
     assert.equal(decide(pr(), [f], true).lane, 'deep', f);
   for (const f of DEEP_PATHS) assert.deepEqual([decide(pr({ body: 'Lane: quick' }), [f], true).verdict, decide(pr(), [f], true).lane], ['wait', 'deep'], f);
 });

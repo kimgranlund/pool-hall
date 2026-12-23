@@ -47,6 +47,13 @@ export function readCounts(root, text, names) {
   return Object.fromEntries(names.map(n => [n, rec.counts[n].checks]));
 }
 
+/** The files among these that failed or did not finish in the recorded run. @param {string} text @param {string[]} names */
+export function notOk(text, names) {
+  /** @type {Counts} */ let rec;
+  try { rec = JSON.parse(text); } catch { return []; }
+  return names.filter(n => !rec.counts[n]?.ok);
+}
+
 /** The reporter: top-level checks per file, written once, when the run ends. @param {AsyncIterable<any>} source */
 export default async function* testCounts(source) {
   const root = process.cwd(), before = wholeRun(process.execArgv, process.env.NODE_OPTIONS) ? fingerprint(root) : null;

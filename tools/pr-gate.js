@@ -37,6 +37,7 @@ export const KIM_PATHS = [
 /** Paths that make a pull request deep: the engine, the referee, the shared types, and the checks CI runs. */
 export const DEEP_PATHS = [
   'src/physics/', 'src/rules/', 'src/contracts.d.ts', 'tools/check-context.js', 'tools/doc-figures.js', 'tools/figures.js',
+  'tools/test-counts.js', 'tests/test-counts.test.js',
   'tests/check-context.test.js', 'tests/boundaries.test.js', 'tests/repo-context.test.js',
 ];
 /** The CI jobs main's rules must require before anything merges itself. */
