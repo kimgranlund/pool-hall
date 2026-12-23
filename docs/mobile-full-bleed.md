@@ -74,7 +74,7 @@ The bleed layout applies when **player mode is on and the phone is a touch scree
 (pointer: coarse)`, viewport width ≤ 480 px and `vh/vw ≥ 1.6`. The entire rail width fits up to an aspect ratio of 2.64/1.5448 ≈ 1.709.
 
 It is limited to player mode because `.table` has `touch-action: none` and `.game` is `100dvh` with the write-up below it. A table that
-covers the whole viewport leaves no place to start a scroll down to the write-up. Player mode hides the write-up already (`index.html`,
+covers the whole viewport leaves no place to start a scroll down to the write-up. Player mode hides the write-up already (`styles/game.css`,
 `[data-player]`). Kim to confirm (#51). The proposal is also that an upright touch phone opens in player mode, as `#play` does today.
 
 Outside player mode, and on narrow windows without touch, PR 40's rule (`ROTATE_GAIN_PHONE`) stays as it is.

@@ -2,16 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { auditSheet } from '../design-system/css-audit.js';
-import { band, conventions, gameSheet, guideFiles, inventory, scope } from '../design-system/css-inventory.js';
+import { band, conventions, gameFile, guideFiles, inventory, scope } from '../design-system/css-inventory.js';
 import { sharedFiles } from '../design-system/style-sources.js';
 import { ownership } from '../design-system/css-ownership.js';
 import { componentIndex, components } from '../design-system/component-library.js';
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 const html = read('index.html');
-const game = gameSheet(html);
+const game = read(gameFile);
 const shared = sharedFiles(read('styles/shared.css'));
-const audit = inventory([...shared.map(file => [file,read(file)]), ['index.html',game],
+const audit = inventory([...shared.map(file => [file,read(file)]), [gameFile,game],
   ...guideFiles.map(f => [f,read('design-system/'+f)])]);
 
 // A global reset may exclude one or several shared controls in a single :not().
@@ -20,7 +20,7 @@ const withoutExclusions = selector => selector.replaceAll(/:not\(\.ui-[\w-]+(?:,
 test('The game and every guide page load shared foundations before local rules', () => {
   const files = readdirSync(new URL('../styles/', import.meta.url), {recursive:true})
     .filter(f => f.endsWith('.css') && f !== 'shared.css').map(f => 'styles/' + f);
-  assert.deepEqual([...shared].sort(), files.sort(), 'Cover every shared sheet once');
+  assert.deepEqual([...shared,gameFile].sort(), files.sort(), 'Cover every game and shared sheet once');
   assert.equal(shared[0], 'styles/layers.css');
   const pages = readdirSync(new URL('../design-system/', import.meta.url)).filter(f => f.endsWith('.html'));
   for (const file of ['index.html', ...pages.map(name => 'design-system/' + name)]) {
@@ -31,7 +31,8 @@ test('The game and every guide page load shared foundations before local rules',
     const path = file === 'index.html' ? 'styles/shared.css' : '../styles/shared.css';
     assert.equal(links[0],path,file);
     assert.equal(links.filter(href => href === path).length,1,file);
-    if (file === 'index.html') assert.ok(html.indexOf(path) < html.indexOf('<style>'));
+    if (file === 'index.html') assert.deepEqual(links,[path,gameFile]);
+    else assert.ok(!links.some(link => link.endsWith(gameFile)),file);
   }
 });
 
@@ -54,7 +55,7 @@ test('Select owns the field, native states and caret across all game examples', 
   // Local layouts size the wrapper and the optional glass theme changes paint.
   // The standalone library and the game no longer supply their own picker rules.
   const copies = audit.rows.filter(r => /\.picker(?![\w-])/.test(r.selector) ||
-    (['index.html','standalone-controls.css'].includes(r.file) &&
+    ([gameFile,'standalone-controls.css'].includes(r.file) &&
       /^(?:select\b|\.ui-select__input\b|\.ui-select:{1,2}|\.ui-field select\b)/.test(r.selector)));
   assert.deepEqual(copies.map(row => row.file + ' ' + row.selector),[]);
 
@@ -76,7 +77,7 @@ test('Both Tabs layouts and all Settings tab states use shared rules', () => {
     assert.ok(rules.some(row => row.selector.replaceAll(/["']/g,'').includes(fragment)),fragment);
   }
   // Settings can position the strip, but the buttons and their states belong to Tabs.
-  const copies = audit.rows.filter(row => ['index.html','standalone-controls.css'].includes(row.file) &&
+  const copies = audit.rows.filter(row => [gameFile,'standalone-controls.css'].includes(row.file) &&
     /\.settabs\s+(?:>\s*)?button|\.ui-track\[role=["']?tablist|^\.ui-tabs(?:\b|__tab)/.test(row.selector));
   assert.deepEqual(copies.map(row => row.file + ' ' + row.selector),[]);
 
@@ -103,7 +104,7 @@ test('Opponent radios and replay speed buttons share the Segmented control style
     assert.ok(rules.some(row => row.selector.replaceAll(/["']/g,'').includes(fragment)),fragment);
   }
   // The replay layout may hide .rates. Neither host should draw the track or its items.
-  const copies = audit.rows.filter(row => ['index.html','standalone.css','standalone-controls.css'].includes(row.file) &&
+  const copies = audit.rows.filter(row => [gameFile,'standalone.css','standalone-controls.css'].includes(row.file) &&
     /\.ui-track\b|\.obseg\b|#replay \.rates\b|\.ui-segmented(?:\b|__)/.test(withoutExclusions(row.selector)));
   assert.deepEqual(copies.map(row => row.file + ' ' + row.selector),[]);
 
@@ -145,7 +146,7 @@ test('Button shares sizes, variants and states while other controls keep their o
   // interaction states must not reappear in either unlayered stylesheet.
   const copies = audit.rows.filter(row =>
     (row.file === 'standalone-controls.css' && /\.ui-button\b/.test(withoutExclusions(row.selector))) ||
-    (row.file === 'index.html' && /^(?:(?:#obsetup|#obwelcome|\.endacts) \.primary|#choiceshow|#endshow)/.test(row.selector) &&
+    (row.file === gameFile && /^(?:(?:#obsetup|#obwelcome|\.endacts) \.primary|#choiceshow|#endshow)/.test(row.selector) &&
       row.declarations.some(d => /^(?:background|color|border)/.test(d.property))));
   assert.deepEqual(copies.map(row => row.file + ' ' + row.selector),[]);
 
@@ -178,7 +179,7 @@ test('All four game steppers share the same layouts and Button states as the lib
   }).sort(),['pair','pair','power','value']);
   const copies = audit.rows.filter(row =>
     (row.file === 'standalone-controls.css' && row.selector.includes('.ui-stepper')) ||
-    (row.file === 'index.html' && /\.(obstepper|angle-steps|replay-steps)\b|#stroke-actions\b/.test(row.selector) &&
+    (row.file === gameFile && /\.(obstepper|angle-steps|replay-steps)\b|#stroke-actions\b/.test(row.selector) &&
       /\b(button|output)\b/.test(row.selector) && row.declarations.some(d => d.property !== 'display')));
   assert.deepEqual(copies.map(row => row.selector),[]);
 });
@@ -195,9 +196,9 @@ test('Menu owns the open panel and its keyboard ring, including toolbar overflow
       row.selector.includes(':focus-visible') && row.declarations.some(d => d.property === 'outline' && d.value !== 'none')));
   }
   const copies = audit.rows.filter(row =>
-    (['standalone-controls.css','index.html'].includes(row.file) &&
+    (['standalone-controls.css',gameFile].includes(row.file) &&
       /\.ui-(options|menu)(?:\b|__)/.test(withoutExclusions(row.selector))) ||
-    (row.file === 'index.html' && /#moremenu\b(?!:not\(:popover-open\))/.test(row.selector) &&
+    (row.file === gameFile && /#moremenu\b(?!:not\(:popover-open\))/.test(row.selector) &&
       row.declarations.some(d => /^(?:outline|background|color|box-shadow|border-radius)/.test(d.property))) ||
     (row.file === 'styles/components/toolbar.css' && row.selector.startsWith('.ui-toolbar__panel:')));
   assert.deepEqual(copies.map(r => r.selector),[]);
@@ -221,7 +222,7 @@ test('Toolbar groups share one focus ring and compose the game’s icon buttons'
     row.declarations.some(d => d.property === 'outline' && d.value !== 'none')));
   const copies = audit.rows.filter(row =>
     (row.file === 'standalone-controls.css' && /\.ui-toolbar(?:\b|__)/.test(withoutExclusions(row.selector))) ||
-    (row.file === 'index.html' && /\.toolbar\b/.test(row.selector) &&
+    (row.file === gameFile && /\.toolbar\b/.test(row.selector) &&
       row.declarations.some(d => /^(?:outline|background|color)/.test(d.property))));
   assert.deepEqual(copies.map(row => row.file + ' ' + row.selector),[], 'Keep toolbar paint in the shared component');
 
@@ -245,11 +246,11 @@ test('CSS inventory covers every local guide stylesheet and preserves game lines
   const files = readdirSync(new URL('../design-system/', import.meta.url)).filter(f => f.endsWith('.css'));
   assert.deepEqual([...guideFiles].sort(), files.sort());
   assert.ok(guideFiles.every(f => audit.rows.some(row => row.file === f)));
-  const row = audit.rows.find(r => r.selector === '.set' && r.file === 'index.html');
-  assert.match(html.split('\n')[row.line-1], /^\.set\s*\{/);
+  const row = audit.rows.find(r => r.selector === '.set' && r.file === gameFile);
+  assert.match(game.split('\n')[row.line-1], /^\.set\s*\{/);
   const select = audit.rows.find(r => r.selector === '.ui-select' && r.file === 'styles/components/select.css');
   assert.match(read(select.file).split('\n')[select.line-1], /^\s*\.ui-select\s*\{/);
-  assert.equal((html.match(/<style>/g) || []).length,1,'Update the inline stylesheet reader before splitting the game');
+  assert.doesNotMatch(html, /<style\b/i, 'Keep game CSS visible to the source readers');
 });
 
 test('CSS audit handles groups, nesting, zero-weight context and the strongest argument', () => {
@@ -318,7 +319,7 @@ test('Every component points to real guide and game selectors and examples', () 
 test('New CSS uses the shared cascade and low-weight selectors', () => {
   const layers = read('styles/layers.css').match(/@layer\s+([^;]+)/)[1].split(/,\s*/);
   assert.deepEqual(layers,['reset','tokens','base','materials','components','patterns','layout','themes','utilities']);
-  const oldSheets = new Set(['index.html','colour-balls.css','colours.css','components.css','game-glass.css',
+  const oldSheets = new Set([gameFile,'colour-balls.css','colours.css','components.css','game-glass.css',
     'glass.css','guide.css','icons.css','interaction.css','materials.css','reference.css','sound-design.css',
     'standalone-controls.css','standalone-geometry.css','standalone-glass.css','standalone-spatial.css',
     'standalone-surfaces.css','standalone.css','type-faces.css','typography.css']);

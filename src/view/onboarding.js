@@ -72,7 +72,7 @@ export function callLessonHint(m) {
 /** The welcome's device line. */
 const DEVICE_LINE = { desk: 'Hints for mouse and keyboard', keys: 'Hints for keyboard only', touch: 'Hints for touch' };
 
-/** The lit circle: its hole is HOLE px across at scale 1 (index.html, .obspot), and never smaller than that. */
+/** The lit circle: its hole is HOLE px across at scale 1 (styles/game.css, .obspot), and never smaller than that. */
 const HOLE = 32;
 /** Room round the balls and marks in the circle, in ball radii. */
 const SPOT_PAD = 4;

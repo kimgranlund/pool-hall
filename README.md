@@ -31,7 +31,7 @@ src/rng.js           the seeded random source
 tests/               node --test suites; tests/browser/ needs Chromium (Playwright)
 tools/               the checks npm run verify runs, the merge gate, and the benches and profilers
 docs/                guides AGENTS.md routes to (adding a game, merging, the brand, the Thumb geometry, the phone layout)
-styles/              shared CSS entry, layers, foundations and components for the game and guide
+styles/              game.css for game layout and the write-up, shared.css for game and guide components
 design-system/       local brand and product reference, live table example and token inventory
 .github/             CI, the PR gate, CI-on-main, Pages and stale workflows, the PR template, the ruleset for main
 .claude/             rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md

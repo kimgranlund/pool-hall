@@ -42,7 +42,7 @@ Serve the repository root over HTTP and open [the reference](index.html). Start 
 - `interface.js` — Control dimensions and interactive game states.
 - `component-library.js` — Component names, their live examples, production selectors, game states and usage guidance.
 - `components.html` — Standalone component reference with a searchable index and a mobile jump menu.
-- `standalone.js` — Group and render the standalone states at native size, track navigation and reset controls.
+- `standalone.js` — Render the native-size examples, derive the inventory, search by controls and tokens, and reset previews.
 - `standalone.css` — Page layout, responsive specimen rows and focus previews.
 - `standalone-geometry.js` — Measured anatomy comparisons for starting controls.
 - `standalone-geometry.css` — Anatomy drawings and geometry guidelines.

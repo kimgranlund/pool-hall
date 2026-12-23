@@ -1,3 +1,5 @@
+export const gameFile = 'styles/game.css';
+
 // The game and guide link shared.css directly. The source inspector, tests
 // and isolated examples need the same import order with the original text.
 export function sharedFiles(text) {
@@ -18,8 +20,13 @@ export function readShared() {
   });
 }
 
-export async function gameCss(game) {
-  return [...(await readShared()).values(), game.querySelector('style').textContent].join('\n');
+let local;
+export function readGame() {
+  return local ??= source(gameFile);
+}
+
+export async function gameCss() {
+  return [...(await readShared()).values(), await readGame()].join('\n');
 }
 
 // Shadow roots need the reset too. Constructed sheets ignore @import.
@@ -27,7 +34,7 @@ const sheets = new WeakMap();
 export async function gameStyles(game) {
   if (!sheets.has(game)) {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(await gameCss(game));
+    sheet.replaceSync(await gameCss());
     sheets.set(game, sheet);
   }
   return sheets.get(game);

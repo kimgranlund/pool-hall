@@ -7,6 +7,8 @@ Read [brand](../docs/brand.md), [Thumb](../docs/geometry.md) and the [phone plan
 
 ## Decisions
 
+- Derive the [inventory](PLAN.md#component-inventory-and-reconciliation) from the initial specimens, component index, ownership notes and direct references to manifest tokens in each shared file. Keep runtime properties separate. Exact family names take precedence in search. Preserve mobile access through the picker and native disclosures.
+
 - Keep dialog review steps separate from the live recipes. Count a shared change once and link every affected moment. The broader state index stays free of review labels. Use cssDimensions in [guide-style.js](guide-style.js) for layout measurements so preview zoom never changes their pixel space.
 - [Dialog moments](patterns.html#dialogs) reuses the game state recipes and both device frames. Keep the two bookmark formats distinct so stepping through dialogs stays in that collection. Include the buttons that reopen decisions and results. Rotate the existing phone frame to check folded match stats without changing the result. Check the collection against visible game panels with `node design-system/states-check.js`.
 

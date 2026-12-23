@@ -4,14 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { gameSheet } from '../design-system/css-inventory.js';
+import { gameFile } from '../design-system/css-inventory.js';
 import { sharedFiles } from '../design-system/style-sources.js';
 
 const root = new URL('../', import.meta.url);
 const read = (/** @type {string} */ p) => readFileSync(new URL(p, root), 'utf8');
 const page = read('index.html');
 const shared = sharedFiles(read('styles/shared.css')).map(read);
-const css = [...shared, gameSheet(page)].join('\n');
+const css = [...shared, read(gameFile)].join('\n');
 const doc = read('doc.html');
 /** @type {{ groups: { id: string, panel: string | null }[], tokens: { name: string, group: string, value: string, role: string }[], runtime: { name: string, set: string, role: string }[], material: { selectors: string[] } }} */
 const manifest = JSON.parse(read('tokens.json'));
@@ -90,8 +90,7 @@ function audit(css, doc, m, js, html = page) {
   for (const s of material) if (!seen.has(s)) out.push(`tokens.json material: no rule in game CSS has selector ${s}`);
 
   // the write-up's inline styles use tokens too
-  const body2 = html.slice(html.indexOf('</style>'));
-  for (const [f, text] of /** @type {const} */ ([['doc.html', doc], ['index.html', body2]])) {
+  for (const [f, text] of /** @type {const} */ ([['doc.html', doc], ['index.html', html]])) {
     for (const [, s] of text.matchAll(/style="([^"]*)"/g)) for (const [re, what] of LITERAL) { const hit = /** @type {RegExp} */ (re).exec(s); if (hit) out.push(`${f} style="${s}" uses ${what}`); }
     for (const [a] of text.matchAll(/\s(fill|stroke|color|stop-color)="(?!none|currentColor|url\()[^"]+"/g)) out.push(`${f}:${a.trim()} is a literal colour attribute; use a class and a token`);
   }

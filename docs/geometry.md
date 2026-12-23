@@ -16,7 +16,7 @@ and drops the number, so the number lives in one place.
 `tests/tokens.test.js` fails a token that no rule, write-up or script uses, so the Thumb tokens cannot land ahead of
 the chrome that uses them. Each view thread adds the tokens its surface needs to `tokens.json` and the `:root` rule of
 `styles/foundations/tokens.css` in the same pull request as the restyle. Load `styles/shared.css` first.
-The remaining rules in `index.html` take precedence over normal layered declarations.
+The remaining rules in `styles/game.css` take precedence over normal layered declarations.
 
 ## The values and their tokens
 
@@ -77,7 +77,7 @@ Thumb fits them this way:
   segments with the pressed one in ivory. Each segment's hit area (`::before`) reaches into the track's padding and half
   the gap, so it is 44 px tall and its width plus 4. `#replay` is at least 138 px wide so that width is 44 too.
 - In landscape at 520 px high or less, the right column is 226 px wide. The three speed targets are about
-  73 × 44 px each. The later landscape rule in [index.html](../index.html) overrides the earlier 124 px limit.
+  73 × 44 px each. The later landscape rule in [game.css](../styles/game.css) overrides the earlier 124 px limit.
 - The scrub bar's box is 44 px tall; its track stays thin.
 - The power bar is a 48 px pill (44 before). The named spins in the full-bleed spin face are 48 px pills.
 - The full-bleed panels (the replay row and the spin face) take the 36 px panel corner. Their padding is that corner

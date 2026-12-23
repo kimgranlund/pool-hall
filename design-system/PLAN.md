@@ -7,10 +7,27 @@ The first reference follows one decision from the artwork into play. The yellow 
 | Section | Question it answers | Source of truth |
 | --- | --- | --- |
 | Brand | Where do the mark, colours, figures and voice belong? | [Rulebook](../docs/brand.md), [icon](../icon.svg), [link card](../social-preview.png), [card generator](../tools/social-preview.js), [ball sets](../src/view/scene.js) |
-| Product | How does a player recognise and operate something in context? | [Game markup and CSS](../index.html), [view](../src/view/INDEX.md), [input](../src/input/INDEX.md), [Thumb](../docs/geometry.md), [phone layout](../docs/mobile-full-bleed.md) |
-| Tokens | Which value controls it, and where is that checked? | [Manifest](../tokens.json), the game's root rule and [token audit](../tests/tokens.test.js) |
+| Product | How does a player recognise and operate something in context? | [Game markup](../index.html), [game CSS](../styles/game.css), [view](../src/view/INDEX.md), [input](../src/input/INDEX.md), [Thumb](../docs/geometry.md), [phone layout](../docs/mobile-full-bleed.md) |
+| Tokens | Which value controls it, and where is that checked? | [Manifest](../tokens.json), [shared token values](../styles/foundations/tokens.css) and [token audit](../tests/tokens.test.js) |
 
 Give each example one link, a purpose, the actual rendering, its states, the decision behind it and a test or a named manual check. Keep **shipped**, **approved**, **provisional** and **superseded** distinct. A passing test establishes behaviour. Approval needs a recorded choice.
+
+## Component inventory and reconciliation
+
+Open [UI components](components.html#button) and expand the counts under a family. The sheet lists the initial states, related game examples, direct token references and shared CSS. Counts include only the examples on that sheet. A game example can demonstrate several controls, such as a Radio inside a Segmented control. Check [ownership](architecture.html#css-owners) before combining rules.
+
+On desktop, search for a game label such as “Welcome action”, a variant such as “Disclosure” or a token such as `--ivory-hover`. On a phone, use the family picker. Compare the live result in [game states](patterns.html#components) and [dialog moments](patterns.html#dialogs). The phone width option checks wrapping. A real device is still needed for spoken feedback and touch ergonomics.
+
+| Family group | Shared behaviour | What stays with the host |
+| --- | --- | --- |
+| [Actions](components.html#button) | Button face, focus, hit area and temporary press. Toolbar and Menu group actions. | Placement and wrapping. Guard activation while waiting and keep keyboard focus available. |
+| [Selection](components.html#segmented-control) | Keep native radios, checkboxes and selects. Tabs manage panel focus. | Opponent uses radios, replay uses pressed buttons and settings display switches. A mixed checkbox stays in the guide. |
+| [Fields](components.html#input) | Labels, value alignment, focus and error treatment. | The game exposes read-only copying. Keep the angle limit and jump zone tied to the game. |
+| [Surfaces](components.html#dialog) | Group the heading, content and actions. Keep dialog focus inside until dismissal. | Position over the table, wrap actions at narrow widths and restore focus to the opener. |
+| [Feedback](components.html#status-message) | Pair colour with a text equivalent. Keep feedback near its trigger. | The game supplies scores, timing and announcements. Check speech on physical devices in [#157](https://github.com/kimgranlund/pool-hall/issues/157). |
+| [Spatial](components.html#play-area) | Keep target marks legible and both axis readings available. | The table owns projection, moving layers and edge placement. Profile a break on hardware in [#4](https://github.com/kimgranlund/pool-hall/issues/4). |
+
+Use [Button](components.html#button) as the first comparison. Check the primary and secondary Welcome actions in [both finishes](playground.html#glass). Hover changes an available action. During a shot the waiting face stays steady through hover and press. Keep the same target and visible keyboard focus. Follow the [testing guide](TESTING.md) for the smallest relevant development check.
 
 ## What the history changes
 
@@ -43,7 +60,7 @@ If originals become available, record creator, date, round, source, what was sel
 
 The guide now has [a playable shot](index.html#product), [live UI components](index.html#components) and [material studies](index.html#materials). The shot uses a seeded rack and live controller commands. This lets the referee see the shot, whereas opening a replay code alone would skip that step.
 
-The [light section of the write-up](../doc.html#light) distinguishes geometric and drawn shadows. [Ball lighting](../src/view/balls.js) uses a penumbra of four times the lamp diameter times centre height divided by lamp height. The [game CSS](../index.html) sets the lamp and contact cores to 11.4% and 25%. The study uses the shipped drawing. Other differences include the game log's mono face and the Sound and Pool hall ambience switches.
+The [light section of the write-up](../doc.html#light) distinguishes geometric and drawn shadows. [Ball lighting](../src/view/balls.js) uses a penumbra of four times the lamp diameter times centre height divided by lamp height. The [game CSS](../styles/game.css) sets the lamp and contact cores to 11.4% and 25%. The study uses the shipped drawing. Other differences include the game log's mono face and the Sound and Pool hall ambience switches.
 
 ### Components and iconography
 

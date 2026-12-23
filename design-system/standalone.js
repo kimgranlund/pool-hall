@@ -1,3 +1,5 @@
+import { ownership } from './css-ownership.js';
+import { readShared } from './style-sources.js';
 import { setupAnatomy } from './standalone-geometry.js';
 import { setupGlass } from './standalone-glass.js';
 import { el, icon } from './standalone-kit.js';
@@ -221,7 +223,33 @@ function populate(only) {
   }
 }
 
-export function build() {
+// Describe the starting examples once. Interacting with a sample releases
+// its preview state, but the inventory should still describe the full set.
+function describe(section, name, sheets, manifest) {
+  const file = 'styles/components/' + section.id + '.css';
+  const refs = new Set([...sheets.get(file).matchAll(/var\(\s*(--[\w-]+)/g)].map(m => m[1]));
+  const tokens = manifest.tokens.filter(t => refs.has(t.name)).map(t => t.name);
+  const labels = selector => [...new Set([...section.querySelectorAll(selector)].map(n => n.textContent.trim()))];
+  const states = labels('.example > .state-name');
+  const variants = section.querySelectorAll('.variant').length;
+  const examples = section.querySelectorAll('.example').length;
+  const details = el('details','component-inventory');
+  const count = (n,word) => n + ' ' + word + (n === 1 ? '' : 's');
+  details.append(el('summary','',[count(variants,'variant'),count(examples,'example'),count(tokens.length,'token')].join(' · ')));
+  const list = el('dl');
+  for (const [title,values] of [['States',states],['In the game',componentIndex[name]],['Direct tokens',tokens]]) {
+    list.append(el('dt','',title),el('dd','',values.join(', ') || 'None'));
+  }
+  const source = el('a','',file);
+  source.href = '../' + file;
+  details.append(el('p','',ownership.find(item => item.name === name).note),list,source);
+  section.querySelector('.variants').before(details);
+  return [...labels('.variant h3'),...states,...componentIndex[name],...tokens].map(value => value.toLowerCase());
+}
+
+export async function build(manifest) {
+  const sheets = await readShared();
+  const keywords = new Map();
   const nav = $('contents'), jump = $('jump'), catalog = $('catalog');
   const overview = el('div'), anatomy = el('a','','Control anatomy');
   anatomy.href = '#anatomy';
@@ -281,6 +309,7 @@ export function build() {
   setWidth(new URLSearchParams(location.search).get('width') === 'phone');
   for (const name of Object.keys(componentIndex)) {
     const section = $(slug(name));
+    keywords.set(section,describe(section,name,sheets,manifest));
     const rows = section.querySelectorAll('.variant[id]');
     if (rows.length < 2) continue;
     const states = el('nav','input-states');
@@ -306,13 +335,21 @@ export function build() {
   };
   $('find').oninput = e => {
     const term = e.target.value.trim().toLowerCase();
-    for (const link of links.values()) link.hidden = !link.textContent.toLowerCase().includes(term);
+    const exact = [...links.values()].some(link => link.textContent.toLowerCase() === term);
+    for (const [section,link] of links) {
+      const title = link.textContent.toLowerCase();
+      link.hidden = exact ? title !== term : !title.includes(term) && !keywords.get(section)?.some(keyword => keyword.includes(term));
+    }
     for (const list of nav.children) list.hidden = !list.querySelector('a:not([hidden])');
     $('no-results').hidden = !!nav.querySelector('a:not([hidden])');
     nav.scrollTop = 0;
   };
   $('find').onkeydown = e => {
     if (e.key === 'Enter') nav.querySelector('a:not([hidden])')?.click();
+    if (e.key === 'Escape') {
+      e.target.value = '';
+      e.target.dispatchEvent(new Event('input'));
+    }
   };
   // Reflow the existing controls. Keep the first visible example in view
   // even when the sections above it gain several rows.

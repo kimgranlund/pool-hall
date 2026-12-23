@@ -1,5 +1,5 @@
-import { band, conventions, gameSheet, guideFiles, inventory, scope } from './css-inventory.js';
-import { readShared } from './style-sources.js';
+import { band, conventions, gameFile as game, guideFiles, inventory, scope } from './css-inventory.js';
+import { readShared, readGame } from './style-sources.js';
 import { ownership } from './css-ownership.js';
 import { components, componentId, componentIndex } from './component-library.js';
 
@@ -17,7 +17,6 @@ function link(text, href, cls) {
   return a;
 }
 const inspect = (text, params, cls) => link(text, '?' + new URLSearchParams(params) + '#css-rules', cls);
-const game = 'index.html';
 const scopes = [['game','Game'],['guide','Guide'],['shared','Shared']];
 const bands = ['0–1 class', '2 classes', '3+ classes', 'ID weight'];
 const filters = {
@@ -105,7 +104,7 @@ function summary({rows, blocks}, manifest, order, shared) {
     $('audit-sources').append(tr);
   }
   $('audit-scope').textContent = 'Shared covers the ' + shared.size + ' files imported by styles/shared.css. Game covers ' +
-    blocks.filter(b => b.file === game).length + ' rules in index.html. Guide covers ' + guideFiles.length +
+    blocks.filter(b => b.file === game).length + ' rules in styles/game.css. Guide covers ' + guideFiles.length +
     ' local stylesheets, including the glass experiment and this page. The manifest lists ' +
     manifest.tokens.length + ' design tokens and ' + manifest.runtime.length + ' runtime properties.';
   $('audit-bleed').textContent = blocks.filter(b => b.file === game && b.rows.some(r => r.selector.includes('data-bleed'))).length +
@@ -236,15 +235,15 @@ function explorer(rows) {
   draw();
 }
 
-export async function architecture(html, manifest) {
+export async function architecture(manifest) {
   async function read(path) {
     const response = await fetch(path);
     if (!response.ok) throw Error('Missing stylesheet ' + path);
     return response.text();
   }
-  const [shared,...sheets] = await Promise.all([readShared(),...guideFiles.map(read)]);
+  const [shared,local,...sheets] = await Promise.all([readShared(),readGame(),...guideFiles.map(read)]);
   const layers = shared.get('styles/layers.css');
-  const sources = new Map([...shared,[game,gameSheet(html)],...guideFiles.map((file,i) => [file,sheets[i]])]);
+  const sources = new Map([...shared,[game,local],...guideFiles.map((file,i) => [file,sheets[i]])]);
   const audit = inventory(sources);
   summary(audit,manifest,layers.match(/@layer\s+([^;]+)/)[1].split(/,\s*/),shared);
   explorer(audit.rows);

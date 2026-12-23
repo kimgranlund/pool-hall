@@ -23,9 +23,9 @@ import { callLessonHint, createOnboardingView } from './onboarding.js';
  *  the viewer's top bar, where the turned table is 6% shorter than a flat one (Kim, 2026-12-16: "Orientation on iPhone
  *  pro max should be vertical"); a 16:9 phone (360 x 640, a 344 x 304 column) still lies flat. */
 const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05, ROTATE_GAIN_PHONE = 0.85, PHONE_COLUMN = 480;
-/** The single-column layout: the same media query as index.html's "upright phones and narrow tablets" rule. */
+/** The single-column layout: the same media query as styles/game.css's "upright phones and narrow tablets" rule. */
 const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
-/** A phone on its side: index.html's short landscape layout (the toolbar beside the table) on a touch screen. A short
+/** A phone on its side: styles/game.css's short landscape layout (the toolbar beside the table) on a touch screen. A short
  *  desktop window is not one: it keeps the full gap under the table. */
 const SHORT = '(max-height:520px) and (orientation:landscape) and (pointer:coarse)';
 /** Rack outline corner radius, in ball radii: a little rounding, like a worn wooden rack frame. */
@@ -35,7 +35,7 @@ const RACK_CORNER = 0.6;
  *  where every pixel goes to the table, and 16 px on an upright phone, where the turned table is narrow and the score
  *  line under it needs the height. */
 const TRAY_GAP = 24, TRAY_GAP_SHORT = 6, TRAY_GAP_UPRIGHT = 16, TRAY_WALL = 4, TRAY_SLOTS = 15;
-/** The score line's height, which is the trays' name row and its 3 px gap: --score-h in index.html, 28 px, and 17 px
+/** The score line's height, which is the trays' name row and its 3 px gap: --score-h in styles/game.css, 28 px, and 17 px
  *  (the row's height before, as the table needs every pixel) on a phone or a short window on its side (SMALL_SCORE, the
  *  same media query as the CSS). The score line
  *  is set larger, in the brand's type (Kim, 2026-12-16: "this text should be bigger and use the design"). */
@@ -224,13 +224,13 @@ export function createView(els) {
     const y = top + down + trayGap(), rowLeft = (box.w - row)/2;
     trayLayout = bleed ? null : { len: row/2 - 4 - TRAY_INSET, r: rT, at: [{ x: rowLeft + TRAY_INSET, y }, { x: rowLeft + row/2 + 4, y }] };
     // the score line runs along the trays' label row, across the table's width (or SCORE_ROW, under a narrow turned table)
-    // (in full bleed index.html places it at the top of the screen, shown with the controls)
+    // (in full bleed styles/game.css places it at the top of the screen, shown with the controls)
     if (els.score) {
       const sc = els.score.style;
       if (bleed) { sc.left = sc.top = sc.width = ''; sc.display = ''; }
       else { sc.left = rowLeft + 'px'; sc.top = y + 'px'; sc.width = row + 'px'; sc.display = trays ? '' : 'none'; }
     }
-    // a lesson's key strip stands in for the score line and trays, on their row (full bleed: index.html pins it low)
+    // a lesson's key strip stands in for the score line and trays, on their row (full bleed: styles/game.css pins it low)
     if (strip) { const st = strip.style; st.left = bleed ? '' : rowLeft + 'px'; st.top = bleed ? '' : y + 'px'; st.width = bleed ? '' : row + 'px'; }
     // the cushion noses on screen, for the chrome that lines up with them (the end card's show button, the score line, the toolbar)
     if (vpMeta && builtBleed !== bleed) vpMeta.setAttribute('content', bleed ? vpPlain + ', viewport-fit=cover' : vpPlain);

@@ -18,7 +18,7 @@
   (`.take`), a figure or key figures (`.glance`), at most three short paragraphs, an evidence table (`.evidence`:
   claim, how sure, source, checked by; a table of plain facts, such as which cue a stroke gets, is `.facts`), and an "Edge cases and history" note (`details.notes`). Confidence marks go in
   the table's column rather than mid-sentence, and history ("before issue #N…") goes in the note. Where sources
-  disagree, the disagreement stays visible in a `.callout`. The components are styled in `index.html` with tokens only.
+  disagree, the disagreement stays visible in a `.callout`. The components are styled in `styles/game.css` with tokens only.
   Charts are drawn from engine series and checked like the figures (`tools/charts.js`, `tools/CONTEXT.md`).
   Section order follows the reader: what the game does (physics, numbers, rendering, table and rules, the computer
   opponent), then how we know (validation), then how the code is built (architecture), because a player reads from the
