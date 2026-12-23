@@ -1,6 +1,6 @@
 // The controls in the full-bleed layout (docs/mobile-full-bleed.md): the score line and the toolbar are hidden until a tap
 // on the table, the H key or the Score and toolbar button shows them, and they get out of the way when a press on the table does
-// something (aims, places the cue ball, begins a stroke, calls). The state is data-controls="shown" on .game; index.html's
+// something (aims, places the cue ball, begins a stroke, calls). The state is data-controls="shown" on .game; styles/game.css's
 // [data-bleed] rules do the showing. Ball and pocket taps also work with a mouse in the standard layout.
 // A tap on the cue ball opens the spin face instead (step 4b): the spin control, beside the ball, with the named spins;
 // data-face="open" on .game, placed by --fx and --fy. A tap anywhere else on the table, a press that does something, H,

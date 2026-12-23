@@ -244,7 +244,7 @@ function describe(section, name, sheets, manifest) {
   source.href = '../' + file;
   details.append(el('p','',ownership.find(item => item.name === name).note),list,source);
   section.querySelector('.variants').before(details);
-  return [...labels('.variant h3'),...states,...componentIndex[name],...tokens].join(' ').toLowerCase();
+  return [...labels('.variant h3'),...states,...componentIndex[name],...tokens].map(value => value.toLowerCase());
 }
 
 export async function build(manifest) {
@@ -338,7 +338,7 @@ export async function build(manifest) {
     const exact = [...links.values()].some(link => link.textContent.toLowerCase() === term);
     for (const [section,link] of links) {
       const title = link.textContent.toLowerCase();
-      link.hidden = exact ? title !== term : !title.includes(term) && !keywords.get(section)?.includes(term);
+      link.hidden = exact ? title !== term : !title.includes(term) && !keywords.get(section)?.some(keyword => keyword.includes(term));
     }
     for (const list of nav.children) list.hidden = !list.querySelector('a:not([hidden])');
     $('no-results').hidden = !!nav.querySelector('a:not([hidden])');

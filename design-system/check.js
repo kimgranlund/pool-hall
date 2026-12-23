@@ -257,6 +257,32 @@ async function glassCheck(page, touch) {
       const style = getComputedStyle(node);
       return [style.backgroundImage,style.backgroundColor,style.boxShadow];
     });
+    // Compare the two finishes without a real hover or an active shot.
+    await page.mouse.move(0,0);
+    for (const [i,finish] of ['shared','glass'].entries()) {
+      const card = host.locator('iframe').nth(i).contentFrame().locator('#obwelcome');
+      for (const variant of ['primary','secondary']) {
+        const button = card.locator('[data-variant=' + variant + ']');
+        for (const state of ['enabled','aria-disabled','disabled']) {
+          const [rest,hover] = await button.evaluate((node,state) => {
+            const copy = node.cloneNode(true);
+            if (state !== 'enabled') copy.setAttribute(state,'true');
+            node.after(copy);
+            const face = () => {
+              const s = getComputedStyle(copy);
+              return [s.backgroundImage,s.backgroundColor,s.boxShadow];
+            };
+            const rest = face();
+            copy.dataset.look = 'hover';
+            const hover = face();
+            copy.remove();
+            return [rest,hover];
+          },state);
+          const compare = state === 'enabled' ? assert.notDeepEqual : assert.deepEqual;
+          compare(hover,rest,[finish,variant,state,'pinned hover'].join(' '));
+        }
+      }
+    }
     const start = welcome.locator('[data-ob=begin]');
     for (const button of [start,welcome.locator('[data-ob=skip]')]) {
       await page.mouse.move(0,0);
@@ -286,6 +312,7 @@ async function glassCheck(page, touch) {
       try { assert.deepEqual(await face(button),waiting,action + ' waiting press'); }
       finally { await page.mouse.up(); }
     }
+    await welcome.evaluate(node => node.ownerDocument.defaultView.__pool.controller.setTimeScale(1));
   }
   await page.selectOption('#glass-scene','setup');
   await ready('setup');
@@ -661,7 +688,8 @@ async function standaloneCheck(page, touch) {
     }
     await page.fill('#find','no-such-family');
     assert.ok(await page.locator('#no-results').isVisible());
-    await page.press('#find','Escape');
+    // A synthetic event omits Chromium’s built-in search reset and exercises our fallback.
+    await page.dispatchEvent('#find','keydown',{ key:'Escape' });
     assert.equal(await page.locator('#contents a:visible').count(),names.length + 1);
     await page.fill('#find','switch');
     await page.locator('#contents a:visible').click();
