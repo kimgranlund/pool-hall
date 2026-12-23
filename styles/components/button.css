@@ -98,6 +98,7 @@
     color: var(--ivory);
   }
   .ui-button:where(.link:enabled:not([aria-disabled=true])[data-look=hover]) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
+  .ui-button:where(.link[data-variant=inverted]:enabled:not([aria-disabled=true])[data-look=hover]) { color: var(--bg); }
   .ui-button:where([aria-pressed=true]) {
     background: var(--segment);
     color: var(--inverse);
