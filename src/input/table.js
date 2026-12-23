@@ -12,7 +12,7 @@
 //   C + click a ball: call it     click a pocket mark: call it
 //   drag the cue ball with ball in hand: place it (it moves once the pointer has really moved, so a tap on it is still a tap)
 
-import { dropCue, markAt } from './controls.js';
+import { dropCue, markAt, setPlacement } from './controls.js';
 import { CUE_GRAB_PX, ELEV_PX, FINE, SPIN_PX, aimRotate, aimTurn, armPx, leverTurn, modsOf, onCueStick, pullDelta, radialPull, screenToWorldStep } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -39,7 +39,7 @@ export function bindTable(tableEl, c, view, sh) {
   };
 
   tableEl.addEventListener('pointerdown', e => {
-    if (sh.replaying() || tableEl.hasAttribute('data-placing')) return;
+    if (sh.replaying()) return;
     if (e.button !== 0 || drag) return;   // a second finger while one drives a drag changes nothing
     const id = e.pointerId;
     const m = c.model();
@@ -47,6 +47,15 @@ export function bindTable(tableEl, c, view, sh) {
     if (m.mode !== 'aim') return;
     const { tool, fine } = sh.tool();
     const p = world(e);
+    // Placement owns the press even with a stroke modifier. bindControls
+    // captured it for a tap. A drag uses the same path as ordinary ball in hand.
+    const holdCue = () => {
+      drag = { kind: 'place', at: p, sx: e.clientX, sy: e.clientY, arm: armPx(e.pointerType), moving: false, id };
+    };
+    if (tableEl.hasAttribute('data-placing')) {
+      if (e.isPrimary) holdCue();
+      return;
+    }
     const pm = tool === 'aim' && !fine ? markAt(tableEl, e, m, p) : null;
     if (pm) {
       sh.acted();
@@ -66,7 +75,7 @@ export function bindTable(tableEl, c, view, sh) {
     tableEl.setPointerCapture(e.pointerId);
     if (tool === 'spin' || tool === 'angle') { if (c.beginAdjust()) { sh.acted(); drag = { kind: tool, px: e.clientX, py: e.clientY, id }; sh.lock(tool); } return; }
     // Ball in hand takes priority over pulling the cue with a finger.
-    if (tool !== 'power' && !fine && c.grabs(p[0], p[1])) { drag = { kind: 'place', at: p, sx: e.clientX, sy: e.clientY, arm: armPx(e.pointerType), moving: false, id }; return; }
+    if (tool !== 'power' && !fine && c.grabs(...p)) return holdCue();
     // Reserve the pointer now, but beginPull clears the previous power. Wait until the drag arms.
     if (tool === 'power' || (!fine && e.pointerType !== 'mouse' && onStick(e, p))) {
       if (!c.cuePos()) { view.status('Nothing to shoot right now.'); return; }
@@ -138,7 +147,13 @@ export function bindTable(tableEl, c, view, sh) {
       case 'place': {
         const p = world(e);
         if (!drag.moving) {
-          if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.arm || !c.beginPlace(drag.at[0], drag.at[1])) break;   // grabbed where it was pressed
+          if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.arm) break;
+          if (!c.beginPlace(...drag.at)) {
+            sh.acted();
+            drag = null;
+            view.status('Drag the cue ball or tap a spot.');
+            break;
+          }
           drag.moving = true; sh.acted(); tableEl.style.cursor = 'grabbing';
         }
         c.dragCue(p[0], p[1]); break;
@@ -167,6 +182,7 @@ export function bindTable(tableEl, c, view, sh) {
     else if (d.kind === 'spin' || d.kind === 'angle') c.endAdjust(cancelled);
     else if (d.kind === 'place' && d.moving) {
       if (release) dropCue(c, view, world(release), false); else c.endPlace(true);
+      if (tableEl.hasAttribute('data-placing')) setPlacement(tableEl, null);
       tableEl.style.cursor = '';
     }
     else if (d.kind === 'aim' && d.armed && cancelled) c.setAim(d.phi);
