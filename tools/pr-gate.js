@@ -76,18 +76,41 @@ export function rulesGuardMain(rules) {
   return rules.some(r => r.type === 'pull_request') && REQUIRED_CHECKS.every(c => checks.has(c));
 }
 
-/** The newest event that added the label, or null. @param {IssueEvent[]} events @param {string} name */
-const lastLabeled = (events, name) => events.filter(e => e.event === 'labeled' && e.label?.name === name)
+/** The newest event that added or removed the label, or null. @param {IssueEvent[]} events @param {string} name */
+const lastLabelEvent = (events, name) => events.filter(e => (e.event === 'labeled' || e.event === 'unlabeled') && e.label?.name === name)
   .reduce((/** @type {IssueEvent | null} */ last, e) => (!last || Date.parse(e.created_at) >= Date.parse(last.created_at) ? e : last), null);
 
+/** Issue events that can put a commit back at the head without a new CI run on it, or make the labels stale. */
+const HEAD_EVENTS = ['head_ref_force_pushed', 'reopened'];
+
 /**
- * When the head was last pushed, in ms: the newest CI pull_request run on that commit (GitHub stamps its created_at
- * when the push arrives). Null when CI has no run on it, so nothing can be dated against the head.
- * @param {CiRun[]} runs @param {string} sha
+ * When the head last changed, in ms: the newest CI pull_request run on that commit, or a later force-push or reopen
+ * (a force-push back to an older commit finds that commit's old runs). Null when CI has no run on the head, or a time
+ * is unreadable, so nothing can be dated against it.
+ * @param {CiRun[]} runs @param {string} sha @param {IssueEvent[]} events
  */
-export function headPushedAt(runs, sha) {
-  const times = runs.filter(r => r.event === 'pull_request' && r.head_sha === sha).map(r => Date.parse(r.created_at));
-  return times.length && times.every(Number.isFinite) ? Math.max(...times) : null;
+export function headPushedAt(runs, sha, events = []) {
+  const ci = runs.filter(r => r.event === 'pull_request' && r.head_sha === sha).map(r => Date.parse(r.created_at));
+  const times = [...ci, ...events.filter(e => HEAD_EVENTS.includes(e.event)).map(e => Date.parse(e.created_at))];
+  return ci.length && times.every(Number.isFinite) ? Math.max(...times) : null;
+}
+
+/** @param {unknown} evidence @returns {evidence is Evidence} */
+const readable = evidence => !!evidence && ['events', 'checks', 'ciRuns'].every(k => Array.isArray(/** @type {Record<string, unknown>} */ (evidence)[k]));
+
+/**
+ * The approval labels on the pull request that GitHub's record dates before the head: the workflow takes them off,
+ * so a push that the gate's own label removal missed (a later event cancelled that run) still clears them.
+ * @param {string} head @param {Set<string>} labels @param {Evidence | undefined} evidence
+ */
+export function staleApprovals(head, labels, evidence) {
+  if (!readable(evidence)) return [];
+  const pushedAt = headPushedAt(evidence.ciRuns, head, evidence.events);
+  if (pushedAt === null) return [];
+  return [REVIEWED_LABEL, APPROVED_LABEL].filter(name => {
+    const e = labels.has(name) ? lastLabelEvent(evidence.events, name) : null;
+    return e?.event === 'labeled' && Date.parse(e.created_at) <= pushedAt;
+  });
 }
 
 /**
@@ -97,10 +120,11 @@ export function headPushedAt(runs, sha) {
  */
 export function approvalFault(name, labels, events, pushedAt, kimOnly) {
   if (!labels.has(name)) return `no "${name}" label`;
-  const e = lastLabeled(events, name);
+  const e = lastLabelEvent(events, name);
   if (!e) return `no event shows who added "${name}"`;
+  if (e.event !== 'labeled') return `the newest event for "${name}" removed it`;
   if (pushedAt === null) return `no CI run shows when the head was pushed, so "${name}" cannot be dated against it`;
-  if (!(Date.parse(e.created_at) > pushedAt)) return `"${name}" was added before the head was pushed`;
+  if (!(Date.parse(e.created_at) > pushedAt)) return `"${name}" was added before the head was pushed or reopened`;
   if (!kimOnly) return null;
   if (e.actor?.login !== KIM_LOGIN || e.actor?.type !== 'User') return `"${name}" was added by ${e.actor?.login ?? 'an unknown account'}, not ${KIM_LOGIN}`;
   if (e.performed_via_github_app) return `"${name}" was added through the ${e.performed_via_github_app.slug ?? 'unknown'} app, which agents use`;
@@ -124,9 +148,8 @@ export function ciFaults(checks) {
  */
 export function heldFaults(head, labels, evidence, trust) {
   if (!labels.has(APPROVED_LABEL)) return [trust ? `waits for Kim to add "${APPROVED_LABEL}" or to merge` : 'waits for Kim to merge'];
-  if (!evidence || !Array.isArray(evidence.events) || !Array.isArray(evidence.checks) || !Array.isArray(evidence.ciRuns))
-    return ['no approval evidence was read'];
-  const pushedAt = headPushedAt(evidence.ciRuns, head);
+  if (!readable(evidence)) return ['no approval evidence was read'];
+  const pushedAt = headPushedAt(evidence.ciRuns, head, evidence.events);
   const faults = [approvalFault(REVIEWED_LABEL, labels, evidence.events, pushedAt, false),
     approvalFault(APPROVED_LABEL, labels, evidence.events, pushedAt, true)].filter(f => f !== null);
   if (!trust) faults.push(`the gate does not trust "${APPROVED_LABEL}" yet: agents can add it with Kim's own token (TRUST_KIM_APPROVED)`);
@@ -138,16 +161,17 @@ export function heldFaults(head, labels, evidence, trust) {
  * @param {string[][]} changes one entry per changed file: its path, then its old path when renamed
  * @param {boolean} guarded the default branch's rules require CI (rulesGuardMain)
  * @param {string} defaultBranch
- * @param {Evidence} [evidence] read only for a pull request held for Kim
+ * @param {Evidence} [evidence] dates the approvals: without it a held or deep pull request never merges itself
  * @param {boolean} [trust] TRUST_KIM_APPROVED unless a test sets it
- * @returns {{ verdict: Verdict, lane: Lane | null, reasons: string[] }}
+ * @returns {{ verdict: Verdict, lane: Lane | null, reasons: string[], stale: string[] }}
  */
 export function decide(pr, changes, guarded, defaultBranch, evidence, trust = TRUST_KIM_APPROVED) {
   const files = changes.flat().filter(Boolean);
   const declared = readLane(pr.body), labels = new Set(pr.labels.map(l => l.name));
   /** @type {string[]} */ const reasons = [];
-  if (pr.state !== 'open') return { verdict: 'skip', lane: declared, reasons: [`the pull request is ${pr.state}`] };
-  if (!declared) return { verdict: 'error', lane: null, reasons: ['the body has no "Lane: quick", "Lane: standard" or "Lane: deep" line'] };
+  const head = pr.head?.sha ?? '', stale = staleApprovals(head, labels, evidence);
+  if (pr.state !== 'open') return { verdict: 'skip', lane: declared, reasons: [`the pull request is ${pr.state}`], stale: [] };
+  if (!declared) return { verdict: 'error', lane: null, reasons: ['the body has no "Lane: quick", "Lane: standard" or "Lane: deep" line'], stale };
 
   const kimFiles = files.filter(f => matches(f, KIM_PATHS)), deepFiles = files.filter(f => matches(f, DEEP_PATHS));
   /** @type {Lane} */ let lane = declared;
@@ -162,13 +186,18 @@ export function decide(pr, changes, guarded, defaultBranch, evidence, trust = TR
   if (pr.draft) waits.push('draft');
   if (!guarded) waits.push(`main's rules do not yet require a pull request and the ${REQUIRED_CHECKS.join(' and ')} checks, so auto-merge would not wait for CI`);
   if (held) {
-    const faults = [...heldFaults(pr.head?.sha ?? '', labels, evidence, trust), ...waits];
-    if (faults.length) return { verdict: 'kim', lane, reasons: [...reasons, ...faults] };
-    return { verdict: 'auto', lane, reasons: [...reasons, `approved by Kim and reviewed on ${pr.head.sha.slice(0, 7)}, CI green: merges itself`] };
+    const faults = [...heldFaults(head, labels, evidence, trust), ...waits];
+    if (faults.length) return { verdict: 'kim', lane, reasons: [...reasons, ...faults], stale };
+    return { verdict: 'auto', lane, reasons: [...reasons, `approved by Kim and reviewed on ${head.slice(0, 7)}, CI green: merges itself`], stale };
   }
-  if (lane === 'deep' && !labels.has(REVIEWED_LABEL)) waits.push(`deep lane: waits for the "${REVIEWED_LABEL}" label, added after the independent review`);
-  if (waits.length) return { verdict: 'wait', lane, reasons: [...reasons, ...waits] };
-  return { verdict: 'auto', lane, reasons: [...reasons, `${lane} lane: merges itself when CI is green`] };
+  if (lane === 'deep') {
+    const fault = !labels.has(REVIEWED_LABEL) ? `waits for the "${REVIEWED_LABEL}" label, added after the independent review`
+      : !readable(evidence) ? 'no evidence was read to date the review'
+      : approvalFault(REVIEWED_LABEL, labels, evidence.events, headPushedAt(evidence.ciRuns, head, evidence.events), false);
+    if (fault) waits.push(`deep lane: ${fault}`);
+  }
+  if (waits.length) return { verdict: 'wait', lane, reasons: [...reasons, ...waits], stale };
+  return { verdict: 'auto', lane, reasons: [...reasons, `${lane} lane: merges itself when CI is green`], stale };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

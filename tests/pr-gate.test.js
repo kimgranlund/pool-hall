@@ -2,7 +2,10 @@
 // condition; the first case is the control that does merge, so a gate that holds everything also fails here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { decide as decideOn, readLane, rulesGuardMain, REQUIRED_CHECKS, KIM_PATHS, DEEP_PATHS, KIM_LOGIN, ACTIONS_APP_ID,
   TRUST_KIM_APPROVED } from '../tools/pr-gate.js';
 
@@ -67,7 +70,8 @@ test('deep paths raise the lane and wait for the reviewed label', () => {
   const d = decide(pr({ body: 'Lane: quick' }), ['src/physics/params.js'], true);
   assert.deepEqual([d.verdict, d.lane], ['wait', 'deep']);
   assert.equal(decide(pr({ body: 'Lane: deep' }), ['src/rules/outcome.js'], true).verdict, 'wait');
-  assert.equal(decide(pr({ body: 'Lane: deep', labels: ['reviewed'] }), ['src/rules/outcome.js'], true).verdict, 'auto');
+  assert.equal(decide(pr({ body: 'Lane: deep', labels: ['reviewed'] }), ['src/rules/outcome.js'], true, evidence()).verdict, 'auto');
+  assert.equal(decide(pr({ body: 'Lane: deep', labels: ['reviewed'] }), ['src/rules/outcome.js'], true).verdict, 'wait', 'no evidence to date the review');
   assert.equal(decide(pr({ body: 'Lane: deep' }), ['src/view/hud.js'], true).verdict, 'wait', 'a declared deep lane is kept');
 });
 
@@ -98,16 +102,29 @@ test('a held pull request without both approvals waits for Kim', () => {
 
 test('an approval taken off no longer counts, though its event remains; added again after the push it does', () => {
   for (const kept of [['needs Kim', 'reviewed'], ['needs Kim', 'kim-approved']]) assert.equal(held(kept).verdict, 'kim', kept.join(', '));
-  const readded = evidence({ events: [...evidence().events, { ...labeled('kim-approved', 13), event: 'unlabeled' }, labeled('kim-approved', 14)] });
-  assert.equal(held(BOTH, readded).verdict, 'auto');
+  const removed = { ...labeled('kim-approved', 13), event: 'unlabeled' };
+  assert.equal(held(BOTH, evidence({ events: [...evidence().events, removed, labeled('kim-approved', 14)] })).verdict, 'auto');
+  const d = held(BOTH, evidence({ events: [...evidence().events, removed] }));
+  assert.deepEqual([d.verdict, d.reasons.includes('the newest event for "kim-approved" removed it')], ['kim', true],
+    'a label whose newest event removed it does not count, even if the label list still shows it');
 });
 
-test('a push after either approval makes both stale', () => {
-  for (const ciRuns of [[pushed(5), pushed(11)], [pushed(13)], [pushed(12)]]) {
+test('a push after an approval makes that approval stale, and the gate takes it off', () => {
+  /** @type {[ReturnType<typeof pushed>[], string[]][]} */
+  const cases = [[[pushed(5), pushed(11)], ['reviewed']], [[pushed(13)], ['reviewed', 'kim-approved']], [[pushed(12)], ['reviewed', 'kim-approved']]];
+  for (const [ciRuns, stale] of cases) {
     const d = held(BOTH, evidence({ ciRuns }));
-    assert.equal(d.verdict, 'kim', JSON.stringify(ciRuns));
-    assert.ok(d.reasons.some(r => /was added before the head was pushed/.test(r)), d.reasons.join('; '));
+    assert.deepEqual([d.verdict, d.stale], ['kim', stale], JSON.stringify(ciRuns));
+    for (const l of stale) assert.ok(d.reasons.includes(`"${l}" was added before the head was pushed or reopened`), d.reasons.join('; '));
   }
+  assert.deepEqual(held(BOTH).stale, [], 'valid approvals stay');
+  const forced = { event: 'head_ref_force_pushed', created_at: at(13) }, reopened = { event: 'reopened', created_at: at(13) };
+  for (const e of [forced, reopened]) {
+    const d = held(BOTH, evidence({ events: [...evidence().events, e] }));
+    assert.deepEqual([d.verdict, d.stale], ['kim', ['reviewed', 'kim-approved']], `${e.event} back to a commit CI already ran on`);
+  }
+  const deep = decide(pr({ body: 'Lane: deep', labels: ['reviewed'] }), ['src/rules/outcome.js'], true, evidence({ ciRuns: [pushed(11)] }));
+  assert.deepEqual([deep.verdict, deep.stale], ['wait', ['reviewed']], 'a deep review from before the push no longer merges it');
   assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, 'an-older-commit')] })).verdict, 'kim', 'no CI run dates the head');
   assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), event: 'push' }] })).verdict, 'kim', 'only pull_request runs date the head');
   assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), created_at: 'soon' }] })).verdict, 'kim', 'an unreadable time fails closed');
@@ -153,8 +170,31 @@ test('kim-approved counts only when Kim added it by hand', () => {
   assert.equal(held(BOTH, evidence({ events: handThenApp })).verdict, 'kim', 'the newest event decides, not any valid one');
   assert.equal(held(BOTH, evidence({ events: [labeled('reviewed', 10, KIM, CLAUDE)] })).verdict, 'kim', 'no event to check');
   assert.equal(decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], true, undefined, true).verdict, 'kim', 'no evidence read');
-  // @ts-expect-error a malformed evidence file
-  assert.equal(held(BOTH, { events: {}, checks: [], ciRuns: [] }).verdict, 'kim', 'malformed evidence');
+  const malformed = /** @type {import('../tools/pr-gate.js').Evidence} */ (/** @type {unknown} */ ({ events: {}, checks: [], ciRuns: [] }));
+  assert.equal(held(BOTH, malformed).verdict, 'kim', 'malformed evidence');
+});
+
+test('provenance read from real label events (recorded 2026-12-23)', () => {
+  // Trimmed from GET issues/{n}/events: #139 reviewed added through the Claude app, #152 through the Codex connector,
+  // #162 kim-approved by hand (or by an agent with Kim's personal token: the record cannot tell), and the gate's own label.
+  const recorded = [
+    { event: 'labeled', created_at: at(10), label: { name: 'reviewed' }, actor: { login: 'kimgranlund', type: 'User' }, performed_via_github_app: { slug: 'claude' } },
+    { event: 'labeled', created_at: at(11), label: { name: 'needs Kim' }, actor: { login: 'github-actions[bot]', type: 'Bot' }, performed_via_github_app: null },
+    { event: 'labeled', created_at: at(12), label: { name: 'kim-approved' }, actor: { login: 'kimgranlund', type: 'User' }, performed_via_github_app: null },
+  ];
+  assert.equal(held(BOTH, evidence({ events: recorded })).verdict, 'auto');
+  const viaCodex = { ...recorded[2], performed_via_github_app: { slug: 'chatgpt-codex-connector' } };
+  assert.equal(held(BOTH, evidence({ events: [recorded[0], viaCodex] })).verdict, 'kim');
+});
+
+test('the command line reads the evidence file the workflow writes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pr-gate-')), file = (/** @type {string} */ n, /** @type {string} */ body) => (writeFileSync(join(dir, n), body), join(dir, n));
+  const p = { ...pr({ body: 'Lane: deep', labels: ['reviewed'] }), changed_files: 1 };
+  const args = [file('pr.json', JSON.stringify(p)), file('files.tsv', 'src/rules/outcome.js\t\n'), file('rules.json', JSON.stringify(ruleset.rules)), 'main'];
+  const run = (/** @type {string[]} */ extra) => JSON.parse(execFileSync('node', ['tools/pr-gate.js', ...args, ...extra], { cwd: new URL('..', import.meta.url) }).toString());
+  assert.equal(run([file('evidence.json', JSON.stringify(evidence()))]).verdict, 'auto');
+  assert.deepEqual(run([file('stale.json', JSON.stringify(evidence({ ciRuns: [pushed(11)] })))]).stale, ['reviewed']);
+  assert.equal(run([]).verdict, 'wait', 'no evidence file');
 });
 
 test('until Kim trusts the label, a fully approved held pull request still waits for Kim', () => {
@@ -217,6 +257,8 @@ test('the gate workflow judges from main and never runs the pull request', () =>
   assert.match(wf, /"\$DEFAULT_BRANCH" "\$RUNNER_TEMP\/evidence\.json"/, 'passes the evidence to the gate');
   assert.match(wf, /set -o pipefail/, 'a failed read fails the step');
   assert.match(wf, /actions: read\s+checks: read/);
+  assert.match(wf, /LIVE: '\[\.state, \.draft, \.base\.ref, \.head\.sha, \(\[\.labels\[\]\.name\] \| sort\)\]'/, 're-reads state, draft, base, head and labels');
+  assert.match(wf, /\.stale\[\]\?[\s\S]*?-X DELETE "repos\/\$REPO\/issues\/\$PR\/labels\/\$label"/, 'takes stale approvals off');
   const act = wf.slice(wf.indexOf('- name: Act')), recheck = act.indexOf('"$STATE"'), enable = act.indexOf('--auto --squash');
   assert.ok(recheck > 0 && recheck < enable, 'reads the live head and labels again just before enabling auto-merge');
   assert.match(wf, /types: \[[^\]]*auto_merge_enabled/);

@@ -11,7 +11,7 @@ paths and the labels whether the pull request merges itself once CI is green.
 |---|---|---|
 | quick | copy, a value, a rename, a one-file fix | CI green; merges itself |
 | standard | one module, view, input handler, test or doc | CI green; merges itself |
-| deep | physics, the referee, shared types, CI's own checks, or anything you want a second reader on | a written plan in the PR, the independent review (the `reviewer` agent in `.claude/agents/reviewer.md`, given the diff, not your conclusions), findings fixed or answered, then the `reviewed` label; merges itself on green. A push after the label takes it off, so a review always covers the head |
+| deep | physics, the referee, shared types, CI's own checks, or anything you want a second reader on | a written plan in the PR, the independent review (the `reviewer` agent in `.claude/agents/reviewer.md`, given the diff, not your conclusions), findings fixed or answered, then the `reviewed` label; merges itself on green. The label counts only when added after the head's push (Kim's approval, below, says how it is dated), and the gate takes a stale one off |
 
 Pick the smallest lane that fits. The gate raises a lane, never lowers it: touching a path in `DEEP_PATHS` makes the
 pull request deep whatever it declares.
@@ -40,21 +40,35 @@ adds or removes `kim-approved`; only Kim does.
 | Pull request | Before (to 2026-12-23) | After this gate |
 |---|---|---|
 | quick, standard | CI green; merges itself | unchanged |
-| deep | `reviewed`, then merges itself on green | unchanged; `kim-approved` does not replace `reviewed` |
+| deep | `reviewed` present, then merges itself on green | `reviewed` added after the head's push, then merges itself on green; `kim-approved` does not replace it |
 | held (`needs Kim`, by path or by hand) | Kim merges by hand | Kim merges by hand while `TRUST_KIM_APPROVED` is false; once it is true, `reviewed` + `kim-approved` + CI green on the head, then merges itself |
 
 The gate checks each approval against GitHub's record, not just the label's presence (`heldFaults` in
 `tools/pr-gate.js`, fed by `.github/workflows/pr-gate.yml`):
 
-- the label is on the pull request now;
-- its newest `labeled` event is later than the head's push, dated by the newest CI `pull_request` run on that commit
-  (GitHub stamps it when the push arrives); no CI run on the head means no approval;
+- the label is on the pull request now, and its newest event (added or removed) added it;
+- that event is later than the head's last change: the newest CI `pull_request` run on that commit, or a later
+  force-push or reopen of the pull request (a force-push back to an older commit would otherwise find that commit's
+  old runs). No CI run on the head means no approval;
 - for `kim-approved`, that event's actor is `kimgranlund` as a user and it went through no GitHub App. Labels added
   through the Claude app or the Codex connector carry the app's name and never count;
 - the newest GitHub Actions run of each required check on the head ended `success`.
 
-A push also takes both labels off, so the pull request shows it needs them again. Removing either label, or any
-change to the head or labels while the gate decides, turns auto-merge off. Any read that fails turns it off too.
+A push takes both labels off. That removal runs only on the push's own gate run, which a later event can cancel, so
+every gate run also takes off any approval label the record dates before the head. Removing either label, or any
+change to the state, draft, base, head or labels while the gate decides, turns auto-merge off. Any read that fails
+turns it off too.
+
+What the gate cannot check, even with the label trusted:
+
+- **Which commit Kim read.** A label carries no commit. If an agent pushes while Kim reads the previous head and Kim
+  then adds the label, it counts for the new head. A GitHub review (which records `commit_id`) would not have this gap.
+- **Who wrote the review.** `reviewed` is dated against the head but its author is not checked: an agent can add it
+  without running the `reviewer` agent. Reviewer independence is a rule the threads keep (AGENTS.md), not a lock.
+  The review also does not cover fixes pushed after it unless `reviewed` is added again after them, which the dating
+  enforces.
+- **A hostile agent.** `main`'s ruleset requires no approving review, so any account that can merge can merge a green
+  pull request by hand. The gate guards against mistakes and races, not against an agent that ignores the rules.
 
 **Why the label is not trusted yet.** GitHub records the account and the app behind each label, not the person.
 Kim on github.com and an agent using Kim's personal token (a `gh` login or a personal access token) both show as
