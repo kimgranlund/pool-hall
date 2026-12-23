@@ -50,8 +50,8 @@ Rules for changes:
 - For Codex design and front-end tasks, follow [front-end startup](design-system/TESTING.md#start-a-session). Start with readiness and the affected case. Reserve full verification for completion.
 - For other cloud tasks, run `tools/start-check.sh` by hand at startup. Project threads skip repo hooks. Report any FAILED line before continuing.
 - Use the preinstalled Chromium; never run `playwright install`.
-- CI (`.github/workflows/ci.yml`) runs `npm run verify` and `npm run test:browser` on every pull request; only the
-  GitHub runner installs its own Chromium. Open work and device checks are GitHub issues, not files; label an issue
+- CI (`.github/workflows/ci.yml`) runs `npm run verify`, `npm run test:browser` and `node design-system/check.js` on
+  every pull request; only the GitHub runner installs its own Chromium. Open work and device checks are GitHub issues, not files; label an issue
   `needs Kim` when only Kim can do it (a check on a real device, a decision, a GitHub setting).
 - This repository is the source of truth. The project's shared folder `/mnt/project-files/css-pool/` is a stale copy
   from before the repo existed; do not edit it.
