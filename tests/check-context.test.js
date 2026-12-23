@@ -78,6 +78,16 @@ const faults = /** @type {[string, (dir: string) => void, RegExp][]} */ ([
     v.concepts.push({ id: 'fender', prefLabel: 'fender', definition: 'A planted concept.', scheme: v.concepts[0].scheme });
     writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'styles/components/button.css'), '\n.fender { color: inherit }\n');
   }, /vocabulary\.json fender: no file under src\/, index\.html or the docs uses any of its labels/],
+  ...['guide.js', 'guide.css', 'index.html', 'PLAN.md'].map(name => /** @type {[string, (dir: string) => void, RegExp]} */ ([`a retired label in design-system/${name}`, dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['fender'];
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'design-system', name), '\n/* fender */\n');
+  }, new RegExp(`design-system/${name.replace('.', '\\.')}:\\d+: retired label "fender"`)])),
+  ['a concept whose label appears only in the design-system guide', dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    v.concepts.push({ id: 'fender', prefLabel: 'fender', definition: 'A planted concept.', scheme: v.concepts[0].scheme });
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'design-system/PLAN.md'), '\nThe fender.\n');
+  }, /vocabulary\.json fender: no file under src\/, index\.html or the docs uses any of its labels/],
 ]);
 for (const [name, plant, expect] of faults) test(`fails when ${name}`, () => {
   const r = runPlanted(plant); assert.equal(r.code, 1, r.out); assert.match(r.out, expect);
