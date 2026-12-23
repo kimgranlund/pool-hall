@@ -4,6 +4,8 @@
 
 Read this first, then only the file the task needs. README.md has the layout and the commands; this file says where each kind of fact is defined, so nothing here repeats it.
 
+[`HANDOFF.md`](HANDOFF.md) is a dated closeout of one past session, kept for background. When you resume an issue or pull request, take its current state from GitHub: the discussion, the branch's head commit and the CI runs. Open work stays in issues, not in that file.
+
 ## Working together
 
 Confirm the assigned checkout, branch and task before editing. Check for concurrent work and preserve other sessions’ changes. A branch prefix alone grants no ownership.
