@@ -35,10 +35,8 @@ Serve the repository with `python3 -m http.server 54119 --bind 127.0.0.1` to try
 
 The handoff CI run exposed a timing failure in the Resume test. Delaying the simulation worker reproduced it. The browser test now waits for the shot to settle before checking the restored actions. See [the test decisions](tests/CONTEXT.md).
 
-1. Open [the dialog guide](design-system/patterns.html#dialogs) and compare the desktop and phone previews. Check that each result action fits on one line and that the sentence above the buttons explains which score carries over.
-2. [#157](https://github.com/kimgranlund/pool-hall/issues/157) · Use VoiceOver on iPhone and TalkBack on Android. Check that Welcome and Resume announce the wait once if a shot is moving, keep focus on the chosen action and allow it again at rest. Check the reading order of Match stats and the retry message when copying a game log fails.
-3. [#158](https://github.com/kimgranlund/pool-hall/issues/158) · If the share test reports a disposed request again, check for a pending Playwright route when the replay tab closes in [shotcode.test.js](tests/browser/shotcode.test.js). The isolated tests and the full browser suite passed on rerun. Keep the published address and replay assertions intact.
-4. [#159](https://github.com/kimgranlund/pool-hall/issues/159) · Compare disabled hover and press feedback in the optional [glass preview](design-system/glass.css) with the [shared Button](styles/components/button.css). The game passed a separate Chromium check for hover, press, Enter and forced colours.
+1. [#157](https://github.com/kimgranlund/pool-hall/issues/157) · Use VoiceOver on iPhone and TalkBack on Android. Check that Welcome and Resume announce the wait once if a shot is moving, keep focus on the chosen action and allow it again at rest. Check the reading order of Match stats and the retry message when copying a game log fails.
+2. [#158](https://github.com/kimgranlund/pool-hall/issues/158) · If the share test reports a disposed request again, check for a pending Playwright route when the replay tab closes in [shotcode.test.js](tests/browser/shotcode.test.js). The isolated tests and the full browser suite passed on rerun. Keep the published address and replay assertions intact.
 
 ## Existing device and measurement checks
 

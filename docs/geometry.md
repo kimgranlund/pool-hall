@@ -60,13 +60,14 @@ Thumb fits them this way:
 
 - Seven buttons stay in the bar on a phone: Settings, Full screen | Spin, Replay | Undo, Redo, More. They are 48 px where
   the screen allows and never under 44 (a 360 px phone, a 375 px tall phone on its side).
-- More shows where the bar cannot hold all ten (517 px): a landscape window under 870 px wide (its table column is
-  too narrow), an upright screen under 540 px, and a phone on its side. It is a native popover (`popover`,
-  `popovertarget`), anchored to the button with CSS anchor positioning and a fixed fallback; Speed keeps it open
-  because it steps, the other rows close it.
-- Full bleed adds the two aim-nudge buttons, so nine share the width there: 48 px tall and about 39 px wide on a 390 px
-  phone (31 before). Keys hides there, since the key legend never shows in full bleed. Kim kept that width on
-  2026-12-18 over giving the nudge pair its own pill (which would keep 48 px but cover more of the table).
+- More shows where the bar cannot hold all twelve: a landscape window under 900 px wide (its table column is
+  too narrow), an upright screen up to 650 px, and a landscape window 520 px high or less. It is a native popover (`popover`,
+  `popovertarget`), anchored to the button with CSS anchor positioning and a fixed fallback; Live speed and the two aim
+  nudges keep it open because they step, the other rows close it.
+- Full bleed drops Full screen from the bar and adds the two aim nudges, so eight share the width: 48 px tall and about
+  45 px wide on a 390 px phone, never under 44. Under 390 px the nudge pair moves above the bar and the other six are
+  48 px. Keys hides there, since the key legend never shows in full bleed. This replaced nine buttons about 39 px wide,
+  the width Kim kept on 2026-12-18, when the shared Toolbar landed (#143).
 - The bar is 58 px tall (48 + 2 × 4 padding + 2 border); `--bar-h` is computed from the tokens and registered with
   `@property` so it resolves to pixels.
 
