@@ -4,6 +4,8 @@
 
 Read this first, then only the file the task needs. README.md has the layout and the commands; this file says where each kind of fact is defined, so nothing here repeats it.
 
+To resume an issue or pull request, read [`HANDOFF.md`](HANDOFF.md) for background. Check the live GitHub discussion, branch tips and checks before relying on the snapshot.
+
 ## Working together
 
 Confirm the assigned checkout, branch and task before editing. Check for concurrent work and preserve other sessions’ changes. A branch prefix alone grants no ownership.
