@@ -130,7 +130,10 @@ test('a push after an approval makes that approval stale, and the gate takes it 
   assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, 'an-older-commit')] })).verdict, 'kim', 'no CI run dates the head');
   assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), event: 'push' }] })).verdict, 'kim', 'only pull_request runs date the head');
   assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, HEAD, 'claude/another-pr')] })).verdict, 'kim', 'another branch\'s run on a shared commit does not date this head');
-  assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, HEAD, 'claude/another-pr'), pushed(11)] })).verdict, 'kim', 'only this branch\'s run dates it');
+  const foreignLater = held(BOTH, evidence({ ciRuns: [pushed(5), pushed(13, HEAD, 'claude/another-pr')] }));
+  assert.deepEqual([foreignLater.verdict, foreignLater.stale], ['auto', []], 'another branch\'s later run on the shared commit does not stale this pull request\'s approvals');
+  assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), head_branch: null }] })).verdict, 'kim', 'a run with no branch does not date the head');
+  assert.equal(held(BOTH, evidence(), { head: { sha: HEAD } }).verdict, 'kim', 'a pull request with no head branch is not dated');
   assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), created_at: 'soon' }] })).verdict, 'kim', 'an unreadable time fails closed');
 });
 
@@ -187,7 +190,11 @@ test('provenance read from real label events (recorded 2026-12-23)', () => {
     { event: 'labeled', created_at: at(11), label: { name: 'needs Kim' }, actor: { login: 'github-actions[bot]', type: 'Bot' }, performed_via_github_app: null },
     { event: 'labeled', created_at: at(12), label: { name: 'kim-approved' }, actor: { login: 'kimgranlund', type: 'User' }, performed_via_github_app: null },
   ];
-  assert.equal(held(BOTH, evidence({ events: recorded })).verdict, 'auto');
+  // GET actions/workflows/ci.yml/runs?head_sha=…&event=pull_request on PR 163's own head: head_branch is the pull
+  // request's head.ref, which the dating relies on.
+  const recordedRun = { event: 'pull_request', head_sha: '2a95cc75c3b18d2685629a4ff44c1078997d9ca6', head_branch: 'claude/project-thread-svvpl3', created_at: at(5) };
+  const head = { sha: recordedRun.head_sha, ref: 'claude/project-thread-svvpl3' };
+  assert.equal(held(BOTH, evidence({ events: recorded, ciRuns: [recordedRun] }), { head }).verdict, 'auto');
   const viaCodex = { ...recorded[2], performed_via_github_app: { slug: 'chatgpt-codex-connector' } };
   assert.equal(held(BOTH, evidence({ events: [recorded[0], viaCodex] })).verdict, 'kim');
 });
@@ -265,7 +272,7 @@ test('the gate workflow judges from main and never runs the pull request', () =>
   assert.match(wf, /"\$DEFAULT_BRANCH" "\$RUNNER_TEMP\/evidence\.json"/, 'passes the evidence to the gate');
   assert.match(wf, /- name: Decide\s+id: decide\s+run: \|\s+set -o pipefail\n/, 'a failed read fails the Decide step');
   assert.match(wf, /actions: read\s+checks: read/);
-  assert.match(wf, /LIVE: '\[\.state, \.draft, \.base\.ref, \.head\.sha, \(\[\.labels\[\]\.name\] \| sort\)\]'/, 're-reads state, draft, base, head and labels');
+  assert.match(wf, /LIVE: '\[\.state, \.draft, \.base\.ref, \.head\.ref, \.head\.sha, \(\[\.labels\[\]\.name\] \| sort\)\]'/, 're-reads state, draft, base, head and labels');
   assert.match(wf, /\.stale\[\]\?[\s\S]*?-X DELETE "repos\/\$REPO\/issues\/\$PR\/labels\/\$label"/, 'takes stale approvals off');
   const act = wf.slice(wf.indexOf('- name: Act')), recheck = act.indexOf('"$STATE"'), enable = act.indexOf('--auto --squash');
   assert.ok(recheck > 0 && recheck < enable, 'reads the live head and labels again just before enabling auto-merge');

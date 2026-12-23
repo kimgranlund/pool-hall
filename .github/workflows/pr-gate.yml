@@ -40,7 +40,7 @@ jobs:
       ACTION: ${{ github.event.action }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       # What the verdict depends on in the pull request's live state, read again just before auto-merge is enabled.
-      LIVE: '[.state, .draft, .base.ref, .head.sha, ([.labels[].name] | sort)]'
+      LIVE: '[.state, .draft, .base.ref, .head.ref, .head.sha, ([.labels[].name] | sort)]'
     steps:
       - uses: actions/checkout@v7
         with:

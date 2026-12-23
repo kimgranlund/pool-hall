@@ -127,7 +127,7 @@ export function approvalFault(name, labels, events, pushedAt, kimOnly) {
   const e = lastLabelEvent(events, name);
   if (!e) return `no event shows who added "${name}"`;
   if (e.event !== 'labeled') return `the newest event for "${name}" removed it`;
-  if (pushedAt === null) return `no CI run shows when the head was pushed, so "${name}" cannot be dated against it`;
+  if (pushedAt === null) return `no CI run from this branch shows when the head was pushed, so "${name}" cannot be dated against it`;
   if (!(Date.parse(e.created_at) > pushedAt)) return `"${name}" was added before the head was pushed or reopened`;
   if (!kimOnly) return null;
   if (e.actor?.login !== KIM_LOGIN || e.actor?.type !== 'User') return `"${name}" was added by ${e.actor?.login ?? 'an unknown account'}, not ${KIM_LOGIN}`;

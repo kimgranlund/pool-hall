@@ -37,7 +37,8 @@ a test to get a pull request green.
 
 A held pull request can merge itself once three things hold on its current head: the `reviewed` label, Kim's
 `kim-approved` label, and green `verify` and `browser` checks. Neither label stands for the other. No agent ever
-adds or removes `kim-approved`; only Kim does (the gate itself takes it off when the head moves past it).
+adds or removes `kim-approved`; only Kim does (the gate itself takes it off when a push, reopen or base change comes
+after it).
 
 | Pull request | Before (to 2026-12-23) | After this gate |
 |---|---|---|
@@ -52,7 +53,7 @@ The gate checks each approval against GitHub's record, not just the label's pres
 - that event is later than the pull request's last change: the newest CI `pull_request` run on the head commit from
   this pull request's branch (another branch's run on a shared commit does not count), or a
   later force-push, reopen or change of base (a force-push back to an older commit would otherwise find that commit's
-  old runs, and a new base brings commits neither approval saw). No CI run on the head means no approval;
+  old runs, and a new base brings commits neither approval saw). No such run means no approval;
 - for `kim-approved`, that event's actor is `kimgranlund` as a user, and its record says it went through no GitHub App
   (a record without the field does not count). Labels added through the Claude app or the Codex connector carry the
   app's name and never count;
@@ -73,8 +74,8 @@ What the gate cannot check, even with the label trusted:
   enforces.
 - **Workflow changes, unverified.** GitHub may refuse to let the gate's `GITHUB_TOKEN` merge a change to
   `.github/workflows/`, because that token cannot hold the `workflows` permission. If so, auto-merge fails to enable,
-  the gate run warns and stays green (its summary still reads `auto`), and Kim merges that pull request by hand. The first approved held pull request
-  that changes a workflow will show which; record the answer here.
+  the gate run warns and stays green (its summary still reads `auto`), and Kim merges that pull request by hand. The
+  first approved held pull request that changes a workflow will show which; record the answer here.
 - **A hostile agent.** `main`'s ruleset requires no approving review, so any account that can merge can merge a green
   pull request by hand. The gate guards against mistakes and races, not against an agent that ignores the rules.
 
@@ -83,9 +84,9 @@ each label, not the person. Kim on github.com and an agent using Kim's personal 
 access token) both show as `kimgranlund` with no app: pull requests 147 and 162 were opened that way by agents. So
 the label cannot prove that Kim added it. Kim chose to trust it anyway (`TRUST_KIM_APPROVED = true` in
 `tools/pr-gate.js`), over keeping manual merges or first moving the local agents off Kim's token. The rule that no
-agent adds `kim-approved` (AGENTS.md) is what covers that gap. The gap closes once every agent credential is a GitHub App
-(the Claude app, the Codex connector) and none is Kim's own login, a personal token or an OAuth app such as `gh`. Turning trust off again is a change to a Kim path that Kim merges by
-hand.
+agent adds `kim-approved` (AGENTS.md) is what covers that gap. The gap closes once every agent credential is a
+GitHub App (the Claude app, the Codex connector) and none is Kim's own login, a personal token or an OAuth app such
+as `gh`. Turning trust off again is a change to a Kim path that Kim merges by hand.
 
 The stronger GitHub-native route is identity separation: agents open pull requests as a machine account, and Kim
 approves with a GitHub review, which GitHub ties to the head commit and lets a ruleset require. That needs a second
@@ -96,8 +97,8 @@ account and a change to how the agents connect to GitHub, so it is Kim's call.
 `node tools/pr-gate.js <pr.json> <files.tsv> <rules.json> <default-branch> [evidence.json]` prints one verdict:
 
 - `auto`: enable auto-merge (squash); GitHub merges when `verify` and `browser` pass.
-- `wait`: draft, deep without a `reviewed` dated after the head, a base branch other than `main`, a changed-file list read short, or `main`
-  does not yet require CI (then auto-merge would merge before CI ran).
+- `wait`: draft, deep without a `reviewed` dated after the head, a base branch other than `main`, a changed-file
+  list read short, or `main` does not yet require CI (then auto-merge would merge before CI ran).
 - `kim`: a `KIM_PATHS` change or the `needs Kim` label, without both approvals valid on the head (above); with them,
   and the label trusted, the verdict is `auto`.
 - `error`: no `Lane:` line; auto-merge stays off and the gate check shows red until the body names one.
