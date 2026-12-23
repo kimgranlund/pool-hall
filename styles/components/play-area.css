@@ -5,17 +5,33 @@
   }
   .ui-play-area:where([data-variant=table]) { cursor: crosshair; }
   .ui-play-area:where([data-variant=table]:focus) { outline: none; }
-  .ui-play-area:where([data-variant=table]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 4px; }
-  /* The full-bleed table rotates beyond the screen. Its unrotated frame keeps
-     the focus ring inside the visible edge without intercepting touch. */
-  :where([data-bleed]) .ui-play-area:where([data-variant=table]:focus-visible) { outline: none; }
-  :where([data-bleed]) .ui-play-area__frame:where(:has(> .ui-play-area:focus-visible))::after {
+  /* The cropped table extends beyond the screen. Mark its visible frame instead. */
+  :where([data-nav=keys]) .ui-play-area:where([data-variant=table]:focus-visible:not([data-bleed] *))::after,
+  :where([data-nav=keys] [data-bleed]) .ui-play-area__frame:where(:has(> .ui-play-area[data-variant=table]:focus-visible))::after {
     content: "";
     position: absolute;
-    inset: 3px;
-    border: 2px solid var(--focus);
+    inset: -6px;
     pointer-events: none;
     z-index: 3;
+    background:
+      linear-gradient(var(--focus),var(--focus)) left top / 28px 2px,
+      linear-gradient(var(--focus),var(--focus)) right top / 28px 2px,
+      linear-gradient(var(--focus),var(--focus)) left bottom / 28px 2px,
+      linear-gradient(var(--focus),var(--focus)) right bottom / 28px 2px,
+      linear-gradient(var(--focus),var(--focus)) left top / 2px 28px,
+      linear-gradient(var(--focus),var(--focus)) right top / 2px 28px,
+      linear-gradient(var(--focus),var(--focus)) left bottom / 2px 28px,
+      linear-gradient(var(--focus),var(--focus)) right bottom / 2px 28px;
+    background-repeat: no-repeat;
+  }
+  :where([data-bleed]) .ui-play-area__frame::after { inset: 3px; }
+  @media (forced-colors: active) {
+    :where([data-nav=keys]) .ui-play-area:where([data-variant=table]:focus-visible:not([data-bleed] *))::after,
+    :where([data-nav=keys] [data-bleed]) .ui-play-area__frame:where(:has(> .ui-play-area[data-variant=table]:focus-visible))::after {
+      background: none;
+      outline: 2px solid CanvasText;
+      outline-offset: -2px;
+    }
   }
 
   /* The ball and the orthogonal pad share two keyboard axes and a 16 px tip.
