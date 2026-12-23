@@ -2,6 +2,8 @@
 
 ## Invariants
 
+- Keep pointer focus on the table for shot keys. Capture Tab and Shift+Tab in [index.js](index.js) to mark keyboard navigation. Any pointer press clears it. Modifiers and shot keys can trigger `:focus-visible` during play, so they must never opt the player into the table marks.
+
 - Input imports no other layer at runtime (`tests/boundaries.test.js`); it calls controller and view commands handed
   to it by `src/main.js`.
 - `src/input/bindings.js` is the one table of keys. A new key goes there, and the keyboard, the help list and the legend follow;

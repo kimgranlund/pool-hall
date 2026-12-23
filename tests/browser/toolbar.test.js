@@ -54,14 +54,14 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
       assert.ok(Math.abs(c.y) <= 3 && Math.abs(c.x) <= 1 && Math.abs(c.bar - c.barVar) < 0.5, `${w}x${h}: centring ${JSON.stringify(c)}`);
     }
     await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(150);
-    // the column still leaves room above the table for its focus ring (2 px at a 4 px offset), which the cue's clip must not
+    // the column still leaves room above the table for its focus corners (6 px out), which the cue's clip must not
     // cut; at 1920x1080 the table fills the column's height
     await page.setViewportSize({ width: 1920, height: 1080 }); await page.waitForTimeout(150);
     const room = await page.evaluate(() => {
       const col = document.querySelector('.center').getBoundingClientRect(), t = document.getElementById('table').getBoundingClientRect();
       return { top: t.top - col.top, bottom: col.bottom - t.bottom };
     });
-    assert.ok(room.top >= 6 && room.bottom >= 6, `focus ring room ${JSON.stringify(room)}`);
+    assert.ok(room.top >= 6 && room.bottom >= 6, `focus corner room ${JSON.stringify(room)}`);
     await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(150);
     const buttons = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => {
       const r = b.getBoundingClientRect(); return { id: b.id, name: b.getAttribute('aria-label') ?? '', w: r.width, h: r.height };
@@ -391,5 +391,88 @@ test('toolbar: the More menu holds six 48 px rows on a phone; a wide window show
     await page.keyboard.press('Tab');
     assert.equal(await page.locator('#moremenu:popover-open').count(), 0, 'Tab out dismisses More');
     assert.notEqual(await focus(), 'morebtn', 'Tab continues to the next control');
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('table focus: only Tab navigation marks the playing surface', async t => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const mode of ['mouse', 'touch', 'full bleed']) await t.test(mode, async () => {
+      const touch = mode !== 'mouse', bleed = mode === 'full bleed';
+      const viewport = touch ? { width:390, height:844 } : { width:1300, height:860 };
+      const page = await browser.newPage({ viewport, hasTouch:touch, isMobile:touch });
+      await openTable(page, srv.url + (bleed ? '#play' : ''));
+      assert.equal(await page.locator('.game[data-bleed]').count(), Number(bleed));
+      const table = page.locator('#table');
+      const sign = () => table.evaluate(node => {
+        const marks = el => {
+          const css = getComputedStyle(el, '::after');
+          return css.backgroundImage !== 'none' || css.borderTopWidth !== '0px' || css.outlineStyle !== 'none';
+        };
+        return [node === document.activeElement, getComputedStyle(node).outlineStyle, marks(node), marks(node.parentElement)];
+      });
+      const quiet = async () => assert.deepEqual(await sign(), [true, 'none', false, false]);
+      const marked = async () => assert.deepEqual(await sign(), [true, 'none', !bleed, bleed]);
+      const { x, y, width, height } = await table.boundingBox();
+      const point = { x:x + width * .42, y:y + height * .42 };
+      const drag = async () => {
+        if (touch) {
+          const session = await page.context().newCDPSession(page);
+          const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+          await send('touchStart', [point]);
+          await send('touchMove', [{ ...point, x:point.x + 38 }]);
+          await send('touchEnd', []);
+          await session.detach();
+        } else {
+          await page.mouse.move(point.x, point.y);
+          await page.mouse.down();
+          await page.mouse.move(point.x + 38, point.y, { steps:4 });
+          await page.mouse.up();
+        }
+      };
+      await drag();
+      await quiet();
+      const keys = page.keyboard;
+      const aim = () => page.evaluate(() => window.__pool.controller.aimDir());
+      if (!touch) {
+        for (const key of ['Shift','Meta','Control','c','v']) {
+          await keys.down(key);
+          await quiet();
+          await keys.up(key);
+          await quiet();
+        }
+        const before = await aim();
+        await keys.press('ArrowLeft');
+        assert.notDeepEqual(await aim(), before);
+        await quiet();
+      }
+      // Leave the table and tab back through the browser's own focus order.
+      await keys.press('Tab');
+      await keys.press('Shift+Tab');
+      await marked();
+      const before = await aim();
+      await keys.press('ArrowRight');
+      assert.notDeepEqual(await aim(), before);
+      await marked();
+      await page.emulateMedia({ forcedColors:'active' });
+      const host = bleed ? page.locator('#tablewrap') : table;
+      assert.equal(await host.evaluate(node => getComputedStyle(node, '::after').outlineStyle), 'solid');
+      await keys.down('Shift');
+      await drag();
+      await keys.up('Shift');
+      await quiet();
+      await page.emulateMedia({ forcedColors:'none' });
+      await quiet();
+      if (!touch) {
+        await page.evaluate(() => window.__pool.controller.setTimeScale(8));
+        await keys.press('ArrowUp');
+        await keys.press('Space');
+        await page.waitForFunction(() => window.__pool.model().mode === 'run');
+        await quiet();
+        await page.waitForFunction(() => window.__pool.model().mode !== 'run');
+        await quiet();
+      }
+      await page.close();
+    });
   } finally { await browser.close(); await srv.close(); }
 });

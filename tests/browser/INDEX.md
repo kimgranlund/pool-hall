@@ -10,7 +10,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `controls.test.js`: the on-table drags by held modifier, keys, undo and redo, settings.
 - `lesson-advance.test.js`: the cue raised in Cue angle, and still held at the pass, does not carry into Call.
 - `keyboard.test.js`: keyboard-only play, and the generated help list and legend.
-- `toolbar.test.js`: the icon toolbar and score line: names, target sizes, the turn, every shot control without a modifier.
+- `toolbar.test.js`: table focus, the icon toolbar and score line: names, target sizes, the turn, every shot control without a modifier.
 - `spin-control.test.js`: the spin control, native axes, grip, cue-angle dial, touch hover and cancellation.
 - `bleed.test.js`: the full-bleed phone layout behind `?bleed`: the turned table fills an upright phone, cut at the cushions.
 - `player-mode.test.js`: the table on its side on an upright phone, player mode, the Keys legend.

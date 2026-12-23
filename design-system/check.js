@@ -1023,8 +1023,15 @@ async function layoutChecks(page) {
     assert.equal(await frame.locator('#angle').evaluate(n => getComputedStyle(n,'::after').borderTopWidth),'3px');
   }
   await check('aim-straight/table/focus');
-  assert.equal(await desk.locator('#table').evaluate(n => getComputedStyle(n).outlineWidth),'2px');
-  assert.equal(await phone.locator('#tablewrap').evaluate(n => getComputedStyle(n,'::after').borderTopWidth),'2px');
+  for (const [frame, target, inset] of [[desk,'#table','-6px'],[phone,'#tablewrap','3px']]) {
+    assert.equal(await frame.locator('#table').evaluate(n => getComputedStyle(n).outlineStyle),'none');
+    const marks = await frame.locator(target).evaluate(n => {
+      const css = getComputedStyle(n,'::after');
+      return [css.top,css.pointerEvents,css.borderTopWidth,css.backgroundImage.match(/linear-gradient/g)?.length,
+        css.backgroundSize.split(', ')];
+    });
+    assert.deepEqual(marks,[inset,'none','0px',8,[...Array(4).fill('28px 2px'),...Array(4).fill('2px 28px')]]);
+  }
   await check('replay-seek-500/scrubber/focus');
   // Both end stops need room to paint the thumb halo outside the range.
   assert.ok(await desk.locator('.right').evaluate(column => {

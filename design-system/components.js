@@ -69,6 +69,7 @@ function previewFor(source, prepare) {
       if (prepare) await prepare(ctx);
       if (!look || (ctx.phone && (look === 'hover' || state.phoneNotice))) return;
       const control = await ctx.wait(selector);
+      if (selector === '#table' && look === 'focus-visible') ctx.doc.documentElement.dataset.nav = 'keys';
       control.dataset.look = look;
     }
   });
