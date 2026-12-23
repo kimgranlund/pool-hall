@@ -45,17 +45,25 @@ jobs:
       - id: suite
         run: npm run test:browser
       # The guide check at its three widths side by side; every width runs to its end, and any failure fails the step.
-      # It runs after a red browser suite too, so one run shows both results. `timeout` ends a hung width with its log.
+      # It runs after a red browser suite too, so one run shows both results. `timeout` ends a hung width with its log:
+      # it exits 124, or 137 when the width ignored the stop signal for 30 s and was killed (an out-of-memory kill is 137 too).
       - name: Design-system guide check
         if: success() || (failure() && steps.suite.outcome == 'failure')
         run: |
           widths="1280 390 320"; failed=0
           for w in $widths; do
-            timeout 8m node design-system/check.js --width "$w" > "$RUNNER_TEMP/guide-$w.log" 2>&1 &
+            timeout -k 30s 8m node design-system/check.js --width "$w" > "$RUNNER_TEMP/guide-$w.log" 2>&1 &
             eval "pid_$w=$!"
           done
           for w in $widths; do
-            pid="pid_$w"; wait "${!pid}" || { failed=1; echo "::error::design-system/check.js failed at $w px"; }
+            pid="pid_$w"; code=0; wait "${!pid}" || code=$?
+            case "$code" in
+              0) result="" ;;
+              124) result="timed out after 8 minutes" ;;
+              137) result="was killed (timed out and would not stop, or ran out of memory)" ;;
+              *) result="failed" ;;
+            esac
+            if [ -n "$result" ]; then failed=1; echo "::error::design-system/check.js $result at $w px"; fi
             echo "::group::$w px"; cat "$RUNNER_TEMP/guide-$w.log"; echo "::endgroup::"
           done
           exit "$failed"
