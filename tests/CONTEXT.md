@@ -48,6 +48,9 @@
 
 - The write-up is fetched after the page's load event, and until it arrives a 375 × 667 page can scroll only 67 px. Before scrolling in
   a browser test, wait for the page to be tall enough, as [onboarding](browser/onboarding.test.js) does (issue 189).
+- A route handler that calls `route.fetch` fails with "Request context disposed" if the browser closes first. The page is ready
+  before its write-up and workers finish loading, so end with `page.unrouteAll({ behavior: 'wait' })`, in a `finally`, as
+  [the shot link](browser/shotcode.test.js) does (issue 158).
 - Test placement with a real touch release. Verify the final position and that the returning button stayed unpressed. For copy feedback use a legal break with Push out available, since a replay alone hides the competing action.
 - For the end of a rack, inspect opacity when Next rack receives focus. An eventual visibility check misses the interval when Enter could advance a hidden result. For toolbar changes, resize the same page with More open and hit-test the inline actions. A fresh page skips the transition.
 
