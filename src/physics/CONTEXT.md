@@ -46,6 +46,11 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
   with a third ball within `CLUSTER_TOL` each hit is a compliant cluster solve (about 250 ms per 0.2 s of such a push in
   Node). A touching pair closing between `V_TOUCH` and 2 `V_TOUCH` is hit at once by a fresh search and at 2 `V_TOUCH`
   otherwise, so 2 ms calls with and without the next-event memo could part there under a very slow relative pull.
-- `Math.sin`, `exp` and `atan2` need not round alike across browsers, so a long shot can end a little elsewhere in
-  another browser. A shot link says so rather than failing.
+- `Math.sin`, `cos`, `exp`, `atan`, `atan2` and `pow` need not round alike across browsers or chips, so a long shot can end
+  a little elsewhere on another machine. A shot link says so rather than failing. V8 compiles them with fused multiply-add on
+  arm64 and without it on x64, so Node on an Apple chip Mac differs from CI in the last bit (issue #174). Measured with links
+  made on x64 Node 22: none of 1,550 ended over 1 mm off on arm64 Node 22, 3 of 1,050 did in Chromium 159 (worst 52 mm),
+  and no ball was potted in one and not the other.
+- A ball's orientation `Q` only draws it: no physics may read it, because the golden tests allow it a rounding tolerance
+  (`Q_TOL` in `tests/golden.test.js`) and hold everything else bit for bit.
 - A figure `doc.html` quotes comes from `tools/figures.js`; `npm run verify` fails until `npm run docs` recomputes it.
