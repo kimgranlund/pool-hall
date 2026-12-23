@@ -491,6 +491,53 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
   } finally { await browser.close(); await srv.close(); }
 });
 
+test('Welcome and Resume block table gestures until the lesson starts', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const screen of ['welcome', 'resume']) for (const phone of [false, true]) {
+      const page = await firstVisit(browser, phone ? { viewport: { width:390, height:844 }, isMobile:true, hasTouch:true } : undefined);
+      if (screen === 'resume') await page.addInitScript(() => localStorage.setItem('poolhall.onboarding', JSON.stringify({
+        v:1, status:'started', step:'lesson-draw', passed:['lesson-aim', 'lesson-shoot', 'lesson-power']
+      })));
+      await page.goto(srv.url); await page.waitForSelector('#obwelcome'); await frame(page);
+      assert.equal(await shown(page), screen);
+      const shot = () => page.evaluate(() => {
+        const { mode, stroke:{ phi, pull } } = window.__pool.model();
+        return { mode, phi, pull };
+      });
+      const before = await shot();
+      if (phone) {
+        const { x, y } = await centre(page, '.ball[data-id="1"]');
+        await page.touchscreen.tap(x, y);
+        assert.equal(await page.locator('#table').evaluate(el => el === document.activeElement), false);
+        // The 1 starts on the aim line. Drag off it to expose any change of angle.
+        const session = await page.context().newCDPSession(page);
+        const send = (type, touchPoints) => session.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await send('touchStart', [{ x, y }]);
+        await send('touchMove', [{ x:x + 50, y }]);
+        await send('touchEnd', []);
+      } else {
+        const box = await page.locator('#table').boundingBox();
+        const x = box.x + box.width * .18, y = box.y + box.height * .32;
+        await page.keyboard.down('ControlOrMeta');
+        await page.mouse.move(x, y); await page.mouse.down();
+        await page.mouse.move(x + 90, y, { steps:6 });
+        assert.deepEqual(await shot(), before, screen + ' blocks power');
+        await page.mouse.up(); await page.keyboard.up('ControlOrMeta');
+      }
+      await frame(page);
+      assert.deepEqual(await shot(), before, screen + ' blocks aim and shots');
+      await page.click('#obwelcome [data-ob=begin]'); await frame(page);
+      assert.equal(await shown(page), 'lesson');
+      const ball = await centre(page, '.ball[data-id="1"]');
+      if (phone) await page.touchscreen.tap(ball.x, ball.y);
+      else await page.mouse.click(ball.x, ball.y);
+      assert.ok(await page.locator('#table').evaluate(el => el === document.activeElement), 'lesson accepts table presses');
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
 // A shot already in progress cannot consume the first visit or change a saved lesson.
 async function checkMovingWelcome(page, screen) {
   const before = await state(page);

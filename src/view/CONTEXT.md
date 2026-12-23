@@ -17,6 +17,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 ## Decisions
 
+- Keep the table inert behind Welcome and Resume. The exposed cloth otherwise accepts a stroke or a tap to aim. Restore table input as soon as the card closes.
 - On Welcome and Resume, use aria-disabled during a shot so the focused action keeps keyboard focus. The status line explains the wait and input guards both actions.
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
 
