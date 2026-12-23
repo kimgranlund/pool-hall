@@ -18,6 +18,50 @@ async function open(page, url, device) {
 /** Play a lesson: the record opens it and the controller sets it up, as input will. */
 const lesson = (page, key) => page.evaluate(k => { window.__pool.onboarding.open(k); window.__pool.controller.newGame('drill', 0, { drill: k }); window.__pool.onboarding.view.show('lesson'); }, key);
 
+test('lesson actions: inset, aligned link and room for Call after three misses', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width:320, height:568 }, hasTouch:true, isMobile:true });
+    await open(page, srv.url + '#play', 'touch');
+    await page.waitForSelector('.game[data-bleed]');
+    for (const key of ['lesson-call', 'lesson-angle']) {
+      await lesson(page, key);
+      await page.evaluate(k => {
+        for (let i = 0; i < 3; i++) window.__pool.onboarding.missed(k, 'Try again.');
+      }, key);
+      await frame(page);
+      await page.locator('#obcall [data-ob=showme]').waitFor();
+      const layout = await page.locator('#obcall').evaluate(card => {
+        const box = selector => card.querySelector(selector).getBoundingClientRect();
+        const label = node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getBoundingClientRect();
+        };
+        const link = card.querySelector('[data-ob=skip]');
+        const titles = [...card.querySelectorAll('.obname,.obstep')].filter(n => n.offsetWidth).map(label);
+        return {
+          clear: titles.length > 0 && titles.every((r, i) =>
+            r.right <= (titles[i + 1]?.left ?? box('[data-ob=showme]').left)),
+          gap: box('.obhead').right - label(link).right,
+          inside: link.offsetHeight >= 44 && box('[data-ob=skip]').right <= card.getBoundingClientRect().right,
+          insets: [...card.querySelectorAll('.obacts button:not(.link,[hidden])')].map(b => {
+            const r = b.getBoundingClientRect(), text = label(b);
+            return Math.min(text.left - r.left, r.right - text.right);
+          })
+        };
+      });
+      if (key === 'lesson-call') assert.ok(layout.clear, 'Call and its counter clear Show me');
+      else {
+        assert.equal(layout.insets.length, 2);
+        assert.ok(layout.insets.every(n => n >= 16.5), 'both filled labels have a 17px inset');
+        assert.ok(Math.abs(layout.gap) < 1, 'Choose a game ends at the header edge');
+      }
+      assert.ok(layout.inside, 'the full link target fits inside the card');
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
 test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint after three misses, then nothing shows', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {

@@ -115,14 +115,19 @@ test('race to N: the card counts the race and shows the match stats; winning the
     assert.deepEqual(await table.getByRole('columnheader').allTextContents().then(labels => labels.slice(1)), ['Player 1', 'Player 2']);
     assert.equal(await table.getByRole('rowheader').count(), 5);
     assert.equal(await table.getByRole('cell').count(), 10);
-    assert.ok(await page.getByRole('button', { name: 'Stats guide' }).isVisible());
+    const guide = page.locator('#statguide > summary');
+    assert.ok(await guide.isVisible());
+    assert.equal(await guide.innerText(), 'Stats guide');
+    assert.equal(await table.getByRole('columnheader', { name: 'Statistic' }).count(), 1);
+    assert.ok(await guide.evaluate(row => row.offsetHeight >= 44));
     const stats = await table.innerText();
     assert.match(stats, /Balls credited\s+7\s+0/); assert.match(stats, /Shots with a credited ball\s+6 of 9\s+0 of 0/); assert.match(stats, /Break and runs\s+1\s+0/);
 
-    await page.locator('#stathelp').press('Space');
+    await guide.press('Space');
+    assert.ok(await page.locator('#statguide p:first-of-type').isVisible());
     assert.match(await page.locator('#statguide').innerText(), /21 of your 31 shots/);
-    await page.locator('#stathelp').press('Enter');
-    assert.ok(await page.locator('#statguide').isHidden());
+    await guide.press('Enter');
+    assert.ok(await page.locator('#statguide p:first-of-type').isHidden());
     await page.locator('#endnext').focus();
 
     // the third rack: the match is over
@@ -228,7 +233,7 @@ test('a refused stroke brings back the choice and accepting it returns focus to 
 test('phone results: Next rack is in view and Show result clears the score when Controls opens', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    for (const [width, height] of [[320, 640], [390, 844], [568, 320]]) {
+    for (const [width, height] of [[320, 568], [320, 640], [390, 844], [568, 320], [844, 390]]) {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true });
       await openTable(page, srv.url + '#play');
       if (width > height) {
@@ -253,7 +258,7 @@ test('phone results: Next rack is in view and Show result clears the score when 
         assert.ok(await page.locator('#statvalues').isHidden());
         await page.tap('#statfold');
         assert.ok(await page.getByRole('table', { name: 'Match stats' }).isVisible());
-        assert.ok(await page.locator('#statguide').isHidden());
+        assert.ok(await page.locator('#statguide p:first-of-type').isHidden());
       }
       if (width < height) {
         await page.tap('#endhide');

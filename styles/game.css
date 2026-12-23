@@ -315,10 +315,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 /* a drill's target: where the cue ball should stop */
 .drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
 .endstats{margin:12px 0 10px;font-size:var(--text-s);line-height:var(--caption-line)}
-#statfold{display:none}
-#stathelp,#statfold{padding-inline:0;font-size:inherit;line-height:inherit}
-.endstats button svg{width:1em;height:1em}
-.endstats button[aria-expanded=true] svg{transform:rotate(180deg)}
+#endnext{scroll-margin-block-end:calc(var(--control-h) + var(--row-pad))}
 #statguide{text-align:left}
 #statguide p{margin:var(--caption-gap) 0 0}
 .endcap{margin:0 0 var(--row-pad);font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
@@ -550,8 +547,6 @@ html:has(#settings[open]){overflow:hidden}
 @media(max-height:520px) and (orientation:landscape){
  /* the toolbar runs down the left column, so the table keeps the height */
  .game{grid-template-columns:auto minmax(0,1fr) minmax(108px,124px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar center right" "bar info right";padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));column-gap:10px;row-gap:4px}
- #statfold{display:inline-flex}
- #statfold[aria-expanded=false] + #statbody{display:none}
  .left,.writeup-link,.endxp{display:none}   /* On a short phone, collapse the stats and leave the XP total in Settings. */
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window gives no room above the table to centre it (the gap under it is the view's: 6 px on a touch phone, 24 px otherwise) */
  .toolbar{align-self:center;justify-self:start}
@@ -947,7 +942,10 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 .obrows li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px;align-items:baseline;font-size:var(--text-s);line-height:var(--caption-line)}
 .obrows li>span:first-child{font-weight:600}
 #obcall .obacts{justify-content:end;margin-top:8px}
-#obcall button{padding:0 var(--bar-pad)}
+#obcall .obacts .link{margin-inline-end:calc(-1 * var(--control-inset))}
+/* In a shared header give the coaching action the counter's space. */
+.game[data-bleed][data-lesson=lesson-call] #obcall .obacts button:not(.link){padding-inline:var(--control-inset)}
+.game[data-bleed][data-lesson=lesson-call] #obcall:has([data-ob=showme]:not([hidden])) .obstep{display:none}
 #obcall .call-steps{display:flex;gap:var(--seg-pad);margin-top:var(--caption-gap);flex-wrap:wrap}
 #obcall .call-steps button{flex:1 0 auto;min-width:44px;padding-inline:var(--seg-pad);font-size:var(--text-s)}
 #obcall .obstep{white-space:nowrap}
@@ -987,6 +985,9 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
  display:grid;grid-template-columns:1.4fr 1fr 1fr;width:min(400px,calc(100% - 16px));
  padding:var(--seg-pad);background:var(--ivory);border-radius:var(--radius-pill)}
 .game[data-bleed][data-lesson=lesson-call] #obcall .call-steps button{line-height:var(--caption-line)}
+@media(max-width:340px){
+ .game[data-bleed][data-lesson=lesson-call] #obcall:has([data-ob=showme]:not([hidden])) .obname{font-size:var(--text-m)}
+}
 @media(max-width:360px){
  .game[data-bleed][data-lesson=lesson-call] #obcall :is(.obline,.obacts button){font-size:var(--text-s);line-height:var(--caption-line)}
 }
@@ -1002,6 +1003,13 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 .game[data-bleed][data-lesson=lesson-power] .info>#status:not(:empty){top:auto;bottom:calc(100% - var(--nose-bottom) + 8px)}
 .game[data-bleed]:is([data-lesson=lesson-angle],[data-lesson=lesson-call]) .info>#status:not(:empty){top:auto;bottom:calc(100% - var(--nose-bottom) + 76px)}
 .game[data-bleed]:is([data-lesson=lesson-power],[data-lesson=lesson-shoot],[data-lesson=lesson-angle],[data-lesson=lesson-draw]) :has(> #obcall:not([data-run])) #obstrip{visibility:hidden}
+/* Keep all three Cue angle actions on one line where their full insets fit. */
+@media(max-width:420px){
+ .game[data-lesson=lesson-angle] #obcall:has([data-ob=showme]:not([hidden])) .obacts button{font-size:var(--text-s)}
+}
+@media(max-height:600px){
+ .game[data-bleed][data-face=open][data-lesson=lesson-angle] #obcall:has([data-ob=showme]:not([hidden])) .obline{display:none}
+}
 /* With Spin open, keep the next gesture and both lesson actions visible.
    The instruction to open Spin has already been followed. */
 .game[data-bleed][data-face=open][data-lesson=lesson-angle]:has(#obstrip[data-device=touch]) #obcall .obrows li:first-child{display:none}
@@ -1014,6 +1022,8 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
  .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall .obacts{grid-area:1/2;margin:0}
  .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall .obrows{grid-column:1/-1}
  .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall .obhead{justify-content:start;margin:0}
+ .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall .obacts button:not(.link){padding-inline:var(--control-inset)}
+ .game[data-bleed][data-face=open][data-lesson=lesson-draw] #obcall:has([data-ob=showme]:not([hidden])) .obstep{display:none}
 }
 @media(max-height:550px){
  .game[data-bleed][data-face=open][data-lesson=lesson-angle] #obcall .obline{display:none}
@@ -1051,7 +1061,7 @@ html:has(#obsetup[open]){overflow:hidden}
 .obfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:var(--row-pad) var(--surface-inner) calc(var(--row-pad) - var(--surface-border));border-top:1px solid var(--line);background:var(--bg2)}
 #oboppnote,#obbacknote{font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 #obbacknote{flex-basis:100%}
-.obfoot button{padding-inline:var(--bar-pad)}
+@media(min-width:601px){.obfoot .link{margin-inline-start:calc(-1 * var(--control-inset))}}
 .obfoot .primary{min-width:160px}
 .obfoot .link{margin-right:auto}
 @media(max-width:600px){

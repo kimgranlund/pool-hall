@@ -307,15 +307,17 @@ export function bindPanel(c, view, sh) {
 
   // ---- end of a rack or match: the card over the table
   const wrap2 = $('#tablewrap');
-  $('#statfold').addEventListener('click', () => {
-    const fold = $('#statfold');
-    fold.setAttribute('aria-expanded', String(fold.getAttribute('aria-expanded') !== 'true'));
+  // Leave activation to the native disclosure before the window handles game keys.
+  $('#endstats').addEventListener('keydown', e => {
+    if (e.target instanceof HTMLElement && e.target.matches('summary') && (e.key === ' ' || e.key === 'Enter')) e.stopPropagation();
   });
-  $('#stathelp').addEventListener('click', () => {
-    const guide = $('#statguide');
-    guide.hidden = !guide.hidden;
-    $('#stathelp').setAttribute('aria-expanded', String(!guide.hidden));
-  });
+  const short = matchMedia('(max-height:520px) and (orientation:landscape)');
+  function sizeStats() {
+    $('#statfold').hidden = !short.matches;
+    $('#endstats').toggleAttribute('open', !short.matches);
+  }
+  short.addEventListener('change', sizeStats);
+  sizeStats();
   $('#endnext').addEventListener('click', () => { c.nextRack(); view.clearTrace(); });
   $('#endundo').addEventListener('click', () => sh.history(false));
   $('#endnew').addEventListener('click', () => {

@@ -344,7 +344,7 @@ async function standaloneCheck(page, touch) {
   assert.deepEqual(await page.locator('.component').evaluateAll(sections =>
     sections.filter(s => !s.querySelector('.variants .ui-' + (s.id === 'segmented-control' ? 'segmented' : s.id))).map(s => s.id)),[]);
   assert.equal(await page.locator('.variant').count(),75);
-  assert.equal(await page.locator('.example').count(),519);
+  assert.equal(await page.locator('.example').count(),521);
   assert.equal(await page.locator('.component-inventory').count(),names.length);
   const inventory = page.locator('#button .component-inventory');
   await inventory.locator('summary').click();
@@ -663,7 +663,7 @@ async function standaloneCheck(page, touch) {
     node.querySelector('p').getBoundingClientRect().bottom;
   const pad = page.viewportSize().width <= 600 ? 12 : 24;
   const checkInsets = async inset => {
-    const surfaces = page.locator('.ui-card,dialog[open],.ui-panel[data-variant=disclosure]');
+    const surfaces = page.locator('.ui-card,dialog[open],.ui-panel[data-variant=disclosure]:not([data-flat])');
     // Measure from the outside, including the border. Internal gaps stay full size.
     const edges = await surfaces.evaluateAll(nodes => nodes.map(node => {
       const box = node.getBoundingClientRect(), first = node.firstElementChild.getBoundingClientRect();
@@ -675,6 +675,13 @@ async function standaloneCheck(page, touch) {
       assert.equal(await surface.evaluate(actionGap),inset);
     }
   };
+  const flat = page.locator('.ui-panel[data-variant=disclosure][data-flat]');
+  assert.equal(await flat.count(),2);
+  assert.ok(await flat.evaluateAll(nodes => nodes.every(node => {
+    const css = getComputedStyle(node), row = node.querySelector('summary').getBoundingClientRect();
+    return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.borderWidth === '0px' &&
+      css.borderRadius === '0px' && row.width === node.getBoundingClientRect().width && row.height >= 44;
+  })));
   await checkInsets(pad);
   assert.ok(await page.locator('.ui-card').evaluateAll(cards => cards.every(card =>
     card.getBoundingClientRect().top === card.parentElement.getBoundingClientRect().top)));
@@ -1016,8 +1023,15 @@ async function layoutChecks(page) {
     assert.equal(await frame.locator('#angle').evaluate(n => getComputedStyle(n,'::after').borderTopWidth),'3px');
   }
   await check('aim-straight/table/focus');
-  assert.equal(await desk.locator('#table').evaluate(n => getComputedStyle(n).outlineWidth),'2px');
-  assert.equal(await phone.locator('#tablewrap').evaluate(n => getComputedStyle(n,'::after').borderTopWidth),'2px');
+  for (const [frame, target, inset] of [[desk,'#table','-6px'],[phone,'#tablewrap','3px']]) {
+    assert.equal(await frame.locator('#table').evaluate(n => getComputedStyle(n).outlineStyle),'none');
+    const marks = await frame.locator(target).evaluate(n => {
+      const css = getComputedStyle(n,'::after');
+      return [css.top,css.pointerEvents,css.borderTopWidth,css.backgroundImage.match(/linear-gradient/g)?.length,
+        css.backgroundSize.split(', ')];
+    });
+    assert.deepEqual(marks,[inset,'none','0px',8,[...Array(4).fill('28px 2px'),...Array(4).fill('2px 28px')]]);
+  }
   await check('replay-seek-500/scrubber/focus');
   // Both end stops need room to paint the thumb halo outside the range.
   assert.ok(await desk.locator('.right').evaluate(column => {

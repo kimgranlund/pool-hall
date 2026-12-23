@@ -30,13 +30,13 @@ export function installIcons(doc) {
     g.append(...source.childNodes);
     return g;
   }
-  for (const slot of doc.querySelectorAll('button[data-icon], [data-game] .rack')) {
+  for (const slot of doc.querySelectorAll('button[data-icon], summary[data-icon], [data-game] .rack')) {
     const id = /** @type {keyof typeof icons} */ (slot.getAttribute('data-icon') ?? slot.closest('[data-game]')?.getAttribute('data-game'));
     const svg = drawIcon(icons[id]);
     if (id === 'enter') svg.append(group(svg, 'in'), group(drawIcon(icons.leave), 'out'));
     if (id === 'replay') svg.append(group(svg, 'play'), group(drawIcon(icons.stop), 'stop'));
     slot.querySelector('svg')?.remove();
-    slot.prepend(svg);
+    if (slot.matches('summary')) slot.append(svg); else slot.prepend(svg);
   }
 }
 
@@ -223,9 +223,8 @@ function renderEnd(m, game) {
   const shownKey = `${racks}|${d ? d.tries : ''}`;
   if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
     card.dataset.shown = shownKey;
-    $('#statfold').setAttribute('aria-expanded', 'false');
-    $('#statguide').hidden = true;
-    $('#stathelp').setAttribute('aria-expanded', 'false');
+    $('#endstats').toggleAttribute('open', $('#statfold').hasAttribute('hidden'));
+    $('#statguide').removeAttribute('open');
     // Let a short card scroll its primary action into view before Enter can advance.
     if (!(document.activeElement instanceof HTMLElement && document.activeElement.closest('dialog'))) next.focus();
   }

@@ -228,6 +228,8 @@ export function bindOnboarding(c, view, sh, flow) {
         // only from the lesson that passed, still showing Done: anything that replaced it meanwhile (a new game) stays
         const now = c.model().match;
         if (!lessonOn() || settings.open || now.drill?.key !== key || now.winner !== 0) return;
+        // still dragging the cue or the ball: the drag would carry on into the next lesson, so show Done for another second
+        if (c.model().mode !== 'aim') return;
         const next = flow.record.state().step;
         if (next && next !== key) openLesson(next); else toSetup();
       }, DONE_MS);

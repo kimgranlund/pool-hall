@@ -1,5 +1,7 @@
 # Shared components
 
+- [Play area](play-area.css) shows ivory table corners only with keyboard navigation and visible focus. Keep 6 px outside the table for the marks. In full bleed the cropped rails are offscreen, so mark the frame 3 px inside its edge. Forced colours use a system outline because gradients can disappear.
+
 - Wrap the native checkbox with `role="switch"` and class `.ui-switch__input` in a `label.ui-switch`. The label owns the 48 px tap target. Drawing the track on a padded checkbox distorts its ends and enlarges the keyboard focus ring. Provide a visible label linked by ID in game rows, or an accessible name in an isolated example.
 - Keep `data-look` on the standalone input for temporary state previews. Production uses native state and the system checkbox in forced colours.
 - Use `.ui-select > select.ui-select__input` for a single choice. The caller owns labels, options and available width. Keep the control native so touch pickers, typeahead, disabled options and keyboard navigation follow the platform. The caret mask comes from the game icon set. Its slot ignores pointer events and flips with the browser’s open state. Focus can outlast the popup.

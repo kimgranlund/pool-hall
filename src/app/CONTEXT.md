@@ -47,6 +47,9 @@
   default table (28 steps of 0.0005 rad in `tests/onboarding.test.js`), four arrow presses, and a medium stroke
   from its middle pots the 1. Cue angle passes once the jump cue is in hand, and only in aim mode, so a knob still
   being dragged does not end the lesson under the finger.
+- Opening or leaving a lesson levels the cue, centres the tip and clears the power (`newGame`). Cue angle ends with the
+  cue raised by design, and the stroke otherwise lasts across games, so Call opened at up to 80° (Kim, 2026-12-23). The
+  flow also waits for a drag to end before it opens the next lesson (`src/input/onboarding.js`). Try again keeps the stroke.
 - The calling lesson refuses a stroke until a ball and a pocket are both picked by hand (`shoot`), and says which is
   missing. `buildCall` would fill a missing call from the aim, so without this the auto-called ball would pass
   (`src/rules/CONTEXT.md`). Other games keep the auto-call.
