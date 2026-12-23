@@ -42,17 +42,20 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - id: suite
+        run: npm run test:browser
       # The guide check at its three widths side by side; every width runs to its end, and any failure fails the step.
+      # It runs after a red browser suite too, so one run shows both results. `timeout` ends a hung width with its log.
       - name: Design-system guide check
+        if: success() || (failure() && steps.suite.outcome == 'failure')
         run: |
           widths="1280 390 320"; failed=0
           for w in $widths; do
-            node design-system/check.js --width "$w" > "$RUNNER_TEMP/guide-$w.log" 2>&1 &
+            timeout 8m node design-system/check.js --width "$w" > "$RUNNER_TEMP/guide-$w.log" 2>&1 &
             eval "pid_$w=$!"
           done
           for w in $widths; do
             pid="pid_$w"; wait "${!pid}" || { failed=1; echo "::error::design-system/check.js failed at $w px"; }
-            echo "== $w px"; cat "$RUNNER_TEMP/guide-$w.log"
+            echo "::group::$w px"; cat "$RUNNER_TEMP/guide-$w.log"; echo "::endgroup::"
           done
           exit "$failed"
