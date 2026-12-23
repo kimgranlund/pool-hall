@@ -99,6 +99,17 @@ export function dropCue(c, view, [x, y], tap) {
   return !refused;
 }
 
+// Clearing placement can resize the table. Do it after mapping the release point.
+/** @param {HTMLElement} tableEl @param {string | null} zone */
+export function setPlacement(tableEl, zone) {
+  if (zone) tableEl.dataset.placing = zone;
+  else delete tableEl.dataset.placing;
+  for (const b of document.querySelectorAll('#placecue, #obcall [data-ob=place]')) {
+    b.textContent = zone ? 'Cancel placement' : b.id === 'placecue' ? 'Place cue ball' : 'Move cue ball (optional)';
+    b.ariaPressed = String(!!zone);
+  }
+}
+
 /** @param {HTMLElement} tableEl @param {Controller} c @param {Shared} sh @param {InputView} view */
 export function bindControls(tableEl, c, sh, view) {
   const game = /** @type {HTMLElement | null} */ (document.querySelector('.game'));
@@ -207,17 +218,11 @@ export function bindControls(tableEl, c, sh, view) {
     if (placing() && e.cancelable) e.preventDefault();
   }, { passive:false });
   /** @param {boolean} active */
-  function arm(active) {
-    if (active) tableEl.dataset.placing = c.model().match.inHand;
-    else delete tableEl.dataset.placing;
-    for (const b of [place, document.querySelector('#obcall [data-ob=place]')]) {
-      if (!b) continue;
-      b.textContent = active ? b === place ? 'Cancel placement' : 'Cancel' : b === place ? 'Place cue ball' : 'Move cue ball (optional)';
-      b.ariaPressed = String(active);
-    }
-  }
+  const arm = active => setPlacement(tableEl, active ? c.model().match.inHand : null);
   document.addEventListener('click', e => {
-    if (!(e.target instanceof Element && e.target.closest('#placecue, #obcall [data-ob=place]'))) return;
+    if (!(e.target instanceof Element)) return;
+    if (placing() && e.target.closest('#obcall :is([data-ob=ball],[data-ob=pocket])')) arm(false);
+    if (!e.target.closest('#placecue, #obcall [data-ob=place]')) return;
     arm(!placing());
     target = null;
     const where = kitchen(c.model()) ? 'behind the head string' : 'on the cloth';
@@ -230,7 +235,9 @@ export function bindControls(tableEl, c, sh, view) {
   };
   addEventListener('keydown', e => {
     if (!placing() || e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-    e.preventDefault(); e.stopImmediatePropagation(); cancel();
+    // A captured placement press also needs bindTable's Escape to restore the ball.
+    if (!press) e.stopImmediatePropagation();
+    e.preventDefault(); cancel();
     tableEl.focus({preventScroll:true});
   }, true);
   addEventListener('blur', cancel);
@@ -268,6 +275,8 @@ export function bindControls(tableEl, c, sh, view) {
       view.status(view.onboarding.callLessonHint(m));
     }
     lessonPicks = picks;
+    // Keep the placement layout stable until the release point has been read.
+    if (m.mode === 'place' && placing()) return;
     if (!active || m.match !== lastMatch) {
       target = null;
       if (placing()) arm(false);
@@ -336,13 +345,13 @@ export function bindControls(tableEl, c, sh, view) {
   document.addEventListener('visibilitychange', () => { down.clear(); press = null; });
 
   tableEl.addEventListener('pointerdown', e => {
+    if (placing() && !e.isPrimary) return;
     press = null;
     // A stroke being loaded is never a tap. A pocket call marks the press
     // acted in bindTable, which handles the same press immediately after us.
     const m = c.model();
     if (e.button !== 0 || m.mode === 'pull') return;
     if (placing()) {
-      if (!e.isPrimary) return;
       e.preventDefault();
       tableEl.focus({preventScroll:true});
       tableEl.setPointerCapture(e.pointerId);
@@ -351,8 +360,9 @@ export function bindControls(tableEl, c, sh, view) {
   });
   sh.acted = () => { target = null; if (press) press.acted = true; if (bleeding()) { set(false); closeFace(); } };
   tableEl.addEventListener('pointerup', e => {
-    const p = press; press = null;
+    const p = press;
     if (!p || p.id !== e.pointerId) return;
+    press = null;
     if (!isTap({ travel: Math.hypot(e.clientX - p.x, e.clientY - p.y), ms: e.timeStamp - p.t, alone: p.alone, acted: p.acted })) return;
     // the cue ball opens the spin face; with the face open, any tap on the table closes it and does nothing else
     if (sh.replaying()) { if (bleeding()) toggle(); return; }
