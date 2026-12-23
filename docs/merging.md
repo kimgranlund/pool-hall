@@ -72,12 +72,12 @@ What the gate cannot check, even with the label trusted:
   without running the `reviewer` agent. Reviewer independence is a rule the threads keep (AGENTS.md), not a lock.
   The review also does not cover fixes pushed after it unless `reviewed` is added again after them, which the dating
   enforces.
-- **Workflow changes, unverified.** GitHub may refuse to let the gate's `GITHUB_TOKEN` merge a change to
-  `.github/workflows/`, because that token cannot hold the `workflows` permission. If so, auto-merge fails to enable,
-  the gate run warns and stays green (its summary still reads `auto`), and Kim merges that pull request by hand. The
-  first approved held pull request that changes a workflow will show which; record the answer here.
 - **A hostile agent.** `main`'s ruleset requires no approving review, so any account that can merge can merge a green
   pull request by hand. The gate guards against mistakes and races, not against an agent that ignores the rules.
+
+The gate's `GITHUB_TOKEN` can merge a change to `.github/workflows/`: it merged pull request 172, the first approved held
+one that changed a workflow (2026-12-23). If GitHub ever refuses, auto-merge fails to enable, the gate run warns and
+stays green (its summary still reads `auto`), and Kim merges that pull request by hand.
 
 **Trusted by Kim's decision, with a known gap (Kim, 2026-12-23).** GitHub records the account and the app behind
 each label, not the person. Kim on github.com and an agent using Kim's personal token (a `gh` login or a personal
