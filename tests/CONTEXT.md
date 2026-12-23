@@ -22,6 +22,10 @@
   the longest CPU time stayed 8 to 15 ms with or without load. A search on the main thread runs tasks of 50 to 400 ms
   on the CPU; the test's control blocks the AI worker and expects the measure to catch that.
 
+- Wait for the render that follows the last input, by text only that render can show. In [the spin control](browser/spin-control.test.js)
+  the wait for "top 0.005 R" also matched the render after Shift+ArrowUp alone, so a loaded runner read the tip before
+  ArrowRight reached it (CI, 2026-12-23).
+
 - Test Undo from both sides of a result. Reversing the last shot changes the outcome, while reversing Next rack must restore the original ruling alongside the score.
 
 - Compare toolbar icons to the nearest opaque background. Selected tools have their own ivory face. Resting icons inherit the surface behind the transparent button.
