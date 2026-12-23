@@ -38,6 +38,16 @@ test('onboarding: welcome, a lesson with its rows, lit caps and veil, a hint aft
     assert.ok(!(await page.locator('#obwelcome').isVisible()) && await page.locator('#obcall').isVisible());
     assert.equal(await page.locator('#obcall .obname').innerText(), 'Aim');
     assert.equal(await page.locator('#obcall .obstep').innerText(), '1 of 6');
+    // The guide can pin hover without a pointer, including on a touch screen.
+    const skipLink = page.locator('#obcall [data-ob=skip]');
+    const ink = () => skipLink.evaluate(node => getComputedStyle(node).color);
+    const restingInk = await ink();
+    await skipLink.hover();
+    assert.equal(await ink(), restingInk, 'hover keeps dark text on the ivory lesson');
+    await page.mouse.move(0, 0);
+    await skipLink.evaluate(node => node.dataset.look = 'hover');
+    assert.equal(await ink(), restingInk, 'the pinned hover keeps the same contrast');
+    await skipLink.evaluate(node => delete node.dataset.look);
     assert.equal(await page.locator('#obcall .obrows li').count(), 3, 'every way to aim is listed: the drag, the arrows, Shift');
     assert.match(await page.locator('#obcall .obrows').innerText(), /Drag on the table[\s\S]*←\s*→[\s\S]*Shift/);
     assert.ok(await page.locator('.obveil').isVisible(), 'the table dims round the lit circle');
