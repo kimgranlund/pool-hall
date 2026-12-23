@@ -7,3 +7,5 @@ Keep one quoted import per line in shared.css, with layer names inside the impor
 Load [game.css](game.css) after shared.css in the game only. Preserve the legacy cascade order during extraction. Keep reusable control states in components. Isolated table examples need both sheets in the same order.
 
 Keep the game's universal minimum width in the reset layer. An unlayered universal rule wins even against the component classes and lets a changing Stepper value move both buttons.
+
+Keep underlined Button actions transparent when pressed or expanded. Use underline thickness for feedback so a link never changes into a filled action. Align the text at a card edge by offsetting the link box by its inset. Keep the shared padding on filled actions except when Call or Spin shares a compact header with the actions. There, Show me takes the counter’s space to keep the lesson name clear.

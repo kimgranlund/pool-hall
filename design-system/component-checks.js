@@ -9,6 +9,13 @@ async function buttonCheck(page) {
   const sizePicker = buttonSection.getByRole('combobox',{name:'Button face height'});
   const buttonFinish = buttonSection.getByRole('switch',{name:'Liquid glass'});
   assert.equal(await actions.count(),88);
+  const links = actions.and(page.locator('.link:is([data-look=active],[aria-expanded=true])'));
+  assert.equal(await links.count(),2);
+  assert.ok(await links.evaluateAll(nodes => nodes.every(node => {
+    const css = getComputedStyle(node);
+    return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.borderColor === 'rgba(0, 0, 0, 0)' &&
+      css.textDecorationThickness === (node.dataset.look === 'active' ? '3px' : '2px');
+  })));
   assert.equal(await buttonSection.locator('.button-heading a[href*="#state-"]').count(),12);
   const pin = buttonSection.locator('#button-toggle button').first();
   await pin.click();
