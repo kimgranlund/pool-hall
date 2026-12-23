@@ -69,12 +69,13 @@ check('bindings: the sound key is M, read from the table by position', () => {
 });
 check('bindings: portrait help describes the layout, and the upright query matches the single-column layout', () => {
   const viewJs = readFileSync(new URL('../src/view/index.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../styles/game.css', import.meta.url), 'utf8');
   const q = viewJs.match(/const UPRIGHT = '([^']+)';/);
   if (!q) return [false, 'UPRIGHT not found in src/view/index.js'];
   const note = BINDINGS.find(b => b.dt === 'Portrait layout')?.help ?? '';
   const bad = [(!note.includes('head end is at the bottom') || note.includes('%')) && 'describe the layout without thresholds',
     !note.includes('standard layout, ball trays stay below the table') && 'missing ball tray location',
-    !html.includes(`@media${q[1]}{`) && `index.html has no @media${q[1]} rule`].filter(Boolean);
+    !css.includes(`@media${q[1]}{`) && `styles/game.css has no @media${q[1]} rule`].filter(Boolean);
   return [bad.length === 0, bad.join('; ')];
 });
 

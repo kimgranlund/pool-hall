@@ -4,14 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { gameSheet } from '../design-system/css-inventory.js';
+import { gameFile } from '../design-system/css-inventory.js';
 import { sharedFiles } from '../design-system/style-sources.js';
 
 const root = new URL('../', import.meta.url);
 const read = (/** @type {string} */ path) => readFileSync(new URL(path, root), 'utf8');
 const ballsJs = read('src/view/balls.js');
 const shared = sharedFiles(read('styles/shared.css')).map(read);
-const css = [...shared, gameSheet(read('index.html'))].join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = [...shared, read(gameFile)].join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 /** Declarations of every rule whose selector list contains `sel` exactly. @param {string} css @param {string} sel */
 const rulesFor = (css, sel) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].split(',').map(s => s.trim()).includes(sel)).map(m => m[2]);
 

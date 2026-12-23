@@ -250,6 +250,43 @@ async function glassCheck(page, touch) {
   assert.deepEqual(pair[0].rack,pair[1].rack);
   assert.equal(pair[0].filter,'none');
   assert.match(pair[1].filter,/url\(/);
+  if (!touch) {
+    await host.evaluate(node => node.scrollIntoView({ block:'center' }));
+    const welcome = host.locator('iframe').last().contentFrame().locator('#obwelcome');
+    const face = button => button.evaluate(node => {
+      const style = getComputedStyle(node);
+      return [style.backgroundImage,style.backgroundColor,style.boxShadow];
+    });
+    const start = welcome.locator('[data-ob=begin]');
+    for (const button of [start,welcome.locator('[data-ob=skip]')]) {
+      await page.mouse.move(0,0);
+      const enabled = await face(button);
+      await button.hover();
+      assert.notDeepEqual(await face(button),enabled);
+    }
+    await start.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    await welcome.evaluate(node => {
+      const game = node.ownerDocument.defaultView.__pool.controller;
+      game.setTimeScale(.1);
+      game.setPower(.3);
+      game.fire();
+    });
+    for (const action of ['begin','skip']) {
+      const button = welcome.locator('[data-ob=' + action + '][aria-disabled=true]');
+      await button.waitFor();
+      if (action === 'begin') assert.ok(await button.evaluate(node =>
+        node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none'));
+      await page.mouse.move(0,0);
+      const waiting = await face(button);
+      await button.hover({force:true});
+      assert.deepEqual(await face(button),waiting,action + ' waiting hover');
+      await page.mouse.down();
+      try { assert.deepEqual(await face(button),waiting,action + ' waiting press'); }
+      finally { await page.mouse.up(); }
+    }
+  }
   await page.selectOption('#glass-scene','setup');
   await ready('setup');
   const current = host.locator('iframe').first().contentFrame();
@@ -281,6 +318,13 @@ async function standaloneCheck(page, touch) {
     sections.filter(s => !s.querySelector('.variants .ui-' + (s.id === 'segmented-control' ? 'segmented' : s.id))).map(s => s.id)),[]);
   assert.equal(await page.locator('.variant').count(),75);
   assert.equal(await page.locator('.example').count(),519);
+  assert.equal(await page.locator('.component-inventory').count(),names.length);
+  const inventory = page.locator('#button .component-inventory');
+  await inventory.locator('summary').click();
+  assert.match(await inventory.innerText(),/12 variants · 88 examples/);
+  for (const term of ['Disabled','Welcome action','--ivory-hover']) assert.ok((await inventory.innerText()).includes(term));
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),0);
+  await inventory.locator('summary').click();
   await page.evaluate(() => { location.hash = 'findings'; });
   await page.locator('#scale[open]').waitFor();
   assert.equal(new URL(page.url()).hash,'#scale');
@@ -611,6 +655,14 @@ async function standaloneCheck(page, touch) {
   assert.equal(await stacked(),touch);
   if (touch) await page.selectOption('#jump','switch');
   else {
+    for (const query of ['--ivory-hover','Welcome action','Disclosure']) {
+      await page.fill('#find',query);
+      assert.ok(await page.locator('#contents a[href="#button"]').isVisible());
+    }
+    await page.fill('#find','no-such-family');
+    assert.ok(await page.locator('#no-results').isVisible());
+    await page.press('#find','Escape');
+    assert.equal(await page.locator('#contents a:visible').count(),names.length + 1);
     await page.fill('#find','switch');
     await page.locator('#contents a:visible').click();
     await page.fill('#find','');

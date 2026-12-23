@@ -29,8 +29,9 @@ const response = await fetch('../index.html');
 if (!response.ok) throw new Error('Cannot load the game');
 const game = new DOMParser().parseFromString(await response.text(), 'text/html');
 // Include shared rules in the device and state simulation before the game starts.
-const style = game.querySelector('style');
-style.textContent = await gameCss(game);
+const style = game.createElement('style');
+style.textContent = await gameCss();
+game.querySelector('link[href="styles/game.css"]').replaceWith(style);
 game.querySelector('link[href="styles/shared.css"]').remove();
 if (device) {
   // A narrow iframe still reports the host pointer. Resolve only pointer and hover

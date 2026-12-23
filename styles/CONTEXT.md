@@ -4,4 +4,6 @@ Link [shared.css](shared.css) before local rules in the game and each guide page
 
 Keep one quoted import per line in shared.css, with layer names inside the imported files. The [source reader](../design-system/style-sources.js) uses the same list for game frames, shadow roots, source locations and tests. Use absolute URLs for external assets because isolated examples construct stylesheets from the source text. Pages publishes only CSS from this folder.
 
+Load [game.css](game.css) after shared.css in the game only. Preserve the legacy cascade order during extraction. Keep reusable control states in components. Isolated table examples need both sheets in the same order.
+
 Keep the game's universal minimum width in the reset layer. An unlayered universal rule wins even against the component classes and lets a changing Stepper value move both buttons.

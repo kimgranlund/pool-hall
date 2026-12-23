@@ -1,4 +1,4 @@
-import { gameStyles, readShared } from './style-sources.js';
+import { gameStyles, readShared, readGame } from './style-sources.js';
 // Read the original declarations so the reference keeps gradient stops, alpha,
 // aliases and both rail finishes. Computed CSS alone loses inactive variants.
 import { roles } from './ui-palette.js';
@@ -255,7 +255,7 @@ async function lighting(add, game) {
       add('Ball finish', 'Light falloff · ' + place, value,
         'Black multiply layer on a ball ' +
         (place === 'centre' ? 'at the centre.' : 'touching the long cushion a third of the way down the table.'),
-        ['src/view/balls.js · lightBall · --dim', 'index.html · .table .ball .shd · --resin-loss'],
+        ['src/view/balls.js · lightBall · --dim', 'styles/game.css · .table .ball .shd · --resin-loss'],
         {position:{x,y}, ballId:0});
     }
   } finally { host.remove(); }
@@ -316,7 +316,7 @@ async function readInventory(game, manifest) {
     return response.text();
   }));
   for (const [file, css] of await readShared()) readCss(css, file, add, reference, resolve);
-  readCss(game.querySelector('style').textContent, 'index.html', add, reference, resolve);
+  readCss(await readGame(), 'styles/game.css', add, reference, resolve);
   const writeup = new DOMParser().parseFromString(doc, 'text/html');
   for (const [root, file] of [[game, 'index.html'], [writeup, 'doc.html']]) {
     for (const el of root.querySelectorAll('[style]')) {
@@ -348,7 +348,7 @@ async function readInventory(game, manifest) {
     if (ui) sources.unshift('Interface · ' + ui.label + ' · ' + ui.origin);
     if (name === '--accent') sources.push('src/view/scene.js · SETS.aramith.colors[1]');
     if (name === '--ivory') sources.push('src/view/scene.js · SETS.aramith.ivory');
-    if (name === '--felt') sources.push('index.html · .table · --cloth-grain · feTurbulence');
+    if (name === '--felt') sources.push('styles/game.css · .table · --cloth-grain · feTurbulence');
     const usage = tokenNotes[name] || role.charAt(0).toUpperCase() + role.slice(1);
     for (const colour of colours(resolve(value))) {
       add(name === '--felt' ? 'Cloth' : tokenGroups[group], name, colour, usage, sources, {token:name, scene:ui?.scene});

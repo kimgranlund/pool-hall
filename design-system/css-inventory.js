@@ -1,3 +1,4 @@
+import { gameFile } from './style-sources.js';
 import { auditSheet } from './css-audit.js';
 
 // Static hosts provide no folder listing. The repository check compares this
@@ -12,16 +13,11 @@ export const guideFiles = [
 
 // A shared rule has one source, even when both the game and guide use it.
 export function scope(file) {
-  if (file === 'index.html') return 'game';
+  if (file === gameFile) return 'game';
   return file.startsWith('styles/') ? 'shared' : 'guide';
 }
 
-export function gameSheet(html) {
-  const start = html.indexOf('<style>');
-  const end = html.indexOf('</style>', start);
-  if (start < 0 || end < 0) throw Error('Missing game stylesheet');
-  return '\n'.repeat(html.slice(0, start).split('\n').length - 1) + html.slice(start + 7, end);
-}
+export { gameFile };
 
 export function band([ids, classes]) {
   if (ids) return 3;

@@ -87,18 +87,17 @@
   @media (hover: hover) {
     .ui-button:where(:enabled:not([aria-disabled=true]):hover) { background: var(--face-hover); }
     .ui-button:where([data-variant=primary]:enabled:not([aria-disabled=true]):hover) { background: var(--ivory-hover); }
-    .ui-button:where([data-variant=icon]:enabled:not([aria-disabled=true]):hover) { background: var(--face); color: var(--ivory); }
-    .ui-button:where([data-variant=inverted]:enabled:not([aria-disabled=true]):hover) { background: var(--face); color: var(--ivory); }
+    .ui-button:where(:is([data-variant=icon],[data-variant=inverted]):enabled:not([aria-disabled=true]):hover) { background: var(--face); color: var(--ivory); }
     .ui-button:where(.link:enabled:not([aria-disabled=true]):hover) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
     .ui-button:where(.link[data-variant=inverted]:enabled:not([aria-disabled=true]):hover) { color: var(--bg); }
   }
-  .ui-button:where([data-look=hover]) { background: var(--face-hover); }
-  .ui-button:where([data-variant=primary][data-look=hover]) { background: var(--ivory-hover); }
-  .ui-button:where([data-variant=icon][data-look=hover],[data-variant=inverted][data-look=hover]) {
+  .ui-button:where(:enabled:not([aria-disabled=true])[data-look=hover]) { background: var(--face-hover); }
+  .ui-button:where([data-variant=primary]:enabled:not([aria-disabled=true])[data-look=hover]) { background: var(--ivory-hover); }
+  .ui-button:where(:is([data-variant=icon],[data-variant=inverted]):enabled:not([aria-disabled=true])[data-look=hover]) {
     background: var(--face);
     color: var(--ivory);
   }
-  .ui-button:where(.link[data-look=hover]) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
+  .ui-button:where(.link:enabled:not([aria-disabled=true])[data-look=hover]) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
   .ui-button:where([aria-pressed=true]) {
     background: var(--segment);
     color: var(--inverse);

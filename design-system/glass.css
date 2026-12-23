@@ -71,11 +71,11 @@
       border-color:transparent;
       box-shadow:var(--raised-shadow-1);
       &:where([data-variant=primary]) { --key:var(--ivory) }
-      &:where([data-look=hover],[aria-expanded=true]) { --key:var(--face-hover) }
-      &:where([data-variant=primary][data-look=hover]) { --key:var(--ivory-hover) }
+      &:where(:enabled:not([aria-disabled=true])[data-look=hover],[aria-expanded=true]) { --key:var(--face-hover) }
+      &:where([data-variant=primary]:enabled:not([aria-disabled=true])[data-look=hover]) { --key:var(--ivory-hover) }
       @media (hover:hover) {
-        &:enabled:hover:where(:not([data-pointer=coarse] *)) { --key:var(--face-hover) }
-        &[data-variant=primary]:enabled:hover:where(:not([data-pointer=coarse] *)) { --key:var(--ivory-hover) }
+        &:enabled:hover:where(:not([aria-disabled=true],[data-pointer=coarse] *)) { --key:var(--face-hover) }
+        &[data-variant=primary]:enabled:hover:where(:not([aria-disabled=true],[data-pointer=coarse] *)) { --key:var(--ivory-hover) }
       }
     }
     &:where([aria-pressed=true],[data-variant=icon][aria-expanded=true]) {

@@ -62,7 +62,7 @@
     <div class="audit__notes">
       <div><h3>01 &nbsp; Shared foundations</h3>
         <p>The game and guide load <a href="../styles/shared.css">one stylesheet</a> for cascade order, design tokens, base styles and shared controls. The <a href="style-sources.js">source reader</a> follows its imports so inspectors can trace a rule to its original file.</p>
-        <p>Keep the import order intact in game previews. Test both desktop and phone media queries when moving a rule out of the inline stylesheet.</p>
+        <p>Keep the import order intact in game previews. Test both desktop and phone media queries when moving a rule out of the game stylesheet.</p>
       </div>
       <div><h3>02 &nbsp; Shared controls in Settings</h3>
         <p><a href="?file=shared&amp;filter=Select#css-rules">Select</a> owns the value inset, caret and focus ring. The browser opens the option list. Settings decides when the field stacks under its label.</p>
@@ -150,7 +150,7 @@
         <dt><code>styles/themes/</code></dt><dd>Optional finishes and accessibility fallbacks.</dd>
         <dt><code>design-system/</code></dt><dd>Guide navigation, documentation, example scaffolding and inspectors.</dd>
       </dl>
-      <p>All 28 component families load through <code>styles/shared.css</code>. Game layout, table materials and scene-specific rules remain in <code>index.html</code>.</p>
+      <p>All 28 component families load through <code>styles/shared.css</code>. Game layout, table materials and scene-specific rules live in <a href="../styles/game.css">styles/game.css</a>.</p>
     </details>
     <h3>Adding a component</h3>
     <p>Define the face and states in one shared file. Register it in the <a href="../styles/shared.css">import list</a> and <a href="#css-owners">selector index</a>. Keep the host responsible for placement and available width. Keep the table’s moving layers separate from control styling.</p>

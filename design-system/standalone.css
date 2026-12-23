@@ -44,6 +44,12 @@ h1 { font-size:var(--text-h1) }
   #catalog.phone { max-width:calc(390px * .9); margin-inline:auto }
 }
 .component { scroll-margin-top:78px; padding:var(--panel-pad) 0 40px; border-top:1px solid var(--edge) }
+.component-inventory { color:var(--mute); font-size:var(--text-m); overflow-wrap:anywhere }
+.component-inventory summary { cursor:pointer; line-height:var(--control-h); color:var(--ink) }
+.component-inventory dl { margin:var(--row-pad) 0 0; display:grid; gap:var(--caption-gap); grid-template-columns:auto minmax(0,1fr) }
+.component-inventory dt { color:var(--ink); font-weight:600 }
+.component-inventory dd { margin:0 }
+.component-inventory a { display:inline-block; padding-block:var(--row-pad); color:var(--ivory) }
 .component:focus { outline:none }
 .component:focus-visible h2 a { text-decoration:underline }
 .input-states { display:flex; flex-wrap:wrap; gap:0 var(--group-gap); margin-top:var(--caption-gap) }

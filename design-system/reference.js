@@ -129,8 +129,8 @@ async function interaction() {
 const initialise = {
   index: ({ value }) => overview(value),
   foundations: ({ manifest, value }) => foundations(manifest, value),
-  architecture: async ({ html, manifest }) => (await import('./architecture.js')).architecture(html, manifest),
-  components: async () => (await import('./standalone.js')).build(),
+  architecture: async ({ manifest }) => (await import('./architecture.js')).architecture(manifest),
+  components: async ({ manifest }) => (await import('./standalone.js')).build(manifest),
   patterns: async ({ value, game }) => (await import('./interface.js')).buildInterface(value, game),
   iconography: async () => (await import('./icon-sheet.js')).iconSheet(),
   typography: async ({ manifest }) => (await import('./typography.js')).typography(manifest.tokens.filter(t => t.group === 'text')),
