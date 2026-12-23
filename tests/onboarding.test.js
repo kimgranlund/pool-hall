@@ -106,6 +106,17 @@ for (const key of LESSONS) {
   c.endAdjust(); c.tick(1/60); const m = c.model();
   check('cue angle lesson: below the jump zone does not pass; in it passes once the knob is let go, and the jump cue is in hand',
     () => [low == null && dragging == null && m.match.winner === 0 && m.cueSlot === 'jump' && m.onboarding?.passed.includes('lesson-angle'), `${m.match.msg} slot ${m.cueSlot}`]); }
+{ // a raised cue, side spin or loaded power must not follow the player into the next lesson, or out of the lessons
+  const ob = createOnboarding(); ob.open('lesson-angle');
+  const c = lessonOn('lesson-angle', ob);
+  const load = () => { c.setElevation(68.8); c.setTip(0.2, -0.3); c.setPower(0.5); };
+  const level = () => { const s = c.model().stroke; return s.theta === 0 && s.a === 0 && s.b === 0 && s.pull === 0; };
+  c.setElevation(40); c.tick(1/60); load();
+  c.newGame('drill', undefined, { drill: 'lesson-call' }); const call = level(), slot = c.model().cueSlot;
+  load(); c.newGame('nine'); const left = level();
+  load(); c.newGame('eight'); const kept = !level();
+  check('lessons: each one opens with a level cue, a centre tip and no power, and so does the game after them; other games keep the stroke',
+    () => [call && slot === 'game' && left && kept, JSON.stringify({ call, slot, left, kept })]); }
 { // calling: the stroke waits for a ball and a pocket picked by hand
   const ob = createOnboarding(); ob.open('lesson-call');
   const c = lessonOn('lesson-call', ob), m0 = c.model(), one = m0.balls.find(b => b.id === 1), cue = m0.balls[0];

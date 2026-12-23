@@ -586,7 +586,11 @@ export function createController(opts = {}) {
     newGame(g, goal, more = {}) {
       if (mode === 'run') return;
       const previousLesson = lesson();
-      remember(); potted = []; take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) })); markRack();
+      remember(); potted = [];
+      // A lesson opens with a level cue, a centre tip and no power, and so does the game after it: Cue angle ends
+      // with the cue raised, and Call opened that way.
+      if (previousLesson || (more.drill && isLesson(more.drill))) Object.assign(stroke, { theta: 0, a: 0, b: 0, pull: 0 });
+      take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) })); markRack();
       // The lesson card closes outside the table snapshot. Restore the preceding
       // game on Undo instead of a lesson with no instructions or controls.
       if (previousLesson && !lesson()) history = history.filter(s => !s.match.drill || !isLesson(s.match.drill.key));

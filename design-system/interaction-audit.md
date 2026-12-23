@@ -43,7 +43,7 @@ The following checks apply the ui-interaction-dev rules to the game. Names in a 
 
 | Area and rules | Result | Evidence |
 | --- | --- | --- |
-| drag · touch-scroll | Met on the dedicated table | Inspect the table’s touch-action before the press in index.html. The touch drag test turns the cue without scrolling the guide. |
+| drag · touch-scroll | Met on the dedicated table | Before the press, check `touch-action: none` on `.ui-play-area` in [styles/components/play-area.css](../styles/components/play-area.css). The touch drag test turns the cue without scrolling the guide. |
 | drag · architecture, touchmove-at-mount | Met for the fixed surface | Pointer Events and touch-action handle gestures. No scrolling list needs a touchmove listener. |
 | drag · activation, commit | Partial · the bar arms in both directions | controls.test.js and bleed.test.js check that 3 px by mouse and 7 px by touch preserve loaded power. The dedicated surface uses 10 px of backward travel on the cue instead of a timed hold so a quick pull works. Sideways drift does not count. The modifier accepts 4 px in any direction. |
 | drag · capture, cancel, lost-capture | Met for Escape and interrupted drags. Returning with Shift can still shoot. | In tests/browser, bleed.test.js checks precise aim and placement restoration. spin-control.test.js covers the face and dial. replay.test.js checks frame and play state, including movement after Escape. The document listens for lost capture. |
