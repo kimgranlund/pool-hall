@@ -4,7 +4,7 @@
 
 Read this first, then only the file the task needs. README.md has the layout and the commands; this file says where each kind of fact is defined, so nothing here repeats it.
 
-To resume an issue or pull request, read [`HANDOFF.md`](HANDOFF.md) for background. Check the live GitHub discussion, branch tips and checks before relying on the snapshot.
+[`HANDOFF.md`](HANDOFF.md) is a dated closeout of one past session, kept for background. When you resume an issue or pull request, take its current state from GitHub: the discussion, the branch's head commit and the CI runs. Open work stays in issues, not in that file.
 
 ## Working together
 
