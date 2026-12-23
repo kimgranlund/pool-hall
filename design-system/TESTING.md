@@ -1,6 +1,6 @@
 # Front-end testing and ownership
 
-Use this inventory to choose checks during development. Run commands from the repository root with Node 22, installed dependencies and preinstalled Chromium. The current [project rules](../AGENTS.md) and [guide checks](CONTEXT.md#checks) still govern completion. The proposed schedule below changes no merge gate.
+Use this inventory to choose checks during development. Run commands from the repository root with Node 22, installed dependencies and preinstalled Chromium. The current [project rules](../AGENTS.md) and [guide checks](CONTEXT.md#checks) still govern completion.
 
 ## Start a session
 
@@ -42,7 +42,7 @@ For a single area use `node --test tests/browser/onboarding.test.js` or substitu
 
 ## Browser inventory
 
-Each row names an existing file under [tests/browser](../tests/browser/INDEX.md). The lead below triages failures under the [project ownership rules](../AGENTS.md#working-together). It grants no ownership of another session's branch. Codex handles presentation and browser interactions. Claude handles command semantics, data and engine results. For mixed cases, preserve the end-to-end assertion and route the defect to the layer that failed.
+Each row names an existing file under [tests/browser](../tests/browser/INDEX.md). The lead below triages failures under the [project ownership rules](../AGENTS.md#working-together). It grants no ownership of another session's branch. Codex handles presentation and browser interactions. Claude handles command semantics, data and engine results. **Shared** means either agent can reproduce the failure and route it to the affected layer. **Coordinate** means both agents should agree on the expected behavior before changing a cross-layer assertion. For mixed cases, preserve the end-to-end assertion and route the defect to the layer that failed.
 
 | File | Run for | Lead |
 | --- | --- | --- |

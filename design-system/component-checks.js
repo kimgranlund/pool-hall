@@ -78,9 +78,11 @@ async function checkboxCheck(page) {
 }
 
 async function radioCheck(page) {
-  assert.ok(await page.locator('#radio .example .ui-check').evaluateAll(checkGeometry));
+  const labels = page.locator('#radio .example .ui-check');
+  assert.equal(await labels.count(),11);
+  assert.ok(await labels.evaluateAll(checkGeometry));
   assert.ok(await page.locator('#radio input:not(:checked)').evaluateAll(radios =>
-    radios.length > 0 && radios.every(r => getComputedStyle(r,'::after').content === 'none')));
+    radios.length === 7 && radios.every(r => getComputedStyle(r,'::after').content === 'none')));
 }
 
 async function switchCheck(page) {
@@ -172,7 +174,9 @@ async function selectCheck(page) {
 async function inputCheck(page) {
   const variants = ['Plain','Prefix','Suffix','Prefix and suffix','Inline label','Icon as label',
     'Inline label and unit','Icon and unit','Clear action'];
-  for (const group of await page.locator('#input .variant:not(#input-copy)').all()) {
+  const groups = await page.locator('#input .variant:not(#input-copy)').all();
+  assert.equal(groups.length,7);
+  for (const group of groups) {
     assert.deepEqual(await group.locator('.state-name').allTextContents(),variants);
     assert.ok(await group.locator('input').evaluateAll(fields => fields.length === 9 &&
       fields.every(field => field.offsetHeight === 48 && field.getAttribute('aria-label'))));

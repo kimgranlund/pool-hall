@@ -135,10 +135,10 @@ export function createOnboardingView(els) {
     screenShown = s;
     const entry = s === 'welcome' || s === 'resume';
     if (welcome) welcome.hidden = !entry;
-    // Keep the entry card interactive inside the table frame. The shot panel,
-    // toolbar and keyboard destinations outside the frame are separate roots.
+    // The card shares the table frame. Leave the About link and write-up
+    // available while the separate game controls cannot change the shot.
     putAttr(table, 'inert', entry ? '' : null);
-    for (const node of doc.querySelectorAll('.game > :not(.center), #writeup'))
+    for (const node of doc.querySelectorAll('.game > :not(.center, .left, h1)'))
       putAttr(node, 'inert', entry ? '' : null);
     if (setup) {
       setup.hidden = s !== 'setup';

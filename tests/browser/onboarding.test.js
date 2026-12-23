@@ -415,6 +415,7 @@ test('onboarding flow: a first visit opens the welcome; Skip leads to the setup,
     await page.click('[data-game=nine]'); await frame(page);
     await page.click('#obsetup [data-ob=start]'); await frame(page);
     assert.equal(await shown(page), null);
+    await assertRestored(page);
     const m = await page.evaluate(() => ({ game: window.__pool.model().match.game, race: window.__pool.model().match.race, level: window.__pool.ai.level(), p2: document.querySelector('#p2').value, picker: document.querySelector('#race').value }));
     assert.deepEqual(m, { game: 'nine', race: 3, level: 'club', p2: 'club', picker: '3' }, 'Start plays the pick and Settings shows it (story 7)');
     // the record is kept: the next visit goes straight to the game
@@ -491,7 +492,13 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('Welcome and Resume block table gestures until the lesson starts', async () => {
+async function assertRestored(page) {
+  const roots = '#table, .right, #gamebar, #stroke-actions, .writeup-link, #writeup';
+  assert.deepEqual(await page.locator(roots).evaluateAll(nodes =>
+    nodes.filter(node => node.closest('[inert]')).map(node => node.id || node.className)), []);
+}
+
+test('Welcome and Resume block table gestures and shot controls until the card closes', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     for (const screen of ['welcome', 'resume']) for (const width of [1300, 390, 320]) {
@@ -500,13 +507,29 @@ test('Welcome and Resume block table gestures until the lesson starts', async ()
       if (screen === 'resume') await page.addInitScript(() => localStorage.setItem('poolhall.onboarding', JSON.stringify({
         v:1, status:'started', step:'lesson-draw', passed:['lesson-aim', 'lesson-shoot', 'lesson-power']
       })));
-      await page.goto(srv.url); await page.waitForSelector('#obwelcome'); await frame(page);
+      await page.goto(srv.url + (width === 390 ? '#overview' : ''));
+      await page.waitForSelector('#obwelcome'); await frame(page);
       assert.equal(await shown(page), screen);
       const shot = () => page.evaluate(() => {
         const { mode, stroke:{ phi, pull, theta, a, b } } = window.__pool.model();
         return { mode, phi, pull, theta, a, b };
       });
       const before = await shot();
+      // A section link can open the write-up below a still-active card.
+      if (width !== 320) {
+        if (phone) {
+          await page.waitForSelector('#overview');
+        } else {
+          await page.click('.writeup-link', { timeout: 3000 });
+          assert.equal(new URL(page.url()).hash, '#writeup');
+        }
+        await page.click('#writeup .toc a[href="#phys"]', { timeout: 3000 });
+        assert.equal(new URL(page.url()).hash, '#phys');
+        assert.equal(await shown(page), screen);
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await frame(page);
+      }
+      // Hit testing skips inert controls. Check only that the card leaves this point clear.
       const exposed = async (x, y) => assert.ok(await page.evaluate(([x,y]) => {
         const target = document.elementFromPoint(x,y);
         return target && !target.closest('#obwelcome');
@@ -537,6 +560,7 @@ test('Welcome and Resume block table gestures until the lesson starts', async ()
         await exposed(px,py);
         await send('touchStart', [{ x:px, y:py }]);
         await send('touchMove', [{ x:px, y:bar.y + bar.height - 2 }]);
+        await frame(page);
         assert.deepEqual(await shot(), before, 'touch cannot load power');
         await send('touchEnd', []);
       } else {
@@ -579,6 +603,7 @@ test('Welcome and Resume block table gestures until the lesson starts', async ()
         assert.equal(await shown(page), 'lesson');
       }
       await frame(page);
+      await assertRestored(page);
       const ball = await centre(page, '.ball[data-id="1"]');
       if (phone) await page.touchscreen.tap(ball.x, ball.y);
       else await page.mouse.click(ball.x, ball.y);
