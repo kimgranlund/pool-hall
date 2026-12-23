@@ -41,7 +41,7 @@ adds or removes `kim-approved`; only Kim does.
 |---|---|---|
 | quick, standard | CI green; merges itself | unchanged |
 | deep | `reviewed` present, then merges itself on green | `reviewed` added after the head's push, then merges itself on green; `kim-approved` does not replace it |
-| held (`needs Kim`, by path or by hand) | Kim merges by hand | Kim merges by hand while `TRUST_KIM_APPROVED` is false; once it is true, `reviewed` + `kim-approved` + CI green on the head, then merges itself |
+| held (`needs Kim`, by path or by hand) | Kim merges by hand | `reviewed` + `kim-approved` + CI green on the head, then merges itself (or Kim merges by hand) |
 
 The gate checks each approval against GitHub's record, not just the label's presence (`heldFaults` in
 `tools/pr-gate.js`, fed by `.github/workflows/pr-gate.yml`):
@@ -70,13 +70,14 @@ What the gate cannot check, even with the label trusted:
 - **A hostile agent.** `main`'s ruleset requires no approving review, so any account that can merge can merge a green
   pull request by hand. The gate guards against mistakes and races, not against an agent that ignores the rules.
 
-**Why the label is not trusted yet.** GitHub records the account and the app behind each label, not the person.
-Kim on github.com and an agent using Kim's personal token (a `gh` login or a personal access token) both show as
-`kimgranlund` with no app: pull requests 147 and 162 were opened that way by agents. So the label alone cannot prove
-that Kim added it, and `TRUST_KIM_APPROVED` in `tools/pr-gate.js` stays false: the gate reports a valid
-`kim-approved`, but a held pull request still waits for Kim to merge it. It becomes trustworthy once no agent holds
-Kim's personal token, so every agent action carries an app (or a separate machine account). Turning it on is a
-change to a Kim path that Kim merges by hand.
+**Trusted by Kim's decision, with a known gap (Kim, 2026-12-23).** GitHub records the account and the app behind
+each label, not the person. Kim on github.com and an agent using Kim's personal token (a `gh` login or a personal
+access token) both show as `kimgranlund` with no app: pull requests 147 and 162 were opened that way by agents. So
+the label cannot prove that Kim added it. Kim chose to trust it anyway (`TRUST_KIM_APPROVED = true` in
+`tools/pr-gate.js`), over keeping manual merges or first moving the local agents off Kim's token. The rule that no
+agent adds `kim-approved` (AGENTS.md) is what covers that gap. The gap closes once no agent holds Kim's personal
+token, so every agent action carries an app. Turning trust off again is a change to a Kim path that Kim merges by
+hand.
 
 The stronger GitHub-native route is identity separation: agents open pull requests as a machine account, and Kim
 approves with a GitHub review, which GitHub ties to the head commit and lets a ruleset require. That needs a second

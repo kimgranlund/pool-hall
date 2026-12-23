@@ -197,9 +197,10 @@ test('the command line reads the evidence file the workflow writes', () => {
   assert.equal(run([]).verdict, 'wait', 'no evidence file');
 });
 
-test('until Kim trusts the label, a fully approved held pull request still waits for Kim', () => {
-  assert.equal(TRUST_KIM_APPROVED, false, 'trusting kim-approved is Kim\'s decision (docs/merging.md); change this test with it');
-  const d = decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], true, evidence());
+test('the label is trusted by Kim\'s decision; with trust off, a fully approved held pull request waits for Kim', () => {
+  assert.equal(TRUST_KIM_APPROVED, true, 'trusting kim-approved is Kim\'s decision (docs/merging.md, 2026-12-23); change this test with it');
+  assert.equal(decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], true, evidence()).verdict, 'auto', 'the committed default');
+  const d = decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], true, evidence(), false);
   assert.deepEqual([d.verdict, d.reasons.some(r => /does not trust "kim-approved"/.test(r))], ['kim', true]);
 });
 

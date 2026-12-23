@@ -47,12 +47,12 @@ export const KIM_LOGIN = 'kimgranlund';
 /** GitHub Actions' app id: only its check runs count as CI (main's ruleset pins the required checks to it too). */
 export const ACTIONS_APP_ID = 15368;
 /**
- * Whether a valid kim-approved label may stand for Kim's own approval. False until no agent acts through Kim's
- * personal token: a label Kim adds on github.com and one an agent adds with Kim's gh login or a personal token
- * look the same to the API (pull requests 147 and 162 were opened that way, with no app). Agents that act through
- * the Claude or Codex apps are told apart by the app. Flipping this is a Kim path, merged by Kim (docs/merging.md).
+ * Whether a valid kim-approved label may stand for Kim's own approval. On by Kim's decision (2026-12-23), knowing
+ * the risk: a label Kim adds on github.com and one an agent adds with Kim's gh login or a personal token look the
+ * same to the API (pull requests 147 and 162 were opened that way, with no app). Agents that act through the Claude
+ * or Codex apps are told apart by the app. Changing this is a Kim path, merged by Kim (docs/merging.md).
  */
-export const TRUST_KIM_APPROVED = false;
+export const TRUST_KIM_APPROVED = true;
 /** @type {Lane[]} */ const ORDER = ['quick', 'standard', 'deep'];
 
 /** @param {string} path @param {string[]} patterns */
