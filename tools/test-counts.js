@@ -47,7 +47,7 @@ export function readCounts(root, text, names) {
   return Object.fromEntries(names.map(n => [n, rec.counts[n].checks]));
 }
 
-/** The files among these that failed, did not finish or held no checks in the recorded run. @param {string} text @param {string[]} names */
+/** The files among these that failed, did not finish or held no checks in the recorded run; none are named when the record cannot be read. @param {string} text @param {string[]} names */
 export function notCounted(text, names) {
   /** @type {Counts | null} */ let rec;
   try { rec = JSON.parse(text); } catch { return []; }

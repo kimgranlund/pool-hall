@@ -24,7 +24,7 @@
 - `npm run verify` runs each headless test file once. `tools/doc-figures.js` used to run nine of them again to count
   their checks, about 65 of its 80 s (2026-12-23). It reads the record instead, and runs the nine itself when the
   record cannot stand for a run now: the hash of `src/`, `tests/`, `tools/` and the package files differs, a counted
-  file failed or did not run, or a Node option could have left checks out. A counted test that starts reading another
+  file failed, did not run or held no checks, or a Node option could have left checks out. A counted test that starts reading another
   folder needs that folder in `INPUTS`, or an edit there leaves a stale record in use.
 - `tools/check-context.js` treats a backticked token as a repo path only when its first segment is a top-level entry
   of the repo, or when it is a bare file name with one of the extensions in `BARE` (not `.js`); that keeps prose such as `origin/main`

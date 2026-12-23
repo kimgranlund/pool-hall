@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { notCounted, readCounts, wholeRun } from '../tools/test-counts.js';
+import { countFault } from '../tools/doc-figures.js';
 
 const REPORTER = new URL('../tools/test-counts.js', import.meta.url).href;
 const ONE = "import { test } from 'node:test';\nimport { N } from '../src/n.js';\nfor (let i = 0; i < N; i++) test('looped ' + i, async t => { await t.test('nested, not counted', () => {}); });\n";
@@ -63,7 +64,9 @@ test('a run with a failing check, a file that did not run, or a run cut short is
   const none = record(dir);
   assert.deepEqual(JSON.parse(none).counts.two, { checks: 0, ok: true }, 'two passed with no checks');
   assert.equal(readCounts(dir, none, ['one', 'two']), null, 'two holds no checks');
-  assert.deepEqual(notCounted(none, ['one', 'two']), ['two']);
+  assert.match(countFault(0, none, ['one', 'two']), /passed .* no checks reported by tests\/two\.test\.js \(/);
+  assert.match(countFault(1, rec, ['one', 'two']), /exit 1, failed or without checks: tests\/two\.test\.js;/);
+  assert.match(countFault(0, '', ['one', 'two']), /a file changed while they ran$/);
   writeFileSync(dir + 'tests/two.test.js', "import { test } from 'node:test';\ntest('ok', () => {});\nprocess.on('exit', () => { process.exitCode = 3; });\n");
   assert.equal(readCounts(dir, record(dir), ['one', 'two']), null, 'two exits badly after its check passed');
 });
