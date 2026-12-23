@@ -315,10 +315,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 /* a drill's target: where the cue ball should stop */
 .drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
 .endstats{margin:12px 0 10px;font-size:var(--text-s);line-height:var(--caption-line)}
-#statfold{display:none}
-#stathelp,#statfold{padding-inline:0;font-size:inherit;line-height:inherit}
-.endstats button svg{width:1em;height:1em}
-.endstats button[aria-expanded=true] svg{transform:rotate(180deg)}
+#endnext{scroll-margin-block-end:calc(var(--control-h) + var(--row-pad))}
 #statguide{text-align:left}
 #statguide p{margin:var(--caption-gap) 0 0}
 .endcap{margin:0 0 var(--row-pad);font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
@@ -550,8 +547,6 @@ html:has(#settings[open]){overflow:hidden}
 @media(max-height:520px) and (orientation:landscape){
  /* the toolbar runs down the left column, so the table keeps the height */
  .game{grid-template-columns:auto minmax(0,1fr) minmax(108px,124px);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"bar center right" "bar info right";padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));column-gap:10px;row-gap:4px}
- #statfold{display:inline-flex}
- #statfold[aria-expanded=false] + #statbody{display:none}
  .left,.writeup-link,.endxp{display:none}   /* On a short phone, collapse the stats and leave the XP total in Settings. */
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window gives no room above the table to centre it (the gap under it is the view's: 6 px on a touch phone, 24 px otherwise) */
  .toolbar{align-self:center;justify-self:start}

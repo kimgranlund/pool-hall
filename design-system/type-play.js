@@ -60,7 +60,7 @@ export const playType = [
   ['Results', 'Statistic label', 'result', '#statvalues th[scope=row]'],
   ['Results', 'Statistic value', 'result', '#endstats .n'],
   ['Results', 'Experience points', 'result', '#endxp'],
-  ['Results', 'Stats guide', 'result', '#stathelp'],
+  ['Results', 'Stats guide', 'result', '#statguide > summary'],
   ['Results', 'Primary action', 'result', '#endnext'],
   ['Results', 'Action consequence', 'result', '#endcap'],
   ['Results', 'Secondary action', 'result', '#endundo']

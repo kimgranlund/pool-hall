@@ -16,7 +16,7 @@
     .ui-list:where([data-variant=recessed]) :where(dd + dt) { margin-top:var(--caption-gap) }
   }
   @container catalog (max-width:552px) {
-    .ui-card,.ui-dialog,.ui-panel { --surface-pad:var(--row-pad); border-radius:calc(var(--surface-pad) + var(--radius-s)) }
+    .ui-card,.ui-dialog,.ui-panel:where(:not([data-flat])) { --surface-pad:var(--row-pad); border-radius:calc(var(--surface-pad) + var(--radius-s)) }
   }
   .list-example,.table-example { width:min(100%,400px); align-self:start }
   .metrics-example { width:100%; align-self:start; container:metrics / inline-size }
