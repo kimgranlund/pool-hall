@@ -37,6 +37,12 @@ export { bindSound } from './sound.js';
  * @param {import('./onboarding.js').FlowPorts} [flow] the first-run onboarding, when the page keeps one
  */
 export function bindInput(tableEl, c, view, nav, flow) {
+  // A shot key can trigger :focus-visible without moving focus.
+  addEventListener('keydown', e => {
+    if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.dataset.nav = 'keys';
+  }, true);
+  addEventListener('pointerdown', () => { delete document.documentElement.dataset.nav; }, true);
+
   const mac = isMac(nav);
   const replay = () => /** @type {import('./player.js').Replay | undefined} */ (/** @type {any} */ (window).__pool?.replay);
   // Consume a held Escape before another layer can act on its repeats. More
