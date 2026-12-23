@@ -46,7 +46,9 @@ async function buttonCheck(page) {
 }
 
 async function linkCheck(page) {
-  for (const group of await page.locator('#link .variant').all()) {
+  const variants = await page.locator('#link .variant').all();
+  assert.equal(variants.length,3);
+  for (const group of variants) {
     const links = group.locator('.ui-link');
     await links.first().press('Tab');
     for (const link of [links.nth(1),links.nth(2)]) {
@@ -59,20 +61,30 @@ async function linkCheck(page) {
   }
 }
 
-async function checkboxCheck(page) {
-  assert.ok(await page.locator('.ui-check').evaluateAll(labels => labels.every(label => {
+function checkGeometry(labels) {
+  return labels.length > 0 && labels.every(label => {
     const mark = label.querySelector('input'), text = label.querySelector('span');
     return mark.offsetWidth === 24 && mark.offsetHeight === 24 && label.offsetHeight === 48 &&
       text.getBoundingClientRect().left - label.getBoundingClientRect().left === 36;
-  })));
-  assert.ok(await page.locator('#radio input:not(:checked)').evaluateAll(radios =>
-    radios.every(r => getComputedStyle(r,'::after').content === 'none')));
+  });
+}
+
+async function checkboxCheck(page) {
+  const labels = page.locator('#checkbox .example .ui-check');
+  assert.equal(await labels.count(),9);
+  assert.ok(await labels.evaluateAll(checkGeometry));
   assert.ok(await page.locator('#checkbox input:indeterminate').first().evaluate(box =>
     getComputedStyle(box,'::after').height === '2px'));
 }
 
+async function radioCheck(page) {
+  assert.ok(await page.locator('#radio .example .ui-check').evaluateAll(checkGeometry));
+  assert.ok(await page.locator('#radio input:not(:checked)').evaluateAll(radios =>
+    radios.length > 0 && radios.every(r => getComputedStyle(r,'::after').content === 'none')));
+}
+
 async function switchCheck(page) {
-  assert.ok(await page.locator('#switch input').evaluateAll(inputs => inputs.every(input =>
+  assert.ok(await page.locator('#switch .example input').evaluateAll(inputs => inputs.length === 7 && inputs.every(input =>
     input.matches(".ui-switch > .ui-switch__input[role=switch]") &&
     input.offsetWidth === 50 && input.offsetHeight === 30 && input.parentElement.offsetHeight === 48)));
 }
@@ -103,7 +115,9 @@ async function segmentedCheck(page) {
 }
 
 async function tabsCheck(page) {
-  for (const variant of await page.locator('#tabs .variant').all()) {
+  const variants = await page.locator('#tabs .variant').all();
+  assert.equal(variants.length,3);
+  for (const variant of variants) {
     const example = variant.locator('.example').first();
     const selected = example.locator('[aria-selected=true]');
     await selected.press('ArrowRight');
@@ -321,6 +335,7 @@ export const checks = {
   button: buttonCheck,
   link: linkCheck,
   checkbox: checkboxCheck,
+  radio: radioCheck,
   switch: switchCheck,
   segmented: segmentedCheck,
   tabs: tabsCheck,
