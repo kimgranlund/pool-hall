@@ -791,8 +791,11 @@ test('two presses aim, call and place on desktop and phone without a drag', asyn
         await page.mouse.move(start.x+100,start.y,{steps:4});
         await page.mouse.up();
       }
-      assert.deepEqual(await pos(), legal);
-      assert.match(await page.locator('#status').innerText(), /Placement restored/);
+      // A drag released past the head string keeps the nearest legal spot (on the string), not the start.
+      const nearest = await pos();
+      assert.notDeepEqual(nearest, before, 'the ball did not snap back to the start');
+      assert.ok(nearest[0] > legal[0] && nearest[0] <= before[0] + 1e-6, 'it stopped at the head string');
+      assert.match(await page.locator('#status').innerText(), /placed behind the head string/);
       await page.evaluate(() => window.__pool.controller.setAim(0.4));
       await page.waitForFunction(() => document.querySelector('#firstcontact').textContent.includes('Cushion'));
       await hit('.ball[data-id="1"]');

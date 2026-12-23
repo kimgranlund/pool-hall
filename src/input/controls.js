@@ -72,8 +72,7 @@ export function facePlace(ball, face, screen) {
 /** @param {import('../app/controller.js').Model} m */
 const kitchen = m => m.match.inHand === 'kitchen' || m.match.inHand === 'kitchen-rerack';
 
-/** A tap and a released drag must both put the centre at the requested
- * point. A clamped or occupied point restores the saved start.
+/** A tap puts the centre at the requested point and a released drag at the nearest legal spot to it. A tap on a clamped or occupied point restores the saved start; a drag keeps the nearest legal spot.
  * @param {Controller} c @param {InputView} view @param {[number, number]} point @param {boolean} tap */
 export function dropCue(c, view, [x, y], tap) {
   const before = c.cuePos();
@@ -87,7 +86,10 @@ export function dropCue(c, view, [x, y], tap) {
   const px = Math.hypot(end[0] - start[0], end[1] - start[1]);
   const alongString = !tap && cue && kitchen(m) && Math.abs(cue[0] - (L/4 - R*.01)) < 1e-6 &&
     Math.abs(x - L/4) <= px && Math.abs(y - cue[1]) < 1e-6;
-  const refused = !cue || !alongString && Math.hypot(x - cue[0], y - cue[1]) > 1e-6;
+  // A tap on a spot the ball cannot take is refused. A drag released past the string or the cushion keeps the nearest
+  // legal spot dragCue chose (a ball in the way leaves it at the last legal spot of the drag): snapping back to the
+  // start read as a broken drag (Kim, 23 Dec 2026).
+  const refused = !cue || tap && !alongString && Math.hypot(x - cue[0], y - cue[1]) > 1e-6;
   c.endPlace(refused);
   if (refused) {
     const why = kitchen(m) && x >= L/4 - R*.01 ? 'Stay behind the head string.' :
