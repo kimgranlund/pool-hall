@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { notOk, readCounts, wholeRun } from '../tools/test-counts.js';
+import { notCounted, readCounts, wholeRun } from '../tools/test-counts.js';
 
 const REPORTER = new URL('../tools/test-counts.js', import.meta.url).href;
 const ONE = "import { test } from 'node:test';\nimport { N } from '../src/n.js';\nfor (let i = 0; i < N; i++) test('looped ' + i, async t => { await t.test('nested, not counted', () => {}); });\n";
@@ -58,9 +58,12 @@ test('a run with a failing check, a file that did not run, or a run cut short is
   const rec = record(dir);
   assert.equal(readCounts(dir, rec, ['one', 'two']), null, 'two has a failing check');
   assert.deepEqual(readCounts(dir, rec, ['one']), { one: 3 }, 'one still ran green');
-  assert.deepEqual(notOk(rec, ['one', 'two', 'three']), ['two', 'three'], 'the failure names the files');
-  writeFileSync(dir + 'tests/two.test.js', 'export {};\n');
-  assert.equal(readCounts(dir, record(dir), ['one', 'two']), null, 'two holds no checks');
+  assert.deepEqual(notCounted(rec, ['one', 'two', 'three']), ['two', 'three'], 'the failure names the files');
+  writeFileSync(dir + 'tests/two.test.js', "import { before } from 'node:test';\nbefore(() => {});\n");   // the hook makes the runner report the file
+  const none = record(dir);
+  assert.deepEqual(JSON.parse(none).counts.two, { checks: 0, ok: true }, 'two passed with no checks');
+  assert.equal(readCounts(dir, none, ['one', 'two']), null, 'two holds no checks');
+  assert.deepEqual(notCounted(none, ['one', 'two']), ['two']);
   writeFileSync(dir + 'tests/two.test.js', "import { test } from 'node:test';\ntest('ok', () => {});\nprocess.on('exit', () => { process.exitCode = 3; });\n");
   assert.equal(readCounts(dir, record(dir), ['one', 'two']), null, 'two exits badly after its check passed');
 });

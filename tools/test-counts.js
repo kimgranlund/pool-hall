@@ -43,15 +43,15 @@ export function readCounts(root, text, names) {
   /** @type {Counts} */ let rec;
   try { rec = JSON.parse(text); } catch { return null; }   // none, or a run cut short
   if (!rec?.counts || rec.fingerprint !== fingerprint(root)) return null;
-  if (!names.every(n => rec.counts[n]?.checks > 0 && rec.counts[n].ok)) return null;
+  if (notCounted(text, names).length) return null;
   return Object.fromEntries(names.map(n => [n, rec.counts[n].checks]));
 }
 
-/** The files among these that failed or did not finish in the recorded run. @param {string} text @param {string[]} names */
-export function notOk(text, names) {
-  /** @type {Counts} */ let rec;
+/** The files among these that failed, did not finish or held no checks in the recorded run. @param {string} text @param {string[]} names */
+export function notCounted(text, names) {
+  /** @type {Counts | null} */ let rec;
   try { rec = JSON.parse(text); } catch { return []; }
-  return names.filter(n => !rec.counts[n]?.ok);
+  return names.filter(n => { const c = rec?.counts?.[n]; return !(c && c.ok && c.checks > 0); });
 }
 
 /** The reporter: top-level checks per file, written once, when the run ends. @param {AsyncIterable<any>} source */
