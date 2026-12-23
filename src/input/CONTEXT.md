@@ -97,7 +97,7 @@
 - The flow never opens by itself under automation (`navigator.webdriver`, in `src/main.js`): every browser test and tool
   opens a fresh page, and a welcome holding focus would take their keys. `tests/browser/onboarding.test.js` turns the
   flag off to see the first visit.
-- Welcome and Resume use natural Tab order so keyboard users can reach the write-up. Keep waiting actions focusable while the view makes the surrounding game inert.
+- Welcome and Resume use natural Tab order so keyboard users can reach the write-up. Keep waiting actions focusable while the view makes the surrounding game inert. The Player mode and controls shortcuts respect their inert controls too, so they cannot hide the write-up or reveal the toolbar behind the card.
 - Change hints overrides automatic device detection for the lessons. Otherwise the tap that selects a hint style
   could immediately undo it. The shelf is a modal dialog. More options edits its pending game, length and
   opponent. Done keeps those edits on the shelf, Escape restores the previous pick and only Start match or Start drill commits it.

@@ -50,7 +50,7 @@ export function bindPlayer(view) {
     if (isPlayer()) view.status(document.fullscreenElement ? 'Player mode in full screen.' : 'Player mode in this window.');
   });
   addEventListener('keydown', e => {
-    if (!PLAYER_KEYS.includes(e.key) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!PLAYER_KEYS.includes(e.key) || $('#gamebar')?.inert || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     if (t instanceof Element && (t.matches('input,select,textarea,[contenteditable]') || t.closest('dialog'))) return;
     e.preventDefault();

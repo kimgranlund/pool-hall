@@ -132,6 +132,10 @@ export function createOnboardingView(els) {
   /** @param {Screen} s */
   function show(s) {
     if (s === screenShown) return;
+    // A partly scrolled entry card can still be tapped. Bring the lesson back into view.
+    if (s === 'lesson' && (screenShown === 'welcome' || screenShown === 'resume')) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
     screenShown = s;
     const entry = s === 'welcome' || s === 'resume';
     if (welcome) welcome.hidden = !entry;

@@ -914,8 +914,10 @@ footer{color:var(--mute);font-size:var(--text-m);line-height:var(--control-line)
 /* Keep Welcome out of the measured column on phones. Removing an in-flow card
    can anchor the scroll position to the table below the new instructions. */
 @media(max-height:740px),(orientation:portrait) and (max-width:900px){
+ /* Anchor the fixed card to the game so it scrolls away above the write-up. */
+ .game:is([data-onboard=welcome],[data-onboard=resume]){contain:layout}
  .game:is([data-onboard=welcome],[data-onboard=resume]) .center{z-index:2}
- #obwelcome{position:fixed;inset:0;margin:auto;height:fit-content}
+ #obwelcome{position:fixed;grid-area:auto;inset:0;margin:auto;height:fit-content}
 }
 #obwelcome .set{text-align:left;padding-bottom:0}
 #obwelcome .lockup{justify-content:center;margin:0 0 var(--row-pad)}

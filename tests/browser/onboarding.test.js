@@ -169,7 +169,13 @@ test('onboarding: the lesson and shot labels stay inside a phone, with and witho
       let page = await firstVisit(browser, opts);
       await page.goto(srv.url);
       assert.ok(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
-      await page.tap('#obwelcome [data-ob=begin]');
+      // Start with the card partly scrolled toward the write-up.
+      if (width === 375) {
+        await page.evaluate(() => window.scrollTo(0, 120));
+        assert.equal(await page.evaluate(() => scrollY), 120);
+        const start = await centre(page, '#obwelcome [data-ob=begin]');
+        await page.touchscreen.tap(start.x, start.y);
+      } else await page.tap('#obwelcome [data-ob=begin]');
       await page.waitForSelector('.game[data-lesson=lesson-aim]:not([data-bleed])');
       const check = async selector => {
         const box = await page.locator(selector).boundingBox();
@@ -547,7 +553,7 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
 });
 
 async function assertRestored(page) {
-  const roots = '#table, .right, #gamebar, #stroke-actions, .writeup-link, #writeup';
+  const roots = '#table, .right, .info, #ctrlbtn, #taphint, #gamebar, #stroke-actions, .writeup-link, #writeup';
   assert.deepEqual(await page.locator(roots).evaluateAll(nodes =>
     nodes.filter(node => node.closest('[inert]')).map(node => node.id || node.className)), []);
 }
@@ -569,10 +575,15 @@ test('Welcome and Resume block table gestures and shot controls until the card c
         return { mode, phi, pull, theta, a, b };
       });
       const before = await shot();
+      assert.ok(await page.locator('#status').evaluate(el => !!el.closest('[inert]')), 'the referee is quiet behind the card');
+      assert.ok(await page.locator('#obwline[role=status]').evaluate(el => !el.closest('[inert]')), 'the card has its own live status');
       // A section link can open the write-up below a still-active card.
       if (width !== 320) {
         if (phone) {
           await page.waitForSelector('#overview');
+          await page.waitForFunction(() => document.querySelector('#overview').getBoundingClientRect().top < innerHeight);
+          assert.ok(await page.locator('#obwelcome').evaluate(el => el.getBoundingClientRect().bottom <= 0),
+            'the card scrolls away with the game on a direct section link');
         } else {
           await page.click('.writeup-link', { timeout: 3000 });
           assert.equal(new URL(page.url()).hash, '#writeup');
@@ -592,8 +603,20 @@ test('Welcome and Resume block table gestures and shot controls until the card c
       if (!phone) {
         await begin.press('Shift+Tab');
         assert.ok(await page.locator('.writeup-link:focus').count(), 'About link reachable from the card');
+        await page.keyboard.press('ArrowLeft');
+        // Space scrolls from a link. Finish that scroll before testing the fragment navigation.
+        const scrolled = page.evaluate(() => new Promise(resolve => {
+          const timer = setTimeout(() => resolve(0), 3000);
+          document.addEventListener('scrollend', () => { clearTimeout(timer); resolve(scrollY); }, { once:true });
+        }));
+        await page.keyboard.press('Space');
+        assert.deepEqual(await shot(), before, 'shot keys leave the table still from How it works');
+        assert.ok((await scrolled) > 0, 'Space scrolls the page');
+        await page.keyboard.press('Backslash');
+        assert.equal(await page.locator('html[data-player]').count(), 0, 'player mode cannot hide the focused link');
+        assert.ok(await page.locator('.writeup-link:focus').count());
         await page.keyboard.press('Enter');
-        assert.equal(new URL(page.url()).hash, '#writeup');
+        await page.waitForURL('**/#writeup');
       }
       await page.waitForSelector('#writeup .toc');
       await page.locator('#welcome-room').press('Tab');
@@ -619,10 +642,11 @@ test('Welcome and Resume block table gestures and shot controls until the card c
         const bar = await page.locator('#power').boundingBox();
         const card = await page.locator('#obwelcome').boundingBox();
         const px = bar.x + bar.width / 2, py = Math.max(bar.y + 2, card.y + card.height + 3);
-        assert.ok(py < bar.y + bar.height - 10);
+        const endY = bar.y + bar.height - 2;
+        assert.ok(endY - py >= 14, 'exposed power drag clears the 10 px touch threshold');
         await exposed(px,py);
         await send('touchStart', [{ x:px, y:py }]);
-        await send('touchMove', [{ x:px, y:bar.y + bar.height - 2 }]);
+        await send('touchMove', [{ x:px, y:endY }]);
         await frame(page);
         assert.deepEqual(await shot(), before, 'touch cannot load power');
         await send('touchEnd', []);
@@ -658,6 +682,13 @@ test('Welcome and Resume block table gestures and shot controls until the card c
       await frame(page);
       assert.deepEqual(await shot(), before, screen + ' blocks aim and shots');
       if (width === 320) {
+        // A #play navigation can enter full bleed while the card is already open.
+        await page.evaluate(() => { location.hash = 'play'; });
+        await page.waitForSelector('.game[data-bleed]');
+        const controls = () => page.locator('#ctrlbtn').getAttribute('aria-expanded');
+        const initial = await controls();
+        await page.keyboard.press('h');
+        assert.equal(await controls(), initial, 'H leaves the inert toolbar alone');
         await page.tap('#obwelcome [data-ob=skip]');
         await page.tap('#obsetup [data-ob=back]');
         assert.equal(await shown(page),null);
