@@ -1210,7 +1210,7 @@ html:has(#obsetup[open]){overflow:hidden}
   </section>
   <button id="choiceshow" hidden class="ui-button" data-variant="return">Show choices</button>
   <!-- first-run onboarding (src/view/onboarding.js writes these; input wires each data-ob button): the welcome or resume card, the lesson's callout and key strip -->
-  <section id="obwelcome" class="ui-card" data-variant="welcome" role="dialog" aria-labelledby="obwtitle" hidden>
+  <section id="obwelcome" class="ui-card" data-variant="welcome" role="dialog" aria-modal="true" aria-labelledby="obwtitle" hidden>
    <p class="lockup"><svg viewBox="0 0 2.695 2.339" aria-hidden="true"><circle class="yellow" cx="1.695" cy="1" r=".97"/><circle class="white" cx="1" cy="1.339" r=".97"/></svg><span class="wordmark" aria-hidden="true">Pool Hall</span></p>
    <h2 id="obwtitle" class="vh">Pool Hall</h2>
    <p id="obwline" role="status">Learn the controls in six short lessons.</p>

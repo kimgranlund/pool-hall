@@ -97,6 +97,19 @@ export function bindOnboarding(c, view, sh, flow) {
     requestAnimationFrame(() => document.getElementById('table')?.focus({ preventScroll: true }));
   });
 
+  // Welcome and Resume share the same controls. Keep Tab inside the card
+  // even at the document boundary, where focus would enter browser chrome.
+  const welcome = document.getElementById('obwelcome');
+  welcome?.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const controls = welcome.querySelectorAll('button:enabled, input:enabled');
+    const first = controls[0], last = controls[controls.length - 1];
+    if (e.target !== (e.shiftKey ? first : last)) return;
+    e.preventDefault();
+    const next = e.shiftKey ? last : first;
+    if (next instanceof HTMLElement) next.focus();
+  });
+
   // Native cancel also covers the system Back gesture. Only the top dialog receives it.
   setup.addEventListener('cancel', e => { e.preventDefault(); closeSetup(); });
   setup.addEventListener('keydown', e => {

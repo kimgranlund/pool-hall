@@ -135,7 +135,11 @@ export function createOnboardingView(els) {
     screenShown = s;
     const entry = s === 'welcome' || s === 'resume';
     if (welcome) welcome.hidden = !entry;
+    // Keep the entry card interactive inside the table frame. The shot panel,
+    // toolbar and keyboard destinations outside the frame are separate roots.
     putAttr(table, 'inert', entry ? '' : null);
+    for (const node of doc.querySelectorAll('.game > :not(.center), #writeup'))
+      putAttr(node, 'inert', entry ? '' : null);
     if (setup) {
       setup.hidden = s !== 'setup';
       if (s === 'setup') setup.showModal();
