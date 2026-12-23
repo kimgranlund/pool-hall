@@ -12,7 +12,7 @@ import { decide as decideOn, readLane, rulesGuardMain, REQUIRED_CHECKS, KIM_PATH
 const read = (/** @type {string} */ p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const ruleset = JSON.parse(read('.github/rulesets/main.json'));
 /** @param {Partial<{ state: string, draft: boolean, body: string, labels: string[] }>} o */
-const pr = (o = {}) => ({ state: 'open', draft: false, body: 'Lane: standard\n\n## Changes', changed_files: -1, base: { ref: 'main' }, head: { sha: HEAD }, ...o, labels: (o.labels ?? []).map(name => ({ name })) });
+const pr = (o = {}) => ({ state: 'open', draft: false, body: 'Lane: standard\n\n## Changes', changed_files: -1, base: { ref: 'main' }, head: { sha: HEAD, ref: BRANCH }, ...o, labels: (o.labels ?? []).map(name => ({ name })) });
 /** Decide on a list of paths into main; changed_files matches the list unless the case sets it. A pattern ending in / stands for a file under it.
  * @param {ReturnType<typeof pr>} p @param {string[]} files @param {boolean} guarded
  * @param {import('../tools/pr-gate.js').Evidence} [evidence] @param {boolean} [trust] */
@@ -20,14 +20,14 @@ const decide = (p, files, guarded, evidence, trust) => decideOn({ ...p, changed_
 
 // Approval evidence for a held pull request: by default the head was pushed at minute 5, the reviewer (through the
 // Claude app) added `reviewed` at 10, Kim added `kim-approved` by hand at 12, and both required checks are green.
-const HEAD = 'c0ffee1c0ffee1c0ffee1c0ffee1c0ffee1c0ff';
+const HEAD = 'c0ffee1c0ffee1c0ffee1c0ffee1c0ffee1c0ff', BRANCH = 'claude/gate-case';
 const at = (/** @type {number} */ minute) => new Date(Date.UTC(2026, 11, 23, 1, minute)).toISOString();
 const KIM = { login: KIM_LOGIN, type: 'User' }, CLAUDE = { slug: 'claude' };
 /** @param {string} name @param {number} minute @param {{ login: string, type: string } | null} actor @param {{ slug: string } | null} app */
 const labeled = (name, minute, actor = KIM, app = null) => ({ event: 'labeled', created_at: at(minute), label: { name }, actor, performed_via_github_app: app });
 /** @param {string} name @param {string} status @param {string | null} conclusion */
 const check = (name, status = 'completed', conclusion = 'success', id = 100, appId = ACTIONS_APP_ID) => ({ id, name, status, conclusion, app: { id: appId } });
-const pushed = (/** @type {number} */ minute, sha = HEAD) => ({ event: 'pull_request', head_sha: sha, created_at: at(minute) });
+const pushed = (/** @type {number} */ minute, sha = HEAD, branch = BRANCH) => ({ event: 'pull_request', head_sha: sha, head_branch: branch, created_at: at(minute) });
 /** @param {Partial<import('../tools/pr-gate.js').Evidence>} o @returns {import('../tools/pr-gate.js').Evidence} */
 const evidence = (o = {}) => ({
   events: [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 12)],
@@ -129,6 +129,8 @@ test('a push after an approval makes that approval stale, and the gate takes it 
   assert.deepEqual([deep.verdict, deep.stale], ['wait', ['reviewed']], 'a deep review from before the push no longer merges it');
   assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, 'an-older-commit')] })).verdict, 'kim', 'no CI run dates the head');
   assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), event: 'push' }] })).verdict, 'kim', 'only pull_request runs date the head');
+  assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, HEAD, 'claude/another-pr')] })).verdict, 'kim', 'another branch\'s run on a shared commit does not date this head');
+  assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, HEAD, 'claude/another-pr'), pushed(11)] })).verdict, 'kim', 'only this branch\'s run dates it');
   assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), created_at: 'soon' }] })).verdict, 'kim', 'an unreadable time fails closed');
 });
 
@@ -254,7 +256,9 @@ test('the gate workflow judges from main and never runs the pull request', () =>
   assert.match(wf, /wait\)\s+disable/);
   assert.match(wf, /if: failure\(\)\s+run: gh pr merge "\$PR" --repo "\$REPO" --disable-auto/, 'fails closed');
   assert.match(wf, /--match-head-commit "\$HEAD"/);
-  assert.match(wf, /for label in reviewed kim-approved; do[\s\S]*?issues\/\$PR\/labels\/\$label/, 'a push takes both approvals off');
+  const decideStep = wf.slice(wf.indexOf('- name: Decide'), wf.indexOf('- name: Act'));
+  assert.match(decideStep, /if \[ "\$ACTION" = synchronize \]; then\s+for label in reviewed kim-approved; do\s+if jq -e --arg l "\$label" '\.labels \| any\(\.name == \$l\)' "\$RUNNER_TEMP\/pr\.json" >\/dev\/null; then\s+gh api -X DELETE "repos\/\$REPO\/issues\/\$PR\/labels\/\$label" >\/dev\/null\s+fi\s+done\s+gh api "repos\/\$REPO\/pulls\/\$PR" > "\$RUNNER_TEMP\/pr\.json"\s+fi/,
+    'a push takes both approvals off, then the pull request is read again');
   assert.match(wf, /issues\/\$PR\/events/, 'reads who added each label');
   assert.match(wf, /commits\/\$head\/check-runs/, 'reads the head\'s checks');
   assert.match(wf, /workflows\/ci\.yml\/runs\?head_sha=\$head&event=pull_request/, 'reads when the head was pushed');

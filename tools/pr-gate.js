@@ -18,7 +18,8 @@ import { pathToFileURL } from 'node:url';
 /** @typedef {'auto' | 'wait' | 'kim' | 'error' | 'skip'} Verdict */
 /** @typedef {{ event: string, created_at: string, label?: { name: string }, actor?: { login: string, type: string } | null, performed_via_github_app?: { slug: string } | null }} IssueEvent */
 /** @typedef {{ id: number, name: string, status: string, conclusion: string | null, app?: { id: number } | null }} CheckRun */
-/** @typedef {{ event: string, head_sha: string, created_at: string }} CiRun */
+/** @typedef {{ event: string, head_sha: string, head_branch?: string | null, created_at: string }} CiRun */
+/** @typedef {{ sha: string, ref: string }} Head the pull request's head commit and branch */
 /**
  * What the gate reads to judge approvals on a held pull request, all from GitHub's API:
  * events (GET issues/{n}/events), checks (GET commits/{head}/check-runs) and ciRuns (GET
@@ -86,13 +87,14 @@ const lastLabelEvent = (events, name) => events.filter(e => (e.event === 'labele
 export const HEAD_EVENTS = ['head_ref_force_pushed', 'reopened', 'base_ref_changed', 'automatic_base_change_succeeded'];
 
 /**
- * When the head last changed, in ms: the newest CI pull_request run on that commit, or a later force-push or reopen
- * (a force-push back to an older commit finds that commit's old runs). Null when CI has no run on the head, or a time
- * is unreadable, so nothing can be dated against it.
- * @param {CiRun[]} runs @param {string} sha @param {IssueEvent[]} events
+ * When the head last changed, in ms: the newest CI pull_request run on that commit from this pull request's branch
+ * (another branch's run on a shared commit says nothing about this one), or a later HEAD_EVENTS event (a force-push
+ * back to an older commit finds that commit's old runs). Null when CI has no such run, or a time is unreadable, so
+ * nothing can be dated against the head.
+ * @param {CiRun[]} runs @param {Head} head @param {IssueEvent[]} events
  */
-export function headPushedAt(runs, sha, events = []) {
-  const ci = runs.filter(r => r.event === 'pull_request' && r.head_sha === sha).map(r => Date.parse(r.created_at));
+export function headPushedAt(runs, head, events = []) {
+  const ci = runs.filter(r => r.event === 'pull_request' && r.head_sha === head.sha && r.head_branch === head.ref).map(r => Date.parse(r.created_at));
   const times = [...ci, ...events.filter(e => HEAD_EVENTS.includes(e.event)).map(e => Date.parse(e.created_at))];
   return ci.length && times.every(Number.isFinite) ? Math.max(...times) : null;
 }
@@ -103,7 +105,7 @@ const readable = evidence => !!evidence && ['events', 'checks', 'ciRuns'].every(
 /**
  * The approval labels on the pull request that GitHub's record dates before the head: the workflow takes them off,
  * so a push that the gate's own label removal missed (a later event cancelled that run) still clears them.
- * @param {string} head @param {Set<string>} labels @param {Evidence | undefined} evidence
+ * @param {Head} head @param {Set<string>} labels @param {Evidence | undefined} evidence
  */
 export function staleApprovals(head, labels, evidence) {
   if (!readable(evidence)) return [];
@@ -148,7 +150,7 @@ export function ciFaults(checks) {
 /**
  * What keeps a pull request held for Kim from merging itself; none means it may. It needs both approvals valid on the
  * head (the review and Kim's, neither standing for the other), CI green, and the gate trusting the label.
- * @param {string} head @param {Set<string>} labels @param {Evidence | undefined} evidence @param {boolean} trust
+ * @param {Head} head @param {Set<string>} labels @param {Evidence | undefined} evidence @param {boolean} trust
  */
 export function heldFaults(head, labels, evidence, trust) {
   if (!labels.has(APPROVED_LABEL)) return [trust ? `waits for Kim to add "${APPROVED_LABEL}" or to merge` : 'waits for Kim to merge'];
@@ -161,7 +163,7 @@ export function heldFaults(head, labels, evidence, trust) {
 }
 
 /**
- * @param {{ state: string, draft: boolean, body: string | null, labels: { name: string }[], base: { ref: string }, head: { sha: string }, changed_files: number }} pr
+ * @param {{ state: string, draft: boolean, body: string | null, labels: { name: string }[], base: { ref: string }, head: Head, changed_files: number }} pr
  * @param {string[][]} changes one entry per changed file: its path, then its old path when renamed
  * @param {boolean} guarded the default branch's rules require CI (rulesGuardMain)
  * @param {string} defaultBranch
@@ -173,7 +175,7 @@ export function decide(pr, changes, guarded, defaultBranch, evidence, trust = TR
   const files = changes.flat().filter(Boolean);
   const declared = readLane(pr.body), labels = new Set(pr.labels.map(l => l.name));
   /** @type {string[]} */ const reasons = [];
-  const head = pr.head?.sha ?? '', stale = staleApprovals(head, labels, evidence);
+  const head = { sha: pr.head?.sha ?? '', ref: pr.head?.ref ?? '' }, stale = staleApprovals(head, labels, evidence);
   if (pr.state !== 'open') return { verdict: 'skip', lane: declared, reasons: [`the pull request is ${pr.state}`], stale: [] };
   if (!declared) return { verdict: 'error', lane: null, reasons: ['the body has no "Lane: quick", "Lane: standard" or "Lane: deep" line'], stale };
 
@@ -192,7 +194,7 @@ export function decide(pr, changes, guarded, defaultBranch, evidence, trust = TR
   if (held) {
     const faults = [...heldFaults(head, labels, evidence, trust), ...waits];
     if (faults.length) return { verdict: 'kim', lane, reasons: [...reasons, ...faults], stale };
-    return { verdict: 'auto', lane, reasons: [...reasons, `held for Kim, and approved by Kim and reviewed on ${head.slice(0, 7)} with CI green: merges itself`], stale };
+    return { verdict: 'auto', lane, reasons: [...reasons, `held for Kim, with "${APPROVED_LABEL}" and "${REVIEWED_LABEL}" valid on ${head.sha.slice(0, 7)} and CI green: merges itself`], stale };
   }
   if (lane === 'deep') {
     const fault = !labels.has(REVIEWED_LABEL) ? `waits for the "${REVIEWED_LABEL}" label, added after the independent review`

@@ -37,7 +37,7 @@ a test to get a pull request green.
 
 A held pull request can merge itself once three things hold on its current head: the `reviewed` label, Kim's
 `kim-approved` label, and green `verify` and `browser` checks. Neither label stands for the other. No agent ever
-adds or removes `kim-approved`; only Kim does.
+adds or removes `kim-approved`; only Kim does (the gate itself takes it off when the head moves past it).
 
 | Pull request | Before (to 2026-12-23) | After this gate |
 |---|---|---|
@@ -49,7 +49,8 @@ The gate checks each approval against GitHub's record, not just the label's pres
 `tools/pr-gate.js`, fed by `.github/workflows/pr-gate.yml`):
 
 - the label is on the pull request now, and its newest event (added or removed) added it;
-- that event is later than the pull request's last change: the newest CI `pull_request` run on the head commit, or a
+- that event is later than the pull request's last change: the newest CI `pull_request` run on the head commit from
+  this pull request's branch (another branch's run on a shared commit does not count), or a
   later force-push, reopen or change of base (a force-push back to an older commit would otherwise find that commit's
   old runs, and a new base brings commits neither approval saw). No CI run on the head means no approval;
 - for `kim-approved`, that event's actor is `kimgranlund` as a user, and its record says it went through no GitHub App
@@ -72,7 +73,7 @@ What the gate cannot check, even with the label trusted:
   enforces.
 - **Workflow changes, unverified.** GitHub may refuse to let the gate's `GITHUB_TOKEN` merge a change to
   `.github/workflows/`, because that token cannot hold the `workflows` permission. If so, auto-merge fails to enable,
-  the gate run warns and stays green, and Kim merges that pull request by hand. The first approved held pull request
+  the gate run warns and stays green (its summary still reads `auto`), and Kim merges that pull request by hand. The first approved held pull request
   that changes a workflow will show which; record the answer here.
 - **A hostile agent.** `main`'s ruleset requires no approving review, so any account that can merge can merge a green
   pull request by hand. The gate guards against mistakes and races, not against an agent that ignores the rules.
@@ -95,7 +96,7 @@ account and a change to how the agents connect to GitHub, so it is Kim's call.
 `node tools/pr-gate.js <pr.json> <files.tsv> <rules.json> <default-branch> [evidence.json]` prints one verdict:
 
 - `auto`: enable auto-merge (squash); GitHub merges when `verify` and `browser` pass.
-- `wait`: draft, deep without `reviewed`, a base branch other than `main`, a changed-file list read short, or `main`
+- `wait`: draft, deep without a `reviewed` dated after the head, a base branch other than `main`, a changed-file list read short, or `main`
   does not yet require CI (then auto-merge would merge before CI ran).
 - `kim`: a `KIM_PATHS` change or the `needs Kim` label, without both approvals valid on the head (above); with them,
   and the label trusted, the verdict is `auto`.
