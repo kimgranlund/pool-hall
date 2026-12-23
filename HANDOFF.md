@@ -2,15 +2,15 @@
 
 Read [AGENTS.md](AGENTS.md) first and check the live issue and PR state. For design and front-end work, use [Codex startup and focused checks](design-system/TESTING.md#start-a-session). For other work, follow the cloud startup instructions in AGENTS.md.
 
-### Welcome and Resume
+## Welcome and Resume
 
-This working tree includes a front-end fix and browser regression for [#156](https://github.com/kimgranlund/pool-hall/issues/156). Check the branch before repeating implementation. Run the following with Node 22 and preinstalled Chromium.
+Run the [#156](https://github.com/kimgranlund/pool-hall/issues/156) regression with Node 22 and preinstalled Chromium.
 
 ```sh
 node --test --test-name-pattern='Welcome and Resume block table gestures' tests/browser/onboarding.test.js
 ```
 
-Expect one passing case. On both cards try a Cmd or Ctrl drag on exposed cloth and a phone tap on the 1. Drag off the aim line too, since the 1 can already be aligned. Check that aim, power and shot state stay unchanged until the card closes and that lesson controls then work.
+Expect one passing case covering both cards at 1300, 390 and 320 px. Use the game root for first visits. A direct #play link deliberately skips onboarding. On both cards try a Cmd or Ctrl drag on exposed cloth and a phone tap on the 1. Drag off the aim line too, since the 1 can already be aligned. Drag the exposed Power bar, try toolbar nudges and cycle Tab both ways. Aim, spin, cue angle and power should stay fixed. Confirm aiming works after starting or resuming a lesson and after Choose a game → Back.
 
 Serve the repository with `python3 -m http.server 54119 --bind 127.0.0.1` to try the [game](http://127.0.0.1:54119/) and [paired dialog previews](http://127.0.0.1:54119/design-system/patterns.html#dialogs).
 
@@ -37,9 +37,8 @@ The handoff CI run exposed a timing failure in the Resume test. Delaying the sim
 
 1. Open [the dialog guide](design-system/patterns.html#dialogs) and compare the desktop and phone previews. Check that each result action fits on one line and that the sentence above the buttons explains which score carries over.
 2. [#157](https://github.com/kimgranlund/pool-hall/issues/157) · Use VoiceOver on iPhone and TalkBack on Android. Check that Welcome and Resume announce the wait once if a shot is moving, keep focus on the chosen action and allow it again at rest. Check the reading order of Match stats and the retry message when copying a game log fails.
-3. [#156](https://github.com/kimgranlund/pool-hall/issues/156) · See [Welcome and Resume](#welcome-and-resume) for the regression and manual checks.
-4. [#158](https://github.com/kimgranlund/pool-hall/issues/158) · If the share test reports a disposed request again, check for a pending Playwright route when the replay tab closes in [shotcode.test.js](tests/browser/shotcode.test.js). The isolated tests and the full browser suite passed on rerun. Keep the published address and replay assertions intact.
-5. [#159](https://github.com/kimgranlund/pool-hall/issues/159) · Compare disabled hover and press feedback in the optional [glass preview](design-system/glass.css) with the [shared Button](styles/components/button.css). The game passed a separate Chromium check for hover, press, Enter and forced colours.
+3. [#158](https://github.com/kimgranlund/pool-hall/issues/158) · If the share test reports a disposed request again, check for a pending Playwright route when the replay tab closes in [shotcode.test.js](tests/browser/shotcode.test.js). The isolated tests and the full browser suite passed on rerun. Keep the published address and replay assertions intact.
+4. [#159](https://github.com/kimgranlund/pool-hall/issues/159) · Compare disabled hover and press feedback in the optional [glass preview](design-system/glass.css) with the [shared Button](styles/components/button.css). The game passed a separate Chromium check for hover, press, Enter and forced colours.
 
 ## Existing device and measurement checks
 
