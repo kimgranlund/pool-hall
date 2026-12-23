@@ -1,7 +1,7 @@
 // Check the repo's knowledge files against the code, so they cannot drift:
 //   vocabulary.json  shape (the KOS fields validate_kos.py reads), unique labels, every concept used
 //                    somewhere in the code, the page or the docs, no retired label (hiddenLabel) in any of those
-//                    or in the CSS under styles/, and every
+//                    or in the CSS under styles/ or the guide under design-system/, and every
 //                    `path#identifier` evidence still naming a file that holds that identifier
 //   routes           every repo path written in backticks in AGENTS.md, a rule (.claude/rules/*.md), a guide (docs/*.md) or a skill
 //                    (.claude/skills/*/SKILL.md) exists, wherever it sits (src/, .claude/, .github/, docs/ ...),
@@ -42,19 +42,18 @@ function folderDocs() {
   return out.sort();
 }
 /** Where labels are looked for: the code, the page and the docs, where a concept must be used and a retired label must
- *  not appear; and the stylesheets under styles/ (`css`), where a retired label must not appear but a selector or a
- *  property that happens to spell a label (`stroke`, `[data-variant=power]`) is not a use of the concept. */
+ *  not appear; and the stylesheets under styles/ and the design-system guide (`scanOnly`), where a retired label must
+ *  not appear but a label found (a selector such as `[data-variant=power]`, or the guide describing the game) is not a
+ *  use of the concept. The guide's INDEX.md and CONTEXT.md are folder docs, so they stay in the first group. */
 function corpus() {
-  /** @type {string[]} */ const files = ['index.html', 'doc.html', 'README.md', 'AGENTS.md'];
-  /** @param {string} dir */
-  const walk = dir => { for (const f of readdirSync(root + dir)) { const p = `${dir}/${f}`; if (statSync(root + p).isDirectory()) walk(p); else if (/\.(js|ts)$/.test(f)) files.push(p); } };
-  walk('src');
-  files.push(...folderDocs());
-  /** @type {string[]} */ const sheets = [];
-  /** @param {string} dir */
-  const walkCss = dir => { for (const f of readdirSync(root + dir)) { const p = `${dir}/${f}`; if (statSync(root + p).isDirectory()) walkCss(p); else if (f.endsWith('.css')) sheets.push(p); } };
-  if (existsSync(root + 'styles')) walkCss('styles');
-  return [...files.filter(f => existsSync(root + f)).map(f => ({ f, text: read(f), css: false })), ...sheets.map(f => ({ f, text: read(f), css: true }))];
+  /** Every file under `dir` whose name matches `ext`. @param {string} dir @param {RegExp} ext @returns {string[]} */
+  const walk = (dir, ext) => !existsSync(root + dir) ? [] : readdirSync(root + dir).flatMap(f => {
+    const p = `${dir}/${f}`;
+    return statSync(root + p).isDirectory() ? walk(p, ext) : ext.test(f) ? [p] : [];
+  });
+  const files = ['index.html', 'doc.html', 'README.md', 'AGENTS.md', ...walk('src', /\.(js|ts)$/), ...folderDocs()].filter(f => existsSync(root + f));
+  const scanned = [...walk('styles', /\.css$/), ...walk('design-system', /\.(md|html|js|css)$/).filter(f => !files.includes(f))];
+  return [...files.map(f => ({ f, text: read(f), scanOnly: false })), ...scanned.map(f => ({ f, text: read(f), scanOnly: true }))];
 }
 /** @param {string} label */
 const termRe = label => new RegExp(`(?<![\\w-])${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s-]+')}(?![\\w-])`, 'i');
@@ -77,7 +76,7 @@ function checkVocabulary() {
       labels.set(k, c.id);
     }
     const live = c.deprecated ? [] : [c.prefLabel, ...(c.altLabel ?? [])];
-    if (live.length && !files.some(({ text, css }) => !css && live.some(l => termRe(l).test(text)))) fail(`${at}: no file under src/, index.html or the docs uses any of its labels; drop it or deprecate it`);
+    if (live.length && !files.some(({ text, scanOnly }) => !scanOnly && live.some(l => termRe(l).test(text)))) fail(`${at}: no file under src/, index.html or the docs uses any of its labels; drop it or deprecate it`);
     const retired = [...(c.hiddenLabel ?? []), ...(c.deprecated ? [c.prefLabel, ...(c.altLabel ?? [])] : [])];
     for (const l of retired) for (const { f, text } of files) {
       const m = termRe(l).exec(text);

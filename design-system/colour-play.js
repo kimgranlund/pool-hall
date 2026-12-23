@@ -30,9 +30,10 @@ scenes.set('hover', { ...scenes.get('settings'), target:'#closesettings', id:'ho
   }
 });
 scenes.set('focus', { id:'focus', label:'Table focus', target:'#table',
-  note:'The ivory outline marks keyboard focus on the table.',
+  note:'Ivory corners show when you Tab to the table.',
   async run(ctx) {
     if (ctx.phone) await scenes.get('play-standard').run(ctx);
+    ctx.doc.documentElement.dataset.nav = 'keys';
     ctx.doc.querySelector('#table').dataset.look = 'focus-visible';
   }
 });

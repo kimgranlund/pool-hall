@@ -17,9 +17,15 @@
 ## Decisions
 
 - No check uses the network, so each runs the same in a thread, on a laptop and in CI. `tools/check-context.js` only
-  reads files; `tools/doc-figures.js` also runs the engine and some test files to count their checks. Browser tests
+  reads files; `tools/doc-figures.js` also runs the engine, and reads how many checks each counted test file ran from
+  the record `npm test` leaves (`tools/test-counts.js`). Browser tests
   are counted from their source instead (`browserTests`: top-level `test(` calls), because running them needs
   Chromium; that count, `n-browser`, stays out of `n-total`, which is the headless checks only.
+- `npm run verify` runs each headless test file once. `tools/doc-figures.js` used to run nine of them again to count
+  their checks, about 65 of its 80 s (2026-12-23). It reads the record instead, and runs the nine itself when the
+  record cannot stand for a run now: the hash of `src/`, `tests/`, `tools/` and the package files differs, a counted
+  file failed, did not run or held no checks, or a Node option could have left checks out. A counted test that starts reading another
+  folder needs that folder in `INPUTS`, or an edit there leaves a stale record in use.
 - `tools/check-context.js` treats a backticked token as a repo path only when its first segment is a top-level entry
   of the repo, or when it is a bare file name with one of the extensions in `BARE` (not `.js`); that keeps prose such as `origin/main`
   or `Node.js` from failing the check. Write repo paths from the root in any routed file so the check covers them.
@@ -27,6 +33,9 @@
   `src/` and the docs. The page's CSS and its comments are read as part of `index.html` only while they are inline
   there, so CSS that moves out of the page would otherwise take its retired-label check with it. The stylesheets do
   not count as a use of a concept: `stroke`, `.kick` and `[data-variant=power]` spell a label without meaning the term.
+  The guide under `design-system/` (Markdown, HTML, JS and CSS) is read the same way, for retired labels only, because
+  it describes the game's words and does not prove the game uses them (issue 167, 2026-12-23). Its `INDEX.md` and
+  `CONTEXT.md` are folder docs like any other, so a label there does count as a use.
 - Which folders must carry an `INDEX.md` and a `CONTEXT.md` is `FOLDERS` in `tools/check-context.js`; subfolders that
   must carry an `INDEX.md` only are `SUBFOLDERS`. The checker walks the working tree, skipping dot entries and
   `node_modules`, so a stray untracked file in an indexed folder fails it locally.

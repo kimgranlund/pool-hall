@@ -98,11 +98,12 @@
     color: var(--ivory);
   }
   .ui-button:where(.link:enabled:not([aria-disabled=true])[data-look=hover]) { background: transparent; text-decoration-thickness: 2px; color: var(--ink); }
+  .ui-button:where(.link[data-variant=inverted]:enabled:not([aria-disabled=true])[data-look=hover]) { color: var(--bg); }
   .ui-button:where([aria-pressed=true]) {
     background: var(--segment);
     color: var(--inverse);
   }
-  .ui-button:where([aria-expanded=true],[data-variant=icon][aria-pressed=true]) {
+  .ui-button:where([aria-expanded=true]:not(.link),[data-variant=icon][aria-pressed=true]) {
     background: var(--face-hover);
     border-color: var(--edge-strong);
     color: var(--ivory);
@@ -111,7 +112,12 @@
     background: var(--bg);
     color: var(--ivory);
   }
-  .ui-button:where(:enabled:not([aria-disabled=true]):is(:active,[data-look=active])) {
+  .ui-button:where(.link[aria-expanded=true]) { text-decoration-thickness: 2px; }
+  .ui-button:where(.link:enabled:not([aria-disabled=true]):is(:active,[data-look=active])) {
+    text-decoration-thickness: 3px;
+    text-underline-offset: 2px;
+  }
+  .ui-button:where(:enabled:not(.link,[aria-disabled=true]):is(:active,[data-look=active])) {
     background: var(--edge);
     color: var(--ivory);
   }
@@ -129,7 +135,7 @@
   .ui-button:where([data-variant=icon]:is(:disabled,[aria-disabled=true])) { color: var(--mute); }
 
   @media (forced-colors: active) {
-    .ui-button:where([aria-pressed=true],[aria-expanded=true]) {
+    .ui-button:where([aria-pressed=true],[aria-expanded=true]:not(.link)) {
       forced-color-adjust: none;
       color: HighlightText;
       background: Highlight;

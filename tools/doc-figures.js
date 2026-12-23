@@ -1,28 +1,46 @@
 // Fill the write-up's engine figures and check counts from the code, or check they match.
 //   node tools/doc-figures.js           check: exit 1 listing every stale figure
 //   node tools/doc-figures.js --write   rewrite doc.html (timings included)
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { figures, breakTiming, charts } from './figures.js';
 import { fillCharts } from './charts.js';
+import { COUNTS_FILE, notCounted, readCounts } from './test-counts.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docPath = root + 'doc.html';
 const write = process.argv.includes('--write');
 
-/** Checks per test file, counted from the node --test TAP output. */
+const SUITES = ['physics', 'golden', 'pockets', 'rules', 'match', 'controller', 'input', 'shot', 'boundaries'];
+
+/** Checks per test file: from the last `npm test` when it ran whole on this very code, else by running the files now. */
 function counts() {
+  const record = root + COUNTS_FILE;
+  const ran = readCounts(root, existsSync(record) ? readFileSync(record, 'utf8') : '', SUITES) ?? runSuites();
   /** @type {Record<string, number>} */ const out = {};
-  for (const f of ['physics', 'golden', 'pockets', 'rules', 'match', 'controller', 'input', 'shot', 'boundaries']) {
-    const tap = execFileSync(process.execPath, ['--test', '--test-reporter=tap', `tests/${f}.test.js`], { cwd: root, encoding: 'utf8' });
-    const fail = tap.match(/^not ok \d+/gm);
-    if (fail) throw new Error(`tests/${f}.test.js has ${fail.length} failing checks; fix them before documenting counts`);
-    out['n-' + f] = (tap.match(/^ok \d+/gm) || []).length;
-  }
+  for (const f of SUITES) out['n-' + f] = ran[f];
   out['n-total'] = Object.values(out).reduce((a, b) => a + b, 0);
   out['n-browser'] = browserTests(root + 'tests/browser/');   // after the sum: n-total is the headless checks only
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, String(v)]));
+}
+
+/** Run the counted files and read the same record from the run's output. */
+function runSuites() {
+  console.log(`no usable ${COUNTS_FILE} from npm test; running the ${SUITES.length} counted test files`);
+  const env = { ...process.env }; delete env.NODE_OPTIONS; delete env.NODE_TEST_CONTEXT;   // a whole run of its own
+  const r = spawnSync(process.execPath, ['--test', '--test-reporter=./tools/test-counts.js', ...SUITES.map(f => `tests/${f}.test.js`)], { cwd: root, encoding: 'utf8', env });
+  const got = r.status === 0 ? readCounts(root, r.stdout, SUITES) : null;
+  if (got) return got;
+  throw new Error(countFault(r.status, r.stdout, SUITES) + '\n' + r.stderr);
+}
+
+/** Why a run's checks could not be counted, naming the files. @param {number | null} status @param {string} text its record @param {string[]} names */
+export function countFault(status, text, names) {
+  const files = notCounted(text, names).map(f => `tests/${f}.test.js`).join(', ');
+  if (status !== 0) return `could not count the checks: node --test exit ${status}${files ? `, failed or without checks: ${files}` : ''}; run npm test and fix it before documenting counts`;
+  if (!files) return 'the tests passed but could not be counted: a file changed while they ran';
+  return `the tests passed but could not be counted: no checks reported by ${files} (Node 22.12 or later reports them; this is ${process.version})`;
 }
 
 /**

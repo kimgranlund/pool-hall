@@ -21,7 +21,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - On Welcome and Resume, use aria-disabled during a shot so the focused action keeps keyboard focus. The status line explains the wait and input guards both actions.
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
 
-- Keep result actions on one line. The description above the actions explains who breaks and which score carries forward. Match stats use player and row headers. In short landscape layouts the table disclosure is separate from the guide to its definitions.
+- Keep result actions on one line. The description above the actions explains who breaks and which score carries forward. Match stats use player and row headers. Use flat disclosures inside the result card so opening a section never turns its heading into a filled button. Keep the guide immediately below the table. Only short landscape screens fold the table itself.
 - Disabling a focused picker drops keyboard focus. Move focus to the selected Settings tab first and leave it there when the shot ends.
 - Use game.showRacks for game and rack units across setup, score and results. Format score signs only for display. Keep the game log description separate from the button name so the action stays in the accessible name.
 
@@ -88,7 +88,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 - The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
   Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
-- Welcome and Resume keep the table and its sibling game controls inert. Leave the About link and write-up available, including direct section links. The entry dialog is nonmodal. The card shares the table frame, so making the entire frame inert would disable the card too. Restore those roots before opening setup or a lesson.
+- Welcome and Resume keep the table and its sibling game controls inert. Leave the About link and write-up available, including direct section links. The entry dialog is nonmodal. The card shares the table frame, so making the entire frame inert would disable the card too. Keep the referee quiet while the card’s own status announces the wait. Restore those roots before opening setup or a lesson.
 - Build the Settings lesson list when opened using the callout titles and order. Rebuilding every frame would lose keyboard focus.
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
   `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title, instruction and recovery hint
@@ -100,7 +100,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The spotlight is a veil inside `.table` (rebuilt with it) that clips one big element with a radial-gradient hole,
   moved and sized by `transform` only: a mask or clip on `.table` would repaint every moving ball (css-motion.md). It
   follows every ball still on the table, the ring and the marked pocket, so a long or missed shot stays lit.
-- Put the lesson callout under .center alongside #tablewrap. Standard phones use a separate row or column to keep the measured table clear. Reset the game scroll only on lesson changes so an updated hint cannot interrupt a stroke.
+- Put the lesson callout under .center alongside #tablewrap. Standard phones use a separate row or column to keep the measured table clear. Return the page to the top when starting from a partly scrolled Welcome or Resume card. Reset the game scroll only on lesson changes so an updated hint cannot interrupt a stroke.
 - On desktop and full bleed the callout is placed once per lesson, build and device, in the table's corner farthest from the lesson's target (or
   across the table's top or bottom edge on a table under 520 px), with one layout read then, never per frame.
   Use the intersection of the table and its wrapper. Full bleed can crop both sides and either end, taking the lesson

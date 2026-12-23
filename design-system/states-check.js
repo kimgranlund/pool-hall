@@ -142,11 +142,11 @@ try {
       }
     }
     if (id === 'result') {
-      // Only a short landscape phone folds the stats behind a button.
+      // Only a short landscape phone folds the stats in a disclosure.
       const phone = page.locator('#moment-host [data-device=phone]');
       const live = phone.frameLocator('iframe');
       await phone.locator('.review-rotate').click();
-      const fold = live.getByRole('button', { name:'Match stats', exact:true });
+      const fold = live.locator('summary#statfold').filter({ hasText:/^Match stats$/ });
       await fold.click();
       seen.add(await fold.getAttribute('id'));
       await live.locator('#statvalues').waitFor();

@@ -30,7 +30,7 @@ const tokenNotes = {
   '--accent-glow-strong': 'The chosen pocket glows in 70% 1-ball yellow.',
   '--armed-face': 'An armed push out uses dark amber inside a yellow edge.',
   '--danger': 'Reserved for a tip beyond the grip limit. In normal play the tip stops at the limit and stays blue.',
-  '--focus': 'Use an ivory outline when the table has keyboard focus.',
+  '--focus': 'Mark the four corners in ivory when Tab brings focus to the table.',
   '--cueball-dots': 'The spin control and pod depict the cue ball with five red dots fading to clear.'
 };
 const parts = {

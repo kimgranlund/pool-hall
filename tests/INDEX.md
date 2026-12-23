@@ -46,6 +46,7 @@ The repo's own checks
 - `tokens.test.js`: `tokens.json` against the `:root` rule and the chrome CSS.
 - `social-preview.test.js`: the link preview image the page names exists, is the declared size, and is published by the Pages workflow.
 - `charts.test.js`: plants a stale chart, an unknown chart and a broken series and checks `tools/charts.js` reports each; checks the measured ranges the charts draw against their sources, and the browser-test count against a planted folder.
+- `test-counts.test.js`: the record `npm test` leaves for the write-up's check counts what the runner counts, and is refused after an edit, a partial run, a failure, a file with no checks or a cut-short run; the files at fault are named.
 - `check-context.test.js`: plants route, index, README and retired-label drift and checks `tools/check-context.js` reports each.
 - `repo-context.test.js`: `CLAUDE.md` loads `AGENTS.md`; every skill has a name and a description.
 - `pr-gate.test.js`: every case the merge gate holds back, and each way an approval is stale or unproven (a Kim path).

@@ -55,10 +55,14 @@ function actionControl(kind, saved) {
   return b;
 }
 
-function disclosure(state) {
+function disclosure(state, underlined = false) {
   const box = el('div','button-disclosure');
   const b = button('Details'), note = el('span','state-name','Saved today');
   b.dataset.size = 'compact';
+  if (underlined) {
+    b.dataset.variant = 'quiet';
+    b.classList.add('link');
+  }
   note.id = 'button-details-' + ++serial;
   b.setAttribute('aria-controls',note.id);
   const show = open => { b.ariaExpanded = String(open); note.hidden = !open; };
@@ -548,7 +552,9 @@ function stepper({ label, variant, unit, step = unit, min = 0, start, max, forma
 export function controls(add) {
   for (const kind of ['Primary','Secondary','Quiet','With icon','Icon','Toggle','Underlined','Outline','Return','Overlay','Inverted']) {
     const latch = ['Icon','Toggle','Overlay'].includes(kind);
-    add('Button',kind,examples([...looks,...(latch ? selectedStates : ['Saved'])],s => action(kind,s)),120);
+    const states = examples([...looks,...(latch ? selectedStates : ['Saved'])],s => action(kind,s));
+    if (kind === 'Underlined') states[states.length - 1] = ['Expanded', disclosure('Expanded',true)];
+    add('Button',kind,states,120);
   }
   add('Button','Disclosure',examples([...looks,'Expanded','Expanded · Hover','Expanded · Focus','Expanded · Pressed','Expanded · Disabled'],disclosure),120);
   for (const kind of ['Inline','Action','Block']) add('Link',kind,examples(looks,s => link(s,kind)),112);

@@ -2,6 +2,8 @@
 
 ## Invariants
 
+- Keep pointer focus on the table for shot keys. Capture Tab and Shift+Tab in [index.js](index.js) to mark keyboard navigation. Any pointer press clears it. Modifiers and shot keys can trigger `:focus-visible` during play, so they must never opt the player into the table marks.
+
 - Input imports no other layer at runtime (`tests/boundaries.test.js`); it calls controller and view commands handed
   to it by `src/main.js`.
 - `src/input/bindings.js` is the one table of keys. A new key goes there, and the keyboard, the help list and the legend follow;
@@ -95,7 +97,7 @@
 - The flow never opens by itself under automation (`navigator.webdriver`, in `src/main.js`): every browser test and tool
   opens a fresh page, and a welcome holding focus would take their keys. `tests/browser/onboarding.test.js` turns the
   flag off to see the first visit.
-- Welcome and Resume use natural Tab order so keyboard users can reach the write-up. Keep waiting actions focusable while the view makes the surrounding game inert.
+- Welcome and Resume use natural Tab order so keyboard users can reach the write-up. Keep waiting actions focusable while the view makes the surrounding game inert. The Player mode and controls shortcuts respect their inert controls too, so they cannot hide the write-up or reveal the toolbar behind the card.
 - Change hints overrides automatic device detection for the lessons. Otherwise the tap that selects a hint style
   could immediately undo it. The shelf is a modal dialog. More options edits its pending game, length and
   opponent. Done keeps those edits on the shelf, Escape restores the previous pick and only Start match or Start drill commits it.

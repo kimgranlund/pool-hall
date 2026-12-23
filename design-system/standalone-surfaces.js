@@ -147,9 +147,10 @@ function shortcuts(touch,recessed=false) {
   return list;
 }
 
-function panel(open) {
+function panel(open, flat = false) {
   const box = el('details','ui-panel');
   box.dataset.variant = 'disclosure';
+  box.toggleAttribute('data-flat',flat);
   box.open = open;
   const toggle = el('summary');
   toggle.append(heading('Shortcuts'),icon('caret'));
@@ -327,7 +328,8 @@ export function surfaces(add) {
     ['Lesson',key('Space','lesson')],['Lesson · held',key('Space','lesson',true)]],115);
   add('List','Shortcuts',[['Keyboard',shortcuts(false)],['Touch',shortcuts(true)]],240);
   add('List','Recessed',[['Keyboard',shortcuts(false,true)],['Touch',shortcuts(true,true)]],240);
-  add('Panel','Disclosure',[['Expanded',panel(true)],['Collapsed',panel(false)]],260);
+  add('Panel','Disclosure',[['Expanded',panel(true)],['Collapsed',panel(false)],
+    ['Flat expanded',panel(true,true)],['Flat collapsed',panel(false,true)]],260);
   add('Scoreboard','',[['Live',score(3,2,true)],['Tie',score(3,3)],['Final',score(3,5)],['Single',score(12)]],260);
   add('Status message','',[['Pending',statusMessage('pending','Saving…')],['Success',statusMessage('success','Changes saved')],['Error',retry()]],212);
   add('Table','Sortable',[['Ascending · Current row',table('current')],['Descending',table('descending')],

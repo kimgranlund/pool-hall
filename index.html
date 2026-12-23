@@ -61,23 +61,24 @@
    <h2 id="endtitle"></h2>
    <p id="endhow"></p>
    <div class="endscore ui-scoreboard" data-variant="result" id="endscore"></div>
-   <div class="endstats" id="endstats">
-    <button class="link ui-button" id="statfold" data-variant="quiet" data-size="short" aria-expanded="false" aria-controls="statbody" data-icon="caret">Match stats</button>
+   <details class="endstats ui-panel" data-variant="disclosure" data-flat id="endstats" open>
+    <summary id="statfold" data-icon="caret" hidden>Match stats</summary>
     <div id="statbody">
      <table class="ui-table" data-variant="stats" id="statvalues" aria-label="Match stats">
       <thead><tr>
-       <th scope="col" aria-label="Statistic"><button class="link ui-button" id="stathelp" data-variant="quiet" data-size="short" aria-expanded="false" aria-controls="statguide" data-icon="caret">Stats guide</button></th>
+       <th scope="col" aria-label="Statistic"></th>
        <th scope="col" class="h"></th><th scope="col" class="h"></th>
       </tr></thead>
       <tbody></tbody>
      </table>
-     <div id="statguide" hidden>
+     <details id="statguide" class="ui-panel" data-variant="disclosure" data-flat>
+      <summary data-icon="caret">Stats guide</summary>
       <p>A ball counts if it stays down in a rack game or adds to your score in a points game. A foul counts as a shot and earns no balls.</p>
       <p>“21 of 31” means you earned credit for at least one ball on 21 of your 31 shots.</p>
       <p>Your best run counts the most balls credited in one turn. A break and run means you won on the break or before your opponent took a shot.</p>
-     </div>
+     </details>
     </div>
-   </div>
+   </details>
    <p class="endxp" id="endxp" hidden></p>
    <p class="endcap" id="endcap"></p>
    <div class="endacts">
