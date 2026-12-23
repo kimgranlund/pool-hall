@@ -86,6 +86,7 @@ jobs:
           cp -R index.html doc.html icon.svg social-preview.png src _site/
           find styles -name '*.css' -exec cp --parents {} _site/ \;
           test -f _site/styles/shared.css
+          test -f _site/styles/game.css
           test -f _site/src/main.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

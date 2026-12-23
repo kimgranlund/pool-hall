@@ -1,6 +1,7 @@
 ---
 paths:
   - "index.html"
+  - "styles/**"
   - "src/view/**"
   - "src/main.js"
 ---

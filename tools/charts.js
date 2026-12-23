@@ -1,7 +1,7 @@
 // Line and dot charts for the write-up, drawn as static SVG from engine series. tools/figures.js holds each chart's spec
 // (computed from the engine); tools/doc-figures.js fills <svg data-chart="key"> in doc.html with renderChart's output,
 // or fails when the page's copy differs. The markup uses the write-up's figure classes (.ln, .acc, .s, .grid,
-// .ref-fill and .band-fill in index.html), so the colours stay tokens.
+// .ref-fill and .band-fill in styles/game.css), so the colours stay tokens.
 
 /**
  * @typedef {{ min: number, max: number, ticks: number[], label: string, names?: string[] }} Axis  names: printed at the ticks instead of the numbers, one per tick
