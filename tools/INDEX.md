@@ -10,7 +10,7 @@ Checks `npm run verify` runs
 - `charts.js`: draws a write-up chart as static SVG from its spec, and fills or checks the `<svg data-chart>` charts in `doc.html` (used by `doc-figures.js`).
 
 The merge gate (a Kim path)
-- `pr-gate.js`: lane, paths and labels to auto-merge, wait or needs Kim (`docs/merging.md`).
+- `pr-gate.js`: lane, paths, labels and approval evidence to auto-merge, wait or needs Kim (`docs/merging.md`).
 
 Setup
 - `start-check.sh`: a fresh checkout's start check: `npm ci`, a Chromium launch, `npm run verify`.

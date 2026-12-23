@@ -623,7 +623,11 @@ async function standaloneCheck(page, touch) {
   await checks.button(page, touch);
   await checks.link(page, touch);
   await checks.checkbox(page, touch);
+  await checks.radio(page, touch);
   await checks.switch(page, touch);
+  // The focused checks must account for every mark and switch in the full guide.
+  assert.equal(await page.locator('.ui-check:not(:is(#checkbox, #radio) .example .ui-check)').count(),0);
+  assert.equal(await page.locator('#switch input:not(.example input)').count(),0);
   // Compare positions within the stage before and after changing the label.
   for (const selector of ['#button .primary','#button .secondary','#button .quiet','#button .with-icon','.ui-status-message__retry button']) {
     const button = first(selector);

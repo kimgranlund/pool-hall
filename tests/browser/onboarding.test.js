@@ -415,6 +415,7 @@ test('onboarding flow: a first visit opens the welcome; Skip leads to the setup,
     await page.click('[data-game=nine]'); await frame(page);
     await page.click('#obsetup [data-ob=start]'); await frame(page);
     assert.equal(await shown(page), null);
+    await assertRestored(page);
     const m = await page.evaluate(() => ({ game: window.__pool.model().match.game, race: window.__pool.model().match.race, level: window.__pool.ai.level(), p2: document.querySelector('#p2').value, picker: document.querySelector('#race').value }));
     assert.deepEqual(m, { game: 'nine', race: 3, level: 'club', p2: 'club', picker: '3' }, 'Start plays the pick and Settings shows it (story 7)');
     // the record is kept: the next visit goes straight to the game
@@ -491,23 +492,68 @@ test('onboarding flow: the keyboard alone passes Aim, Shoot opens, a miss is lai
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('Welcome and Resume block table gestures until the lesson starts', async () => {
+async function assertRestored(page) {
+  const roots = '#table, .right, #gamebar, #stroke-actions, .writeup-link, #writeup';
+  assert.deepEqual(await page.locator(roots).evaluateAll(nodes =>
+    nodes.filter(node => node.closest('[inert]')).map(node => node.id || node.className)), []);
+}
+
+test('Welcome and Resume block table gestures and shot controls until the card closes', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    for (const screen of ['welcome', 'resume']) for (const phone of [false, true]) {
-      const page = await firstVisit(browser, phone ? { viewport: { width:390, height:844 }, isMobile:true, hasTouch:true } : undefined);
+    for (const screen of ['welcome', 'resume']) for (const width of [1300, 390, 320]) {
+      const phone = width < 500;
+      const page = await firstVisit(browser, phone ? { viewport: { width, height:844 }, isMobile:true, hasTouch:true } : undefined);
       if (screen === 'resume') await page.addInitScript(() => localStorage.setItem('poolhall.onboarding', JSON.stringify({
         v:1, status:'started', step:'lesson-draw', passed:['lesson-aim', 'lesson-shoot', 'lesson-power']
       })));
-      await page.goto(srv.url); await page.waitForSelector('#obwelcome'); await frame(page);
+      await page.goto(srv.url + (width === 390 ? '#overview' : ''));
+      await page.waitForSelector('#obwelcome'); await frame(page);
       assert.equal(await shown(page), screen);
       const shot = () => page.evaluate(() => {
-        const { mode, stroke:{ phi, pull } } = window.__pool.model();
-        return { mode, phi, pull };
+        const { mode, stroke:{ phi, pull, theta, a, b } } = window.__pool.model();
+        return { mode, phi, pull, theta, a, b };
       });
       const before = await shot();
+      // A section link can open the write-up below a still-active card.
+      if (width !== 320) {
+        if (phone) {
+          await page.waitForSelector('#overview');
+        } else {
+          await page.click('.writeup-link', { timeout: 3000 });
+          assert.equal(new URL(page.url()).hash, '#writeup');
+        }
+        await page.click('#writeup .toc a[href="#phys"]', { timeout: 3000 });
+        assert.equal(new URL(page.url()).hash, '#phys');
+        assert.equal(await shown(page), screen);
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await frame(page);
+      }
+      // Hit testing skips inert controls. Check only that the card leaves this point clear.
+      const exposed = async (x, y) => assert.ok(await page.evaluate(([x,y]) => {
+        const target = document.elementFromPoint(x,y);
+        return target && !target.closest('#obwelcome');
+      }, [x,y]), screen + ' ' + width + ' exposed at ' + x + ',' + y);
+      const begin = page.locator('#obwelcome [data-ob=begin]');
+      if (!phone) {
+        await begin.press('Shift+Tab');
+        assert.ok(await page.locator('.writeup-link:focus').count(), 'About link reachable from the card');
+        await page.keyboard.press('Enter');
+        assert.equal(new URL(page.url()).hash, '#writeup');
+      }
+      await page.waitForSelector('#writeup .toc');
+      await page.locator('#welcome-room').press('Tab');
+      assert.ok(await page.locator('#writeup .toc a:focus').count(), 'Tab skips the inert controls');
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await page.locator('#welcome-room:focus').count());
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await frame(page);
+      for (const id of ['power','nudger','pad','raisecue']) {
+        assert.ok(await page.locator('#' + id).evaluate(node => !!node.closest('[inert]')),id);
+      }
       if (phone) {
         const { x, y } = await centre(page, '.ball[data-id="1"]');
+        await exposed(x,y);
         await page.touchscreen.tap(x, y);
         assert.equal(await page.locator('#table').evaluate(el => el === document.activeElement), false);
         // The 1 starts on the aim line. Drag off it to expose any change of angle.
@@ -516,9 +562,39 @@ test('Welcome and Resume block table gestures until the lesson starts', async ()
         await send('touchStart', [{ x, y }]);
         await send('touchMove', [{ x:x + 50, y }]);
         await send('touchEnd', []);
+        const bar = await page.locator('#power').boundingBox();
+        const card = await page.locator('#obwelcome').boundingBox();
+        const px = bar.x + bar.width / 2, py = Math.max(bar.y + 2, card.y + card.height + 3);
+        assert.ok(py < bar.y + bar.height - 10);
+        await exposed(px,py);
+        await send('touchStart', [{ x:px, y:py }]);
+        await send('touchMove', [{ x:px, y:bar.y + bar.height - 2 }]);
+        await frame(page);
+        assert.deepEqual(await shot(), before, 'touch cannot load power');
+        await send('touchEnd', []);
       } else {
         const box = await page.locator('#table').boundingBox();
         const x = box.x + box.width * .18, y = box.y + box.height * .32;
+        await exposed(x,y);
+        for (const id of ['nudger','spinbtn']) {
+          const point = await centre(page, '#' + id);
+          await exposed(point.x,point.y);
+          await page.mouse.click(point.x,point.y);
+        }
+        assert.deepEqual(await shot(),before,'no toolbar nudge');
+        assert.equal(await page.locator('#spinbtn').getAttribute('aria-pressed'),'false');
+        // Also exercise a panel already open when the card appears.
+        await page.locator('.game').evaluate(game => game.dataset.shot = 'open');
+        const bar = await page.locator('#power').boundingBox();
+        const px = bar.x + bar.width / 2, py = bar.y + bar.height * .1;
+        await exposed(px,py);
+        await page.mouse.move(px,py);
+        await page.mouse.down();
+        await page.mouse.move(px,bar.y + bar.height * .55,{steps:5});
+        assert.deepEqual(await shot(),before,'mouse cannot load power');
+        await page.mouse.up();
+        assert.deepEqual(await shot(),before,'release cannot fire');
+        await page.locator('.game').evaluate(game => delete game.dataset.shot);
         await page.keyboard.down('ControlOrMeta');
         await page.mouse.move(x, y); await page.mouse.down();
         await page.mouse.move(x + 90, y, { steps:6 });
@@ -527,12 +603,23 @@ test('Welcome and Resume block table gestures until the lesson starts', async ()
       }
       await frame(page);
       assert.deepEqual(await shot(), before, screen + ' blocks aim and shots');
-      await page.click('#obwelcome [data-ob=begin]'); await frame(page);
-      assert.equal(await shown(page), 'lesson');
+      if (width === 320) {
+        await page.tap('#obwelcome [data-ob=skip]');
+        await page.tap('#obsetup [data-ob=back]');
+        assert.equal(await shown(page),null);
+      } else {
+        await begin.click();
+        assert.equal(await shown(page), 'lesson');
+      }
+      await frame(page);
+      await assertRestored(page);
       const ball = await centre(page, '.ball[data-id="1"]');
       if (phone) await page.touchscreen.tap(ball.x, ball.y);
       else await page.mouse.click(ball.x, ball.y);
       assert.ok(await page.locator('#table').evaluate(el => el === document.activeElement), 'lesson accepts table presses');
+      const aim = (await shot()).phi;
+      await page.keyboard.press('ArrowRight');
+      assert.notEqual((await shot()).phi, aim, 'aim restored after leaving ' + screen);
       await page.close();
     }
   } finally { await browser.close(); await srv.close(); }
