@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test \"tests/*.test.js\"",
+    "test": "node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./tools/test-counts.js --test-reporter-destination=.test-counts.json \"tests/*.test.js\"",
     "test:browser": "node --test \"tests/browser/*.test.js\"",
     "check": "tsc -p tsconfig.json",
     "docs": "node tools/doc-figures.js --write",

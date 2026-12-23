@@ -95,6 +95,6 @@ The two catalogues answer different questions. A frame can load successfully whi
 
 ## Evaluating consolidation
 
-Focused runs help during editing. Full verification remains required before completion. Record open work in GitHub issues. Changes to shared scripts, input semantics or CI need coordination. For example, [figure counting](../tools/doc-figures.js) could reuse a completed headless run only if numerical claims, fixtures and charts stay verified. Compare timings and missed failures against the current checks before proposing a gate change.
+Focused runs help during editing. Full verification remains required before completion. Record open work in GitHub issues. Changes to shared scripts, input semantics or CI need coordination. For example, [figure counting](../tools/doc-figures.js) reuses the completed headless run through a [record tied to the code it ran on](../tools/test-counts.js), and still verifies every numerical claim and chart. Compare timings and missed failures against the current checks before proposing a gate change.
 
 Do not delete a test on timing alone. Record the surviving assertion, prove it catches the same fault, and preserve distinct input types, layouts and recovery paths.
