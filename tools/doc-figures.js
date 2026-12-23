@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { figures, breakTiming, charts } from './figures.js';
 import { fillCharts } from './charts.js';
-import { COUNTS_FILE, notOk, readCounts } from './test-counts.js';
+import { COUNTS_FILE, notCounted, readCounts } from './test-counts.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const docPath = root + 'doc.html';
@@ -32,9 +32,15 @@ function runSuites() {
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=./tools/test-counts.js', ...SUITES.map(f => `tests/${f}.test.js`)], { cwd: root, encoding: 'utf8', env });
   const got = r.status === 0 ? readCounts(root, r.stdout, SUITES) : null;
   if (got) return got;
-  throw new Error(r.status === 0
-    ? `the tests passed but left no usable counts: a file changed while they ran, or this Node (${process.version}) reports no test:summary per file (Node 22.12 or later does)`
-    : `could not count the checks: ${notOk(r.stdout, SUITES).map(f => `tests/${f}.test.js`).join(', ') || `node --test exit ${r.status}`} failed; run npm test and fix it before documenting counts\n${r.stderr}`);
+  throw new Error(countFault(r.status, r.stdout, SUITES) + '\n' + r.stderr);
+}
+
+/** Why a run's checks could not be counted, naming the files. @param {number | null} status @param {string} text its record @param {string[]} names */
+export function countFault(status, text, names) {
+  const files = notCounted(text, names).map(f => `tests/${f}.test.js`).join(', ');
+  if (status !== 0) return `could not count the checks: node --test exit ${status}${files ? `, failed or without checks: ${files}` : ''}; run npm test and fix it before documenting counts`;
+  if (!files) return 'the tests passed but could not be counted: a file changed while they ran';
+  return `the tests passed but could not be counted: no checks reported by ${files} (Node 22.12 or later reports them; this is ${process.version})`;
 }
 
 /**
