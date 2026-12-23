@@ -10,7 +10,7 @@ Run the [#156](https://github.com/kimgranlund/pool-hall/issues/156) regression w
 node --test --test-name-pattern='Welcome and Resume block table gestures' tests/browser/onboarding.test.js
 ```
 
-Expect one passing case covering both cards at 1300, 390 and 320 px. Use the game root for first visits. A direct #play link deliberately skips onboarding. On both cards try a Cmd or Ctrl drag on exposed cloth and a phone tap on the 1. Drag off the aim line too, since the 1 can already be aligned. Drag the exposed Power bar, try toolbar nudges and cycle Tab both ways. Aim, spin, cue angle and power should stay fixed. Follow How it works and the contents links while each card is open. Check a direct #overview visit too. Confirm the table and shot controls return after starting or resuming a lesson and after Choose a game → Back or Start.
+Expect one passing case covering both cards at 1300, 390 and 320 px. Use the game root for first visits. A direct #play link deliberately skips onboarding. On both cards try a Cmd or Ctrl drag on exposed cloth and a phone tap on the 1. Drag off the aim line too, since the 1 can already be aligned. Drag the exposed Power bar, try toolbar nudges and Tab to the write-up and Shift+Tab back. Game controls must stay out of the Tab order. Aim, spin, cue angle and power should stay fixed. Follow How it works and the contents links while each card is open. Check a direct #overview visit too. Confirm the table and shot controls return after starting or resuming a lesson and after Choose a game → Back or Start.
 
 Serve the repository with `python3 -m http.server 54119 --bind 127.0.0.1` to try the [game](http://127.0.0.1:54119/) and [paired dialog previews](http://127.0.0.1:54119/design-system/patterns.html#dialogs).
 

@@ -535,10 +535,19 @@ test('Welcome and Resume block table gestures and shot controls until the card c
         return target && !target.closest('#obwelcome');
       }, [x,y]), screen + ' ' + width + ' exposed at ' + x + ',' + y);
       const begin = page.locator('#obwelcome [data-ob=begin]');
-      await begin.press('Shift+Tab');
+      if (!phone) {
+        await begin.press('Shift+Tab');
+        assert.ok(await page.locator('.writeup-link:focus').count(), 'About link reachable from the card');
+        await page.keyboard.press('Enter');
+        assert.equal(new URL(page.url()).hash, '#writeup');
+      }
+      await page.waitForSelector('#writeup .toc');
+      await page.locator('#welcome-room').press('Tab');
+      assert.ok(await page.locator('#writeup .toc a:focus').count(), 'Tab skips the inert controls');
+      await page.keyboard.press('Shift+Tab');
       assert.ok(await page.locator('#welcome-room:focus').count());
-      await page.keyboard.press('Tab');
-      assert.ok(await begin.evaluate(node => node.matches(':focus')));
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await frame(page);
       for (const id of ['power','nudger','pad','raisecue']) {
         assert.ok(await page.locator('#' + id).evaluate(node => !!node.closest('[inert]')),id);
       }
