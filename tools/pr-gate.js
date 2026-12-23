@@ -5,7 +5,8 @@
 //     rules.json     GET repos/{owner}/{repo}/rules/branches/{default-branch}
 //     evidence.json  {events, checks, ciRuns}: the issue's label events, the head's check runs, and CI's pull_request
 //                    runs on the head (see Evidence). Without it a pull request held for Kim never merges itself.
-//   prints {"verdict", "lane", "reasons"}; .github/workflows/pr-gate.yml acts on the verdict.
+//   prints {"verdict", "lane", "reasons", "stale"}; .github/workflows/pr-gate.yml acts on the verdict and takes the
+//   stale approval labels off.
 // Verdicts: auto (enable auto-merge), wait (no auto-merge yet), kim (label `needs Kim`, no auto-merge; or, with Kim's
 // approval and the review both valid on the head and CI green, auto: see heldFaults),
 // error (the PR body names no lane: the gate check fails), skip (the PR is closed).
@@ -80,8 +81,9 @@ export function rulesGuardMain(rules) {
 const lastLabelEvent = (events, name) => events.filter(e => (e.event === 'labeled' || e.event === 'unlabeled') && e.label?.name === name)
   .reduce((/** @type {IssueEvent | null} */ last, e) => (!last || Date.parse(e.created_at) >= Date.parse(last.created_at) ? e : last), null);
 
-/** Issue events that can put a commit back at the head without a new CI run on it, or make the labels stale. */
-const HEAD_EVENTS = ['head_ref_force_pushed', 'reopened'];
+/** Issue events that change what the pull request would merge without a new CI run on its head: a force-push back to
+ * an older commit, a reopen, or a new base (whose commits neither approval saw). */
+export const HEAD_EVENTS = ['head_ref_force_pushed', 'reopened', 'base_ref_changed', 'automatic_base_change_succeeded'];
 
 /**
  * When the head last changed, in ms: the newest CI pull_request run on that commit, or a later force-push or reopen
@@ -127,7 +129,9 @@ export function approvalFault(name, labels, events, pushedAt, kimOnly) {
   if (!(Date.parse(e.created_at) > pushedAt)) return `"${name}" was added before the head was pushed or reopened`;
   if (!kimOnly) return null;
   if (e.actor?.login !== KIM_LOGIN || e.actor?.type !== 'User') return `"${name}" was added by ${e.actor?.login ?? 'an unknown account'}, not ${KIM_LOGIN}`;
-  if (e.performed_via_github_app) return `"${name}" was added through the ${e.performed_via_github_app.slug ?? 'unknown'} app, which agents use`;
+  if (e.performed_via_github_app !== null) return e.performed_via_github_app
+    ? `"${name}" was added through the ${e.performed_via_github_app.slug ?? 'unknown'} app, which agents use`
+    : `no record says whether "${name}" was added through an app`;
   return null;
 }
 
@@ -188,7 +192,7 @@ export function decide(pr, changes, guarded, defaultBranch, evidence, trust = TR
   if (held) {
     const faults = [...heldFaults(head, labels, evidence, trust), ...waits];
     if (faults.length) return { verdict: 'kim', lane, reasons: [...reasons, ...faults], stale };
-    return { verdict: 'auto', lane, reasons: [...reasons, `approved by Kim and reviewed on ${head.slice(0, 7)}, CI green: merges itself`], stale };
+    return { verdict: 'auto', lane, reasons: [...reasons, `held for Kim, and approved by Kim and reviewed on ${head.slice(0, 7)} with CI green: merges itself`], stale };
   }
   if (lane === 'deep') {
     const fault = !labels.has(REVIEWED_LABEL) ? `waits for the "${REVIEWED_LABEL}" label, added after the independent review`

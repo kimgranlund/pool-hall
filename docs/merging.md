@@ -29,7 +29,9 @@ The gate labels a pull request `needs Kim` and leaves auto-merge off when it tou
 Anyone can add `needs Kim` by hand to hold a pull request. By convention only Kim removes it: the pull requests come
 from Kim's account, so GitHub cannot tell a thread from Kim, and the gate is a convention the threads keep, not a
 lock. The label stays after the held file leaves the pull request; Kim removes it. Run the `reviewer` agent on these
-too, and add `reviewed`, before asking Kim. Never skip or weaken a test to get a pull request green.
+too, and add `reviewed`, before asking Kim. Once a held pull request carries both approvals the label no longer
+holds it: to stop one, take `reviewed` off or convert it to a draft (never touch `kim-approved`). Never skip or weaken
+a test to get a pull request green.
 
 ## Kim's approval (`kim-approved`)
 
@@ -47,11 +49,12 @@ The gate checks each approval against GitHub's record, not just the label's pres
 `tools/pr-gate.js`, fed by `.github/workflows/pr-gate.yml`):
 
 - the label is on the pull request now, and its newest event (added or removed) added it;
-- that event is later than the head's last change: the newest CI `pull_request` run on that commit, or a later
-  force-push or reopen of the pull request (a force-push back to an older commit would otherwise find that commit's
-  old runs). No CI run on the head means no approval;
-- for `kim-approved`, that event's actor is `kimgranlund` as a user and it went through no GitHub App. Labels added
-  through the Claude app or the Codex connector carry the app's name and never count;
+- that event is later than the pull request's last change: the newest CI `pull_request` run on the head commit, or a
+  later force-push, reopen or change of base (a force-push back to an older commit would otherwise find that commit's
+  old runs, and a new base brings commits neither approval saw). No CI run on the head means no approval;
+- for `kim-approved`, that event's actor is `kimgranlund` as a user, and its record says it went through no GitHub App
+  (a record without the field does not count). Labels added through the Claude app or the Codex connector carry the
+  app's name and never count;
 - the newest GitHub Actions run of each required check on the head ended `success`.
 
 A push takes both labels off. That removal runs only on the push's own gate run, which a later event can cancel, so
@@ -67,6 +70,10 @@ What the gate cannot check, even with the label trusted:
   without running the `reviewer` agent. Reviewer independence is a rule the threads keep (AGENTS.md), not a lock.
   The review also does not cover fixes pushed after it unless `reviewed` is added again after them, which the dating
   enforces.
+- **Workflow changes, unverified.** GitHub may refuse to let the gate's `GITHUB_TOKEN` merge a change to
+  `.github/workflows/`, because that token cannot hold the `workflows` permission. If so, auto-merge fails to enable,
+  the gate run warns and stays green, and Kim merges that pull request by hand. The first approved held pull request
+  that changes a workflow will show which; record the answer here.
 - **A hostile agent.** `main`'s ruleset requires no approving review, so any account that can merge can merge a green
   pull request by hand. The gate guards against mistakes and races, not against an agent that ignores the rules.
 
@@ -75,8 +82,8 @@ each label, not the person. Kim on github.com and an agent using Kim's personal 
 access token) both show as `kimgranlund` with no app: pull requests 147 and 162 were opened that way by agents. So
 the label cannot prove that Kim added it. Kim chose to trust it anyway (`TRUST_KIM_APPROVED = true` in
 `tools/pr-gate.js`), over keeping manual merges or first moving the local agents off Kim's token. The rule that no
-agent adds `kim-approved` (AGENTS.md) is what covers that gap. The gap closes once no agent holds Kim's personal
-token, so every agent action carries an app. Turning trust off again is a change to a Kim path that Kim merges by
+agent adds `kim-approved` (AGENTS.md) is what covers that gap. The gap closes once every agent credential is a GitHub App
+(the Claude app, the Codex connector) and none is Kim's own login, a personal token or an OAuth app such as `gh`. Turning trust off again is a change to a Kim path that Kim merges by
 hand.
 
 The stronger GitHub-native route is identity separation: agents open pull requests as a machine account, and Kim

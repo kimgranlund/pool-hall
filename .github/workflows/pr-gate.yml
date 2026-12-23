@@ -74,7 +74,8 @@ jobs:
           echo "verdict=$(jq -r .verdict "$RUNNER_TEMP/decision.json")" >> "$GITHUB_OUTPUT"
           echo "head=$(jq -r .head.sha "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
           echo "auto=$(jq -r '.auto_merge != null' "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
-          echo "state=$(jq -c "$LIVE" "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
+          state=$(jq -c "$LIVE" "$RUNNER_TEMP/pr.json"); [ -n "$state" ]
+          echo "state=$state" >> "$GITHUB_OUTPUT"
           jq -r '"### PR gate: \(.verdict) (lane: \(.lane // "none"))\n\n" + (.reasons | map("- " + .) | join("\n"))' "$RUNNER_TEMP/decision.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Act
         env:
@@ -85,8 +86,9 @@ jobs:
         run: |
           disable() { if [ "$AUTO" = true ]; then gh pr merge "$PR" --repo "$REPO" --disable-auto; fi; }
           # The head and labels the verdict was made on must still be the live ones, or nothing is enabled.
-          if [ "$VERDICT" = auto ] && [ "$(gh api "repos/$REPO/pulls/$PR" --jq "$LIVE | tojson")" != "$STATE" ]; then
-            echo "::error::the pull request changed while the gate decided"; exit 1
+          if [ "$VERDICT" = auto ]; then
+            now=$(gh api "repos/$REPO/pulls/$PR" | jq -c "$LIVE")
+            if [ -z "$STATE" ] || [ "$now" != "$STATE" ]; then echo "::error::the pull request changed while the gate decided"; exit 1; fi
           fi
           # Approvals GitHub's record dates before the head (a push whose label removal was cancelled) come off.
           for label in $(jq -r '.stale[]? | @uri' "$RUNNER_TEMP/decision.json"); do
@@ -94,7 +96,7 @@ jobs:
           done
           case "$VERDICT" in
             auto)  gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD" \
-                     || echo "::warning::auto-merge could not be enabled (a merge conflict?); the pull request stays open" ;;
+                     || echo "::warning::auto-merge could not be enabled (a merge conflict, or a change to .github/workflows/ that this token may not merge); the pull request stays open" ;;
             kim)   disable; gh pr edit "$PR" --repo "$REPO" --add-label "needs Kim" ;;
             wait)  disable ;;
             skip)  ;;

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decide as decideOn, readLane, rulesGuardMain, REQUIRED_CHECKS, KIM_PATHS, DEEP_PATHS, KIM_LOGIN, ACTIONS_APP_ID,
-  TRUST_KIM_APPROVED } from '../tools/pr-gate.js';
+  TRUST_KIM_APPROVED, HEAD_EVENTS } from '../tools/pr-gate.js';
 
 const read = (/** @type {string} */ p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const ruleset = JSON.parse(read('.github/rulesets/main.json'));
@@ -118,11 +118,13 @@ test('a push after an approval makes that approval stale, and the gate takes it 
     for (const l of stale) assert.ok(d.reasons.includes(`"${l}" was added before the head was pushed or reopened`), d.reasons.join('; '));
   }
   assert.deepEqual(held(BOTH).stale, [], 'valid approvals stay');
-  const forced = { event: 'head_ref_force_pushed', created_at: at(13) }, reopened = { event: 'reopened', created_at: at(13) };
-  for (const e of [forced, reopened]) {
-    const d = held(BOTH, evidence({ events: [...evidence().events, e] }));
-    assert.deepEqual([d.verdict, d.stale], ['kim', ['reviewed', 'kim-approved']], `${e.event} back to a commit CI already ran on`);
+  for (const event of HEAD_EVENTS) {
+    const after = held(BOTH, evidence({ events: [...evidence().events, { event, created_at: at(13) }] }));
+    assert.deepEqual([after.verdict, after.stale], ['kim', ['reviewed', 'kim-approved']], `${event} after the approvals`);
+    const before = held(BOTH, evidence({ events: [{ event, created_at: at(7) }, ...evidence().events] }));
+    assert.deepEqual([before.verdict, before.stale], ['auto', []], `${event} before the approvals leaves them valid`);
   }
+  assert.deepEqual([...HEAD_EVENTS].sort(), ['automatic_base_change_succeeded', 'base_ref_changed', 'head_ref_force_pushed', 'reopened']);
   const deep = decide(pr({ body: 'Lane: deep', labels: ['reviewed'] }), ['src/rules/outcome.js'], true, evidence({ ciRuns: [pushed(11)] }));
   assert.deepEqual([deep.verdict, deep.stale], ['wait', ['reviewed']], 'a deep review from before the push no longer merges it');
   assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, 'an-older-commit')] })).verdict, 'kim', 'no CI run dates the head');
@@ -164,6 +166,7 @@ test('kim-approved counts only when Kim added it by hand', () => {
     ['by another account', labeled('kim-approved', 12, { login: 'someone-else', type: 'User' })],
     ['by a bot named like Kim', labeled('kim-approved', 12, { login: KIM_LOGIN, type: 'Bot' })],
     ['by an unknown actor', labeled('kim-approved', 12, null)],
+    ['with no record of the app', (({ performed_via_github_app, ...rest }) => rest)(labeled('kim-approved', 12))],
   ];
   for (const [name, event] of cases) assert.equal(held(BOTH, evidence({ events: [labeled('reviewed', 10, KIM, CLAUDE), event] })).verdict, 'kim', name);
   const handThenApp = [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 11), labeled('kim-approved', 12, KIM, CLAUDE)];
@@ -256,12 +259,15 @@ test('the gate workflow judges from main and never runs the pull request', () =>
   assert.match(wf, /commits\/\$head\/check-runs/, 'reads the head\'s checks');
   assert.match(wf, /workflows\/ci\.yml\/runs\?head_sha=\$head&event=pull_request/, 'reads when the head was pushed');
   assert.match(wf, /"\$DEFAULT_BRANCH" "\$RUNNER_TEMP\/evidence\.json"/, 'passes the evidence to the gate');
-  assert.match(wf, /set -o pipefail/, 'a failed read fails the step');
+  assert.match(wf, /- name: Decide\s+id: decide\s+run: \|\s+set -o pipefail\n/, 'a failed read fails the Decide step');
   assert.match(wf, /actions: read\s+checks: read/);
   assert.match(wf, /LIVE: '\[\.state, \.draft, \.base\.ref, \.head\.sha, \(\[\.labels\[\]\.name\] \| sort\)\]'/, 're-reads state, draft, base, head and labels');
   assert.match(wf, /\.stale\[\]\?[\s\S]*?-X DELETE "repos\/\$REPO\/issues\/\$PR\/labels\/\$label"/, 'takes stale approvals off');
   const act = wf.slice(wf.indexOf('- name: Act')), recheck = act.indexOf('"$STATE"'), enable = act.indexOf('--auto --squash');
   assert.ok(recheck > 0 && recheck < enable, 'reads the live head and labels again just before enabling auto-merge');
+  assert.match(act, /now=\$\(gh api "repos\/\$REPO\/pulls\/\$PR" \| jq -c "\$LIVE"\)\s+if \[ -z "\$STATE" \] \|\| \[ "\$now" != "\$STATE" \]; then echo "[^"]*"; exit 1; fi/,
+    'an empty or changed state stops the step before auto-merge');
+  assert.match(wf, /state=\$\(jq -c "\$LIVE" "\$RUNNER_TEMP\/pr\.json"\); \[ -n "\$state" \]/, 'the decided state is never empty');
   assert.match(wf, /types: \[[^\]]*auto_merge_enabled/);
 });
 
