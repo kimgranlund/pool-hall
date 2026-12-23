@@ -19,7 +19,10 @@ function mainThreadTasks(trace) {
   const ev = JSON.parse(trace.toString()).traceEvents;
   const mains = ev.filter(e => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === 'CrRendererMain');
   const runs = mains.map(m => ev.filter(e => e.ph === 'X' && e.name === 'RunTask' && e.pid === m.pid && e.tid === m.tid));
-  const tasks = runs.reduce((a, b) => b.length > a.length ? b : a, []);   // the page's renderer: the busiest main thread
+  // The page's renderer is the one whose main thread ran longest. Not the one with the most tasks: a search on the main
+  // thread runs few long tasks, so an idle page drawing frames would outnumber it.
+  const ran = (/** @type {any[]} */ r) => r.reduce((sum, t) => sum + (t.tdur ?? 0), 0);
+  const tasks = runs.reduce((a, b) => ran(b) > ran(a) ? b : a, []);
   assert.ok(tasks.length > 50, `the trace holds the page's main-thread tasks (found ${tasks.length})`);
   // Chrome leaves the thread time off a task of a few microseconds; there the clock time bounds it
   const bare = tasks.filter(t => typeof t.tdur !== 'number' && t.dur > 1000);
@@ -74,6 +77,7 @@ test('computer player 2: picks a level, thinks off the main thread, uses ball in
     assert.deepEqual(r.tasks.filter(t => t.cpu > BLOCKING_MS).map(t => Math.round(t.cpu)), [], `no main-thread task over ${BLOCKING_MS} ms on the CPU while thinking`);
     await r.page.waitForFunction(() => window.__pool.model().mode === 'aim', null, { timeout: 30000 });
     assert.deepEqual(r.errors, []);
+    await r.page.close();   // the trace covers the whole browser: leave only the control's page in it
 
     // The control: with the AI worker blocked the pool searches on this thread, and the same measure must catch it.
     const c = await thinkOnce(browser, srv.url, { blockAiWorker: true });

@@ -21,6 +21,8 @@
   twice on one head (2026-12-23), and locally six busy loops stretched a 7 ms CPU task to 43 ms on the clock, while
   the longest CPU time stayed 8 to 15 ms with or without load. A search on the main thread runs tasks of 50 to 400 ms
   on the CPU; the test's control blocks the AI worker and expects the measure to catch that.
+  The trace covers every page in the browser, so the control closes the first page and the test takes the renderer that
+  ran longest. It took the one with the most tasks before, and CI once read no task over 50 ms in the control (2026-12-23).
 
 - Wait for the render that follows the last input, by text only that render can show. In [the spin control](browser/spin-control.test.js)
   the wait for "top 0.005 R" also matched the render after Shift+ArrowUp alone, so a loaded runner read the tip before
