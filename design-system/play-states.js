@@ -250,6 +250,6 @@ export const playStates = [
   }),
   replay('replay-copy', 'Replay link copied', 'The game confirms a successful copy. This example keeps the link in memory and leaves your clipboard alone.', '#sharenote', ctx => share(ctx, false)),
   replay('replay-refused', 'Copy unavailable', 'The first copy fails. Copy the selected link yourself or tap Retry to save it in memory inside this example.', '#sharelink', ctx => share(ctx, true)),
-  replay('replay-link', 'Shared shot opened', 'The game reads its own shot code and compares the resting positions. The replay is paused at the start.', '#sharenote', ctx => openLink(ctx, false)),
+  replay('replay-link', 'Shared shot opened', 'The game reads its own shot link and compares the resting positions. The replay is paused at the start.', '#sharenote', ctx => openLink(ctx, false)),
   replay('replay-invalid', 'Unreadable link', 'An unreadable shot link leaves replay closed. The message asks you to request a fresh link.', '#sharenote', ctx => openLink(ctx, true))
 ];
