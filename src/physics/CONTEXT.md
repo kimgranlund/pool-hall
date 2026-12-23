@@ -51,6 +51,7 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
   arm64 and without it on x64, so Node on an Apple chip Mac differs from CI in the last bit (issue #174). Measured with links
   made on x64 Node 22: none of 1,550 ended over 1 mm off on arm64 Node 22, 3 of 1,050 did in Chromium 159 (worst 52 mm),
   and no ball was potted in one and not the other.
-- A ball's orientation `Q` only draws it: no physics may read it, because the golden tests allow it a rounding tolerance
-  (`Q_TOL` in `tests/golden.test.js`) and hold everything else bit for bit.
+- A ball's orientation `Q` only draws it: no physics may read it (`tests/golden.test.js` checks), because the golden tests allow it
+  a rounding tolerance (`Q_TOL`) and hold everything else bit for bit. That the rest also matches on arm64 is observed for the
+  recorded scenarios, not guaranteed: a new scenario or a re-record can differ there in a position too.
 - A figure `doc.html` quotes comes from `tools/figures.js`; `npm run verify` fails until `npm run docs` recomputes it.
