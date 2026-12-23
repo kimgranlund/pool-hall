@@ -1,6 +1,7 @@
 # The merge gate (docs/merging.md). On every change to a pull request, and again when CI finishes, it reads the
 # pull request's live state and runs tools/pr-gate.js, then enables auto-merge (squash), turns it off, or labels the
-# pull request `needs Kim`. It runs on pull_request_target, so for a pull request into main the workflow and the gate
+# pull request `needs Kim`. A pull request held for Kim merges itself only with the review and Kim's approval both
+# valid on its head and CI green (tools/pr-gate.js, heldFaults). It runs on pull_request_target, so for a pull request into main the workflow and the gate
 # script come from main: a pull request cannot edit the gate that judges it. It never checks out or runs the pull
 # request's code. It fails closed: if any step fails, the last step turns auto-merge off.
 # CI on main after an auto-merge is .github/workflows/main-ci.yml.
@@ -17,6 +18,8 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  actions: read
+  checks: read
 
 concurrency:
   group: pr-gate-${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || github.run_id }}
@@ -43,27 +46,45 @@ jobs:
       - name: Decide
         id: decide
         run: |
+          set -o pipefail
           gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
-          # A review covers the commits it read: a new push takes the reviewed label off.
-          if [ "$ACTION" = synchronize ] && jq -e '.labels | any(.name == "reviewed")' "$RUNNER_TEMP/pr.json" >/dev/null; then
-            gh api -X DELETE "repos/$REPO/issues/$PR/labels/reviewed" >/dev/null
+          # An approval covers the commits it read: a new push takes the reviewed and kim-approved labels off.
+          if [ "$ACTION" = synchronize ]; then
+            for label in reviewed kim-approved; do
+              if jq -e --arg l "$label" '.labels | any(.name == $l)' "$RUNNER_TEMP/pr.json" >/dev/null; then
+                gh api -X DELETE "repos/$REPO/issues/$PR/labels/$label" >/dev/null
+              fi
+            done
             gh api "repos/$REPO/pulls/$PR" > "$RUNNER_TEMP/pr.json"
           fi
           gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | [.filename, (.previous_filename // "")] | @tsv' > "$RUNNER_TEMP/files.tsv"
           gh api "repos/$REPO/rules/branches/$DEFAULT_BRANCH" > "$RUNNER_TEMP/rules.json"
-          node tools/pr-gate.js "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.tsv" "$RUNNER_TEMP/rules.json" "$DEFAULT_BRANCH" > "$RUNNER_TEMP/decision.json"
+          # Evidence for a held pull request: who added each label and when, the head's checks, and when it was pushed.
+          head=$(jq -r .head.sha "$RUNNER_TEMP/pr.json")
+          gh api --paginate "repos/$REPO/issues/$PR/events?per_page=100" --jq '.[]' | jq -s . > "$RUNNER_TEMP/events.json"
+          gh api --paginate "repos/$REPO/commits/$head/check-runs?per_page=100" --jq '.check_runs[]' | jq -s . > "$RUNNER_TEMP/checks.json"
+          gh api --paginate "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&per_page=100" --jq '.workflow_runs[]' | jq -s . > "$RUNNER_TEMP/ci-runs.json"
+          jq -n --slurpfile e "$RUNNER_TEMP/events.json" --slurpfile c "$RUNNER_TEMP/checks.json" --slurpfile r "$RUNNER_TEMP/ci-runs.json" \
+            '{events: $e[0], checks: $c[0], ciRuns: $r[0]}' > "$RUNNER_TEMP/evidence.json"
+          node tools/pr-gate.js "$RUNNER_TEMP/pr.json" "$RUNNER_TEMP/files.tsv" "$RUNNER_TEMP/rules.json" "$DEFAULT_BRANCH" "$RUNNER_TEMP/evidence.json" > "$RUNNER_TEMP/decision.json"
           cat "$RUNNER_TEMP/decision.json"
           echo "verdict=$(jq -r .verdict "$RUNNER_TEMP/decision.json")" >> "$GITHUB_OUTPUT"
           echo "head=$(jq -r .head.sha "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
           echo "auto=$(jq -r '.auto_merge != null' "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
+          echo "state=$(jq -c '[.head.sha, ([.labels[].name] | sort)]' "$RUNNER_TEMP/pr.json")" >> "$GITHUB_OUTPUT"
           jq -r '"### PR gate: \(.verdict) (lane: \(.lane // "none"))\n\n" + (.reasons | map("- " + .) | join("\n"))' "$RUNNER_TEMP/decision.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Act
         env:
           VERDICT: ${{ steps.decide.outputs.verdict }}
           HEAD: ${{ steps.decide.outputs.head }}
           AUTO: ${{ steps.decide.outputs.auto }}
+          STATE: ${{ steps.decide.outputs.state }}
         run: |
           disable() { if [ "$AUTO" = true ]; then gh pr merge "$PR" --repo "$REPO" --disable-auto; fi; }
+          # The head and labels the verdict was made on must still be the live ones, or nothing is enabled.
+          if [ "$VERDICT" = auto ] && [ "$(gh api "repos/$REPO/pulls/$PR" --jq '[.head.sha, ([.labels[].name] | sort)] | tojson')" != "$STATE" ]; then
+            echo "::error::the pull request changed while the gate decided"; exit 1
+          fi
           case "$VERDICT" in
             auto)  gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$HEAD" \
                      || echo "::warning::auto-merge could not be enabled (a merge conflict?); the pull request stays open" ;;

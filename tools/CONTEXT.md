@@ -36,6 +36,10 @@
 
 - `tools/pr-gate.js` is a Kim path, and the workflow runs it from `main`, not from the pull request
   (`docs/merging.md`): a change to the gate takes effect only after it merges.
+- The gate dates an approval against the head by CI's `pull_request` run on that commit, not by commit dates (a
+  client sets those) and not only by the label coming off on a push (a label event right after a push can cancel that
+  gate run before it removes anything). It trusts `kim-approved` only when `TRUST_KIM_APPROVED` is true, because an
+  agent with Kim's personal token is indistinguishable from Kim (`docs/merging.md`, Kim's approval).
 - `tools/golden-from-v1.cjs` needs the pre-module engine, which is no longer in the repo; do not run it.
 - `tools/perf-break.js` numbers vary from run to run; compare before and after on the same machine, a few runs each
   (the `profile-break` skill).

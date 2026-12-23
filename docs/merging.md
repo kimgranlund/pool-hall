@@ -29,16 +29,54 @@ The gate labels a pull request `needs Kim` and leaves auto-merge off when it tou
 Anyone can add `needs Kim` by hand to hold a pull request. By convention only Kim removes it: the pull requests come
 from Kim's account, so GitHub cannot tell a thread from Kim, and the gate is a convention the threads keep, not a
 lock. The label stays after the held file leaves the pull request; Kim removes it. Run the `reviewer` agent on these
-too before asking Kim to merge. Never skip or weaken a test to get a pull request green.
+too, and add `reviewed`, before asking Kim. Never skip or weaken a test to get a pull request green.
+
+## Kim's approval (`kim-approved`)
+
+A held pull request can merge itself once three things hold on its current head: the `reviewed` label, Kim's
+`kim-approved` label, and green `verify` and `browser` checks. Neither label stands for the other. No agent ever
+adds or removes `kim-approved`; only Kim does.
+
+| Pull request | Before (to 2026-12-23) | After this gate |
+|---|---|---|
+| quick, standard | CI green; merges itself | unchanged |
+| deep | `reviewed`, then merges itself on green | unchanged; `kim-approved` does not replace `reviewed` |
+| held (`needs Kim`, by path or by hand) | Kim merges by hand | Kim merges by hand while `TRUST_KIM_APPROVED` is false; once it is true, `reviewed` + `kim-approved` + CI green on the head, then merges itself |
+
+The gate checks each approval against GitHub's record, not just the label's presence (`heldFaults` in
+`tools/pr-gate.js`, fed by `.github/workflows/pr-gate.yml`):
+
+- the label is on the pull request now;
+- its newest `labeled` event is later than the head's push, dated by the newest CI `pull_request` run on that commit
+  (GitHub stamps it when the push arrives); no CI run on the head means no approval;
+- for `kim-approved`, that event's actor is `kimgranlund` as a user and it went through no GitHub App. Labels added
+  through the Claude app or the Codex connector carry the app's name and never count;
+- the newest GitHub Actions run of each required check on the head ended `success`.
+
+A push also takes both labels off, so the pull request shows it needs them again. Removing either label, or any
+change to the head or labels while the gate decides, turns auto-merge off. Any read that fails turns it off too.
+
+**Why the label is not trusted yet.** GitHub records the account and the app behind each label, not the person.
+Kim on github.com and an agent using Kim's personal token (a `gh` login or a personal access token) both show as
+`kimgranlund` with no app: pull requests 147 and 162 were opened that way by agents. So the label alone cannot prove
+that Kim added it, and `TRUST_KIM_APPROVED` in `tools/pr-gate.js` stays false: the gate reports a valid
+`kim-approved`, but a held pull request still waits for Kim to merge it. It becomes trustworthy once no agent holds
+Kim's personal token, so every agent action carries an app (or a separate machine account). Turning it on is a
+change to a Kim path that Kim merges by hand.
+
+The stronger GitHub-native route is identity separation: agents open pull requests as a machine account, and Kim
+approves with a GitHub review, which GitHub ties to the head commit and lets a ruleset require. That needs a second
+account and a change to how the agents connect to GitHub, so it is Kim's call.
 
 ## The gate
 
-`node tools/pr-gate.js <pr.json> <files.txt> <rules.json>` prints one verdict:
+`node tools/pr-gate.js <pr.json> <files.tsv> <rules.json> <default-branch> [evidence.json]` prints one verdict:
 
 - `auto`: enable auto-merge (squash); GitHub merges when `verify` and `browser` pass.
 - `wait`: draft, deep without `reviewed`, a base branch other than `main`, a changed-file list read short, or `main`
   does not yet require CI (then auto-merge would merge before CI ran).
-- `kim`: a `KIM_PATHS` change or the `needs Kim` label.
+- `kim`: a `KIM_PATHS` change or the `needs Kim` label, without both approvals valid on the head (above); with them,
+  and the label trusted, the verdict is `auto`.
 - `error`: no `Lane:` line; auto-merge stays off and the gate check shows red until the body names one.
 
 The workflow runs on `pull_request_target`, so for a pull request into `main` it and the gate script come from `main`,

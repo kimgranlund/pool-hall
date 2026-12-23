@@ -3,15 +3,37 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { decide as decideOn, readLane, rulesGuardMain, REQUIRED_CHECKS, KIM_PATHS, DEEP_PATHS } from '../tools/pr-gate.js';
+import { decide as decideOn, readLane, rulesGuardMain, REQUIRED_CHECKS, KIM_PATHS, DEEP_PATHS, KIM_LOGIN, ACTIONS_APP_ID,
+  TRUST_KIM_APPROVED } from '../tools/pr-gate.js';
 
 const read = (/** @type {string} */ p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const ruleset = JSON.parse(read('.github/rulesets/main.json'));
 /** @param {Partial<{ state: string, draft: boolean, body: string, labels: string[] }>} o */
-const pr = (o = {}) => ({ state: 'open', draft: false, body: 'Lane: standard\n\n## Changes', changed_files: -1, base: { ref: 'main' }, ...o, labels: (o.labels ?? []).map(name => ({ name })) });
+const pr = (o = {}) => ({ state: 'open', draft: false, body: 'Lane: standard\n\n## Changes', changed_files: -1, base: { ref: 'main' }, head: { sha: HEAD }, ...o, labels: (o.labels ?? []).map(name => ({ name })) });
 /** Decide on a list of paths into main; changed_files matches the list unless the case sets it. A pattern ending in / stands for a file under it.
- * @param {ReturnType<typeof pr>} p @param {string[]} files @param {boolean} guarded */
-const decide = (p, files, guarded) => decideOn({ ...p, changed_files: p.changed_files < 0 ? files.length : p.changed_files }, files.map(f => [f.endsWith('/') ? `${f}x.js` : f]), guarded, 'main');
+ * @param {ReturnType<typeof pr>} p @param {string[]} files @param {boolean} guarded
+ * @param {import('../tools/pr-gate.js').Evidence} [evidence] @param {boolean} [trust] */
+const decide = (p, files, guarded, evidence, trust) => decideOn({ ...p, changed_files: p.changed_files < 0 ? files.length : p.changed_files }, files.map(f => [f.endsWith('/') ? `${f}x.js` : f]), guarded, 'main', evidence, trust);
+
+// Approval evidence for a held pull request: by default the head was pushed at minute 5, the reviewer (through the
+// Claude app) added `reviewed` at 10, Kim added `kim-approved` by hand at 12, and both required checks are green.
+const HEAD = 'c0ffee1c0ffee1c0ffee1c0ffee1c0ffee1c0ff';
+const at = (/** @type {number} */ minute) => new Date(Date.UTC(2026, 11, 23, 1, minute)).toISOString();
+const KIM = { login: KIM_LOGIN, type: 'User' }, CLAUDE = { slug: 'claude' };
+/** @param {string} name @param {number} minute @param {{ login: string, type: string } | null} actor @param {{ slug: string } | null} app */
+const labeled = (name, minute, actor = KIM, app = null) => ({ event: 'labeled', created_at: at(minute), label: { name }, actor, performed_via_github_app: app });
+/** @param {string} name @param {string} status @param {string | null} conclusion */
+const check = (name, status = 'completed', conclusion = 'success', id = 100, appId = ACTIONS_APP_ID) => ({ id, name, status, conclusion, app: { id: appId } });
+const pushed = (/** @type {number} */ minute, sha = HEAD) => ({ event: 'pull_request', head_sha: sha, created_at: at(minute) });
+/** @param {Partial<import('../tools/pr-gate.js').Evidence>} o @returns {import('../tools/pr-gate.js').Evidence} */
+const evidence = (o = {}) => ({
+  events: [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 12)],
+  checks: REQUIRED_CHECKS.map((n, i) => check(n, 'completed', 'success', 100 + i)), ciRuns: [pushed(5)], ...o,
+});
+const BOTH = ['needs Kim', 'reviewed', 'kim-approved'];
+/** A pull request held for Kim by a Kim path, with the given labels and evidence, judged with the label trusted. */
+const held = (/** @type {string[]} */ labels, ev = evidence(), o = {}) =>
+  decide(pr({ body: 'Lane: deep', labels, ...o }), ['.github/workflows/ci.yml', 'src/view/hud.js'], true, ev, true);
 
 test('control: a standard view change on a guarded main merges itself', () => {
   assert.equal(decide(pr(), ['src/view/hud.js', 'tests/browser/trays.test.js'], true).verdict, 'auto');
@@ -59,6 +81,101 @@ test('every Kim path, and the needs Kim label, hold for Kim, reviewed or not', (
   assert.equal(decide(pr({ labels: ['needs Kim'] }), ['README.md'], true).verdict, 'kim');
 });
 
+test('control: a held pull request with both approvals on its head and CI green merges itself', () => {
+  const d = held(BOTH);
+  assert.equal(d.verdict, 'auto', d.reasons.join('; '));
+  assert.equal(held(BOTH, evidence(), { body: 'Lane: quick' }).verdict, 'auto', 'a held change needs the review whatever its lane');
+});
+
+test('a held pull request without both approvals waits for Kim', () => {
+  assert.equal(held(['needs Kim']).verdict, 'kim', 'neither');
+  const onlyKim = held(['needs Kim', 'kim-approved']);
+  assert.deepEqual([onlyKim.verdict, onlyKim.reasons.includes('no "reviewed" label')], ['kim', true], 'kim-approved never stands for the review');
+  const onlyReview = held(['needs Kim', 'reviewed']);
+  assert.equal(onlyReview.verdict, 'kim', 'the review never stands for Kim');
+  assert.match(onlyReview.reasons.join('; '), /waits for Kim to add "kim-approved" or to merge/);
+});
+
+test('an approval taken off no longer counts, though its event remains; added again after the push it does', () => {
+  for (const kept of [['needs Kim', 'reviewed'], ['needs Kim', 'kim-approved']]) assert.equal(held(kept).verdict, 'kim', kept.join(', '));
+  const readded = evidence({ events: [...evidence().events, { ...labeled('kim-approved', 13), event: 'unlabeled' }, labeled('kim-approved', 14)] });
+  assert.equal(held(BOTH, readded).verdict, 'auto');
+});
+
+test('a push after either approval makes both stale', () => {
+  for (const ciRuns of [[pushed(5), pushed(11)], [pushed(13)], [pushed(12)]]) {
+    const d = held(BOTH, evidence({ ciRuns }));
+    assert.equal(d.verdict, 'kim', JSON.stringify(ciRuns));
+    assert.ok(d.reasons.some(r => /was added before the head was pushed/.test(r)), d.reasons.join('; '));
+  }
+  assert.equal(held(BOTH, evidence({ ciRuns: [pushed(5, 'an-older-commit')] })).verdict, 'kim', 'no CI run dates the head');
+  assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), event: 'push' }] })).verdict, 'kim', 'only pull_request runs date the head');
+  assert.equal(held(BOTH, evidence({ ciRuns: [{ ...pushed(5), created_at: 'soon' }] })).verdict, 'kim', 'an unreadable time fails closed');
+});
+
+test('CI must be green on the head: failed, pending, cancelled, missing or foreign checks hold', () => {
+  const green = evidence().checks, [first, second] = REQUIRED_CHECKS;
+  /** @type {[string, ReturnType<typeof check>[]][]} */
+  const cases = [
+    ['failed', [check(first, 'completed', 'failure', 1), green[1]]],
+    ['pending', [check(first, 'in_progress', null, 1), green[1]]],
+    ['queued', [green[0], check(second, 'queued', null, 2)]],
+    ['cancelled', [check(first, 'completed', 'cancelled', 1), green[1]]],
+    ['skipped', [check(first, 'completed', 'skipped', 1), green[1]]],
+    ['missing one', [green[0]]],
+    ['missing all', []],
+    ['from another app', [check(first, 'completed', 'success', 1, 999), green[1]]],
+    ['a newer run failed', [...green, check(first, 'completed', 'failure', 500)]],
+  ];
+  for (const [name, checks] of cases) assert.equal(held(BOTH, evidence({ checks })).verdict, 'kim', name);
+  assert.equal(held(BOTH, evidence({ checks: [check(first, 'completed', 'failure', 1), ...green] })).verdict, 'auto', 'a newer green run replaces an old red one');
+});
+
+test('a manually held pull request follows the same rule', () => {
+  const manual = (/** @type {string[]} */ labels, ev = evidence()) => decide(pr({ labels }), ['README.md'], true, ev, true);
+  assert.equal(manual(['needs Kim']).verdict, 'kim');
+  assert.equal(manual(['needs Kim', 'reviewed']).verdict, 'kim');
+  assert.equal(manual(BOTH).verdict, 'auto');
+});
+
+test('kim-approved counts only when Kim added it by hand', () => {
+  /** @type {[string, ReturnType<typeof labeled>][]} */
+  const cases = [
+    ['through the Claude app', labeled('kim-approved', 12, KIM, CLAUDE)],
+    ['through the Codex app', labeled('kim-approved', 12, KIM, { slug: 'chatgpt-codex-connector' })],
+    ['by the gate', labeled('kim-approved', 12, { login: 'github-actions[bot]', type: 'Bot' })],
+    ['by another account', labeled('kim-approved', 12, { login: 'someone-else', type: 'User' })],
+    ['by a bot named like Kim', labeled('kim-approved', 12, { login: KIM_LOGIN, type: 'Bot' })],
+    ['by an unknown actor', labeled('kim-approved', 12, null)],
+  ];
+  for (const [name, event] of cases) assert.equal(held(BOTH, evidence({ events: [labeled('reviewed', 10, KIM, CLAUDE), event] })).verdict, 'kim', name);
+  const handThenApp = [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 11), labeled('kim-approved', 12, KIM, CLAUDE)];
+  assert.equal(held(BOTH, evidence({ events: handThenApp })).verdict, 'kim', 'the newest event decides, not any valid one');
+  assert.equal(held(BOTH, evidence({ events: [labeled('reviewed', 10, KIM, CLAUDE)] })).verdict, 'kim', 'no event to check');
+  assert.equal(decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], true, undefined, true).verdict, 'kim', 'no evidence read');
+  // @ts-expect-error a malformed evidence file
+  assert.equal(held(BOTH, { events: {}, checks: [], ciRuns: [] }).verdict, 'kim', 'malformed evidence');
+});
+
+test('until Kim trusts the label, a fully approved held pull request still waits for Kim', () => {
+  assert.equal(TRUST_KIM_APPROVED, false, 'trusting kim-approved is Kim\'s decision (docs/merging.md); change this test with it');
+  const d = decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], true, evidence());
+  assert.deepEqual([d.verdict, d.reasons.some(r => /does not trust "kim-approved"/.test(r))], ['kim', true]);
+});
+
+test('the usual waits still apply to a held pull request', () => {
+  assert.equal(held(BOTH, evidence(), { draft: true }).verdict, 'kim', 'draft');
+  assert.equal(held(BOTH, evidence(), { base: { ref: 'claude/x' } }).verdict, 'kim', 'another base');
+  assert.equal(held(BOTH, evidence(), { changed_files: 3001 }).verdict, 'kim', 'files read short');
+  assert.equal(decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], false, evidence(), true).verdict, 'kim', 'main unguarded');
+});
+
+test('kim-approved changes nothing outside the held path', () => {
+  assert.equal(decide(pr({ labels: ['kim-approved'] }), ['src/view/hud.js'], true).verdict, 'auto');
+  assert.equal(decide(pr({ body: 'Lane: deep', labels: ['kim-approved'] }), ['src/rules/outcome.js'], true, evidence(), true).verdict, 'wait',
+    'a deep pull request still waits for the review');
+});
+
 test('a closed pull request is skipped', () => assert.equal(decide(pr({ state: 'closed' }), [], true).verdict, 'skip'));
 
 test('the lane line is read in the shapes the template and threads write', () => {
@@ -93,7 +210,15 @@ test('the gate workflow judges from main and never runs the pull request', () =>
   assert.match(wf, /wait\)\s+disable/);
   assert.match(wf, /if: failure\(\)\s+run: gh pr merge "\$PR" --repo "\$REPO" --disable-auto/, 'fails closed');
   assert.match(wf, /--match-head-commit "\$HEAD"/);
-  assert.match(wf, /issues\/\$PR\/labels\/reviewed/, 'a push takes the reviewed label off');
+  assert.match(wf, /for label in reviewed kim-approved; do[\s\S]*?issues\/\$PR\/labels\/\$label/, 'a push takes both approvals off');
+  assert.match(wf, /issues\/\$PR\/events/, 'reads who added each label');
+  assert.match(wf, /commits\/\$head\/check-runs/, 'reads the head\'s checks');
+  assert.match(wf, /workflows\/ci\.yml\/runs\?head_sha=\$head&event=pull_request/, 'reads when the head was pushed');
+  assert.match(wf, /"\$DEFAULT_BRANCH" "\$RUNNER_TEMP\/evidence\.json"/, 'passes the evidence to the gate');
+  assert.match(wf, /set -o pipefail/, 'a failed read fails the step');
+  assert.match(wf, /actions: read\s+checks: read/);
+  const act = wf.slice(wf.indexOf('- name: Act')), recheck = act.indexOf('"$STATE"'), enable = act.indexOf('--auto --squash');
+  assert.ok(recheck > 0 && recheck < enable, 'reads the live head and labels again just before enabling auto-merge');
   assert.match(wf, /types: \[[^\]]*auto_merge_enabled/);
 });
 
