@@ -8,6 +8,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
 - `smoke.test.js`: the opening break of every game: no page errors, the referee answers, every ball is drawn in place.
 - `controls.test.js`: the on-table drags by held modifier, keys, undo and redo, settings.
+- `lesson-advance.test.js`: the cue raised in Cue angle, and still held at the pass, does not carry into Call.
 - `keyboard.test.js`: keyboard-only play, and the generated help list and legend.
 - `toolbar.test.js`: the icon toolbar and score line: names, target sizes, the turn, every shot control without a modifier.
 - `spin-control.test.js`: the spin control, native axes, grip, cue-angle dial, touch hover and cancellation.
