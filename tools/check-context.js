@@ -1,6 +1,7 @@
 // Check the repo's knowledge files against the code, so they cannot drift:
 //   vocabulary.json  shape (the KOS fields validate_kos.py reads), unique labels, every concept used
-//                    somewhere, no retired label (hiddenLabel) in the UI or docs, and every
+//                    somewhere in the code, the page or the docs, no retired label (hiddenLabel) in any of those
+//                    or in the CSS under styles/, and every
 //                    `path#identifier` evidence still naming a file that holds that identifier
 //   routes           every repo path written in backticks in AGENTS.md, a rule (.claude/rules/*.md), a guide (docs/*.md) or a skill
 //                    (.claude/skills/*/SKILL.md) exists, wherever it sits (src/, .claude/, .github/, docs/ ...),
@@ -40,14 +41,20 @@ function folderDocs() {
   walk('');
   return out.sort();
 }
-/** Where labels are looked for: the code, the page and the docs. Retired labels must not appear in any of them. */
+/** Where labels are looked for: the code, the page and the docs, where a concept must be used and a retired label must
+ *  not appear; and the stylesheets under styles/ (`css`), where a retired label must not appear but a selector or a
+ *  property that happens to spell a label (`stroke`, `[data-variant=power]`) is not a use of the concept. */
 function corpus() {
   /** @type {string[]} */ const files = ['index.html', 'doc.html', 'README.md', 'AGENTS.md'];
   /** @param {string} dir */
   const walk = dir => { for (const f of readdirSync(root + dir)) { const p = `${dir}/${f}`; if (statSync(root + p).isDirectory()) walk(p); else if (/\.(js|ts)$/.test(f)) files.push(p); } };
   walk('src');
   files.push(...folderDocs());
-  return files.filter(f => existsSync(root + f)).map(f => ({ f, text: read(f) }));
+  /** @type {string[]} */ const sheets = [];
+  /** @param {string} dir */
+  const walkCss = dir => { for (const f of readdirSync(root + dir)) { const p = `${dir}/${f}`; if (statSync(root + p).isDirectory()) walkCss(p); else if (f.endsWith('.css')) sheets.push(p); } };
+  if (existsSync(root + 'styles')) walkCss('styles');
+  return [...files.filter(f => existsSync(root + f)).map(f => ({ f, text: read(f), css: false })), ...sheets.map(f => ({ f, text: read(f), css: true }))];
 }
 /** @param {string} label */
 const termRe = label => new RegExp(`(?<![\\w-])${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s-]+')}(?![\\w-])`, 'i');
@@ -70,7 +77,7 @@ function checkVocabulary() {
       labels.set(k, c.id);
     }
     const live = c.deprecated ? [] : [c.prefLabel, ...(c.altLabel ?? [])];
-    if (live.length && !files.some(({ text }) => live.some(l => termRe(l).test(text)))) fail(`${at}: no file under src/, index.html or the docs uses any of its labels; drop it or deprecate it`);
+    if (live.length && !files.some(({ text, css }) => !css && live.some(l => termRe(l).test(text)))) fail(`${at}: no file under src/, index.html or the docs uses any of its labels; drop it or deprecate it`);
     const retired = [...(c.hiddenLabel ?? []), ...(c.deprecated ? [c.prefLabel, ...(c.altLabel ?? [])] : [])];
     for (const l of retired) for (const { f, text } of files) {
       const m = termRe(l).exec(text);
