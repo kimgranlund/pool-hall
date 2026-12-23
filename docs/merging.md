@@ -11,7 +11,7 @@ paths and the labels whether the pull request merges itself once CI is green.
 |---|---|---|
 | quick | copy, a value, a rename, a one-file fix | CI green; merges itself |
 | standard | one module, view, input handler, test or doc | CI green; merges itself |
-| deep | physics, the referee, shared types, CI's own checks, or anything you want a second reader on | a written plan in the PR, the independent review (the `reviewer` agent in `.claude/agents/reviewer.md`, given the diff, not your conclusions), findings fixed or answered, then the `reviewed` label; merges itself on green. A push after the label takes it off, so a review always covers the head |
+| deep | physics, the referee, shared types, CI's own checks, or anything you want a second reader on | a written plan in the PR, the independent review (the `reviewer` agent in `.claude/agents/reviewer.md`, given the diff, not your conclusions), findings fixed or answered, then the `reviewed` label; merges itself on green. The label counts only when added after the head's push (Kim's approval, below, says how it is dated), and the gate takes a stale one off |
 
 Pick the smallest lane that fits. The gate raises a lane, never lowers it: touching a path in `DEEP_PATHS` makes the
 pull request deep whatever it declares.
@@ -29,16 +29,78 @@ The gate labels a pull request `needs Kim` and leaves auto-merge off when it tou
 Anyone can add `needs Kim` by hand to hold a pull request. By convention only Kim removes it: the pull requests come
 from Kim's account, so GitHub cannot tell a thread from Kim, and the gate is a convention the threads keep, not a
 lock. The label stays after the held file leaves the pull request; Kim removes it. Run the `reviewer` agent on these
-too before asking Kim to merge. Never skip or weaken a test to get a pull request green.
+too, and add `reviewed`, before asking Kim. Once a held pull request carries both approvals the label no longer
+holds it: to stop one, take `reviewed` off or convert it to a draft (never touch `kim-approved`). Never skip or weaken
+a test to get a pull request green.
+
+## Kim's approval (`kim-approved`)
+
+A held pull request can merge itself once three things hold on its current head: the `reviewed` label, Kim's
+`kim-approved` label, and green `verify` and `browser` checks. Neither label stands for the other. No agent ever
+adds or removes `kim-approved`; only Kim does (the gate itself takes it off when a push, reopen or base change comes
+after it).
+
+| Pull request | Before (to 2026-12-23) | After this gate |
+|---|---|---|
+| quick, standard | CI green; merges itself | unchanged |
+| deep | `reviewed` present, then merges itself on green | `reviewed` added after the head's push, then merges itself on green; `kim-approved` does not replace it |
+| held (`needs Kim`, by path or by hand) | Kim merges by hand | `reviewed` + `kim-approved` + CI green on the head, then merges itself (or Kim merges by hand) |
+
+The gate checks each approval against GitHub's record, not just the label's presence (`heldFaults` in
+`tools/pr-gate.js`, fed by `.github/workflows/pr-gate.yml`):
+
+- the label is on the pull request now, and its newest event (added or removed) added it;
+- that event is later than the pull request's last change: the newest CI `pull_request` run on the head commit from
+  this pull request's branch (another branch's run on a shared commit does not count), or a
+  later force-push, reopen or change of base (a force-push back to an older commit would otherwise find that commit's
+  old runs, and a new base brings commits neither approval saw). No such run means no approval;
+- for `kim-approved`, that event's actor is `kimgranlund` as a user, and its record says it went through no GitHub App
+  (a record without the field does not count). Labels added through the Claude app or the Codex connector carry the
+  app's name and never count;
+- the newest GitHub Actions run of each required check on the head ended `success`.
+
+A push takes both labels off. That removal runs only on the push's own gate run, which a later event can cancel, so
+every gate run also takes off any approval label the record dates before the head. Removing either label, or any
+change to the state, draft, base, head or labels while the gate decides, turns auto-merge off. Any read that fails
+turns it off too.
+
+What the gate cannot check, even with the label trusted:
+
+- **Which commit Kim read.** A label carries no commit. If an agent pushes while Kim reads the previous head and Kim
+  then adds the label, it counts for the new head. A GitHub review (which records `commit_id`) would not have this gap.
+- **Who wrote the review.** `reviewed` is dated against the head but its author is not checked: an agent can add it
+  without running the `reviewer` agent. Reviewer independence is a rule the threads keep (AGENTS.md), not a lock.
+  The review also does not cover fixes pushed after it unless `reviewed` is added again after them, which the dating
+  enforces.
+- **Workflow changes, unverified.** GitHub may refuse to let the gate's `GITHUB_TOKEN` merge a change to
+  `.github/workflows/`, because that token cannot hold the `workflows` permission. If so, auto-merge fails to enable,
+  the gate run warns and stays green (its summary still reads `auto`), and Kim merges that pull request by hand. The
+  first approved held pull request that changes a workflow will show which; record the answer here.
+- **A hostile agent.** `main`'s ruleset requires no approving review, so any account that can merge can merge a green
+  pull request by hand. The gate guards against mistakes and races, not against an agent that ignores the rules.
+
+**Trusted by Kim's decision, with a known gap (Kim, 2026-12-23).** GitHub records the account and the app behind
+each label, not the person. Kim on github.com and an agent using Kim's personal token (a `gh` login or a personal
+access token) both show as `kimgranlund` with no app: pull requests 147 and 162 were opened that way by agents. So
+the label cannot prove that Kim added it. Kim chose to trust it anyway (`TRUST_KIM_APPROVED = true` in
+`tools/pr-gate.js`), over keeping manual merges or first moving the local agents off Kim's token. The rule that no
+agent adds `kim-approved` (AGENTS.md) is what covers that gap. The gap closes once every agent credential is a
+GitHub App (the Claude app, the Codex connector) and none is Kim's own login, a personal token or an OAuth app such
+as `gh`. Turning trust off again is a change to a Kim path that Kim merges by hand.
+
+The stronger GitHub-native route is identity separation: agents open pull requests as a machine account, and Kim
+approves with a GitHub review, which GitHub ties to the head commit and lets a ruleset require. That needs a second
+account and a change to how the agents connect to GitHub, so it is Kim's call.
 
 ## The gate
 
-`node tools/pr-gate.js <pr.json> <files.txt> <rules.json>` prints one verdict:
+`node tools/pr-gate.js <pr.json> <files.tsv> <rules.json> <default-branch> [evidence.json]` prints one verdict:
 
 - `auto`: enable auto-merge (squash); GitHub merges when `verify` and `browser` pass.
-- `wait`: draft, deep without `reviewed`, a base branch other than `main`, a changed-file list read short, or `main`
-  does not yet require CI (then auto-merge would merge before CI ran).
-- `kim`: a `KIM_PATHS` change or the `needs Kim` label.
+- `wait`: draft, deep without a `reviewed` dated after the head, a base branch other than `main`, a changed-file
+  list read short, or `main` does not yet require CI (then auto-merge would merge before CI ran).
+- `kim`: a `KIM_PATHS` change or the `needs Kim` label, without both approvals valid on the head (above); with them,
+  and the label trusted, the verdict is `auto`.
 - `error`: no `Lane:` line; auto-merge stays off and the gate check shows red until the body names one.
 
 The workflow runs on `pull_request_target`, so for a pull request into `main` it and the gate script come from `main`,
