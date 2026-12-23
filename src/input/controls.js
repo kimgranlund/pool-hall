@@ -392,7 +392,7 @@ export function bindControls(tableEl, c, sh, view) {
   }, true);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && faceOpen() && !document.querySelector('#sbwrap.dragging')) { closeFace(); e.preventDefault(); } }, true);
   addEventListener('keydown', e => {
-    if (!view.tableOnScreen() || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !CONTROL_KEYS.includes(keyAt(e))) return;
+    if (btn?.inert || !view.tableOnScreen() || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !CONTROL_KEYS.includes(keyAt(e))) return;
     const t = e.target;
     if (t instanceof Element && (t.matches('input,select,textarea,[contenteditable]') || t.closest('dialog'))) return;
     e.preventDefault();

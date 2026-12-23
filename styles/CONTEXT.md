@@ -6,4 +6,6 @@ Keep one quoted import per line in shared.css, with layer names inside the impor
 
 Load [game.css](game.css) after shared.css in the game only. Preserve the legacy cascade order during extraction. Keep reusable control states in components. Isolated table examples need both sheets in the same order.
 
+On phones and short screens, Welcome and Resume stay out of the measured table column. Layout containment on the game anchors the fixed card to that screen of content so it scrolls away with the table when someone reads the write-up.
+
 Keep the game's universal minimum width in the reset layer. An unlayered universal rule wins even against the component classes and lets a changing Stepper value move both buttons.
