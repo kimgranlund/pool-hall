@@ -93,6 +93,17 @@ for (const [name, plant, expect] of faults) test(`fails when ${name}`, () => {
   const r = runPlanted(plant); assert.equal(r.code, 1, r.out); assert.match(r.out, expect);
 });
 
+test("the guide's CONTEXT.md is a folder doc: a label there counts as a use, and a retired one is reported once", () => {
+  const plant = (/** @type {'prefLabel' | 'hiddenLabel'} */ kind) => runPlanted(dir => {
+    const f = join(dir, 'vocabulary.json'), v = JSON.parse(readFileSync(f, 'utf8'));
+    if (kind === 'prefLabel') v.concepts.push({ id: 'fender', prefLabel: 'fender', definition: 'A planted concept.', scheme: v.concepts[0].scheme });
+    else v.concepts.find((/** @type {{ id: string }} */ c) => c.id === 'cushion').hiddenLabel = ['fender'];
+    writeFileSync(f, JSON.stringify(v)); appendFileSync(join(dir, 'design-system/CONTEXT.md'), '\nThe fender.\n');
+  });
+  assert.doesNotMatch(plant('prefLabel').out, /vocabulary\.json fender/);
+  assert.equal(plant('hiddenLabel').out.match(/design-system\/CONTEXT\.md:\d+: retired label "fender"/g)?.length, 1);
+});
+
 test('text that is not a repo path is not a route', () => {
   const r = runPlanted(append('AGENTS.md', [
     '', 'Push to `origin/main` or `origin/claude/<topic>`; name a test `tests/<name>.test.js`; see `SKILL.md` and `Node.js`.',

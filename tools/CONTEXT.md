@@ -34,7 +34,8 @@
   there, so CSS that moves out of the page would otherwise take its retired-label check with it. The stylesheets do
   not count as a use of a concept: `stroke`, `.kick` and `[data-variant=power]` spell a label without meaning the term.
   The guide under `design-system/` (Markdown, HTML, JS and CSS) is read the same way, for retired labels only, because
-  it describes the game's words and does not prove the game uses them (issue 167, 2026-12-23).
+  it describes the game's words and does not prove the game uses them (issue 167, 2026-12-23). Its `INDEX.md` and
+  `CONTEXT.md` are folder docs like any other, so a label there does count as a use.
 - Which folders must carry an `INDEX.md` and a `CONTEXT.md` is `FOLDERS` in `tools/check-context.js`; subfolders that
   must carry an `INDEX.md` only are `SUBFOLDERS`. The checker walks the working tree, skipping dot entries and
   `node_modules`, so a stray untracked file in an indexed folder fails it locally.
