@@ -17,6 +17,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 ## Decisions
 
+- Keep the table inert behind Welcome and Resume. The exposed cloth otherwise accepts a stroke or a tap to aim. Restore table input as soon as the card closes.
 - On Welcome and Resume, use aria-disabled during a shot so the focused action keeps keyboard focus. The status line explains the wait and input guards both actions.
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
 
@@ -87,6 +88,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 - The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
   Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
+- Welcome and Resume keep the table and its sibling game controls inert. Leave the About link and write-up available, including direct section links. The entry dialog is nonmodal. The card shares the table frame, so making the entire frame inert would disable the card too. Restore those roots before opening setup or a lesson.
 - Build the Settings lesson list when opened using the callout titles and order. Rebuilding every frame would lose keyboard focus.
 - A lesson's callout rows and key strip come from a hint source input gives the view (`setHints`, built from
   `src/input/bindings.js`); the view holds no copy of a binding, only each lesson's title, instruction and recovery hint

@@ -1,18 +1,18 @@
 # Pool Hall handoff — 22 December 2026
 
-Start from the latest `origin/main` of `kimgranlund/pool-hall`. First reproduce [#156](https://github.com/kimgranlund/pool-hall/issues/156). On a fresh visit, drag on exposed cloth with Cmd or Ctrl held. On a phone, tap the 1. Repeat on Resume. Neither the aim nor the table should change until the player leaves the card. Test the controls again after starting a lesson.
+Read [AGENTS.md](AGENTS.md) first and check the live issue and PR state. For design and front-end work, use [Codex startup and focused checks](design-system/TESTING.md#start-a-session). For other work, follow the cloud startup instructions in AGENTS.md.
 
-Read [AGENTS.md](AGENTS.md) first. Confirm ownership of the checkout and topic branch before editing. Leave other sessions’ worktrees, branches, issues and PRs alone. In a fresh clone with Node 22 and the project’s Chromium available, run the following from the repository root.
+## Welcome and Resume
+
+Run the [#156](https://github.com/kimgranlund/pool-hall/issues/156) regression with Node 22 and preinstalled Chromium.
 
 ```sh
-tools/start-check.sh
-npm run test:browser
-node design-system/check.js
-node design-system/states-check.js
-node design-system/interaction-audit.js
+node --test --test-name-pattern='Welcome and Resume block table gestures' tests/browser/onboarding.test.js
 ```
 
-The start check installs the pinned dependencies, launches Chromium and runs `npm run verify`. Expect each step to report `ok`. Use the preinstalled browser. Serve the repository with `python3 -m http.server 54119 --bind 127.0.0.1` to try the [game](http://127.0.0.1:54119/) and [paired dialog previews](http://127.0.0.1:54119/design-system/patterns.html#dialogs).
+Expect one passing case covering both cards at 1300, 390 and 320 px. Use the game root for first visits. A direct #play link deliberately skips onboarding. On both cards try a Cmd or Ctrl drag on exposed cloth and a phone tap on the 1. Drag off the aim line too, since the 1 can already be aligned. Drag the exposed Power bar, try toolbar nudges and Tab to the write-up and Shift+Tab back. Game controls must stay out of the Tab order. Aim, spin, cue angle and power should stay fixed. Follow How it works and the contents links while each card is open. Check a direct #overview visit too. Confirm the table and shot controls return after starting or resuming a lesson and after Choose a game → Back or Start.
+
+Serve the repository with `python3 -m http.server 54119 --bind 127.0.0.1` to try the [game](http://127.0.0.1:54119/) and [paired dialog previews](http://127.0.0.1:54119/design-system/patterns.html#dialogs).
 
 ## Shipped and verified
 
@@ -37,9 +37,8 @@ The handoff CI run exposed a timing failure in the Resume test. Delaying the sim
 
 1. Open [the dialog guide](design-system/patterns.html#dialogs) and compare the desktop and phone previews. Check that each result action fits on one line and that the sentence above the buttons explains which score carries over.
 2. [#157](https://github.com/kimgranlund/pool-hall/issues/157) · Use VoiceOver on iPhone and TalkBack on Android. Check that Welcome and Resume announce the wait once if a shot is moving, keep focus on the chosen action and allow it again at rest. Check the reading order of Match stats and the retry message when copying a game log fails.
-3. [#156](https://github.com/kimgranlund/pool-hall/issues/156) · Reproduce the [remaining interaction issues](design-system/interaction-audit.md#open-issues) in the live game. Start with pointer input behind Welcome. Try a modifier drag on exposed cloth and a tap on the 1. The wait message protects saved progress. The remaining goal is to prevent the underlying shot or aim change.
-4. [#158](https://github.com/kimgranlund/pool-hall/issues/158) · If the share test reports a disposed request again, check for a pending Playwright route when the replay tab closes in [shotcode.test.js](tests/browser/shotcode.test.js). The isolated tests and the full browser suite passed on rerun. Keep the published address and replay assertions intact.
-5. [#159](https://github.com/kimgranlund/pool-hall/issues/159) · Compare disabled hover and press feedback in the optional [glass preview](design-system/glass.css) with the [shared Button](styles/components/button.css). The game passed a separate Chromium check for hover, press, Enter and forced colours.
+3. [#158](https://github.com/kimgranlund/pool-hall/issues/158) · If the share test reports a disposed request again, check for a pending Playwright route when the replay tab closes in [shotcode.test.js](tests/browser/shotcode.test.js). The isolated tests and the full browser suite passed on rerun. Keep the published address and replay assertions intact.
+4. [#159](https://github.com/kimgranlund/pool-hall/issues/159) · Compare disabled hover and press feedback in the optional [glass preview](design-system/glass.css) with the [shared Button](styles/components/button.css). The game passed a separate Chromium check for hover, press, Enter and forced colours.
 
 ## Existing device and measurement checks
 
@@ -53,14 +52,14 @@ The handoff CI run exposed a timing failure in the Resume test. Delaying the sim
 
 Use the linked GitHub issues to record physical observations and close each check when its acceptance criteria are met.
 
-## Worktree closeout
+## Historical worktree closeout at #160
 
-Only the primary checkout belongs to this dialog session. No worktrees were removed and no session stashes or local-only implementation changes remain. The ignored preview and dependencies are local conveniences. Neither is needed to recover the source.
+The original dialog session owned only its primary checkout. The table below records that session’s state at closeout. No worktrees were removed and no session stashes or local-only implementation changes remain. The ignored preview and dependencies are local conveniences. Neither is needed to recover the source.
 
 | Checkout | Branch | Tip | Changes and upstream | Retention and next use |
 | --- | --- | --- | --- | --- |
-| `pool-hall/` | `claude/dialog-closeout` | Base `9d1e999` plus [PR #160](https://github.com/kimgranlund/pool-hall/pull/160) | Handoff, Resume browser test and test context pushed to `origin/claude/dialog-closeout`. Ignored `.look/trays.png` and `node_modules/` retained. | Keep the primary checkout. Use a fresh clone of `origin/main` for #156. |
+| `pool-hall/` | `claude/dialog-closeout` | Base `9d1e999` plus [PR #160](https://github.com/kimgranlund/pool-hall/pull/160) | Handoff, Resume browser test and test context pushed to `origin/claude/dialog-closeout`. Ignored `.look/trays.png` and `node_modules/` retained. | The original session retained this checkout and reserved #156 for a separate clone. |
 
-Resolve the handoff commit with `git ls-remote origin refs/heads/claude/dialog-closeout`. If the handoff is pending, read it in a fresh clone with `git show origin/claude/dialog-closeout:HANDOFF.md`. The dialog implementation is already on main.
+[PR #160](https://github.com/kimgranlund/pool-hall/pull/160) merged the dialog handoff and Resume test fix into main.
 
 Skipped five other registered worktrees under `pool-hall.wt/` because they were outside this session’s scope. No files or branches in them were inspected or changed.

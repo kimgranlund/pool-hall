@@ -4,6 +4,16 @@
 
 Read this first, then only the file the task needs. README.md has the layout and the commands; this file says where each kind of fact is defined, so nothing here repeats it.
 
+## Working together
+
+Confirm the assigned checkout, branch and task before editing. Check for concurrent work and preserve other sessions’ changes. A branch prefix alone grants no ownership.
+
+- Codex handles the design system, shared styles, website presentation, accessibility and front-end interactions, including their tests and guidance.
+- Claude handles the engine, rules, controller, AI, audio engine, persistence, replay data, infrastructure and other work outside that scope.
+- Coordinate before changing input semantics, controller contracts, shared scripts or repository-wide instructions. For example, Codex can block a pointer reaching the table behind a dialog. A change to how the controller interprets a shot goes to Claude. Hand over the reproduction, expected and observed behavior, affected interface and checks already run. Stop at the disputed boundary until ownership is clear.
+
+## Where to look
+
 | To find | Read | Checked by |
 |---|---|---|
 | What each file in a folder holds; the invariants, decisions and traps for working there | that folder's `INDEX.md` (file map) and `CONTEXT.md` (why and how), in `src/`, `src/physics/`, `src/rules/`, `src/app/`, `src/view/`, `src/input/`, `src/audio/`, `tests/`, `tools/` and `docs/` (`src/app/ai/`, `src/rules/games/` and `tests/browser/` have an `INDEX.md` too) | `node tools/check-context.js` (each `INDEX.md` lists exactly its folder; those folders must have both files) |
@@ -33,12 +43,12 @@ Rules for changes:
   token goes into `tokens.json` and the `:root` rule together; a rule that draws the table itself (wood, cloth, metal,
   balls) may keep literal values only if its selector is listed under `material`.
 - A new foul is a new `FoulKind` member plus its `FOUL_TEXT` entry plus a case in the foul taxonomy block of `tests/rules.test.js`.
-- `npm run verify` runs every check above. Run it before calling work done.
+- Before calling work done, run `npm run verify` and follow the browser and reporting requirements in `.claude/skills/verify/SKILL.md`. For guide changes also follow [guide checks](design-system/CONTEXT.md#checks).
 
-## Working in a cloud thread
+## Starting work and running CI
 
-- Start check: `tools/start-check.sh` (npm ci, Chromium launch, `npm run verify`). Project threads skip repo hooks, so run
-  it by hand at the start of a task and report any FAILED line before doing anything else.
+- For Codex design and front-end tasks, follow [front-end startup](design-system/TESTING.md#start-a-session). Start with readiness and the affected case. Reserve full verification for completion.
+- For other cloud tasks, run `tools/start-check.sh` by hand at startup. Project threads skip repo hooks. Report any FAILED line before continuing.
 - Use the preinstalled Chromium; never run `playwright install`.
 - CI (`.github/workflows/ci.yml`) runs `npm run verify` and `npm run test:browser` on every pull request; only the
   GitHub runner installs its own Chromium. Open work and device checks are GitHub issues, not files; label an issue

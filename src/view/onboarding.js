@@ -133,7 +133,13 @@ export function createOnboardingView(els) {
   function show(s) {
     if (s === screenShown) return;
     screenShown = s;
-    if (welcome) welcome.hidden = s !== 'welcome' && s !== 'resume';
+    const entry = s === 'welcome' || s === 'resume';
+    if (welcome) welcome.hidden = !entry;
+    // The card shares the table frame. Leave the About link and write-up
+    // available while the separate game controls cannot change the shot.
+    putAttr(table, 'inert', entry ? '' : null);
+    for (const node of doc.querySelectorAll('.game > :not(.center, .left, h1)'))
+      putAttr(node, 'inert', entry ? '' : null);
     if (setup) {
       setup.hidden = s !== 'setup';
       if (s === 'setup') setup.showModal();
@@ -150,7 +156,7 @@ export function createOnboardingView(els) {
     }
     callKey = bodyKey = stripKey = spotKey = '';
     // Start has native autofocus in the setup dialog.
-    const first = s === 'welcome' || s === 'resume' ? welcome?.querySelector('[data-ob=begin]') : null;
+    const first = entry ? welcome?.querySelector('[data-ob=begin]') : null;
     if (first instanceof HTMLElement) requestAnimationFrame(() => first.focus({ preventScroll: true }));
   }
 

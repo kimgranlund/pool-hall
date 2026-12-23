@@ -28,6 +28,8 @@ Read [brand](../docs/brand.md), [Thumb](../docs/geometry.md) and the [phone plan
 
 ## Checks
 
+For one standalone control during iteration, see [focused checks](TESTING.md#focused-standalone-controls). Keep each case in [component-checks.js](component-checks.js) independent of prior actions. Check the expected examples inside each family before iterating. Empty collections can otherwise pass every assertion. The full guide also checks transitions and resets across controls. The exhaustive gallery starts in the desktop layout and cycles through the phone examples internally, so it requires an unfiltered run.
+
 Run `npm run verify` and `node design-system/check.js` from the repo root. The latter uses Playwright and the browser suite's server. Add `--all-components` to visit every live gallery example on desktop and both phone widths and check its rendered size. Use the locally available Chromium via CHROMIUM_PATH if the default executable is absent. Emulation covers layout and input. Keep the real-device questions on GitHub.
 
 ## UI components

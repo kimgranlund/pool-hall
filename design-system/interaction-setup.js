@@ -3,7 +3,7 @@ export const setupInteractions = [
   ['Welcome', 'Start the lessons', 'welcome lesson',
     'Choose Start lessons on the standard table.', 'Try Start lessons at 320 px, then widen the table.',
     'Aim opens with a spotlight and hints. On a small phone the instructions sit above the table so both balls stay clear.',
-    'Choose Start lessons before touching the table. A stroke behind Welcome can prevent Aim from starting.', 'testing.real-click testing.coarse-pointer'],
+    'Try a stroke behind Welcome. The cue stays still and Start lessons opens Aim.', 'testing.real-click testing.coarse-pointer'],
   ['Welcome', 'Change the hints', 'welcome welcome-keys',
     'Focus Change hints. Try the arrow keys, then choose a hint style and start the lessons.', 'Tap Change hints repeatedly, then Start lessons. Check the hint style at the first lesson.',
     'The arrows leave the cue still during Welcome. Change hints cycles through three hint styles and the first lesson keeps your choice.',

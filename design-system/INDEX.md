@@ -95,5 +95,7 @@ Serve the repository root over HTTP and open [the reference](index.html). Start 
 - `material-play.js` — Shared shot setup, playable equipment examples and replay.
 - `materials.js` — Cropped views of the game’s ball, cue, pocket and light renderers.
 - `table.html` — A fresh, muted game in its own frame, with temporary settings.
+- `TESTING.md` — Focused design and browser checks, failure triage and consolidation criteria.
+- `component-checks.js` — Standalone control checks shared by focused and complete guide runs.
 - `check.js` — Browser checks for the reference and its connection to the game.
 - `PLAN.md` — Evidence from the repository and an order for documenting the rest.
