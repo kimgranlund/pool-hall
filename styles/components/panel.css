@@ -53,6 +53,17 @@
     align-items: baseline;
   }
   .ui-panel:where([data-variant=disclosure]) { padding: var(--surface-inner); color: var(--ink); }
+  .ui-panel:where([data-variant=disclosure][data-flat]) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    color: inherit;
+  }
+  .ui-panel:where([data-flat]) > :where(summary:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 0;
+  }
   .ui-panel > :where(summary) {
     min-height: var(--control-h);
     cursor: pointer;
