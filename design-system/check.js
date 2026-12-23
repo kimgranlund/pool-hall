@@ -252,7 +252,6 @@ async function glassCheck(page, touch) {
   assert.match(pair[1].filter,/url\(/);
   if (!touch) {
     await host.evaluate(node => node.scrollIntoView({ block:'center' }));
-    const welcome = host.locator('iframe').last().contentFrame().locator('#obwelcome');
     const face = button => button.evaluate(node => {
       const style = getComputedStyle(node);
       return [style.backgroundImage,style.backgroundColor,style.boxShadow];
@@ -282,37 +281,38 @@ async function glassCheck(page, touch) {
           compare(hover,rest,[finish,variant,state,'pinned hover'].join(' '));
         }
       }
-    }
-    const start = welcome.locator('[data-ob=begin]');
-    for (const button of [start,welcome.locator('[data-ob=skip]')]) {
+      const start = card.locator('[data-ob=begin]');
+      for (const button of [start,card.locator('[data-ob=skip]')]) {
+        await page.mouse.move(0,0);
+        const enabled = await face(button);
+        await button.hover();
+        assert.notDeepEqual(await face(button),enabled);
+      }
+      await start.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await card.evaluate(node => {
+        const game = node.ownerDocument.defaultView.__pool.controller;
+        game.setTimeScale(.1);
+        game.setPower(.3);
+        game.fire();
+      });
+      for (const action of ['begin','skip']) {
+        const button = card.locator('[data-ob=' + action + '][aria-disabled=true]');
+        await button.waitFor();
+        if (action === 'begin') assert.ok(await button.evaluate(node =>
+          node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none'));
+        await page.mouse.move(0,0);
+        const waiting = await face(button);
+        await button.hover({force:true});
+        assert.deepEqual(await face(button),waiting,action + ' waiting hover');
+        await page.mouse.down();
+        try { assert.deepEqual(await face(button),waiting,action + ' waiting press'); }
+        finally { await page.mouse.up(); }
+      }
+      await card.evaluate(node => node.ownerDocument.defaultView.__pool.controller.setTimeScale(1));
       await page.mouse.move(0,0);
-      const enabled = await face(button);
-      await button.hover();
-      assert.notDeepEqual(await face(button),enabled);
     }
-    await start.focus();
-    await page.keyboard.press('Tab');
-    await page.keyboard.press('Shift+Tab');
-    await welcome.evaluate(node => {
-      const game = node.ownerDocument.defaultView.__pool.controller;
-      game.setTimeScale(.1);
-      game.setPower(.3);
-      game.fire();
-    });
-    for (const action of ['begin','skip']) {
-      const button = welcome.locator('[data-ob=' + action + '][aria-disabled=true]');
-      await button.waitFor();
-      if (action === 'begin') assert.ok(await button.evaluate(node =>
-        node.matches(':focus-visible') && getComputedStyle(node).outlineStyle !== 'none'));
-      await page.mouse.move(0,0);
-      const waiting = await face(button);
-      await button.hover({force:true});
-      assert.deepEqual(await face(button),waiting,action + ' waiting hover');
-      await page.mouse.down();
-      try { assert.deepEqual(await face(button),waiting,action + ' waiting press'); }
-      finally { await page.mouse.up(); }
-    }
-    await welcome.evaluate(node => node.ownerDocument.defaultView.__pool.controller.setTimeScale(1));
   }
   await page.selectOption('#glass-scene','setup');
   await ready('setup');
@@ -686,6 +686,7 @@ async function standaloneCheck(page, touch) {
       await page.fill('#find',query);
       assert.ok(await page.locator('#contents a[href="#button"]').isVisible());
     }
+    assert.equal(await page.locator('#contents a[href="#switch"]:visible').count(),0,'Disclosure excludes Switch');
     await page.fill('#find','no-such-family');
     assert.ok(await page.locator('#no-results').isVisible());
     // A synthetic event omits Chromium’s built-in search reset and exercises our fallback.
