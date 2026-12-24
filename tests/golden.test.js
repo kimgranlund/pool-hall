@@ -1,5 +1,6 @@
 // Bit-for-bit lock on the physics: every scenario must reproduce tests/fixtures/physics-golden.json
-// exactly. It was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
+// exactly, except each ball's orientation Q, which may be Q_TOL off (issue #174): it only draws the ball, and
+// Math.sin and cos round their last bit differently on arm64 and x64. The fixture was first recorded from the pre-module physics.js (tools/golden-from-v1.cjs), and is
 // re-recorded only on an intended physics change: GOLDEN_RECORD=1 node --test tests/golden.test.js, after bumping the
 // shot-link VERSION (.claude/rules/physics.md; recordRefusal in tests/helpers.js refuses otherwise)
 // (last: shot-link version 9 for the ball-ball touch floor, issue #58, which moved none of these scenarios; before it,
@@ -30,6 +31,16 @@ function runEvents(w, maxT = 40) { let n = 0; while (PP.anyMoving(w) && n < maxT
 const json = v => JSON.parse(JSON.stringify(v));
 const dump = (w, n) => json({ steps: n, balls: w.balls.map(b => ({ id: b.id, x: b.x, y: b.y, vx: b.vx, vy: b.vy, wx: b.wx, wy: b.wy, wz: b.wz, Q: b.Q, on: b.on, pocket: b.pocket })), events: w.events.map(e => ({ type: e.type, t: e.t, ids: e.ids, pocket: e.type === 'pocket' ? e.pocket : null })) });
 
+/** How far an orientation entry may be from the recorded one. The arm64 rounding is under 1e-15 today; the
+ * rest is headroom for a longer run, whose turns add up. */
+const Q_TOL = 1e-12;
+/** A run with every orientation that is within Q_TOL of the recorded one replaced by it, so deepEqual holds the rest exactly. */
+const settleQ = (run, want) => ({ ...run, balls: run.balls.map((b, i) => {
+  const q = want.balls[i]?.Q;
+  return q?.length === b.Q.length && b.Q.every((v, k) => typeof v === 'number' && Math.abs(v - q[k]) <= Q_TOL) ? { ...b, Q: q } : b;
+}) });
+const sameRun = (run, want) => assert.deepEqual(settleQ(run, want), want);
+
 const scen = {
   break8: () => { const w = PP.createWorld({ balls: rackBalls([1,9,2,10,8,3,11,7,14,4,5,13,15,6,12], [1,2,3,4,5]) }); PP.strike(w.params, w.balls[0], { phi: 0.003, theta: 0, a: 0, b: 0.05, V: 8 }); return w; },
   break9side: () => { const w = PP.createWorld({ balls: rackBalls([1,2,3,4,9,5,6,7,8], [1,2,3,2,1]) }); const c = w.balls[0], one = w.balls[1]; c.y = W/2 - 0.073;
@@ -53,9 +64,30 @@ if (process.env.GOLDEN_RECORD === '1') {
   writeFileSync(FIXTURE, JSON.stringify(golden));
 }
 for (const [k, f] of Object.entries(scen)) {
-  test(`golden: ${k} reproduces the recorded run exactly`, () => { const w = f(); assert.deepEqual(dump(w, run(w)), golden[k]); });
-  test(`golden: ${k} in the event solver, as played, reproduces its recorded run exactly`, () => { const w = f(); assert.deepEqual(dump(w, runEvents(w)), golden['events:' + k]); });
+  test(`golden: ${k} reproduces the recorded run`, () => { const w = f(); sameRun(dump(w, run(w)), golden[k]); });
+  test(`golden: ${k} in the event solver, as played, reproduces its recorded run`, () => { const w = f(); sameRun(dump(w, runEvents(w)), golden['events:' + k]); });
 }
+test('golden: only the orientation has a tolerance, and a small one', () => {
+  const want = golden.break8, off = f => { const g = json(want); f(g.balls[0]); return g; };
+  const next = v => v + Math.abs(v)*2**-52;   // one or two last-bit steps away, as arm64 rounds
+  assert.notEqual(next(want.balls[0].Q[0]), want.balls[0].Q[0]);
+  sameRun(off(b => { b.Q[0] = next(b.Q[0]); }), want);
+  assert.throws(() => sameRun(off(b => { b.Q[0] += 1e-11; }), want), assert.AssertionError);
+  const flat = json(want); flat.balls[0].Q[0] = 0;   // a NaN is null in JSON, and null - 0 is 0
+  assert.throws(() => sameRun(off(b => { b.Q[0] = null; }), flat), assert.AssertionError);
+  for (const k of ['x', 'y']) assert.throws(() => sameRun(off(b => { b[k] = next(b[k]); }), want), assert.AssertionError, k);
+  assert.throws(() => sameRun(off(b => { b.wz = 1e-15; }), want), assert.AssertionError);
+});
+test('golden: no physics reads the orientation, so its tolerance hides nothing that moves a ball', () => {
+  const rest = d => ({ ...d, balls: d.balls.map(b => ({ ...b, Q: null })) });
+  for (const go of [run, runEvents]) {
+    const w = scen.break8(), turned = scen.break8();
+    for (const b of turned.balls) b.Q = [0, -1, 0, 1, 0, 0, 0, 0, 1];
+    const a = dump(w, go(w)), t = dump(turned, go(turned));
+    assert.notDeepEqual(t.balls[0].Q, a.balls[0].Q);
+    assert.deepEqual(rest(t), rest(a));
+  }
+});
 test('golden: cushion impact and miscue strike are unchanged', () => {
   const b = PP.makeBall(0, 1, 0.3); b.vx = 0.7; b.vy = -1.2; b.wx = 10; b.wz = -20; PP.resolveCushion(P0, b, 0, 1);
   assert.deepEqual(json({ vx: b.vx, vy: b.vy, wx: b.wx, wy: b.wy, wz: b.wz }), golden.cushion);

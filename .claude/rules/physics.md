@@ -9,7 +9,7 @@ paths:
 
 A physics change is any change that makes a shot play differently: a constant in `src/physics/params.js`, a model in
 `src/physics/`, or the order the solver resolves events in. The golden tests (`tests/golden.test.js`) pin six
-scenarios, a cushion impact, a miscue and the table geometry bit for bit, so most such changes fail them. They play
+scenarios, a cushion impact, a miscue and the table geometry bit for bit (a ball's orientation, which only draws it, within `Q_TOL`), so most such changes fail them. They play
 only the Simonis 860 and worn cloths, the standard cue, and the regulation and pro-tight pockets: a change to another
 cloth, cue or pocket preset passes them, and still owes everything below.
 

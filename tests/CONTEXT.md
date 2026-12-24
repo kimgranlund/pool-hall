@@ -37,6 +37,8 @@
 - Node's own runner (`node --test`), no framework, so `npm ci` installs only TypeScript and Playwright.
 - The golden fixture is re-recorded only for a deliberate physics change, after the shot-link `VERSION` bump
   (`.claude/rules/physics.md`); `recordRefusal` in `tests/helpers.js` refuses a re-record under an unchanged `VERSION`.
+- The golden tests allow a ball's orientation, and nothing else, a rounding tolerance (Kim, 2026-12-23, issue #174): Apple chips
+  round `Math.sin` and `cos` differently, and orientation only draws the ball. Re-record on x64, as CI runs.
 - The headless suites cover physics, rules, the controller, the pure input rules and the worker protocol (driven
   through `handle`); anything that needs a page (the DOM, real workers, the frame loop) is a browser suite.
 

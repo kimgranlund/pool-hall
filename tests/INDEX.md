@@ -5,7 +5,7 @@ folder disagree. `npm test` runs every `*.test.js` here; `npm run test:browser` 
 
 Physics
 - `physics.test.js`: the engine against textbook results and reference data; each check names its source.
-- `golden.test.js`: the bit-for-bit lock on the physics against `fixtures/` (a Kim path).
+- `golden.test.js`: the bit-for-bit lock on the physics against `fixtures/`, with a rounding tolerance on ball orientation only (a Kim path).
 - `events.test.js`: the event solver against the fixed-substep stepper, and its root finder.
 - `pockets.test.js`: pocket presets: straight shots drop, a ball at a jaw point rattles out.
 - `shot.test.js`: a shot simulated ahead and played back through the worker port ends bit for bit as in-thread.

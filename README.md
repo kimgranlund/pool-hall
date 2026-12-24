@@ -56,7 +56,8 @@ Serve the folder over HTTP to play (ES modules do not load from `file://`), for 
 Open `/design-system/` on the same server for the [design reference](design-system/INDEX.md) and its [research plan](design-system/PLAN.md).
 
 `tests/fixtures/physics-golden.json` holds the output of the pre-module engine; the golden tests
-require the physics to reproduce it bit for bit. Change it only for a deliberate physics change;
+require the physics to reproduce it bit for bit (a ball's orientation, which only draws it, within a rounding
+tolerance). Change it only for a deliberate physics change;
 `.claude/rules/physics.md` says what such a change owes (its source, the write-up, the shot-link version).
 
 ## Licence
