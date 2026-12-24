@@ -36,7 +36,8 @@
   gets its own delay and filter. The place is the screen's, not a measured room's: 60 degrees to each side in both
   layouts, since true angles would put the far pockets of a turned table only about 12 degrees off centre. The direct
   sound at the far edge is 6 dB under the near edge.
-- The page cannot tell headphones from speakers, so one mix serves both. A head hardly shadows low notes: with HRTF
+- The page cannot tell headphones from speakers, so one mix serves both. Kim listened to it on both and kept it,
+  over a headphone switch in Settings (2026-12-24). A head hardly shadows low notes: with HRTF
   alone a cushion hit at one end came out 3 dB apart between the channels, against 10 dB with the plain pan before it.
   A mild pan after the head model (`LEAN`) wins back part of that for a phone's own speakers.
 - The reflections take a contact before its panner, so the room is as loud for a far hit as for a near one and the
