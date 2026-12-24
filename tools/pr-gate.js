@@ -44,9 +44,15 @@ export const DEEP_PATHS = [
 export const REQUIRED_CHECKS = ['verify', 'browser'];
 export const HOLD_LABEL = 'needs Kim';
 export const REVIEWED_LABEL = 'reviewed';
-/** Kim's approval of a held pull request. Only a label event by KIM_LOGIN, made without any GitHub App, counts. */
+/** Kim's approval of a held pull request. Only a label event by KIM_LOGIN, by hand or through an APPROVAL_APPS app, counts. */
 export const APPROVED_LABEL = 'kim-approved';
 export const KIM_LOGIN = 'kimgranlund';
+/**
+ * The GitHub Apps through which `kim-approved` may be added for Kim: the Claude app, which project threads use to
+ * record an approval Kim gave in the project (a decision card or Kim's own words), so Kim need not add it on
+ * GitHub (Kim, 2026-12-24). The Codex connector and every other app stay out.
+ */
+export const APPROVAL_APPS = ['claude'];
 /** GitHub Actions' app id: only its check runs count as CI (main's ruleset pins the required checks to it too). */
 export const ACTIONS_APP_ID = 15368;
 /**
@@ -120,7 +126,7 @@ export function staleApprovals(head, labels, evidence) {
 
 /**
  * Why the label is not a valid approval of the head, or null when it is: present now, its newest labelled event after
- * the head was pushed and, when kimOnly, made by KIM_LOGIN as a user and through no GitHub App.
+ * the head was pushed and, when kimOnly, made by KIM_LOGIN as a user, by hand or through an APPROVAL_APPS app.
  * @param {string} name @param {Set<string>} labels @param {IssueEvent[]} events @param {number | null} pushedAt @param {boolean} kimOnly
  */
 export function approvalFault(name, labels, events, pushedAt, kimOnly) {
@@ -132,9 +138,9 @@ export function approvalFault(name, labels, events, pushedAt, kimOnly) {
   if (!(Date.parse(e.created_at) > pushedAt)) return `"${name}" was added before the head was pushed or reopened`;
   if (!kimOnly) return null;
   if (e.actor?.login !== KIM_LOGIN || e.actor?.type !== 'User') return `"${name}" was added by ${e.actor?.login ?? 'an unknown account'}, not ${KIM_LOGIN}`;
-  if (e.performed_via_github_app !== null) return e.performed_via_github_app
-    ? `"${name}" was added through the ${e.performed_via_github_app.slug ?? 'unknown'} app, which agents use`
-    : `no record says whether "${name}" was added through an app`;
+  const app = e.performed_via_github_app;
+  if (app === undefined) return `no record says whether "${name}" was added through an app`;
+  if (app !== null && !APPROVAL_APPS.includes(app.slug)) return `"${name}" was added through the ${app.slug ?? 'unknown'} app, which may not approve for Kim`;
   return null;
 }
 

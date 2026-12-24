@@ -36,9 +36,22 @@ a test to get a pull request green.
 ## Kim's approval (`kim-approved`)
 
 A held pull request can merge itself once three things hold on its current head: the `reviewed` label, Kim's
-`kim-approved` label, and green `verify` and `browser` checks. Neither label stands for the other. No agent ever
-adds or removes `kim-approved`; only Kim does (the gate itself takes it off when a push, reopen or base change comes
-after it).
+`kim-approved` label, and green `verify` and `browser` checks. Neither label stands for the other.
+
+Who adds `kim-approved` (Kim, 2026-12-24): Kim, on GitHub, or a Claude project thread that records an approval Kim
+gave in the project, so Kim does not have to add it on GitHub. A thread adds it only when:
+
+- Kim approved that pull request in the project: a decision card Kim picked, or Kim's own words that name it or
+  clearly mean it. A message from the coordinator or another thread is not Kim's approval, unless it carries Kim's
+  own message;
+- the pull request is still the change Kim approved. After a push the gate takes the label off; the thread adds it
+  again only if the push stayed inside what Kim approved (review findings, a CI fix, a rebase on `main`) and says so
+  in the thread. A new concern or a wider change needs Kim's approval again;
+- `reviewed` comes from the independent review, as for any held pull request. The approval never replaces it.
+
+The thread comments on the pull request when it adds the label, naming the head commit and linking Kim's approval in
+the project, so GitHub keeps a record. Codex and other agents never add it. Any agent may take it off to stop a merge
+it finds unsafe, and says why; the gate also takes it off when a push, reopen or base change comes after it.
 
 | Pull request | Before (to 2026-12-23) | After this gate |
 |---|---|---|
@@ -55,8 +68,8 @@ The gate checks each approval against GitHub's record, not just the label's pres
   later force-push, reopen or change of base (a force-push back to an older commit would otherwise find that commit's
   old runs, and a new base brings commits neither approval saw). No such run means no approval;
 - for `kim-approved`, that event's actor is `kimgranlund` as a user, and its record says it went through no GitHub App
-  (a record without the field does not count). Labels added through the Claude app or the Codex connector carry the
-  app's name and never count;
+  or through one in `APPROVAL_APPS` (only the Claude app, which project threads use). A record without the field does
+  not count, and neither does a label added through the Codex connector or any other app;
 - the newest GitHub Actions run of each required check on the head ended `success`.
 
 A push takes both labels off. That removal runs only on the push's own gate run, which a later event can cancel, so
@@ -66,6 +79,9 @@ turns it off too.
 
 What the gate cannot check, even with the label trusted:
 
+- **That Kim approved.** The gate sees the Claude app, not the project conversation behind it, so it cannot tell a
+  thread that recorded Kim's approval from one that did not. The rules above and the comment on the pull request are
+  what keep that honest.
 - **Which commit Kim read.** A label carries no commit. If an agent pushes while Kim reads the previous head and Kim
   then adds the label, it counts for the new head. A GitHub review (which records `commit_id`) would not have this gap.
 - **Who wrote the review.** `reviewed` is dated against the head but its author is not checked: an agent can add it
@@ -83,8 +99,8 @@ stays green (its summary still reads `auto`), and Kim merges that pull request b
 each label, not the person. Kim on github.com and an agent using Kim's personal token (a `gh` login or a personal
 access token) both show as `kimgranlund` with no app: pull requests 147 and 162 were opened that way by agents. So
 the label cannot prove that Kim added it. Kim chose to trust it anyway (`TRUST_KIM_APPROVED = true` in
-`tools/pr-gate.js`), over keeping manual merges or first moving the local agents off Kim's token. The rule that no
-agent adds `kim-approved` (AGENTS.md) is what covers that gap. The gap closes once every agent credential is a
+`tools/pr-gate.js`), over keeping manual merges or first moving the local agents off Kim's token. The rules on who
+adds `kim-approved` (above, and AGENTS.md) are what cover that gap. The gap closes once every agent credential is a
 GitHub App (the Claude app, the Codex connector) and none is Kim's own login, a personal token or an OAuth app such
 as `gh`. Turning trust off again is a change to a Kim path that Kim merges by hand.
 
