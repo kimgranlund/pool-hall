@@ -32,8 +32,8 @@
 - At most `MAX_VOICES` (24) voices sound at once; a new one past the cap cuts the quietest by level (`levelOf`, not
   speed: the kinds reach full level at different speeds), fading it in 2 ms, or is dropped if it is quieter still. The app also hands on at most 24 sound events a frame (`src/app/sound.js`).
 - The iOS silent switch is respected: Web Audio plays in the ambient session by default, as native games do, so the
-  player's own music keeps playing. `navigator.audioSession.type = 'playback'` would play through the switch; that is
-  Kim's call and not made here.
+  player's own music keeps playing. `navigator.audioSession.type = 'playback'` would play through the switch, at the
+  risk of interrupting that music. Kim chose to stay silent (2026-12-24).
 
 ## Traps
 
