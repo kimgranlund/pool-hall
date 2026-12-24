@@ -124,7 +124,7 @@ export function soundDesign() {
     } else if (button === room) {
       room.textContent = 'Stop room';
     } else if (motion) {
-      frame.rolling.push({x: Number(pan.value), y: .5, speed: v});
+      frame.rolling.push({x: .5, y: .5, speed: v});
       frame.sliding = key === 'slide';
     } else {
       frame.events.push({kind, speed: v, t: 0, x: Number(pan.value), y: .5, ids: [ball], depth: key === 'occupied' ? 1 : 0});

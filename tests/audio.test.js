@@ -21,7 +21,7 @@ function fakeContext() {
     createDynamicsCompressor() { c.limiter = node({ threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003), release: param(0.25) }); return c.limiter; },
     createBiquadFilter() { return node({ type: '', frequency: param(350), Q: param(1) }); },
     createBuffer(ch, n) { const d = new Float32Array(n); return { getChannelData: () => d }; },
-    createBufferSource() { const s = node({ buffer: null, loop: false, start(t = 0) { c.started.push({ kind: 'buffer', loop: s.loop, t }); }, stop(t) { s.stopped = t; }, onended: null }); c.sources.push(s); return s; },
+    createBufferSource() { const s = node({ buffer: null, loop: false, start(t = 0, offset = 0) { s.offset = offset; c.started.push({ kind: 'buffer', loop: s.loop, t }); }, stop(t) { s.stopped = t; }, onended: null }); c.sources.push(s); return s; },
   };
   return c;
 }
@@ -165,6 +165,8 @@ test('audio: off, hidden or muted schedules nothing; hidden suspends the context
 test('audio: rolling noise follows the balls\' speed, and is silent at rest', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
   const [left, right] = c.gains.slice(2, 4), heard = (rolling, turned) => { a.play(frame([], { rolling }), turned); return [left, right].map(g => g.gain.calls.at(-1)[1]/ROLL_LEVEL); };
+  const loops = c.sources.filter(s => s.loop);
+  assert.ok(loops.length === 2 && loops[0].offset !== loops[1].offset, 'each side has its own noise, or the two merge into one source');
   const head = { x: 0, y: 0.5, speed: 2 }, foot = { ...head, x: 1 };
   const near = (got, want) => got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-9, `${got} for ${want}`));
   near(heard([head]), [0.5, 0]); near(heard([foot]), [0, 0.5]);
@@ -182,7 +184,7 @@ test('audio: a contact pans by where it is on screen, flat or turned', () => {
   assert.deepEqual([pan(0, 0), pan(1, 0), pan(1, 1)], [-PAN, PAN, PAN]);
   // turned: world y 1 is on the left, and both ends of a long rail sound from the same side
   assert.deepEqual([pan(0, 1, true), pan(1, 1, true), pan(0, 0, true), pan(1, 0, true)], [-PAN, -PAN, PAN, PAN]);
-  assert.deepEqual([onScreen({ x: 1, y: 0.5 }, true).depth, onScreen({ x: 0.5, y: 1 }, false).depth], [1, 1], 'the top of the screen is the far side');
+  assert.deepEqual([onScreen({ x: 1, y: 0.5 }, true).far, onScreen({ x: 0.5, y: 1 }, false).far], [1, 1], 'the top of the screen is the far side');
 });
 
 test('voices: the pulse spectrum: a half-sine reaches low frequencies fully and almost nothing past 1.5/T', () => {

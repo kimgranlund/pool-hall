@@ -32,9 +32,9 @@
 - Left and right are the screen's, not the table's (Kim, 2026-12-24): a turned table puts its long rails left and
   right, so `play()` takes whether it is drawn turned and `stage.js` maps the place. The app reports places in table
   fractions and knows nothing of the turn.
-- Rolling is one noise loop with a level on each side, not a loop per ball: `rollSides` splits each ball's share, so
-  the cost is the same for one ball or fifteen and no ball has to be left out. One pan at the balls' average place would put two
-  balls at opposite ends in the middle.
+- Rolling is two noise loops, one each side, not a loop per ball: `rollSides` splits each ball's share, so
+  the cost is the same for one ball or fifteen and no ball has to be left out. The loops must play different noise (one
+  buffer from two offsets): the same noise on both sides is heard as one source at the balls' average place.
 - At most `MAX_VOICES` (24) voices sound at once; a new one past the cap cuts the quietest by level (`levelOf`, not
   speed: the kinds reach full level at different speeds), fading it in 2 ms, or is dropped if it is quieter still. The app also hands on at most 24 sound events a frame (`src/app/sound.js`).
 - The iOS silent switch is respected: Web Audio plays in the ambient session by default, as native games do, so the

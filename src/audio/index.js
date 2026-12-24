@@ -23,8 +23,8 @@ export const MAX_VOICES = 24;
 export const LOOKAHEAD = 1/60;
 /** Master level at volume 1. */
 export const MASTER = 0.6;
-/** Rolling stays well below even a light contact. */
-export const ROLL_LEVEL = 0.085;
+/** Rolling stays well below even a light contact. The power of both sides together. */
+export const ROLL_LEVEL = 0.12;
 /** Sum of the balls' rolling speeds, m/s, that gives the full rolling level. */
 export const ROLL_FULL = 4;
 export { KNOCK } from './voices.js';
@@ -41,7 +41,7 @@ export function createAudio(opts = {}) {
   /** @type {AudioContextLike | null} */ let ctx = null;
   /** @type {GainNode | null} */ let master = null;
   /** the rolling noise's level on the left and on the right @type {[GainNode, GainNode] | null} */ let roll = null;
-  /** @type {BiquadFilterNode | null} */ let rollFilter = null;
+  /** @type {BiquadFilterNode[]} */ let rollFilters = [];
   let volume = opts.volume ?? 1, enabled = opts.enabled ?? true, hidden = false, scheduled = 0;
   /** @type {{ end: number, level: number, side: number, stop: (at: number) => void }[]} */ let voices = [];
 
@@ -90,17 +90,18 @@ export function createAudio(opts = {}) {
     reflections.normalize = false;
     reflections.buffer = impulse;
     reflections.connect(master);
-    // rolling: looped noise through a low band-pass, its level set each frame
-    const src = c.createBufferSource(); src.buffer = noise; src.loop = true;
-    rollFilter = c.createBiquadFilter(); rollFilter.type = 'bandpass'; rollFilter.frequency.value = 180; rollFilter.Q.value = 0.8;
-    const cloth = c.createBiquadFilter(); cloth.type = 'lowpass'; cloth.frequency.value = 660;
-    src.connect(rollFilter); rollFilter.connect(cloth); src.start();
-    /** @param {number} pan */
-    const side = pan => {
+    // rolling: looped noise through a low band-pass on each side, its level set each frame. The sides start at different
+    // places in the loop: the same noise on both would merge into one sound between them.
+    /** @param {number} pan @param {number} offset s */
+    const side = (pan, offset) => {
+      const src = c.createBufferSource(); src.buffer = noise; src.loop = true;
+      const band = c.createBiquadFilter(); band.type = 'bandpass'; band.frequency.value = 180; band.Q.value = 0.8;
+      const cloth = c.createBiquadFilter(); cloth.type = 'lowpass'; cloth.frequency.value = 660;
       const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = 0; p.pan.value = pan;
-      cloth.connect(g); g.connect(p); p.connect(/** @type {GainNode} */ (master)); return g;
+      src.connect(band); band.connect(cloth); cloth.connect(g); g.connect(p); p.connect(/** @type {GainNode} */ (master));
+      src.start(0, offset); rollFilters.push(band); return g;
     };
-    roll = [side(-PAN), side(PAN)];
+    roll = [side(-PAN, 0), side(PAN, 0.37)];
   }
 
   /** The rolling noise's levels, left and right. @param {readonly [number, number]} sides @param {number} fade s */
@@ -154,10 +155,10 @@ export function createAudio(opts = {}) {
     },
     /** Schedule one frame's sound. @param {SoundFrame} f @param {boolean} [turned] the table is drawn standing upright */
     play(f, turned = false) {
-      if (!ctx || !master || !roll || !rollFilter || hidden || ctx.state !== 'running') return;
+      if (!ctx || !master || !roll || hidden || ctx.state !== 'running') return;
       const now = ctx.currentTime;
       setRoll(enabled ? rollSides(f.rolling, turned, ROLL_FULL) : [0, 0], 0.05);
-      rollFilter.frequency.setTargetAtTime(f.sliding ? 320 : 180, now, 0.05);
+      for (const band of rollFilters) band.frequency.setTargetAtTime(f.sliding ? 320 : 180, now, 0.05);
       if (!enabled || !f.events.length) return;
       voices = voices.filter(v => v.end > now);
       const scale = f.timeScale > 0 ? f.timeScale : 1;

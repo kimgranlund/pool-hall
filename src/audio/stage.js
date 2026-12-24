@@ -6,19 +6,20 @@
 export const PAN = 0.6;
 
 /**
- * Where a place on the table lies on screen: `side` from -1 (the table's left edge) to 1 (its right), `depth` from 0
+ * Where a place on the table lies on screen: `side` from -1 (the table's left edge) to 1 (its right), `far` from 0
  * (its bottom edge, nearest the player) to 1 (its top). Flat, the length runs left to right. Turned, the head rail is
  * at the bottom and world y runs right to left, as in `screenToWorldStep` (src/input/gestures.js).
  * @param {Place} p @param {boolean} turned
  */
-export const onScreen = (p, turned) => turned ? { side: 1 - 2*p.y, depth: p.x } : { side: 2*p.x - 1, depth: p.y };
+export const onScreen = (p, turned) => turned ? { side: 1 - 2*p.y, far: p.x } : { side: 2*p.x - 1, far: p.y };
 
 /** A contact's stereo pan. @param {Place} p @param {boolean} turned */
 export const panOf = (p, turned) => onScreen(p, turned).side*PAN;
 
 /**
  * The rolling noise's gain on the left and right, 0 to 1. Each ball splits its share between the two by where it is.
- * The shares add as power, so the loudness follows the balls' summed speed (full at `full` m/s) wherever they are.
+ * The sides play different noise, so their shares add as power and the loudness follows the balls' summed speed
+ * (full at `full` m/s) wherever they are.
  * @param {readonly import('../contracts').RollingBall[]} balls @param {boolean} turned @param {number} full
  * @returns {[number, number]}
  */

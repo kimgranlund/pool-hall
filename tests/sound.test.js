@@ -87,6 +87,11 @@ for (const [name, mk] of Object.entries(ports)) {
     const drop = s.find(e => e.kind === 'pocket' && e.ids[0] === 1);
     assert.ok(drop && drop.speed > 0.2, `drop at ${drop?.speed} m/s`);
     assert.equal(drop.depth, 1, 'the 2 is already there');
+    // places off the table's centre line, so a swapped or repeated coordinate shows
+    const near = (e, x, y) => assert.ok(Math.abs(e.x*L - x) < 0.07 && Math.abs(e.y*W - y) < 0.07, `${e.kind} at ${e.x*L}, ${e.y*W} m, not ${x}, ${y}`);
+    near(s[0], cue.x, cue.y); near(drop, p.x, p.y);
+    const rail = all(play(mk(), [PP.makeBall(0, 0.6, W - R - 0.1)], { phi: Math.PI/2, theta: 0, a: 0, b: 0, V: 1 })).find(e => e.kind === 'cushion');
+    near(rail, 0.6, W);
   });
 
   test(`sound (${name} port): a cut and an angled cushion hit sound at the normal speed, not the whole speed`, () => {
@@ -186,8 +191,8 @@ test('sound: a replay sounds what live play sounded, at the same play times, at 
   const one = at(1), half = at(0.5);
   // the playhead runs on play time, so every sound lies at or before the playhead of the frame that carries it
   for (const run of [one, half]) for (const f of run.frames) for (const e of f.events) assert.ok(e.t <= f.playhead + 1e-9 || e.kind === 'off', `${e.kind} at ${e.t} after the playhead ${f.playhead}`);
-  assert.deepEqual(one.events.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]), 'replay at 1x');
-  assert.deepEqual(half.events.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]), 'replay at 0.5x: the same play times');
+  assert.deepEqual(one.events.map(e => [e.kind, e.ids, e.t, e.x, e.y]), live.map(e => [e.kind, e.ids, e.t, e.x, e.y]), 'replay at 1x');
+  assert.deepEqual(half.events.map(e => [e.kind, e.ids, e.t, e.x, e.y]), live.map(e => [e.kind, e.ids, e.t, e.x, e.y]), 'replay at 0.5x: the same play times');
   assert.ok(half.frames.length > 1.8*one.frames.length && half.frames.every(f => f.timeScale === 0.5), 'over twice the frames, each at half speed');
   assert.equal(one.events[0].kind, 'strike');
 });
@@ -198,7 +203,7 @@ test('sound: a replay sounds a contact at the strike\'s instant, as live play do
   const live = all(play(port, [PP.makeBall(0, 1, W/2), PP.makeBall(1, 1 + 2*R, W/2)], { phi: 0, theta: 0, a: 0, b: 0, V: 2 }));
   const r = createReplay(); r.record(tapes[0]); r.play(0, 1);
   const m = { balls: [] }, out = []; let f; while ((f = r.frame(m, 1/60))) out.push(...f.sounds.events);
-  assert.deepEqual(out.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]));
+  assert.deepEqual(out.map(e => [e.kind, e.ids, e.t, e.x, e.y]), live.map(e => [e.kind, e.ids, e.t, e.x, e.y]));
   assert.ok(live.some(e => e.kind === 'ball'), 'the frozen pair sounds');
 });
 
