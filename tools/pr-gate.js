@@ -58,8 +58,8 @@ export const ACTIONS_APP_ID = 15368;
 /**
  * Whether a valid kim-approved label may stand for Kim's own approval. On by Kim's decision (2026-12-23), knowing
  * the risk: a label Kim adds on github.com and one an agent adds with Kim's gh login or a personal token look the
- * same to the API (pull requests 147 and 162 were opened that way, with no app). Agents that act through the Claude
- * or Codex apps are told apart by the app. Changing this is a Kim path, merged by Kim (docs/merging.md).
+ * same to the API (pull requests 147 and 162 were opened that way, with no app). The app tells Claude from Codex, and
+ * the Claude app may approve for Kim (APPROVAL_APPS). Changing this is a Kim path, merged by Kim (docs/merging.md).
  */
 export const TRUST_KIM_APPROVED = true;
 /** @type {Lane[]} */ const ORDER = ['quick', 'standard', 'deep'];
@@ -160,7 +160,7 @@ export function ciFaults(checks) {
  * @param {Head} head @param {Set<string>} labels @param {Evidence | undefined} evidence @param {boolean} trust
  */
 export function heldFaults(head, labels, evidence, trust) {
-  if (!labels.has(APPROVED_LABEL)) return [trust ? `waits for Kim to add "${APPROVED_LABEL}" or to merge` : 'waits for Kim to merge'];
+  if (!labels.has(APPROVED_LABEL)) return [trust ? `waits for Kim's approval ("${APPROVED_LABEL}") or Kim's merge` : 'waits for Kim to merge'];
   if (!readable(evidence)) return ['no approval evidence was read'];
   const pushedAt = headPushedAt(evidence.ciRuns, head, evidence.events);
   const faults = [approvalFault(REVIEWED_LABEL, labels, evidence.events, pushedAt, false),

@@ -63,10 +63,12 @@ Rules for changes:
   gets the independent review first: the `reviewer` agent (`.claude/agents/reviewer.md`, Fable, read-only) given the
   diff and not your conclusions; fix or answer what it finds, then add the `reviewed` label (a later push takes it off). The gate holds anything
   under its Kim paths (CI, the agents' rules, dependencies, the golden fixture and shot-link version) as `needs Kim`;
-  review those the same way and add `reviewed`. Then it needs Kim's approval in the project (a decision card, or Kim's
-  own words for that pull request); once Kim approves, the thread adds `kim-approved` and comments with the head and
-  a link to the approval, and it merges itself on green. Never add `kim-approved` without that approval, and re-add it
-  after a push only for changes inside what Kim approved (docs/merging.md, Kim's approval). Commit and push work in progress on long tasks, as a draft.
+  review those the same way and add `reviewed`. Then it needs Kim's approval in the project: an option Kim picked on a
+  decision card, or Kim's own message for that pull request, held by the thread itself (a relay's summary does not
+  count). Once Kim approves, that Claude project thread adds `kim-approved` and comments with the head and a link to
+  Kim's card or message, and it merges itself on green. Codex and other agents never add `kim-approved`; no one adds
+  it without that approval, and a thread re-adds it after a push only for changes inside what Kim approved. Any agent
+  may take it off to stop an unsafe merge, saying why (docs/merging.md, Kim's approval). Commit and push work in progress on long tasks, as a draft.
 - Never use a `*_API_KEY` environment variable to call a model (Fable included) for reviews or development work. Those keys
   are for the game's runtime only (Kim, 2026-12-15).
 - Skills: `.claude/skills/verify` before calling work done; `.claude/skills/profile-break` for any rendering change.
