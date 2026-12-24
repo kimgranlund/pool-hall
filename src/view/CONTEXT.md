@@ -47,6 +47,9 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   change of seat, jump cue or restored shot gets the right finish without rebuilding the table. The bed and
   cushions share one dye and a static grain tile. Tune its opacity in the SVG colour matrix to leave the
   weave scale, light map and wear alone. The pocket liner repeats that tile for a stronger texture.
+- Keep the cushions' lower bevel a soft shade of the cloth, not a dark outline: its black overlay was halved because the
+  edge read as a drawn line (Kim, 23 Dec 2026). It still has to be darker than the lit top's edge, or the nose and jaws
+  stop reading.
 - Use the same [lamps](scene.js) for the light map, ball shading, highlights and casts. [Ball lighting](balls.js)
   supplies the diffuse loss as `--dim`. Keep the table's resin finish separate from the tray's fixed lighting.
 - Both sets use the same plain number tile so the numeral has room at playing size.

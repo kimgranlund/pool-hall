@@ -114,7 +114,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .cushion {
   position:absolute;
   background: var(--cloth-grain),
-    linear-gradient(var(--ang), rgb(0 0 0 / .4), rgb(0 0 0 / .24) 69%, rgb(0 0 0 / .53)),
+    linear-gradient(var(--ang), rgb(0 0 0 / .2), rgb(0 0 0 / .12) 69%, rgb(0 0 0 / .265)),
     var(--felt);
 }
 .cushion.top {
