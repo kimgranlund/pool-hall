@@ -96,7 +96,7 @@ export const DEFAULT_PARAMS = Object.freeze({
   muBall: /** @type {const} */ ([9.951e-3, 0.108, 1.088]), // ball-ball friction a + b exp(-c v_slip) (Alciatore TP A-14 fit, via pooltool)
   eCushM: 0.88,         // work-based restitution at and above eCushV1. Fitted to OpenBilliards' measured 9 ft rail (sliding arrivals 1.4-3.2 m/s: 0.78-0.87); Mathavan's own fit is 0.98
   eSlate: 0.5,          // ball-table restitution for a ball driven into the bed or landing on it (Alciatore, equipment properties: 0.5-0.7)
-  jumpKeep: 0.6,        // UNMEASURED, tuned: the share of the slate's rebound a struck ball keeps while the playing cue is still on it (Alciatore: "If the tip is still in contact while the CB is interacting with the slate, the CB won't jump as well"). 0.6 puts a 45° 4 m/s jump at about 65 mm: baby jumps easy, a full-ball jump at the edge
+  jumpKeep: 0.487,      // the share of the slate's rebound a struck ball keeps while the playing cue is still on it (Alciatore: "If the tip is still in contact while the CB is interacting with the slate, the CB won't jump as well"). Tuned: 2/3 of the jump cue's 0.73, which is fitted to measured jumps (JUMP_KEEP in src/app/cues.js); no playing cue has been measured. A 45° 4 m/s stroke jumps about 43 mm
   vzSettle: 0.05,       // m/s: a bounce that would leave slower than this stays on the cloth
   eCushSlow: 0.66,      // restitution at and below eCushV0: the same rail with pure-roll arrivals at 0.48-0.85 m/s measured 0.645 (sd 0.03)
   eCushV0: 0.85,        // m/s

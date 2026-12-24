@@ -29,8 +29,14 @@ export const JUMP_ELEVATION = /** @type {const} */ ([25, 60]);
  */
 export const elevationDegOf = theta => Math.round(theta*180/Math.PI*1e6)/1e6;
 
-/** A light jump cue leaves the ball sooner, so the struck ball keeps more of the slate's rebound (inferred, tuned). */
-const JUMP_KEEP = 0.9;
+/**
+ * A light jump cue leaves the ball sooner, so the struck ball keeps more of the slate's rebound. Inferred from a jump-cue
+ * testing machine (Lewandowski and Faustino, University of North Florida, 2006, digitalcommons.unf.edu/ojii_volumes/63):
+ * where two cues' jumps landed and how close a ball they cleared put the launch at 25.7° and 28.0° whatever the stroke
+ * speed; 0.73 gives 26.7° (tests/physics.test.js). That the cue was at 45° is assumed: the machine also ran at 30° and
+ * 60°, and the figures were read from search excerpts, not the paper, which would not load from here (issue #11).
+ */
+const JUMP_KEEP = 0.73;
 const PLAY_KEEP = DEFAULT_PARAMS.jumpKeep;
 const PLAYING = /** @type {const} */ (['game', 'straight']);
 

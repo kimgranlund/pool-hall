@@ -25,6 +25,9 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
   `src/physics/events.js`). A change to `step` can move both.
 - Contact times are roots of polynomials of the closed-form paths (degree 4 for two balls or a jaw tip, degree 2 for a
   cushion line), so a motion change (slide to roll, roll to rest, landing) is an event too.
+- The jump cues' `jumpKeep` lives in `src/app/cues.js` (`JUMP_KEEP`, with its source); the playing cue's, here, is two thirds
+  of it. Change them together: a playing cue left behind jumps as high as a jump cue. The solver tests that need a contact
+  at one exact height hold `jumpKeep` at 0.6 (`PJ` in `tests/physics.test.js`), so a retune does not move them (issue #11).
 
 ## Traps
 
