@@ -618,7 +618,7 @@
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
-<p class="take">Every change runs <span data-fig="n-total">482</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
+<p class="take">Every change runs <span data-fig="n-total">483</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
 
 <h3 id="suite">What runs on every change <span class="tag k">known</span></h3>
 <div class="scroll"><table class="facts">
@@ -633,9 +633,9 @@
 <tr><td>Controller</td><td class="n"><span data-fig="n-controller">71</span></td><td></td></tr>
 <tr><td>Input</td><td class="n"><span data-fig="n-input">46</span></td><td></td></tr>
 <tr><td>Shot worker</td><td class="n"><span data-fig="n-shot">16</span></td><td></td></tr>
-<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">66</span></td><td>Which layer may import which</td></tr>
+<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">67</span></td><td>Which layer may import which</td></tr>
 </tbody></table></div>
-<p><span data-fig="n-browser">78</span> browser tests drive the real page:</p>
+<p><span data-fig="n-browser">79</span> browser tests drive the real page:</p>
 <ul>
 <li><b>Shots and replays:</b> shots run in the worker with short main-thread frames; a replay plays the last shot back and its keys work; a shared shot link replays the same shot in a fresh page.</li>
 <li><b>Aim preview:</b> drawn from its paths, it ends where the balls really stop, and the Settings choice switches it off.</li>
@@ -745,7 +745,7 @@
 <div class="cols"><div>
 <p><b>Why a click is bright and a stroke is dull.</b> A contact is modeled as a half-sine force pulse of length T, and such a pulse has almost no energy above about 1.5/T. A ball-to-ball contact lasts about 0.25–0.3 ms, so it rings the ball's modes near 3 kHz. A cue tip stays on the ball about 1 ms and mostly does not reach them. Hertz contact makes T fall as speed<sup>−1/5</sup>, so a harder hit is brighter as well as louder.</p>
 </div><div>
-<p><b>Loudness</b> follows the contact speed in decibels, from full level at a reference speed per kind (5 m/s for ball on ball) down to a floor. Overlapping contacts can exceed full scale on the break, so the master runs into a limiter. A short shared reflection follows the direct sound of each impact. The cloth filters rolling noise. Its level follows the sum of the balls’ speeds and it sounds slightly brighter while a ball slides.</p>
+<p><b>Loudness</b> follows the contact speed in decibels, from full level at a reference speed per kind (5 m/s for ball on ball) down to a floor. Overlapping contacts can exceed full scale on the break, so the master runs into a limiter. A short shared reflection follows the direct sound of each impact. The cloth filters rolling noise. Its level follows the sum of the balls’ speeds and it sounds slightly brighter while a ball slides. Contacts and rolling come from the left or right as the table lies on screen, flat or standing upright.</p>
 </div></div>
 <table>
 <tr><th>Claim</th><th>How sure</th><th>Basis</th></tr>

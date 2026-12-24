@@ -7,7 +7,7 @@ import { analyse, readWav } from '../tools/sound-spectrum.js';
 import { RECIPES, voiceOf } from '../src/audio/voices.js';
 
 test('sound tools: a rendered cushion hit reads back with its modes and their decays', () => {
-  const [Lc] = render([{ kind: 'cushion', t: 0.05, speed: 2, x: 0.5, ids: [1] }], 0.4);
+  const [Lc] = render([{ kind: 'cushion', t: 0.05, speed: 2, x: 0.5, y: 0.5, ids: [1] }], 0.4);
   const got = analyse(readWav(wav([Lc])).x, RATE, 3), want = voiceOf('cushion', 2).partials.filter(p => p.amp > 0.01);
   for (const p of want) {
     const m = got.modes.find(([f]) => Math.abs(f - p.f)/p.f < 0.03);
@@ -20,7 +20,7 @@ test('sound tools: a rendered cushion hit reads back with its modes and their de
 });
 
 test('sound tools: a ball click reads back with the ball\'s first mode, and the voice sheet and the break render', () => {
-  const [L] = render([{ kind: 'ball', t: 0.02, speed: 3, x: 0.5, ids: [1, 2] }], 0.1);
+  const [L] = render([{ kind: 'ball', t: 0.02, speed: 3, x: 0.5, y: 0.5, ids: [1, 2] }], 0.1);
   const got = analyse(L, RATE, 2), f0 = RECIPES.ball.modes[0][0];
   assert.ok(got.modes.some(([f]) => Math.abs(f - f0)/f0 < 0.03), JSON.stringify(got.modes));
   const sheet = voiceSheet();

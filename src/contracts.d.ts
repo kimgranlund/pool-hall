@@ -463,18 +463,22 @@ export interface SoundEvent {
   t: number;
   /** how hard, m/s: the normal closing speed of a contact, the cue speed of a stroke, the downward speed of a landing */
   speed: number;
-  /** where across the table's length it happened, 0 (head rail) to 1 (foot rail), for stereo pan */
+  /** where along the table's length it happened, 0 (head rail) to 1 (foot rail) */
   x: number;
+  /** where across the table's width, 0 to 1 as world y runs: 0 is the bottom rail on a flat table, the right one on a turned table */
+  y: number;
   /** the balls involved */
   ids: number[];
   /** pocket drops only: how many balls already lie in that pocket */
   depth?: number;
 }
-/** The sound for one frame: the sound events whose time the playhead passed, and the rolling level. */
+/** A ball moving on the cloth, for the rolling sound: where it is (x and y as in SoundEvent) and its speed, m/s. */
+export interface RollingBall { x: number; y: number; speed: number; }
+/** The sound for one frame: the sound events whose time the playhead passed, and the balls that roll. */
 export interface SoundFrame {
   events: SoundEvent[];
-  /** the sum of the moving balls' speeds on the cloth, m/s; 0 when nothing rolls */
-  rolling: number;
+  /** the balls moving on the cloth; empty when nothing rolls */
+  rolling: RollingBall[];
   /** some ball is sliding (not yet rolling), which brightens the rolling noise */
   sliding: boolean;
   /** play seconds per wall second: 1 live, the replay rate in a replay; audio stretches the gaps by it */

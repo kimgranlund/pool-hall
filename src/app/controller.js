@@ -64,7 +64,7 @@ import { seeded, newSeed } from '../rng.js';
  * @property {[number, number, number]} tip   cue-tip contact point relative to the ball centre (physics tipContact)
  * @property {number} simDt                   simulated seconds in the last frame
  * @property {{x: number, y: number}[]} cuePath  cue-ball samples added in the last frame
- * @property {import('../contracts').SoundFrame} sounds  the sound events the last frame's play passed and the rolling level; silent at rest
+ * @property {import('../contracts').SoundFrame} sounds  the sound events the last frame's play passed and the balls rolling; silent at rest
  * @property {LastStrike | null} lastStrike
  * @property {Guide | null} contact          the first contact as the physics plays it (throw included), for the guide
  * @property {[number[], number[]]} trays     object balls each player has potted and that are still off the table, first dropped first

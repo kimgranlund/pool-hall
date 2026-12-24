@@ -102,3 +102,27 @@ test('sound: pool hall ambience is opt-in, remembered, and confined to welcome a
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('sound: left and right are where the ball is drawn, on a flat table and an upright one', async () => {
+  const srv = await serve(), browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    for (const [viewport, turned] of [[{ width: 1300, height: 900 }, false], [{ width: 390, height: 844 }, true]]) {
+      const page = await browser.newPage({ viewport });
+      await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');
+      assert.equal(await page.evaluate(() => !!document.querySelector('#table[data-rot]')), turned);
+      await page.evaluate(() => { const p = window.__pool; p.ai.setLevel(null); p.controller.nudgeCue(-0.2, 0.3); });
+      await page.keyboard.press('ArrowUp');
+      await page.waitForFunction(() => window.__pool.audio.state().running);
+      // from the table's middle, -1 its left edge and 1 its right (the rails included, so a little short of the sound's)
+      const drawn = await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const mid = r => r.left + r.width/2, t = document.querySelector('#table').getBoundingClientRect(), b = document.querySelector('.ball[data-id="0"]').getBoundingClientRect();
+        done((mid(b) - mid(t))/(t.width/2));
+      }))));
+      assert.ok(drawn < -0.2, `the ball is drawn left of the middle: ${drawn}`);
+      await page.keyboard.press('Space');
+      const strike = await (await page.waitForFunction(() => { const s = window.__pool.audio.state().sides; return s.length ? s : null; })).evaluate(s => s[0]);
+      assert.ok(Math.abs(strike - drawn) < 0.15, `${viewport.width} px: the stroke at ${strike}, the ball at ${drawn}`);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

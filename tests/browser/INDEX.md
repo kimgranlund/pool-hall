@@ -26,7 +26,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `preview-accuracy.test.js`: the full preview ends where the balls really stop.
 - `gamelog.test.js`: a human and a computer shot are logged with links that replay them, and Settings copies the log.
 - `settings-tabs.test.js` covers tab navigation, opening Play from a result, phone gestures, clipboard retries, change feedback and controls locked while the balls move.
-- `sound.test.js`: nothing before the first gesture, the break schedules sounds, M turns them off and the choice survives a reload, the Settings switch and Volume, and the saved room preference across welcome, setup, lessons and matches.
+- `sound.test.js`: nothing before the first gesture, the break schedules sounds, M turns them off and the choice survives a reload, the Settings switch and Volume, the saved room preference across welcome, setup, lessons and matches, and left and right as the table lies on screen.
 - `replay.test.js`: playback, pause and resume, cancelled seeks, copy refusal and retry.
 - `replay-keys.test.js`: replay from the keyboard, protected match history and Escape in More.
 - `shotcode.test.js`: a shot link opened in a fresh page replays that shot ball for ball.

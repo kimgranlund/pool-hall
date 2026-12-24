@@ -30,7 +30,7 @@ export function inThreadSim() {
       w.events = []; seen = 0;
       const r = strike(w.params, cue, input);
       track = createSoundTrack({ params: w.params, table: w.table, ids: w.balls.map(b => b.id) });
-      track.strike(r.miscue, input.V, cue.x);
+      track.strike(r.miscue, input.V, cue.x, cue.y);
       before = new Float32Array(w.balls.length*STRIDE); after = new Float32Array(w.balls.length*STRIDE);
       return { ...r, launch: Math.hypot(cue.vx, cue.vy) };
     },

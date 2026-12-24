@@ -34,6 +34,8 @@ const G = 9.81;
 export const FALL = Math.sqrt(2*BED_HEIGHT/G);
 /** Above this replay rate only contacts at least `FAST_MIN` m/s play; below `ROLL_MIN` the rolling is silent. */
 export const FAST_RATE = 2, FAST_MIN = 0.5, ROLL_MIN = 0.25;
+/** A point on the table as fractions of its length and width, held to the bed. @param {Params} P @param {number} x @param {number} y */
+const tablePoint = (P, x, y) => ({ x: Math.max(0, Math.min(1, x/P.L)), y: Math.max(0, Math.min(1, y/P.W)) });
 
 /**
  * @param {{ params: Params, table: Table, ids: readonly number[] }} opts the balls' ids in sample order
@@ -45,7 +47,7 @@ export function createSoundTrack(opts) {
   /** last sound per kind and balls, for merging @type {Map<string, SoundEvent>} */ const last = new Map();
 
   const off = (/** @type {Sample} */ s, /** @type {number} */ id) => { const j = index.get(id); return j === undefined ? -1 : s[1] + j*STRIDE; };
-  const pan = (/** @type {number} */ x) => Math.max(0, Math.min(1, x/P.L));
+  const at = (/** @type {number} */ x, /** @type {number} */ y) => tablePoint(P, x, y);
 
   /** @param {SoundEvent} e */
   function push(e) {
@@ -84,7 +86,7 @@ export function createSoundTrack(opts) {
     if (e.type === 'ball') {
       const a = off(s, e.ids[0]), b = off(s, e.ids[1]); if (a < 0 || b < 0) return;
       const speed = Math.max(0, closing(s, e.ids[0], e.ids[1]), -closing(s1, e.ids[0], e.ids[1]));
-      push({ kind: 'ball', t: e.t, speed, x: pan((d[a] + d[b])/2), ids: [e.ids[0], e.ids[1]] });
+      push({ kind: 'ball', t: e.t, speed, ...at((d[a] + d[b])/2, (d[a+1] + d[b+1])/2), ids: [e.ids[0], e.ids[1]] });
       return;
     }
     const o = off(s, e.ids[0]); if (o < 0) return;
@@ -92,19 +94,19 @@ export function createSoundTrack(opts) {
     if (e.type === 'cushion' || e.type === 'jaw') {
       // the normal where the ball was before; the speed into it before, or out of it after if that is larger
       const [nx, ny] = normal(e.type, x, y), d1 = s1[0], o1 = off(s1, e.ids[0]);
-      push({ kind: e.type, t: e.t, speed: Math.max(Math.abs(vx*nx + vy*ny), Math.abs(d1[o1+2]*nx + d1[o1+3]*ny)), x: pan(x), ids: [e.ids[0]] });
+      push({ kind: e.type, t: e.t, speed: Math.max(Math.abs(vx*nx + vy*ny), Math.abs(d1[o1+2]*nx + d1[o1+3]*ny)), ...at(x, y), ids: [e.ids[0]] });
     } else if (e.type === 'pocket') {
       let depth = 0;
       for (let j = 0; j < n; j++) { const q = s[1] + j*STRIDE; if (d[q+17] === e.pocket && opts.ids[j] !== e.ids[0]) depth++; }
-      push({ kind: 'pocket', t: e.t, speed: Math.hypot(vx, vy, d[o+19]), x: pan(x), ids: [e.ids[0]], depth });
+      push({ kind: 'pocket', t: e.t, speed: Math.hypot(vx, vy, d[o+19]), ...at(x, y), ids: [e.ids[0]], depth });
     } else {
-      push({ kind: 'off', t: e.t + FALL, speed: G*FALL, x: pan(x), ids: [e.ids[0]] });
+      push({ kind: 'off', t: e.t + FALL, speed: G*FALL, ...at(x, y), ids: [e.ids[0]] });
     }
   }
 
   return {
-    /** The stroke: cue speed V, m/s, at the cue ball's x. @param {boolean} miscue @param {number} V @param {number} x */
-    strike(miscue, V, x) { out.push({ kind: miscue ? 'miscue' : 'strike', t: 0, speed: V, x: pan(x), ids: [0] }); },
+    /** The stroke: cue speed V, m/s, at the cue ball. @param {boolean} miscue @param {number} V @param {number} x @param {number} y */
+    strike(miscue, V, x, y) { out.push({ kind: miscue ? 'miscue' : 'strike', t: 0, speed: V, ...at(x, y), ids: [0] }); },
     /**
      * One sample interval: `before` and `after` are consecutive samples, `events` the physics events logged between
      * them (after `before`'s time, up to `after`'s), `t` the time of `after`.
@@ -118,7 +120,7 @@ export function createSoundTrack(opts) {
         if (a[p+16] !== 1 || b[q+16] !== 1) continue;
         // falling at the sample before, not falling at the one after: it reached the slate in between
         if (a[p+18] > 0 && a[p+19] < 0 && b[q+19] >= 0 && -a[p+19] >= MIN_LANDING)
-          push({ kind: 'land', t: t - DT/2, speed: -a[p+19], x: pan(b[q]), ids: [opts.ids[j]] });
+          push({ kind: 'land', t: t - DT/2, speed: -a[p+19], ...at(b[q], b[q+1]), ids: [opts.ids[j]] });
       }
     },
     /**
@@ -146,21 +148,22 @@ export function eventsUpTo(events, from, t) {
 }
 
 /**
- * The frame's sound: its sound events (thinned when a replay runs fast) and the rolling level of the balls now.
+ * The frame's sound: its sound events (thinned when a replay runs fast) and the balls rolling now.
  * @param {SoundEvent[]} events @param {readonly BallState[]} balls @param {Params} P @param {number} timeScale
  * @param {number} playhead seconds of play since the strike at the end of the frame
  * @returns {SoundFrame}
  */
 export function soundFrame(events, balls, P, timeScale, playhead) {
-  let rolling = 0, sliding = false;
+  /** @type {import('../contracts').RollingBall[]} */ const rolling = [];
+  let sliding = false;
   if (timeScale >= ROLL_MIN) for (const b of balls) {
     if (!b.on || b.z > 0) continue;
     const v = Math.hypot(b.vx, b.vy); if (!v) continue;
-    rolling += v; if (!sliding && motionState(P, b) === 'sliding') sliding = true;
+    rolling.push({ ...tablePoint(P, b.x, b.y), speed: v }); if (!sliding && motionState(P, b) === 'sliding') sliding = true;
   }
   const kept = timeScale > FAST_RATE ? events.filter(e => e.speed >= FAST_MIN || e.kind === 'strike' || e.kind === 'miscue') : events;
   return { events: kept, rolling, sliding, timeScale, playhead };
 }
 
 /** No sound this frame. @returns {SoundFrame} */
-export const silence = (/** @type {number} */ timeScale = 1, /** @type {number} */ playhead = 0) => ({ events: [], rolling: 0, sliding: false, timeScale, playhead });
+export const silence = (/** @type {number} */ timeScale = 1, /** @type {number} */ playhead = 0) => ({ events: [], rolling: [], sliding: false, timeScale, playhead });

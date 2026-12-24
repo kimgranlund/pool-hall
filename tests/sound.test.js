@@ -45,7 +45,7 @@ for (const [name, mk] of Object.entries(ports)) {
       assert.ok(hit, 'a ball contact sounds');
       assert.ok(Math.abs(hit.speed - launch)/launch < 0.02, `V ${V}: ${hit.speed.toFixed(3)} m/s against a launch of ${launch.toFixed(3)}`);
       assert.deepEqual(hit.ids.slice().sort(), [0, 1]);
-      assert.ok(Math.abs(hit.x - (1 + R)/L) < 0.01, `pan ${hit.x}`);
+      assert.ok(Math.abs(hit.x - (1 + R)/L) < 0.01 && Math.abs(hit.y - 0.5) < 1e-6, `at ${hit.x}, ${hit.y}`);
       assert.equal(s[0].kind, 'strike'); assert.equal(s[0].t, 0); assert.equal(s[0].speed, V);
     }
   });
@@ -87,6 +87,11 @@ for (const [name, mk] of Object.entries(ports)) {
     const drop = s.find(e => e.kind === 'pocket' && e.ids[0] === 1);
     assert.ok(drop && drop.speed > 0.2, `drop at ${drop?.speed} m/s`);
     assert.equal(drop.depth, 1, 'the 2 is already there');
+    // places off the table's centre line, so a swapped or repeated coordinate shows
+    const near = (e, x, y) => assert.ok(Math.abs(e.x*L - x) < 0.07 && Math.abs(e.y*W - y) < 0.07, `${e.kind} at ${e.x*L}, ${e.y*W} m, not ${x}, ${y}`);
+    near(s[0], cue.x, cue.y); near(drop, p.x, p.y);
+    const rail = all(play(mk(), [PP.makeBall(0, 0.6, W - R - 0.1)], { phi: Math.PI/2, theta: 0, a: 0, b: 0, V: 1 })).find(e => e.kind === 'cushion');
+    near(rail, 0.6, W);
   });
 
   test(`sound (${name} port): a cut and an angled cushion hit sound at the normal speed, not the whole speed`, () => {
@@ -159,7 +164,7 @@ test('sound: the 9-ball break sounds through the worker port as through this thr
   // the worker's samples are float32, so its speeds agree to float32 rounding
   eb.forEach((e, i) => assert.ok(Math.abs(e.speed - ea[i].speed) <= 1e-4*Math.max(1, ea[i].speed), `${e.kind} ${e.speed} vs ${ea[i].speed}`));
   // each sound plays in the frame whose play passed its time: none sounds before its frame, none later
-  assert.ok(a.some(f => f.rolling > 0), 'the balls roll');
+  assert.ok(a.some(f => f.rolling.length > 0), 'the balls roll');
   for (const fr of [a, b]) {
     let prev = 0;
     for (const f of fr) {
@@ -186,8 +191,8 @@ test('sound: a replay sounds what live play sounded, at the same play times, at 
   const one = at(1), half = at(0.5);
   // the playhead runs on play time, so every sound lies at or before the playhead of the frame that carries it
   for (const run of [one, half]) for (const f of run.frames) for (const e of f.events) assert.ok(e.t <= f.playhead + 1e-9 || e.kind === 'off', `${e.kind} at ${e.t} after the playhead ${f.playhead}`);
-  assert.deepEqual(one.events.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]), 'replay at 1x');
-  assert.deepEqual(half.events.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]), 'replay at 0.5x: the same play times');
+  assert.deepEqual(one.events.map(e => [e.kind, e.ids, e.t, e.x, e.y]), live.map(e => [e.kind, e.ids, e.t, e.x, e.y]), 'replay at 1x');
+  assert.deepEqual(half.events.map(e => [e.kind, e.ids, e.t, e.x, e.y]), live.map(e => [e.kind, e.ids, e.t, e.x, e.y]), 'replay at 0.5x: the same play times');
   assert.ok(half.frames.length > 1.8*one.frames.length && half.frames.every(f => f.timeScale === 0.5), 'over twice the frames, each at half speed');
   assert.equal(one.events[0].kind, 'strike');
 });
@@ -198,16 +203,17 @@ test('sound: a replay sounds a contact at the strike\'s instant, as live play do
   const live = all(play(port, [PP.makeBall(0, 1, W/2), PP.makeBall(1, 1 + 2*R, W/2)], { phi: 0, theta: 0, a: 0, b: 0, V: 2 }));
   const r = createReplay(); r.record(tapes[0]); r.play(0, 1);
   const m = { balls: [] }, out = []; let f; while ((f = r.frame(m, 1/60))) out.push(...f.sounds.events);
-  assert.deepEqual(out.map(e => [e.kind, e.ids, e.t]), live.map(e => [e.kind, e.ids, e.t]));
+  assert.deepEqual(out.map(e => [e.kind, e.ids, e.t, e.x, e.y]), live.map(e => [e.kind, e.ids, e.t, e.x, e.y]));
   assert.ok(live.some(e => e.kind === 'ball'), 'the frozen pair sounds');
 });
 
 test('sound: a fast replay keeps only the louder contacts, and a very slow one mutes the rolling', () => {
   const ball = PP.makeBall(1, 1, 0.5); ball.vx = 1; ball.wy = 1/R;
-  const ev = [{ kind: 'ball', t: 0.1, speed: 0.1, x: 0.5, ids: [1, 2] }, { kind: 'ball', t: 0.2, speed: 2, x: 0.5, ids: [1, 3] }];
+  const ev = [{ kind: 'ball', t: 0.1, speed: 0.1, x: 0.5, y: 0.5, ids: [1, 2] }, { kind: 'ball', t: 0.2, speed: 2, x: 0.5, y: 0.5, ids: [1, 3] }];
   assert.equal(soundFrame(ev, [ball], P, 1, 0).events.length, 2);
   assert.deepEqual(soundFrame(ev, [ball], P, 3, 0).events.map(e => e.speed), [2]);
   assert.ok(ev.filter(e => e.speed >= FAST_MIN).length === 1);
-  assert.ok(soundFrame([], [ball], P, 1, 0).rolling > 0.99);
-  assert.equal(soundFrame([], [ball], P, 0.2, 0).rolling, 0);
+  assert.ok(soundFrame([], [ball], P, 1, 0).rolling[0].speed > 0.99);
+  assert.deepEqual(soundFrame([], [ball], P, 1, 0).rolling, [{ x: 1/L, y: 0.5/W, speed: 1 }]);
+  assert.deepEqual(soundFrame([], [ball], P, 0.2, 0).rolling, []);
 });

@@ -2,7 +2,8 @@
 // the checks are on the schedule (times, voices, levels), and the synthesis numbers are computed, not heard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAudio, MAX_VOICES, LOOKAHEAD, KNOCK, PAN, MASTER } from '../src/audio/index.js';
+import { createAudio, MAX_VOICES, LOOKAHEAD, KNOCK, MASTER, ROLL_LEVEL } from '../src/audio/index.js';
+import { PAN, onScreen, rollSides } from '../src/audio/stage.js';
 import { RECIPES, pulseGain, pulseLength, voiceOf, levelOf, contact } from '../src/audio/voices.js';
 
 /** A fake context: every node is a plain object; started sources land in `started` with their start time. */
@@ -20,12 +21,12 @@ function fakeContext() {
     createDynamicsCompressor() { c.limiter = node({ threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003), release: param(0.25) }); return c.limiter; },
     createBiquadFilter() { return node({ type: '', frequency: param(350), Q: param(1) }); },
     createBuffer(ch, n) { const d = new Float32Array(n); return { getChannelData: () => d }; },
-    createBufferSource() { const s = node({ buffer: null, loop: false, start(t = 0) { c.started.push({ kind: 'buffer', loop: s.loop, t }); }, stop(t) { s.stopped = t; }, onended: null }); c.sources.push(s); return s; },
+    createBufferSource() { const s = node({ buffer: null, loop: false, start(t = 0, offset = 0) { s.offset = offset; c.started.push({ kind: 'buffer', loop: s.loop, t }); }, stop(t) { s.stopped = t; }, onended: null }); c.sources.push(s); return s; },
   };
   return c;
 }
-const frame = (events, more = {}) => ({ events, rolling: 0, sliding: false, timeScale: 1, playhead: 0.016, ...more });
-const click = (t, speed = 2, kind = 'ball') => ({ kind, t, speed, x: 0.5, ids: [1, 2] });
+const frame = (events, more = {}) => ({ events, rolling: [], sliding: false, timeScale: 1, playhead: 0.016, ...more });
+const click = (t, speed = 2, kind = 'ball') => ({ kind, t, speed, x: 0.5, y: 0.5, ids: [1, 2] });
 
 test('audio: nothing is made or played before the first gesture unlocks it', () => {
   let made = 0; const a = createAudio({ create: () => { made++; return fakeContext(); } });
@@ -119,13 +120,12 @@ test('audio: a voice ends at its own time, and hush stops every voice now', () =
   assert.ok(c.sources.slice(from).every(s => s.stopped <= c.currentTime + 0.02), 'stopped within a fade of now');
 });
 
-test('audio: a pocket that holds balls knocks after the drop; pan follows the table\'s length; volume and off set the master', () => {
+test('audio: a pocket that holds balls knocks after the drop; volume and off set the master', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
-  const drop = depth => { const n = c.started.length; a.play(frame([{ kind: 'pocket', t: 0.016, speed: 2, x: 1, ids: [3], depth }], { playhead: 0.016 })); return c.started.slice(n); };
+  const drop = depth => { const n = c.started.length; a.play(frame([{ kind: 'pocket', t: 0.016, speed: 2, x: 1, y: 0.5, ids: [3], depth }], { playhead: 0.016 })); return c.started.slice(n); };
   const empty = drop(0), full = drop(1), at = 10 + LOOKAHEAD;
   assert.ok(empty.every(s => Math.abs(s.t - at) < 1e-12), 'an empty pocket: the drop only');
   assert.ok(full.some(s => Math.abs(s.t - (at + KNOCK)) < 1e-12) && full.length > empty.length, 'a ball already there: a knock after it');
-  assert.ok(Math.abs(c.panners.at(-1).pan.value - PAN) < 1e-12, 'the foot end pans right');
   const master = c.gains[1];
   a.setVolume(0.5); assert.ok(Math.abs(master.gain.calls.at(-1)[1] - MASTER*0.5) < 1e-12);
   a.setEnabled(false); assert.equal(master.gain.calls.at(-1)[1], 0);
@@ -164,10 +164,27 @@ test('audio: off, hidden or muted schedules nothing; hidden suspends the context
 
 test('audio: rolling noise follows the balls\' speed, and is silent at rest', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
-  const roll = c.gains[2];
-  a.play(frame([], { rolling: 2 })); const loud = roll.gain.calls.at(-1)[1];
-  a.play(frame([], { rolling: 0 })); const rest = roll.gain.calls.at(-1)[1];
-  assert.ok(loud > 0 && rest === 0, `${loud} then ${rest}`);
+  const [left, right] = c.gains.slice(2, 4), heard = (rolling, turned) => { a.play(frame([], { rolling }), turned); return [left, right].map(g => g.gain.calls.at(-1)[1]/ROLL_LEVEL); };
+  const loops = c.sources.filter(s => s.loop);
+  assert.ok(loops.length === 2 && loops[0].offset !== loops[1].offset, 'each side has its own noise, or the two merge into one source');
+  const head = { x: 0, y: 0.5, speed: 2 }, foot = { ...head, x: 1 };
+  const near = (got, want) => got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-9, `${got} for ${want}`));
+  near(heard([head]), [0.5, 0]); near(heard([foot]), [0, 0.5]);
+  near(heard([foot], true), [0.5*Math.SQRT1_2, 0.5*Math.SQRT1_2]);   // up the middle of a turned table: both sides alike
+  near(heard([head, foot]), [Math.SQRT1_2, Math.SQRT1_2]);           // one at each end: both sides, not silence
+  near(heard([]), [0, 0]);
+  const [l, r] = rollSides([{ x: 0.3, y: 0.5, speed: 1 }, { x: 0.8, y: 0.5, speed: 2 }], false, 4);
+  assert.ok(Math.abs(l*l + r*r - (3/4)**2) < 1e-12, 'the loudness is the summed speed wherever the balls are');
+});
+
+test('audio: a contact pans by where it is on screen, flat or turned', () => {
+  const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
+  const pan = (x, y, turned) => { a.play(frame([{ ...click(0.01), x, y }]), turned); return c.panners.at(-1).pan.value; };
+  // flat: the foot rail is on the right, whichever long rail the ball is near
+  assert.deepEqual([pan(0, 0), pan(1, 0), pan(1, 1)], [-PAN, PAN, PAN]);
+  // turned: world y 1 is on the left, and both ends of a long rail sound from the same side
+  assert.deepEqual([pan(0, 1, true), pan(1, 1, true), pan(0, 0, true), pan(1, 0, true)], [-PAN, -PAN, PAN, PAN]);
+  assert.deepEqual([onScreen({ x: 1, y: 0.5 }, true).far, onScreen({ x: 0.5, y: 1 }, false).far], [1, 1], 'the top of the screen is the far side');
 });
 
 test('voices: the pulse spectrum: a half-sine reaches low frequencies fully and almost nothing past 1.5/T', () => {

@@ -90,7 +90,7 @@ export function workerSim(opts = {}) {
       job++; chunks = []; total = 0; end = null; pos = 0; acc = 0; traceT = 0; evs = []; ec = 0; heard = 0;
       struck = w.balls.map(cloneBall); shown = w.balls.map(cloneBall); ci = w.balls.indexOf(cue);
       track = createSoundTrack({ params: w.params, table: w.table, ids: struck.map(b => b.id) });
-      track.strike(r.miscue, input.V, cue.x);
+      track.strike(r.miscue, input.V, cue.x, cue.y);
       stroke = { V: input.V, miscue: r.miscue };
       if (worker) worker.postMessage({ job, params: w.params, table: w.table, balls: struck });
       else local();

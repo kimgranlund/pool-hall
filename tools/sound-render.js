@@ -1,7 +1,8 @@
 // Dry diagnostic mix using the same generated contacts as the game. Omits room reflections,
 // the master compressor and rolling. The browser never loads audio from this tool.
 import { impacts } from '../src/audio/voices.js';
-import { PAN, MASTER } from '../src/audio/index.js';
+import { MASTER } from '../src/audio/index.js';
+import { panOf } from '../src/audio/stage.js';
 import { createController } from '../src/app/controller.js';
 
 /** @typedef {import('../src/contracts').SoundEvent} SoundEvent */
@@ -15,7 +16,7 @@ export const RATE = 44100;
 export function render(events, seconds) {
   const n = Math.ceil(seconds*RATE), L = new Float32Array(n), R = new Float32Array(n);
   for (const e of events) {
-    const p = (e.x*2 - 1)*PAN;
+    const p = panOf(e, false);
     // equal-power pan, as a StereoPannerNode does for a mono input
     const a = (p + 1)*Math.PI/4, gl = Math.cos(a)*MASTER, gr = Math.sin(a)*MASTER, i0 = Math.round(e.t*RATE);
     for (const {samples, delay} of impacts(e, RATE)) {
@@ -47,7 +48,7 @@ export function voiceSheet() {
   /** @type {[import('../src/contracts').SoundKind, number[]][]} */
   const kinds = [['ball', [0.5, 2, 6]], ['cushion', [0.5, 1.5, 4]], ['jaw', [0.5, 1.5, 3]], ['pocket', [0.5, 1.5, 3]], ['strike', [1, 3, 8]], ['miscue', [2, 4, 6]], ['land', [0.3, 1, 2.5]], ['off', [3.8]]];
   /** @type {SoundEvent[]} */ const out = []; let t = 0.2;
-  for (const [kind, speeds] of kinds) for (const speed of speeds) { out.push({ kind, t, speed, x: 0.5, ids: [1] }); t += 0.6; }
+  for (const [kind, speeds] of kinds) for (const speed of speeds) { out.push({ kind, t, speed, x: 0.5, y: 0.5, ids: [1] }); t += 0.6; }
   return out;
 }
 
