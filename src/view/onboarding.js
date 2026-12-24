@@ -72,6 +72,17 @@ export function callLessonHint(m) {
 /** The welcome's device line. */
 const DEVICE_LINE = { desk: 'Hints for mouse and keyboard', keys: 'Hints for keyboard only', touch: 'Hints for touch' };
 
+/**
+ * The full-screen row's note: how to get it later or, once on, how to leave. An iPhone, and a frame that forbids it,
+ * give player mode without browser full screen, so say then why the bars are still there.
+ * @param {LessonDevice} device @param {boolean} on player mode @param {boolean} real the browser is in full screen
+ */
+export function fullNote(device, on, real) {
+  if (on && !real) return 'The game fills this window. The bars around it stay.';
+  if (on) return 'Press again to leave.';
+  return device === 'touch' ? 'Also in the toolbar while you play.' : 'Or press \\ while you play.';
+}
+
 /** The lit circle: its hole is HOLE px across at scale 1 (styles/game.css, .obspot), and never smaller than that. */
 const HOLE = 32;
 /** Room round the balls and marks in the circle, in ball radii. */
@@ -177,6 +188,7 @@ export function createOnboardingView(els) {
     putText(welcome.querySelector('#obwline'), moving ? 'Wait for the balls to stop.' : resume && step ? `${LESSON_COPY[step].name} · Lesson ${ORDER.indexOf(step)+1} of ${ORDER.length}` : 'Learn the controls in six short lessons.');
     putText(welcome.querySelector('[data-ob=begin]'), resume ? 'Resume lesson' : 'Start lessons');
     putText(welcome.querySelector('#obwdev'), DEVICE_LINE[device]);
+    putText(welcome.querySelector('#obfullnote'), fullNote(device, doc.documentElement.hasAttribute('data-player'), !!doc.fullscreenElement));
     putAttr(welcome.querySelector('.obdev'), 'hidden', resume ? '' : null);
   }
 

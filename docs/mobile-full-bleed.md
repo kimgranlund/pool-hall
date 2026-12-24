@@ -268,7 +268,8 @@ in `localStorage` keeps it from showing again.
 2. Is the bleed layout player-mode only, and does an upright touch phone open in player mode?
 3. What the first icon of the third toolbar group is.
 4. Does a referee message show the rules text while the layer is hidden?
-5. Should the iPhone full-screen button mention Add to Home Screen?
+5. Should the iPhone full-screen button mention Add to Home Screen? Still open. The welcome card's Full screen button says only that
+   the bars around the game stay (`fullNote` in `src/view/onboarding.js`).
 6. Should 16:9 phones also stand upright full-bleed? Proposed: yes.
 
 ## 10. Phone controls chosen (explore-variants round 1, Kim, 16 Dec 2026)
