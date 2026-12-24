@@ -256,7 +256,7 @@ check('rack points: undo of a new rack brings the finished rack\'s points back, 
   const [cb, b1, b2] = [0, 1, 2].map(id => keep.find(b => b.id === id));
   Object.assign(cb, { x: 1.0, y }); Object.assign(b1, { x: 1.15, y: y + 2.02*R }); Object.assign(b2, { x: 1.6, y });
   c.restore({ ...s, balls: keep, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } });
-  c.setAim(0); c.setElevation(40); c.setTip(-0.4, 0); c.setPower(0.75); c.fire(); play(c);
+  c.setAim(0); c.setElevation(40); c.setTip(-0.4, 0); c.setPower(0.9); c.fire(); play(c);   // set so that without the watch's stop (p.done in watchOver) `over` comes out true
   const o = seen[0];
   check('controller: a clip of a nearer ball first stops the watch, so no jump is counted', () => [o.facts.record.first === 1 && o.facts.aimHit === 2 && !o.facts.over && p.counts().feats.jump === 0, JSON.stringify({ first: o.facts.record.first, aimHit: o.facts.aimHit, over: o.facts.over })]);
 }

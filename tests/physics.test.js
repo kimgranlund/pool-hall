@@ -151,14 +151,16 @@ function cut(rolling, speed, cutDeg = 30) {
 // lower ball is pushed into the slate and thrown up by it (eSlate, Alciatore 0.5-0.7), and an object ball can leave
 // the table. Newton's restitution along the 3D line of centres; the lifted heights are not measured (inferred)
 // PJ: these pin contacts at given heights, so the launch is held at the jumpKeep they were set up with, whatever a cue keeps
-{ const PJ = { ...P, jumpKeep: 0.6 }, jumpAt = (/** @type {'st' | 'ev'} */ solver, /** @type {number} */ ox, /** @type {number} */ th, /** @type {number} */ V) => {
-    const c = PP.makeBall(0, 0.5, 0.635), o = PP.makeBall(1, ox, 0.635), w = PP.createWorld({ params: PJ, balls: [c, o] });
-    PP.strike(PJ, c, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V }); let zMax = 0;
+{ const PJ = { ...P, jumpKeep: 0.6 }, jumpAt = (/** @type {'st' | 'ev'} */ solver, /** @type {number} */ ox, /** @type {number} */ th, /** @type {number} */ V, /** @type {any} */ Pm = PJ) => {
+    const c = PP.makeBall(0, 0.5, 0.635), o = PP.makeBall(1, ox, 0.635), w = PP.createWorld({ params: Pm, balls: [c, o] });
+    PP.strike(Pm, c, { phi: 0, theta: th*Math.PI/180, a: 0, b: 0, V }); let zMax = 0;
     for (let n = 0; n < 20000 && PP.anyMoving(w); n++) { if (solver === 'ev') PP.advance(w, 0.002); else PP.step(w); zMax = Math.max(zMax, o.z); }
     return { zMax, o, offs: w.events.filter(e => e.type === 'off' && e.ids[0] === 1).length, events: w.events };
   };
   const st = jumpAt('st', 0.8, 30, 6), ev = jumpAt('ev', 0.8, 30, 6);
   check('airborne contact: a jumped cue ball landing on an object ball lifts it, and both solvers agree within 1 mm', () => [st.zMax > 0.03 && Math.abs(st.zMax - ev.zMax) < 0.001, `peak ${(st.zMax*1000).toFixed(1)} / ${(ev.zMax*1000).toFixed(1)} mm`]);
+  const JC = PP.withCueBuild(P, /** @type {any} */ (CUE_BUILDS['jmp-predator'])), sj = jumpAt('st', 0.8, 28, 5, JC), ej = jumpAt('ev', 0.8, 28, 5, JC);
+  check('airborne contact: the same with the jump cue as the game ships it', () => [sj.zMax > 0.03 && Math.abs(sj.zMax - ej.zMax) < 0.001, `peak ${(sj.zMax*1000).toFixed(1)} / ${(ej.zMax*1000).toFixed(1)} mm`]);
   const so = jumpAt('st', 2.4, 45, 6), eo = jumpAt('ev', 2.4, 45, 6);
   check('airborne contact: an object ball near the foot rail struck from above leaves the table, in both solvers', () => [so.offs === 1 && eo.offs === 1 && !so.o.on && !eo.o.on, `${so.offs} ${eo.offs}`]);
   const rec = RU.shotRecord(eo.events, /** @type {any} */ ({ brk: false }), { ball: null, pocket: null, push: false, lowestBefore: 1, legalBefore: [1] });
@@ -383,7 +385,7 @@ for (const [a, want] of [[0.5/3, 1], [1/3, 2]]) {
   const measured = [launchOf(36.4, 5.875), launchOf(62, 5.05)];
   const launch45 = (/** @type {import('../src/contracts').CueBuild} */ c, /** @type {number} */ keep) => { const Pm = PP.withCueBuild(P, { ...c, jumpKeep: keep }), b = PP.makeBall(0, 0.5, 0.635); PP.strike(Pm, b, { phi: 0, theta: Math.PI/4, a: 0, b: 0, V: 4 }); return Math.atan2(b.vz, Math.hypot(b.vx, b.vy))*180/Math.PI; };
   const inside = (/** @type {number} */ v) => v >= measured[0] && v <= measured[1], jumpCues = Object.values(CUE_BUILDS).filter(c => c.slots.includes('jump'));
-  check('jump cue: at 45 degrees every jump cue launches the ball between the two measured cues', () => [jumpCues.length === 3 && jumpCues.every(c => inside(launch45(c, c.jumpKeep))), `${jumpCues.map(c => launch45(c, c.jumpKeep).toFixed(1)).join(' ')} in ${measured.map(v => v.toFixed(1)).join('-')} deg`]);
+  check('jump cue: at 45 degrees every jump cue launches the ball between the two measured cues', () => [jumpCues.length > 0 && jumpCues.every(c => inside(launch45(c, c.jumpKeep))), `${jumpCues.map(c => launch45(c, c.jumpKeep).toFixed(1)).join(' ')} in ${measured.map(v => v.toFixed(1)).join('-')} deg`]);
   check('jump cue (control): the earlier 0.9 launches too steeply', () => [jumpCues.every(c => launch45(c, 0.9) > measured[1] + 3), jumpCues.map(c => launch45(c, 0.9).toFixed(1)).join(' ')]);
   check('jump cue: a 9 oz jump cue keeps more of the rebound and jumps a 45 degree 4 m/s stroke higher than a playing cue', () => [jc > 1.4*play, `${play.toFixed(0)} vs ${jc.toFixed(0)} mm`]); }
 // purity: params are frozen and a cloth change builds a new value

@@ -175,8 +175,8 @@
 <tr><td>A level stroke hits a ball 25 cm ahead, a firm 45° stroke clears it, and with a dead slate (e = 0) the same stroke hits it</td><td><span class="tag k">known</span></td><td>—</td><td><code>physics.test.js</code></td></tr>
 <tr><td>Landings settle, and a slate bounce never adds energy</td><td><span class="tag k">known</span></td><td>—</td><td><code>physics.test.js</code></td></tr>
 <tr><td>A free ball bounces off the slate at 0.5</td><td><span class="tag i">inferred</span></td><td>The low end of Alciatore's ball-table restitution, 0.5–0.7</td><td>—</td></tr>
-<tr><td>A ball struck by a jump cue keeps 0.73 of a free rebound, so a 45° stroke launches it at about 27°</td><td><span class="tag i">inferred</span></td><td>A jump-cue testing machine (<a href="https://digitalcommons.unf.edu/ojii_volumes/63/">Lewandowski and Faustino 2006</a>). Where two cues' jumps landed (about 36 and 62 in) and how close a ball they cleared (5.9 and 5.05 in between centres) put the launch at 26° and 28° at any stroke speed. We assume the cue was at 45°; the machine also ran at 30° and 60°. The numbers come from search excerpts, not the paper itself.</td><td>tests</td></tr>
-<tr><td>A ball struck by a playing cue keeps 0.487</td><td><span class="tag u">open</span></td><td>Tuned to two thirds of the jump cue's share; no playing cue was measured. Alciatore: “If the tip is still in contact while the CB is interacting with the slate, the CB won't jump as well” (<a href="https://drdavepoolinfo.com/cue/jump/">jump cues</a>).</td><td>—</td></tr>
+<tr><td>A ball struck by a jump cue keeps 0.73 of a free rebound, so a 45° stroke launches it at about 27°</td><td><span class="tag i">inferred</span></td><td>A jump-cue testing machine (<a href="https://digitalcommons.unf.edu/ojii_volumes/63/">Lewandowski and Faustino 2006</a>). Where two cues' jumps landed (about 36 and 62 in) and how close a ball they cleared (5.9 and 5.05 in, centre to centre) put the launch at 26° and 28° at any stroke speed. The fit also rests on the cloth friction during the bounce: with none, the same launch would need the whole rebound. We assume the cue was at 45°; the machine also ran at 30° and 60°. The numbers come from search excerpts, not the paper itself.</td><td><code>physics.test.js</code></td></tr>
+<tr><td>A ball struck by a playing cue keeps 0.487</td><td><span class="tag i">inferred</span></td><td>Tuned to two thirds of the jump cue's share; no playing cue was measured. Alciatore: “If the tip is still in contact while the CB is interacting with the slate, the CB won't jump as well” (<a href="https://drdavepoolinfo.com/cue/jump/">jump cues</a>).</td><td>—</td></tr>
 </tbody></table></div>
 <details class="notes"><summary>Edge cases and history</summary><ul>
 <li>A first version modelled the cue pushing the ball again during the bounce. A review showed it broke elevated miscues and made a steep massé leave twice as fast, so it was replaced by the one labelled number <code>jumpKeep</code>. Before <code>jumpKeep</code>, a 45° stroke at 4 m/s peaked at 180 mm. It was then 0.6 for a playing cue and 0.9 for a jump cue, both guesses, until the testing machine's jumps brought them down.</li>
@@ -217,7 +217,7 @@
 </tbody></table></div>
 <p>Only the higher ball is moved, so momentum is not kept. With the lower ball at rest, one contact can change the energy by about 20 mJ at most. That figure is worked out from the thresholds, not measured.</p>
 <details class="notes"><summary>Evidence, limits and edge cases</summary><ul>
-<li>Tests check that a tilted impact keeps horizontal momentum, adds no energy and throws the lower ball up at e<sub>slate</sub> of its push down. A jumped cue ball lifts a ball 30 cm ahead (both solvers within 1 mm) and knocks one at the foot rail off the table, and the played shot's record lists it. A ball dropped on another falls off without sinking in, one landing on two frozen balls adds no energy, a fast jump that clips the top of a ball keeps going, and a thin cut by a hopping cue ball keeps horizontal momentum.</li>
+<li>Tests check that a tilted impact keeps horizontal momentum, adds no energy and throws the lower ball up at e<sub>slate</sub> of its push down. A jumped cue ball lifts a ball 30 cm ahead (both solvers within 1 mm) with the jump cue. With a livelier launch than any cue here now has (<code>jumpKeep</code> 0.6 behind a 19 oz cue), one knocks a ball at the foot rail off the table, and the played shot's record lists it. A ball dropped on another falls off without sinking in, one landing on two frozen balls adds no energy, a fast jump that clips the top of a ball keeps going (the same livelier launch), and a thin cut by a hopping cue ball keeps horizontal momentum.</li>
 <li><span class="tag i">inferred</span> The lower ball takes the impulse as a free ball and then gets the slate's answer. Really the slate backs it during the impact, so the upper ball would rebound a little more. A ball on the cloth pushed up leaves it. How high an object ball goes has not been compared with a measurement, because we found none.</li>
 <li>A random single-contact fuzz with both balls flying fast reached a few hundred millijoules, in states we have not seen in play.</li>
 <li>A frozen cluster on the cloth is still solved in the plane. A contact with a ball more than 1 mm up is always a single tilted impact, and a ball hopping less than that stays in the cluster's planar solve.</li>
@@ -618,14 +618,14 @@
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
-<p class="take">Every change runs <span data-fig="n-total">481</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
+<p class="take">Every change runs <span data-fig="n-total">482</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
 
 <h3 id="suite">What runs on every change <span class="tag k">known</span></h3>
 <div class="scroll"><table class="facts">
 <caption><code>npm test</code>, under <code>node --test</code></caption>
 <thead><tr><th>Suite</th><th class="n">Checks</th><th>What it holds</th></tr></thead>
 <tbody>
-<tr><td>Physics</td><td class="n"><span data-fig="n-physics">119</span></td><td>The textbook results below</td></tr>
+<tr><td>Physics</td><td class="n"><span data-fig="n-physics">120</span></td><td>The textbook results below</td></tr>
 <tr><td>Golden runs</td><td class="n"><span data-fig="n-golden">16</span></td><td>The physics to its recorded output, bit for bit (a ball's orientation, which only draws it, within a rounding tolerance); re-recorded only on an intended physics change</td></tr>
 <tr><td>Pockets</td><td class="n"><span data-fig="n-pockets">20</span></td><td>Every pocket of every preset</td></tr>
 <tr><td>Rules</td><td class="n"><span data-fig="n-rules">81</span></td><td>All six games</td></tr>
@@ -825,9 +825,9 @@
 <p>Inside a substep, motion follows the closed-form solutions for sliding and rolling, so there is no Euler drift. Impact times are solved as a quadratic at constant velocity; at 10 m/s a ball moves 5 mm per substep, under a fifth of its radius, so nothing tunnels. It is now the reference the tests and golden runs hold the second solver to, and the second solver runs live play.</p>
 <div class="glance">
 <div><b><span data-fig="t-break-play">6.3</span> s</b><span>of play in a 15-ball break at an 8 m/s cue, sampled every 2 ms as live play runs it</span></div>
-<div><b><span data-fig="t-break-ms">180</span> ms</b><span>to compute it in Node during a recorded <code>npm run docs</code> run</span></div>
+<div><b><span data-fig="t-break-ms">160</span> ms</b><span>to compute it in Node during a recorded <code>npm run docs</code> run</span></div>
 <div><b><span data-fig="t-break-share">3</span>%</b><span>of the frame budget on average</span></div>
-<div><b><span data-fig="t-break-worst">16</span> ms</b><span>the worst 60 Hz frame</span></div>
+<div><b><span data-fig="t-break-worst">15</span> ms</b><span>the worst 60 Hz frame</span></div>
 </div>
 <p>Timings depend on the machine and are recorded, not checked.</p>
 
