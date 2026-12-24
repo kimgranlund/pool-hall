@@ -8,6 +8,7 @@ import { chromium } from 'playwright';
 import { serve } from './serve.js';
 import { centre } from './ui.js';
 import { GAMES } from '../../src/rules/games/index.js';
+import { BINDINGS } from '../../src/input/bindings.js';
 
 const frame = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 /** Open the page with the hints for a device (input gives the view the hints from bindings.js). */
@@ -644,7 +645,8 @@ test('Welcome and Resume block table gestures and shot controls until the card c
         const bar = await page.locator('#power').boundingBox();
         const card = await page.locator('#obwelcome').boundingBox();
         const px = bar.x + bar.width / 2, py = Math.max(bar.y + 2, card.y + card.height + 3);
-        const endY = bar.y + bar.height - 2;
+        // The card can leave only the bar's foot showing. The press owns the drag, so it may end past the bar.
+        const endY = Math.max(bar.y + bar.height - 2, py + 20);
         assert.ok(endY - py >= 14, 'exposed power drag clears the 10 px touch threshold');
         await exposed(px,py);
         await send('touchStart', [{ x:px, y:py }]);
@@ -788,5 +790,44 @@ test('onboarding flow: a game started during a lesson\'s Done is not replaced by
     assert.ok(await page.locator('#obcall').isHidden());
     assert.ok(await page.locator('#scoreline').isVisible());
     assert.equal((await state(page)).status, 'skipped');
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('Welcome and Resume offer full screen, and say so when only the window can be filled', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const key = BINDINGS.find(b => b.ctx === 'player').keys[0];
+    // A phone in both orientations; `refused` stands in for an iPhone, which has no element full screen.
+    for (const [w, h, refused] of [[1300, 860, false], [428, 745, true], [320, 568, true], [844, 390, false]]) {
+      const touch = w !== 1300, at = `${w}x${h}`;
+      const page = await browser.newPage({ viewport: { width: w, height: h }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
+      if (refused) await page.addInitScript(() => Object.defineProperty(Element.prototype, 'requestFullscreen', { value: undefined }));
+      await open(page, srv.url, touch ? 'touch' : 'desk');
+      for (const screen of ['welcome', 'resume']) {
+        await page.evaluate(s => { if (s === 'resume') window.__pool.onboarding.open('lesson-power'); window.__pool.onboarding.view.show(s); }, screen);
+        await frame(page);
+        const btn = page.getByRole('button', { name: 'Full screen', exact: true }), note = page.locator('#obfullnote');
+        const press = () => touch ? btn.tap() : btn.click();
+        const player = () => page.locator('html[data-player]').count();
+        assert.ok((await note.innerText()).includes(touch ? 'toolbar' : `press ${key} `), `${at}: where to find it later`);
+        assert.ok(await btn.evaluate(b => b.offsetWidth >= 48 && b.offsetHeight >= 48), `${at}: a 48 px Thumb control`);
+        await press();
+        await page.waitForFunction(r => !!document.fullscreenElement === !r, refused); await frame(page);
+        assert.equal(await player(), 1, `${at}: player mode`);
+        assert.equal(await btn.getAttribute('aria-pressed'), 'true');
+        assert.match(await note.innerText(), refused ? /bars around it stay/ : /again to leave/);
+        assert.equal(await shown(page), screen, `${at}: the card stays`);
+        // Player mode's own controls and message must not cover the card on a phone.
+        assert.deepEqual(await page.locator('#obwelcome button').evaluateAll(bs => bs.filter(b => {
+          const r = b.getBoundingClientRect(); if (!r.width) return false;
+          return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }).map(b => b.id || b.dataset.ob)), [], `${at} ${screen}: every button can be reached`);
+        if (await page.locator('.game[data-bleed]').count()) assert.equal(await page.locator('#ctrlbtn, .info').evaluateAll(es => es.filter(e => getComputedStyle(e).visibility !== 'hidden').length), 0);
+        await press();
+        await page.waitForFunction(() => !document.fullscreenElement); await frame(page);
+        assert.equal(await player(), 0, `${at}: the same button leaves`);
+      }
+      await page.close();
+    }
   } finally { await browser.close(); await srv.close(); }
 });

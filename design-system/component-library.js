@@ -33,6 +33,7 @@ export const components = [
   ]],
   ['Welcome and lessons', [
     ['Welcome card', '#obwelcome', 'welcome welcome-back welcome-keys'],
+    ['Welcome full screen', '#obfull', 'welcome welcome-back', '.set:has(#obfull)'],
     ['Pool hall ambience', '#welcome-room', 'welcome welcome-back', '.set:has(#welcome-room)'],
     ['Lesson callout', '#obcall', 'lesson lesson-shoot lesson-power lesson-draw lesson-angle lesson-call lesson-held lesson-running lesson-miss lesson-done'],
     ['Input strip', '#obstrip', 'lesson lesson-held lesson-running', '#obstrip', true],
@@ -180,7 +181,7 @@ export const components = [
 const switches = ['Sound', 'Pool hall ambience', 'Setup ambience', 'Aim guide', 'Trace', 'Dots', 'Phone layout'];
 export const componentIndex = {
   Button: [
-    'Welcome action', 'Choose a game', 'Device hints', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
+    'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
     'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',

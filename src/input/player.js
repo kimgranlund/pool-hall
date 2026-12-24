@@ -26,6 +26,7 @@ export const isPlayer = () => root.hasAttribute('data-player');
 export function setPlayer(on) {
   root.toggleAttribute('data-player', on);
   const b = $('#fullbtn');
+  $('#obfull')?.setAttribute('aria-pressed', String(on));
   if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${on ? 'Leave' : 'Enter'} player mode (${PLAYER_KEYS.join(' ')})`); }
   if (on) {
     if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => { /* refused: player mode alone */ });
@@ -46,6 +47,7 @@ export function bindPlayer(view) {
     } else view.status('Standard layout.');
   };
   $('#fullbtn')?.addEventListener('click', toggle);
+  $('#obfull')?.addEventListener('click', toggle);   // the welcome card's button: the toolbar is inert behind it
   document.addEventListener('fullscreenchange', () => {
     if (isPlayer()) view.status(document.fullscreenElement ? 'Player mode in full screen.' : 'Player mode in this window.');
   });
