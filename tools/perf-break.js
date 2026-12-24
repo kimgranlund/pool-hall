@@ -1,6 +1,6 @@
 // Profile a 9-ball break in Chromium (Playwright), 4x CPU throttle, per CSS variant; prints per-second main-thread
 // and compositor time, frame rate and layer count. usage: node tools/perf-break.js [variant,...] [runs] [size]
-// sizes: phone, viewer, desktop; promax (a 17 Pro Max upright in player mode, today's layout) and bleed (the same with ?bleed:
+// sizes: phone, viewer, viewer393 (a 393 px iPhone in the same viewer), desktop; promax (a 17 Pro Max upright in player mode, today's layout) and bleed (the same with ?bleed:
 // the full-bleed layout of docs/mobile-full-bleed.md)
 import { chromium } from 'playwright';
 import { serve } from '../tests/browser/serve.js';
@@ -22,6 +22,7 @@ const VARIANTS = {
 const SIZES = {
   phone: { viewport: { width: 390, height: 664 }, touch: true, path: '' },
   viewer: { viewport: { width: 440, height: 780 }, touch: true, path: '' },
+  viewer393: { viewport: { width: 393, height: 711 }, touch: true, path: '' },
   desktop: { viewport: { width: 1300, height: 900 }, touch: false, path: '' },
   promax: { viewport: { width: 440, height: 956 }, touch: true, path: '#play' },
   bleed: { viewport: { width: 440, height: 956 }, touch: true, path: '?bleed#play' },

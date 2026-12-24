@@ -21,8 +21,12 @@ import { callLessonHint, createOnboardingView } from './onboarding.js';
  *  most PHONE_COLUMN px wide; the widest phone, a Pro Max, has a 424 px column) the table stands upright unless that makes it more than 15% shorter: a flat table there
  *  leaves most of the tall column empty. Inside the Claude app's viewer a Pro Max's column is about 424 x 444 px under
  *  the viewer's top bar, where the turned table is 6% shorter than a flat one (Kim, 2026-12-16: "Orientation on iPhone
- *  pro max should be vertical"); a 16:9 phone (360 x 640, a 344 x 304 column) still lies flat. */
-const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05, ROTATE_GAIN_PHONE = 0.85, PHONE_COLUMN = 480;
+ *  pro max should be vertical"). On a phone 390 px wide or wider (a column of at least IPHONE_COLUMN px) it stands
+ *  upright down to 40% shorter: in the viewer a 393 px iPhone's column is about 377 x 284 px, where the turned table is
+ *  36% shorter (Kim, 2026-12-24, shown both). The viewer heights are inferred from a Pro Max screenshot (issue 42).
+ *  Narrower phones keep the 15% rule: a 16:9 one (360 x 640) still lies flat. */
+const ROTATE_GAIN = 1.15, ROTATE_GAIN_UPRIGHT = 1.05, ROTATE_GAIN_PHONE = 0.85, ROTATE_GAIN_IPHONE = 0.6;
+const PHONE_COLUMN = 480, IPHONE_COLUMN = 370;
 /** The single-column layout: the same media query as styles/game.css's "upright phones and narrow tablets" rule. */
 const UPRIGHT = '(orientation:portrait) and (max-width:900px)';
 /** A phone on its side: styles/game.css's short landscape layout (the toolbar beside the table) on a touch screen. A short
@@ -155,6 +159,8 @@ export function createView(els) {
   const shell = game;   // the .game element, under a name the render step's game rules do not hide
   const ob = createOnboardingView({ game, wrap: els.wrap });
   const strip = /** @type {HTMLElement | null} */ (document.querySelector('#obstrip'));
+  const scrub = /** @type {HTMLInputElement | null} */ (document.querySelector('#scrub'));   // enabled during a replay
+  /** @type {{ w: number, h: number } | null} */ let replayBox = null;
   let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };
   const bleeding = () => bleedFlag && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
     && vp.w > 0 && vp.w <= PHONE_COLUMN && vp.h/vp.w >= BLEED_ASPECT;
@@ -187,8 +193,13 @@ export function createView(els) {
     const below = trays ? trayGap() + trayLabel() + TRAY_WALL : 0, ball = trays ? 2*P.R : 0;
     const flat = Math.min(box.w, (h - below)/(Wb + ball)*Lb);
     const turned = box.h ? Math.min(box.w/Wb*Lb, (box.h - below)/(Lb + ball)*Lb) : 0;
-    const gain = !upright?.matches ? ROTATE_GAIN : box.w <= PHONE_COLUMN ? ROTATE_GAIN_PHONE : ROTATE_GAIN_UPRIGHT;
-    return turned > gain*flat ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
+    const gain = !upright?.matches ? ROTATE_GAIN : box.w > PHONE_COLUMN ? ROTATE_GAIN_UPRIGHT
+      : box.w >= IPHONE_COLUMN ? ROTATE_GAIN_IPHONE : ROTATE_GAIN_PHONE;
+    // the replay controls are shorter, so the column grows: on an upright phone a replay keeps the table the way it lay,
+    // until the column is measured again after it, instead of turning it and back
+    if (scrub && !scrub.disabled) replayBox = box;
+    const held = box === replayBox && !!upright?.matches && box.w <= PHONE_COLUMN && !builtBleed && builtVp === `${vp.w}x${vp.h}`;
+    return (held ? rot : turned > gain*flat) ? { w: Math.floor(turned), rot: true } : { w: Math.floor(flat), rot: false };
   };
   let rot = false;
   /** @param {string} text */
@@ -200,7 +211,7 @@ export function createView(els) {
    *  and the ids on the table. The size part waits while a pointer is down; the rest rebuilds at once. @param {Model} m */
   const sizeKey = (/** @type {Model} */ m) => { const f = fit(m); return [f.bleed ? `${vp.w}x${f.height}` : `${box.w}x${box.h}`, trayGap(), trayLabel(), f.w, f.rot, !!f.bleed].join('|'); };
   const contentKey = (/** @type {Model} */ m) => [m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|');
-  let builtSize = '', builtContent = '', builtBleed = false;
+  let builtSize = '', builtContent = '', builtBleed = false, builtVp = '';
   let tableBottom = 0, cueEdge = '';
 
   /** @param {Model} m */
@@ -234,7 +245,7 @@ export function createView(els) {
     if (strip) { const st = strip.style; st.left = bleed ? '' : rowLeft + 'px'; st.top = bleed ? '' : y + 'px'; st.width = bleed ? '' : row + 'px'; }
     // the cushion noses on screen, for the chrome that lines up with them (the end card's show button, the score line, the toolbar)
     if (vpMeta && builtBleed !== bleed) vpMeta.setAttribute('content', bleed ? vpPlain + ', viewport-fit=cover' : vpPlain);
-    builtBleed = bleed;
+    builtBleed = bleed; builtVp = `${vp.w}x${vp.h}`;
     if (game) {
       game.toggleAttribute('data-bleed', bleed);
       game.style.setProperty('--nose-top', bleed ? top + B*k + 'px' : '');
