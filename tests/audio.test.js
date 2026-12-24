@@ -2,8 +2,8 @@
 // the checks are on the schedule (times, voices, levels), and the synthesis numbers are computed, not heard.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAudio, MAX_VOICES, LOOKAHEAD, KNOCK, MASTER, ROLL_LEVEL } from '../src/audio/index.js';
-import { PAN, onScreen, rollSides } from '../src/audio/stage.js';
+import { createAudio, DIRECT, MAX_VOICES, LOOKAHEAD, KNOCK, MASTER, ROLL_LEVEL } from '../src/audio/index.js';
+import { AZIMUTH, FAR, MAKEUP, NEAR, around, onScreen, rollSides } from '../src/audio/stage.js';
 import { RECIPES, pulseGain, pulseLength, voiceOf, levelOf, contact } from '../src/audio/voices.js';
 
 /** A fake context: every node is a plain object; started sources land in `started` with their start time. */
@@ -12,15 +12,16 @@ function fakeContext() {
   const node = extra => ({ connect() {}, disconnect() {}, ...extra });
   const c = {
     currentTime: 10, state: 'suspended', sampleRate: 8000, destination: node({}),
-    started: [], sources: [], panners: [], resumed: 0, suspended: 0, gains: [],
+    started: [], sources: [], panners: [], leans: [], resumed: 0, suspended: 0, gains: [],
     resume() { c.resumed++; c.state = 'running'; return Promise.resolve(); },
     suspend() { c.suspended++; c.state = 'suspended'; return Promise.resolve(); },
     createGain() { const g = node({ gain: param(1) }); c.gains.push(g); return g; },
-    createStereoPanner() { const p = node({ pan: param(0), cut: false, disconnect() { p.cut = true; } }); c.panners.push(p); return p; },
+    createStereoPanner() { const p = node({ pan: param(0), cut: false, disconnect() { p.cut = true; } }); c.leans.push(p); return p; },
+    createPanner() { const p = node({ positionX: param(0), positionY: param(0), positionZ: param(0), panningModel: 'equalpower', cut: false, disconnect() { p.cut = true; } }); c.panners.push(p); return p; },
     createConvolver() { c.reflections = node({ normalize: true, buffer: null }); return c.reflections; },
     createDynamicsCompressor() { c.limiter = node({ threshold: param(-24), knee: param(30), ratio: param(12), attack: param(0.003), release: param(0.25) }); return c.limiter; },
     createBiquadFilter() { return node({ type: '', frequency: param(350), Q: param(1) }); },
-    createBuffer(ch, n) { const d = new Float32Array(n); return { getChannelData: () => d }; },
+    createBuffer(ch, n) { const d = Array.from({ length: ch }, () => new Float32Array(n)); return { numberOfChannels: ch, getChannelData: i => d[i] }; },
     createBufferSource() { const s = node({ buffer: null, loop: false, start(t = 0, offset = 0) { s.offset = offset; c.started.push({ kind: 'buffer', loop: s.loop, t }); }, stop(t) { s.stopped = t; }, onended: null }); c.sources.push(s); return s; },
   };
   return c;
@@ -45,12 +46,16 @@ test('audio: the master runs into a fast compressor set as a limiter', () => {
 
 test('audio: room reflections leave the direct attack clear and decay after the first taps', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
-  const response = c.reflections.buffer.getChannelData(0);
+  const [left, right] = [0, 1].map(ear => c.reflections.buffer.getChannelData(ear).map(x => x*DIRECT*Math.SQRT2));   // per unit of the direct sound
   const peak = samples => Math.max(...samples.map(Math.abs));
   assert.equal(c.reflections.normalize, false);
-  assert.equal(peak(response.slice(0, .006*c.sampleRate)), 0);
-  assert.ok(peak(response) > .1 && peak(response) < .25);
-  assert.ok(peak(response.slice(.25*c.sampleRate)) < .005);
+  for (const response of [left, right]) {
+    assert.equal(peak(response.slice(0, .006*c.sampleRate)), 0);
+    assert.ok(peak(response) > .1 && peak(response) < .25);
+    assert.ok(peak(response.slice(.25*c.sampleRate)) < .005);
+  }
+  const dot = (p, q) => p.reduce((s, x, i) => s + x*q[i], 0);
+  assert.ok(Math.abs(dot(left, right)) < .3*Math.sqrt(dot(left, left)*dot(right, right)), 'each ear hears its own reflections');
 });
 
 test('audio: an event plays at its own time inside the frame, stretched by the time scale', () => {
@@ -103,8 +108,8 @@ test('audio: a voice lasts as long as its longest partial, and its nodes go only
     const hooked = mine.filter(s => s.onended);
     assert.equal(hooked.length, 1, `${kind}: one source frees the voice`);
     assert.equal(hooked[0].stopped, longest, `${kind}: the one that stops last (${hooked[0].stopped} of ${mine.map(s => s.stopped)})`);
-    const pan = c.panners.at(-1); assert.equal(pan.cut, false);
-    hooked[0].onended(); assert.equal(pan.cut, true, `${kind}: freed when it ends`);
+    const nodes = [c.panners.at(-1), c.leans.at(-1)]; assert.ok(nodes.every(n => !n.cut));
+    hooked[0].onended(); assert.ok(nodes.every(n => n.cut), `${kind}: freed when it ends`);
   }
 });
 
@@ -164,27 +169,34 @@ test('audio: off, hidden or muted schedules nothing; hidden suspends the context
 
 test('audio: rolling noise follows the balls\' speed, and is silent at rest', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
-  const [left, right] = c.gains.slice(2, 4), heard = (rolling, turned) => { a.play(frame([], { rolling }), turned); return [left, right].map(g => g.gain.calls.at(-1)[1]/ROLL_LEVEL); };
+  const [left, right] = c.gains.slice(2, 4), heard = (rolling, turned) => { a.play(frame([], { rolling }), turned); return [left, right].map(g => g.gain.calls.at(-1)[1]/ROLL_LEVEL/MAKEUP); };
   const loops = c.sources.filter(s => s.loop);
   assert.ok(loops.length === 2 && loops[0].offset !== loops[1].offset, 'each side has its own noise, or the two merge into one source');
   const head = { x: 0, y: 0.5, speed: 2 }, foot = { ...head, x: 1 };
   const near = (got, want) => got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-9, `${got} for ${want}`));
   near(heard([head]), [0.5, 0]); near(heard([foot]), [0, 0.5]);
-  near(heard([foot], true), [0.5*Math.SQRT1_2, 0.5*Math.SQRT1_2]);   // up the middle of a turned table: both sides alike
+  near(heard([foot], true), [0.5*Math.SQRT1_2*MAKEUP/FAR, 0.5*Math.SQRT1_2*MAKEUP/FAR]);   // the far end of a turned table: both sides alike, and quieter
   near(heard([head, foot]), [Math.SQRT1_2, Math.SQRT1_2]);           // one at each end: both sides, not silence
   near(heard([]), [0, 0]);
   const [l, r] = rollSides([{ x: 0.3, y: 0.5, speed: 1 }, { x: 0.8, y: 0.5, speed: 2 }], false, 4);
-  assert.ok(Math.abs(l*l + r*r - (3/4)**2) < 1e-12, 'the loudness is the summed speed wherever the balls are');
+  assert.ok(Math.abs(l*l + r*r - (3/4)**2) < 1e-12, 'at one depth the loudness is the summed speed, whichever side the balls are');
 });
 
-test('audio: a contact pans by where it is on screen, flat or turned', () => {
+test('audio: a contact sits around the listener where it is on screen, flat or turned', () => {
   const c = fakeContext(), a = createAudio({ create: () => c }); a.unlock();
-  const pan = (x, y, turned) => { a.play(frame([{ ...click(0.01), x, y }]), turned); return c.panners.at(-1).pan.value; };
-  // flat: the foot rail is on the right, whichever long rail the ball is near
-  assert.deepEqual([pan(0, 0), pan(1, 0), pan(1, 1)], [-PAN, PAN, PAN]);
-  // turned: world y 1 is on the left, and both ends of a long rail sound from the same side
-  assert.deepEqual([pan(0, 1, true), pan(1, 1, true), pan(0, 0, true), pan(1, 0, true)], [-PAN, -PAN, PAN, PAN]);
-  assert.deepEqual([onScreen({ x: 1, y: 0.5 }, true).far, onScreen({ x: 0.5, y: 1 }, false).far], [1, 1], 'the top of the screen is the far side');
+  const at = (x, y, turned) => {
+    a.play(frame([{ ...click(0.01), x, y }]), turned);
+    const p = c.panners.at(-1), v = [p.positionX.value, p.positionY.value, p.positionZ.value];
+    assert.equal(p.panningModel, 'HRTF');
+    assert.equal(Math.sign(c.leans.at(-1).pan.value), Math.sign(v[0]), 'the pan after the head model leans the same way');
+    return { angle: Math.atan2(v[0], -v[2])*180/Math.PI, up: v[1], d: Math.hypot(...v) };
+  };
+  const near = (got, angle, d) => assert.ok(Math.abs(got.angle - angle) < 1e-9 && Math.abs(got.d - d) < 1e-9 && got.up < 0, `${JSON.stringify(got)}, not ${angle} degrees at ${d}`);
+  // flat: the foot rail is on the right, and world y 1 is the far rail
+  near(at(0, 0), -AZIMUTH, NEAR); near(at(1, 0), AZIMUTH, NEAR); near(at(1, 1), AZIMUTH, FAR);
+  // turned: world y 1 is on the left, both ends of a long rail sound from the same side, and the foot is far
+  near(at(0, 1, true), -AZIMUTH, NEAR); near(at(1, 1, true), -AZIMUTH, FAR); near(at(1, 0, true), AZIMUTH, FAR);
+  assert.ok(Math.abs(MAKEUP*NEAR/Math.hypot(...around({ side: 0, far: 0.5 })) - 1) < 1e-12, 'the middle of the table plays at its own level');
 });
 
 test('voices: the pulse spectrum: a half-sine reaches low frequencies fully and almost nothing past 1.5/T', () => {

@@ -32,6 +32,16 @@
 - Left and right are the screen's, not the table's (Kim, 2026-12-24): a turned table puts its long rails left and
   right, so `play()` takes whether it is drawn turned and `stage.js` maps the place. The app reports places in table
   fractions and knows nothing of the turn.
+- Contacts play through a `PannerNode` with `HRTF` (Kim chose 3D headphone sound, 2026-12-24): on headphones each ear
+  gets its own delay and filter. The place is the screen's, not a measured room's: 60 degrees to each side in both
+  layouts, since true angles would put the far pockets of a turned table only about 12 degrees off centre. The direct
+  sound at the far edge is 6 dB under the near edge.
+- The page cannot tell headphones from speakers, so one mix serves both. A head hardly shadows low notes: with HRTF
+  alone a cushion hit at one end came out 3 dB apart between the channels, against 10 dB with the plain pan before it.
+  A mild pan after the head model (`LEAN`) wins back part of that for a phone's own speakers.
+- The reflections take a contact before its panner, so the room is as loud for a far hit as for a near one and the
+  direct sound against it tells the distance. Each ear has its own reflections; the same ones on both would sound
+  inside the head.
 - Rolling is two noise loops, one each side, not a loop per ball: `rollSides` splits each ball's share, so
   the cost is the same for one ball or fifteen and no ball has to be left out. The loops must play different noise (one
   buffer from two offsets): the same noise on both sides is heard as one source at the balls' average place.
