@@ -44,16 +44,22 @@ export const DEEP_PATHS = [
 export const REQUIRED_CHECKS = ['verify', 'browser'];
 export const HOLD_LABEL = 'needs Kim';
 export const REVIEWED_LABEL = 'reviewed';
-/** Kim's approval of a held pull request. Only a label event by KIM_LOGIN, made without any GitHub App, counts. */
+/** Kim's approval of a held pull request. Only a label event by KIM_LOGIN, by hand or through an APPROVAL_APPS app, counts. */
 export const APPROVED_LABEL = 'kim-approved';
 export const KIM_LOGIN = 'kimgranlund';
+/**
+ * The GitHub Apps through which `kim-approved` may be added for Kim: the Claude app, which project threads use to
+ * record an approval Kim gave in the project (a decision card or Kim's own words), so Kim need not add it on
+ * GitHub (Kim, 2026-12-24). The Codex connector and every other app stay out.
+ */
+export const APPROVAL_APPS = ['claude'];
 /** GitHub Actions' app id: only its check runs count as CI (main's ruleset pins the required checks to it too). */
 export const ACTIONS_APP_ID = 15368;
 /**
  * Whether a valid kim-approved label may stand for Kim's own approval. On by Kim's decision (2026-12-23), knowing
  * the risk: a label Kim adds on github.com and one an agent adds with Kim's gh login or a personal token look the
- * same to the API (pull requests 147 and 162 were opened that way, with no app). Agents that act through the Claude
- * or Codex apps are told apart by the app. Changing this is a Kim path, merged by Kim (docs/merging.md).
+ * same to the API (pull requests 147 and 162 were opened that way, with no app). The app tells Claude from Codex, and
+ * the Claude app may approve for Kim (APPROVAL_APPS). Changing this is a Kim path, merged by Kim (docs/merging.md).
  */
 export const TRUST_KIM_APPROVED = true;
 /** @type {Lane[]} */ const ORDER = ['quick', 'standard', 'deep'];
@@ -120,7 +126,7 @@ export function staleApprovals(head, labels, evidence) {
 
 /**
  * Why the label is not a valid approval of the head, or null when it is: present now, its newest labelled event after
- * the head was pushed and, when kimOnly, made by KIM_LOGIN as a user and through no GitHub App.
+ * the head was pushed and, when kimOnly, made by KIM_LOGIN as a user, by hand or through an APPROVAL_APPS app.
  * @param {string} name @param {Set<string>} labels @param {IssueEvent[]} events @param {number | null} pushedAt @param {boolean} kimOnly
  */
 export function approvalFault(name, labels, events, pushedAt, kimOnly) {
@@ -132,9 +138,9 @@ export function approvalFault(name, labels, events, pushedAt, kimOnly) {
   if (!(Date.parse(e.created_at) > pushedAt)) return `"${name}" was added before the head was pushed or reopened`;
   if (!kimOnly) return null;
   if (e.actor?.login !== KIM_LOGIN || e.actor?.type !== 'User') return `"${name}" was added by ${e.actor?.login ?? 'an unknown account'}, not ${KIM_LOGIN}`;
-  if (e.performed_via_github_app !== null) return e.performed_via_github_app
-    ? `"${name}" was added through the ${e.performed_via_github_app.slug ?? 'unknown'} app, which agents use`
-    : `no record says whether "${name}" was added through an app`;
+  const app = e.performed_via_github_app;
+  if (app === undefined) return `no record says whether "${name}" was added through an app`;
+  if (app !== null && !APPROVAL_APPS.includes(app.slug)) return `"${name}" was added through the ${app.slug ?? 'unknown'} app, which may not approve for Kim`;
   return null;
 }
 
@@ -154,7 +160,7 @@ export function ciFaults(checks) {
  * @param {Head} head @param {Set<string>} labels @param {Evidence | undefined} evidence @param {boolean} trust
  */
 export function heldFaults(head, labels, evidence, trust) {
-  if (!labels.has(APPROVED_LABEL)) return [trust ? `waits for Kim to add "${APPROVED_LABEL}" or to merge` : 'waits for Kim to merge'];
+  if (!labels.has(APPROVED_LABEL)) return [trust ? `waits for Kim's approval ("${APPROVED_LABEL}") or Kim's merge` : 'waits for Kim to merge'];
   if (!readable(evidence)) return ['no approval evidence was read'];
   const pushedAt = headPushedAt(evidence.ciRuns, head, evidence.events);
   const faults = [approvalFault(REVIEWED_LABEL, labels, evidence.events, pushedAt, false),

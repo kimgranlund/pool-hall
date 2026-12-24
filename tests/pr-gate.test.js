@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { decide as decideOn, readLane, rulesGuardMain, REQUIRED_CHECKS, KIM_PATHS, DEEP_PATHS, KIM_LOGIN, ACTIONS_APP_ID,
-  TRUST_KIM_APPROVED, HEAD_EVENTS } from '../tools/pr-gate.js';
+  TRUST_KIM_APPROVED, HEAD_EVENTS, APPROVAL_APPS } from '../tools/pr-gate.js';
 
 const read = (/** @type {string} */ p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const ruleset = JSON.parse(read('.github/rulesets/main.json'));
@@ -97,7 +97,7 @@ test('a held pull request without both approvals waits for Kim', () => {
   assert.deepEqual([onlyKim.verdict, onlyKim.reasons.includes('no "reviewed" label')], ['kim', true], 'kim-approved never stands for the review');
   const onlyReview = held(['needs Kim', 'reviewed']);
   assert.equal(onlyReview.verdict, 'kim', 'the review never stands for Kim');
-  assert.match(onlyReview.reasons.join('; '), /waits for Kim to add "kim-approved" or to merge/);
+  assert.match(onlyReview.reasons.join('; '), /waits for Kim's approval \("kim-approved"\) or Kim's merge/);
 });
 
 test('an approval taken off no longer counts, though its event remains; added again after the push it does', () => {
@@ -162,10 +162,15 @@ test('a manually held pull request follows the same rule', () => {
   assert.equal(manual(BOTH).verdict, 'auto');
 });
 
-test('kim-approved counts only when Kim added it by hand', () => {
+test('kim-approved counts only when added as Kim, by hand or through the Claude app', () => {
+  assert.deepEqual(APPROVAL_APPS, ['claude'], 'which apps may approve for Kim is Kim\'s decision (docs/merging.md, 2026-12-24)');
+  assert.equal(held(BOTH, evidence({ events: [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 12, KIM, CLAUDE)] })).verdict, 'auto',
+    'a thread records an approval Kim gave in the project');
   /** @type {[string, ReturnType<typeof labeled>][]} */
   const cases = [
-    ['through the Claude app', labeled('kim-approved', 12, KIM, CLAUDE)],
+    ['through the Claude app by another account', labeled('kim-approved', 12, { login: 'someone-else', type: 'User' }, CLAUDE)],
+    ['through an app with no slug', labeled('kim-approved', 12, KIM, /** @type {{ slug: string }} */ (/** @type {unknown} */ ({})))],
+    ...['claude-code', 'not-claude', 'Claude', 'claude ', 'claudebot'].map(slug => /** @type {[string, ReturnType<typeof labeled>]} */ ([`through a near-miss app ${slug}`, labeled('kim-approved', 12, KIM, { slug })])),
     ['through the Codex app', labeled('kim-approved', 12, KIM, { slug: 'chatgpt-codex-connector' })],
     ['by the gate', labeled('kim-approved', 12, { login: 'github-actions[bot]', type: 'Bot' })],
     ['by another account', labeled('kim-approved', 12, { login: 'someone-else', type: 'User' })],
@@ -174,12 +179,23 @@ test('kim-approved counts only when Kim added it by hand', () => {
     ['with no record of the app', (({ performed_via_github_app, ...rest }) => rest)(labeled('kim-approved', 12))],
   ];
   for (const [name, event] of cases) assert.equal(held(BOTH, evidence({ events: [labeled('reviewed', 10, KIM, CLAUDE), event] })).verdict, 'kim', name);
-  const handThenApp = [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 11), labeled('kim-approved', 12, KIM, CLAUDE)];
+  const handThenApp = [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 11), labeled('kim-approved', 12, KIM, { slug: 'chatgpt-codex-connector' })];
   assert.equal(held(BOTH, evidence({ events: handThenApp })).verdict, 'kim', 'the newest event decides, not any valid one');
   assert.equal(held(BOTH, evidence({ events: [labeled('reviewed', 10, KIM, CLAUDE)] })).verdict, 'kim', 'no event to check');
   assert.equal(decide(pr({ body: 'Lane: deep', labels: BOTH }), ['.github/workflows/ci.yml'], true, undefined, true).verdict, 'kim', 'no evidence read');
   const malformed = /** @type {import('../tools/pr-gate.js').Evidence} */ (/** @type {unknown} */ ({ events: {}, checks: [], ciRuns: [] }));
   assert.equal(held(BOTH, malformed).verdict, 'kim', 'malformed evidence');
+});
+
+test('a kim-approved added through the Claude app is dated and needs the review like any other', () => {
+  const byClaude = [labeled('reviewed', 10, KIM, CLAUDE), labeled('kim-approved', 12, KIM, CLAUDE)];
+  const stale = held(BOTH, evidence({ events: byClaude, ciRuns: [pushed(13)] }));
+  assert.deepEqual([stale.verdict, stale.stale], ['kim', ['reviewed', 'kim-approved']], 'a push after it');
+  const partly = held(BOTH, evidence({ events: byClaude, ciRuns: [pushed(11)] }));
+  assert.deepEqual([partly.verdict, partly.stale], ['kim', ['reviewed']], 'a review older than the push');
+  assert.equal(held(['needs Kim', 'kim-approved'], evidence({ events: [byClaude[1]] })).verdict, 'kim', 'no review');
+  const removed = { ...labeled('kim-approved', 13, KIM, CLAUDE), event: 'unlabeled' };
+  assert.equal(held(BOTH, evidence({ events: [...byClaude, removed] })).verdict, 'kim', 'taken off to stop the merge');
 });
 
 test('provenance read from real label events (recorded 2026-12-23)', () => {
@@ -197,6 +213,7 @@ test('provenance read from real label events (recorded 2026-12-23)', () => {
   assert.equal(held(BOTH, evidence({ events: recorded, ciRuns: [recordedRun] }), { head }).verdict, 'auto');
   const viaCodex = { ...recorded[2], performed_via_github_app: { slug: 'chatgpt-codex-connector' } };
   assert.equal(held(BOTH, evidence({ events: [recorded[0], viaCodex] })).verdict, 'kim');
+
 });
 
 test('the command line reads the evidence file the workflow writes', () => {
