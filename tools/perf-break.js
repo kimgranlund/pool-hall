@@ -33,7 +33,7 @@ if (!size) throw new Error(`unknown size ${dev}: one of ${Object.keys(SIZES).joi
 const CATS = ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'viz', 'gpu', 'cc', 'benchmark', 'toplevel'].join(',');
 
 const srv = await serve();
-const browser = await chromium.launch({ args: ['--enable-gpu-rasterization'] });
+const browser = await chromium.launch({ args: ['--enable-gpu-rasterization', '--autoplay-policy=no-user-gesture-required'] });
 const out = {};
 for (const name of names) {
   out[name] = [];
@@ -46,7 +46,9 @@ for (const name of names) {
     await page.evaluate(() => window.__pool.ai.setLevel(null));
     if (VARIANTS[name]) await page.addStyleTag({ content: VARIANTS[name] });
     await page.evaluate(() => document.fonts.ready);
+    await page.keyboard.press('Shift');   // a first gesture, so the break is measured with its sound running
     await page.waitForTimeout(800);
+    if (!await page.evaluate(() => window.__pool.audio.state().running)) throw new Error('the sound did not start: this would measure a silent break');
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await cdp.send('LayerTree.enable');

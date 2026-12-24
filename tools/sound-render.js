@@ -2,12 +2,14 @@
 // the master compressor and rolling. The browser never loads audio from this tool.
 import { impacts } from '../src/audio/voices.js';
 import { MASTER } from '../src/audio/index.js';
-import { panOf } from '../src/audio/stage.js';
+import { onScreen } from '../src/audio/stage.js';
 import { createController } from '../src/app/controller.js';
 
 /** @typedef {import('../src/contracts').SoundEvent} SoundEvent */
 
 export const RATE = 44100;
+/** A plain stereo pan stands in for the page's HRTF panner: how far the table's ends go to each side. */
+const PAN = 0.6;
 
 /**
  * Mix sound events into a stereo buffer. @param {readonly SoundEvent[]} events times in seconds from the start
@@ -16,7 +18,7 @@ export const RATE = 44100;
 export function render(events, seconds) {
   const n = Math.ceil(seconds*RATE), L = new Float32Array(n), R = new Float32Array(n);
   for (const e of events) {
-    const p = panOf(e, false);
+    const p = onScreen(e, false).side*PAN;
     // equal-power pan, as a StereoPannerNode does for a mono input
     const a = (p + 1)*Math.PI/4, gl = Math.cos(a)*MASTER, gr = Math.sin(a)*MASTER, i0 = Math.round(e.t*RATE);
     for (const {samples, delay} of impacts(e, RATE)) {

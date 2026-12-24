@@ -7,14 +7,14 @@
 // which input calls on the first pointerdown or keydown; nothing plays before it.
 
 import { createRoom } from './room.js';
-import { PAN, onScreen, panOf, rollSides } from './stage.js';
+import { LEAN, MAKEUP, NEAR, around, onScreen, rollSides } from './stage.js';
 import { RECIPES, levelOf, impacts } from './voices.js';
 
 /** @typedef {import('../contracts').SoundFrame} SoundFrame */
 /** @typedef {import('../contracts').SoundEvent} SoundEvent */
 /**
  * The part of an AudioContext this layer uses; the tests pass a recording fake.
- * @typedef {Pick<AudioContext, 'currentTime' | 'state' | 'sampleRate' | 'destination' | 'resume' | 'suspend' | 'createGain' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createStereoPanner' | 'createDynamicsCompressor' | 'createConvolver'>} AudioContextLike
+ * @typedef {Pick<AudioContext, 'currentTime' | 'state' | 'sampleRate' | 'destination' | 'resume' | 'suspend' | 'createGain' | 'createBiquadFilter' | 'createBufferSource' | 'createBuffer' | 'createStereoPanner' | 'createPanner' | 'createDynamicsCompressor' | 'createConvolver'>} AudioContextLike
  */
 
 /** Most voices sounding at once; past it the quietest is cut, or the new one dropped if it is quieter still. */
@@ -24,9 +24,11 @@ export const LOOKAHEAD = 1/60;
 /** Master level at volume 1. */
 export const MASTER = 0.6;
 /** Rolling stays well below even a light contact. The power of both sides together. */
-export const ROLL_LEVEL = 0.12;
+export const ROLL_LEVEL = 0.075;
 /** Sum of the balls' rolling speeds, m/s, that gives the full rolling level. */
 export const ROLL_FULL = 4;
+/** A contact's level into its panner: what the distance takes off, less what the head model adds against a plain centred pan. */
+export const DIRECT = MAKEUP*0.75;
 export { KNOCK } from './voices.js';
 
 /**
@@ -76,46 +78,55 @@ export function createAudio(opts = {}) {
     const d = noise.getChannelData(0); let s = 0x9e3779b9;
     for (let i = 0; i < d.length; i++) { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; d[i] = ((s >>> 0)/0xffffffff)*2 - 1; }
     // The room outlasts the impact. Diffuse returns build under the early reflections.
-    const rate = c.sampleRate, impulse = c.createBuffer(1, Math.round(.36*rate), rate);
-    const tail = impulse.getChannelData(0), start = Math.round(.006*rate);
-    const gain = .032*Math.sqrt(44100/rate);
-    for (let i = start; i < tail.length; i++) {
-      const t = (i-start)/rate;
-      tail[i] = d[i]*gain*Math.exp(-t/.064);
+    // Each ear gets its own, as in a room, so on headphones the hits sit in a space and not inside the head.
+    const rate = c.sampleRate, impulse = c.createBuffer(2, Math.round(.36*rate), rate), start = Math.round(.006*rate);
+    // a voice reaches the reflections before its panner: take back that level, and the 3 dB of a centred pan
+    const send = Math.SQRT1_2/DIRECT, gain = .032*Math.sqrt(44100/rate)*send;
+    for (const [ear, taps] of [[.008, .014, .024], [.0093, .0125, .0262]].entries()) {
+      const tail = impulse.getChannelData(ear);
+      for (let i = start; i < tail.length; i++) tail[i] = d[ear ? d.length - i : i]*gain*Math.exp(-(i-start)/rate/.064);
+      [.15, .11, -.085].forEach((level, i) => { tail[Math.round(taps[i]*rate)] += level*send; });
     }
-    tail[Math.round(.008*rate)] += .15;
-    tail[Math.round(.014*rate)] += .11;
-    tail[Math.round(.024*rate)] -= .085;
     reflections = c.createConvolver();
     reflections.normalize = false;
     reflections.buffer = impulse;
     reflections.connect(master);
     // rolling: looped noise through a low band-pass on each side, its level set each frame. The sides start at different
     // places in the loop: the same noise on both would merge into one sound between them.
-    /** @param {number} pan @param {number} offset s */
-    const side = (pan, offset) => {
+    /** @param {number} side -1 left, 1 right @param {number} offset s */
+    const roller = (side, offset) => {
       const src = c.createBufferSource(); src.buffer = noise; src.loop = true;
       const band = c.createBiquadFilter(); band.type = 'bandpass'; band.frequency.value = 180; band.Q.value = 0.8;
       const cloth = c.createBiquadFilter(); cloth.type = 'lowpass'; cloth.frequency.value = 660;
-      const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = 0; p.pan.value = pan;
-      src.connect(band); band.connect(cloth); cloth.connect(g); g.connect(p); p.connect(/** @type {GainNode} */ (master));
+      const g = c.createGain(), { head } = panner({ side, far: 0.5 }); g.gain.value = 0;
+      src.connect(band); band.connect(cloth); cloth.connect(g); g.connect(head);
       src.start(0, offset); rollFilters.push(band); return g;
     };
-    roll = [side(-PAN, 0), side(PAN, 0.37)];
+    roll = [roller(-1, 0), roller(1, 0.37)];
+  }
+
+  /** A sound's place around the listener, from `head` to `out`. HRTF: each ear hears it as the head would shape it. @param {{ side: number, far: number }} at */
+  function panner(at) {
+    const c = /** @type {AudioContextLike} */ (ctx), p = c.createPanner(), out = c.createStereoPanner();
+    p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = NEAR;
+    [p.positionX.value, p.positionY.value, p.positionZ.value] = around(at);
+    out.pan.value = at.side*LEAN; p.connect(out); out.connect(/** @type {GainNode} */ (master));
+    return { head: p, out };
   }
 
   /** The rolling noise's levels, left and right. @param {readonly [number, number]} sides @param {number} fade s */
   function setRoll(sides, fade) {
-    if (ctx && roll) for (let i = 0; i < 2; i++) roll[i].gain.setTargetAtTime(ROLL_LEVEL*sides[i], ctx.currentTime, fade);
+    if (ctx && roll) for (let i = 0; i < 2; i++) roll[i].gain.setTargetAtTime(ROLL_LEVEL*MAKEUP*sides[i], ctx.currentTime, fade);
   }
 
   /** @param {SoundEvent} e @param {number} when @param {boolean} turned */
   function voice(e, when, turned) {
     const c = /** @type {AudioContextLike} */ (ctx);
-    const out = c.createStereoPanner(); out.pan.value = panOf(e, turned);
+    const at = onScreen(e, turned), { head, out } = panner(at);
     // one gain for the whole voice, so a voice cut for the cap fades in 2 ms instead of clicking
-    const env = c.createGain(); env.connect(out); out.connect(/** @type {GainNode} */ (master));
-    if (reflections) out.connect(reflections);
+    const env = c.createGain(); env.gain.value = DIRECT; env.connect(head);
+    // the room answers a far hit as loudly as a near one: the balance of the two is what tells the distance
+    if (reflections) env.connect(reflections);
     const sources = impacts(e, c.sampleRate).map(({samples, delay}) => {
       const buffer = c.createBuffer(1, samples.length, c.sampleRate);
       buffer.getChannelData(0).set(samples);
@@ -126,8 +137,8 @@ export function createAudio(opts = {}) {
     });
     // A pocket can have a second contact. The longer liner tail must finish too.
     const last = sources.reduce((a, b) => a.end >= b.end ? a : b);
-    last.source.onended = () => { env.disconnect(); out.disconnect(); };
-    return { end: last.end, side: onScreen(e, turned).side, level: levelOf(RECIPES[e.kind], e.speed), stop: (/** @type {number} */ at) => {
+    last.source.onended = () => { env.disconnect(); head.disconnect(); out.disconnect(); };
+    return { end: last.end, side: at.side, level: levelOf(RECIPES[e.kind], e.speed), stop: (/** @type {number} */ at) => {
       env.gain.setTargetAtTime(0, at, 0.002);
       for (const {source} of sources) { try { source.stop(at + 0.015); } catch { /* already stopped */ } }
     } };
