@@ -48,8 +48,8 @@ test('trays: a pot rolls into the shooter\'s tray and rests in its slot; undo ta
 test('trays: under the table at phone, tablet and desktop sizes, flat or turned as expected; fifteen fit in either tray', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    // [width, height, turned]: upright phones turn, a Pro Max inside the Claude app's viewer (about 440 x 815 below its top bar, 780 with a margin) too; a 608 px wide window is no phone and stays flat; desktops (a near-square one too), tablets and a phone on its side stay flat
-    const sizes = /** @type {const} */ ([[1300, 800, false], [1280, 1024, false], [360, 640, false], [390, 844, true], [414, 896, true], [440, 780, true], [440, 815, true], [608, 900, false], [768, 1024, false], [844, 390, false]]);
+    // [width, height, turned]: upright phones turn, a Pro Max inside the Claude app's viewer (about 440 x 815 below its top bar, 780 with a margin) and 390 to 430 px iPhones there too; a 608 px wide window is no phone and stays flat; desktops (a near-square one too), tablets and a phone on its side stay flat
+    const sizes = /** @type {const} */ ([[1300, 800, false], [1280, 1024, false], [360, 640, false], [390, 844, true], [390, 703, true], [393, 711, true], [402, 733, true], [430, 791, true], [375, 667, false], [414, 896, true], [440, 780, true], [440, 815, true], [608, 900, false], [768, 1024, false], [844, 390, false]]);
     for (const [i, [w, h, turned]] of sizes.entries()) {
       const seat = i % 2;   // fill each player's tray in turn: seat 1's balls are placed from the far end
       // reduced motion: tray balls take their slots at once instead of rolling in
@@ -94,5 +94,37 @@ test('trays: under the table at phone, tablet and desktop sizes, flat or turned 
         `${at}: every one of fifteen balls inside seat ${seat}'s gully`);
       await page.close();
     }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+// The replay controls are shorter than the shot controls, so the table's column grows during a replay. The table must
+// not turn for it: 393 x 694 lies flat and 393 x 711 stands upright, before, during and after.
+test('trays: a replay on an upright phone keeps the table the way it lay', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    await Promise.all([[694, false], [711, true]].map(async ([height, turned]) => {
+      const page = await browser.newPage({ viewport: { width: 393, height: Number(height) }, isMobile: true, hasTouch: true });
+      await openTable(page, srv.url);
+      await page.evaluate(() => {
+        const t = document.querySelector('#table'); window.__turns = 0;
+        new MutationObserver(() => { window.__turns++; }).observe(t, { attributes: true, attributeFilter: ['data-rot'] });
+      });
+      const look = () => page.evaluate(() => ({ rot: document.querySelector('#table').hasAttribute('data-rot'), h: document.querySelector('#tablewrap').clientHeight, turns: window.__turns }));
+      const before = await look();
+      assert.equal(before.rot, turned, `393x${height}`);
+      for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Space');
+      await page.waitForFunction(() => window.__pool.replay.count() > 0 && window.__pool.model().mode === 'aim', null, { timeout: 30000 });
+      await page.evaluate(() => { const r = window.__pool.replay; r.play(undefined, 0.5); r.pause(); });
+      await page.waitForFunction(h => document.querySelector('#tablewrap').clientHeight > h + 40, before.h);
+      await page.waitForTimeout(150);
+      assert.equal((await look()).turns, 0, `393x${height}: the table did not turn for the replay`);
+      await page.evaluate(() => window.__pool.replay.stop());
+      await page.waitForFunction(h => document.querySelector('#tablewrap').clientHeight === h, before.h);
+      await page.waitForTimeout(150);
+      const after = await look();
+      assert.equal(after.turns, 0, `393x${height}: nor when it ended`);
+      assert.equal(after.rot, turned);
+    }));
   } finally { await browser.close(); await srv.close(); }
 });
