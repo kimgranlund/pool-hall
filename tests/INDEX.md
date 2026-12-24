@@ -21,7 +21,7 @@ App
 - `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
 - `preview.test.js`: the aim preview ends where the shot ends.
 - `replay.test.js`: a replay shows what live play showed, at any rate.
-- `audio.test.js`: the audio layer against a recording fake context: nothing before the first gesture, each sound at its time inside the frame, the voice cap, off and hidden, the pulse spectrum, replay repeatability, attack levels and pocket decay.
+- `audio.test.js`: the audio layer against a recording fake context: nothing before the first gesture, each sound at its time inside the frame, the voice cap, off and hidden, the pulse spectrum, replay repeatability, attack levels, pocket decay, and where contacts and rolling sit from left to right.
 - `sound-tools.test.js`: the sound tools: a rendered voice reads back through the analyser with its modes and decays, and the voice sheet and the break render.
 - `sound.test.js`: sound events: a contact's speed against the speed the shot was set up with, through both ports; the break the same through each, under the cap; a replay sounds what live play did, at any rate.
 - `shotcode.test.js`: shot links round-trip exactly and replay the shot; `VERSION` agrees with the fixture (a Kim path).

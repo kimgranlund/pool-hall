@@ -74,7 +74,7 @@ const frame = (/** @type {number} */ dt) => {
   const model = shown ?? { ...c.model(), preview: preview.paths() };
   view.render(model, GAMES[c.model().match.game], replay.example()?.power ?? c.power());
   updateControls(model);
-  audio.play((shown ?? c.model()).sounds);
+  audio.play((shown ?? c.model()).sounds, view.rotated());
 };
 
 /** @type {Hot | undefined} */

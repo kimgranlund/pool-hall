@@ -52,7 +52,7 @@ export function bindSound(port, storage = (() => { try { return localStorage; } 
         else note.textContent = 'Audio unavailable. Check browser permissions.';
         return;
       }
-      port.play({ events: [{ kind: 'strike', speed: 4, t: 0, x: .5, ids: [0] }], rolling: 0, sliding: false, playhead: 0, timeScale: 1 });
+      port.play({ events: [{ kind: 'strike', speed: 4, t: 0, x: .5, y: .5, ids: [0] }], rolling: [], sliding: false, playhead: 0, timeScale: 1 });
       note.textContent = 'Test strike · ' + vol.selectedOptions[0].textContent;
       pending = window.setTimeout(clearTest, 1200);
     };

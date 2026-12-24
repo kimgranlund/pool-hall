@@ -7,6 +7,7 @@
 // which input calls on the first pointerdown or keydown; nothing plays before it.
 
 import { createRoom } from './room.js';
+import { PAN, onScreen, panOf, rollSides } from './stage.js';
 import { RECIPES, levelOf, impacts } from './voices.js';
 
 /** @typedef {import('../contracts').SoundFrame} SoundFrame */
@@ -26,8 +27,6 @@ export const MASTER = 0.6;
 export const ROLL_LEVEL = 0.085;
 /** Sum of the balls' rolling speeds, m/s, that gives the full rolling level. */
 export const ROLL_FULL = 4;
-/** How far a sound pans left or right at the table's ends (-1 to 1 is the full field). */
-export const PAN = 0.6;
 export { KNOCK } from './voices.js';
 
 /**
@@ -41,10 +40,10 @@ export function createAudio(opts = {}) {
   });
   /** @type {AudioContextLike | null} */ let ctx = null;
   /** @type {GainNode | null} */ let master = null;
-  /** @type {GainNode | null} */ let roll = null;
+  /** the rolling noise's level on the left and on the right @type {[GainNode, GainNode] | null} */ let roll = null;
   /** @type {BiquadFilterNode | null} */ let rollFilter = null;
   let volume = opts.volume ?? 1, enabled = opts.enabled ?? true, hidden = false, scheduled = 0;
-  /** @type {{ end: number, level: number, stop: (at: number) => void }[]} */ let voices = [];
+  /** @type {{ end: number, level: number, side: number, stop: (at: number) => void }[]} */ let voices = [];
 
   /** @type {ConvolverNode | null} */ let reflections = null;
   /** @type {(() => void) | null} */ let stopRoom = null;
@@ -94,15 +93,25 @@ export function createAudio(opts = {}) {
     // rolling: looped noise through a low band-pass, its level set each frame
     const src = c.createBufferSource(); src.buffer = noise; src.loop = true;
     rollFilter = c.createBiquadFilter(); rollFilter.type = 'bandpass'; rollFilter.frequency.value = 180; rollFilter.Q.value = 0.8;
-    roll = c.createGain(); roll.gain.value = 0;
     const cloth = c.createBiquadFilter(); cloth.type = 'lowpass'; cloth.frequency.value = 660;
-    src.connect(rollFilter); rollFilter.connect(cloth); cloth.connect(roll); roll.connect(master); src.start();
+    src.connect(rollFilter); rollFilter.connect(cloth); src.start();
+    /** @param {number} pan */
+    const side = pan => {
+      const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = 0; p.pan.value = pan;
+      cloth.connect(g); g.connect(p); p.connect(/** @type {GainNode} */ (master)); return g;
+    };
+    roll = [side(-PAN), side(PAN)];
   }
 
-  /** @param {SoundEvent} e @param {number} when */
-  function voice(e, when) {
+  /** The rolling noise's levels, left and right. @param {readonly [number, number]} sides @param {number} fade s */
+  function setRoll(sides, fade) {
+    if (ctx && roll) for (let i = 0; i < 2; i++) roll[i].gain.setTargetAtTime(ROLL_LEVEL*sides[i], ctx.currentTime, fade);
+  }
+
+  /** @param {SoundEvent} e @param {number} when @param {boolean} turned */
+  function voice(e, when, turned) {
     const c = /** @type {AudioContextLike} */ (ctx);
-    const out = c.createStereoPanner(); out.pan.value = (e.x*2 - 1)*PAN;
+    const out = c.createStereoPanner(); out.pan.value = panOf(e, turned);
     // one gain for the whole voice, so a voice cut for the cap fades in 2 ms instead of clicking
     const env = c.createGain(); env.connect(out); out.connect(/** @type {GainNode} */ (master));
     if (reflections) out.connect(reflections);
@@ -117,7 +126,7 @@ export function createAudio(opts = {}) {
     // A pocket can have a second contact. The longer liner tail must finish too.
     const last = sources.reduce((a, b) => a.end >= b.end ? a : b);
     last.source.onended = () => { env.disconnect(); out.disconnect(); };
-    return { end: last.end, level: levelOf(RECIPES[e.kind], e.speed), stop: (/** @type {number} */ at) => {
+    return { end: last.end, side: onScreen(e, turned).side, level: levelOf(RECIPES[e.kind], e.speed), stop: (/** @type {number} */ at) => {
       env.gain.setTargetAtTime(0, at, 0.002);
       for (const {source} of sources) { try { source.stop(at + 0.015); } catch { /* already stopped */ } }
     } };
@@ -137,17 +146,17 @@ export function createAudio(opts = {}) {
     /** 0 to 1. @param {number} v */
     setVolume(v) { volume = Math.max(0, Math.min(1, v)); if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02); syncRoom(); },
     /** Stop every sounding voice now (a new shot, a replay stopped, sound turned off). */
-    hush() { if (ctx) for (const v of voices) v.stop(ctx.currentTime); voices = []; if (roll && ctx) roll.gain.setTargetAtTime(0, ctx.currentTime, 0.02); },
+    hush() { if (ctx) for (const v of voices) v.stop(ctx.currentTime); voices = []; setRoll([0, 0], 0.02); },
     /** The page was hidden or shown: a hidden page lets the audio hardware sleep. @param {boolean} isHidden */
     setHidden(isHidden) {
       hidden = isHidden; syncRoom(); if (!ctx) return;
       if (isHidden) { api.hush(); ctx.suspend().catch(() => {}); } else ctx.resume().catch(() => {});
     },
-    /** Schedule one frame's sound. @param {SoundFrame} f */
-    play(f) {
+    /** Schedule one frame's sound. @param {SoundFrame} f @param {boolean} [turned] the table is drawn standing upright */
+    play(f, turned = false) {
       if (!ctx || !master || !roll || !rollFilter || hidden || ctx.state !== 'running') return;
       const now = ctx.currentTime;
-      roll.gain.setTargetAtTime(enabled ? ROLL_LEVEL*Math.min(1, f.rolling/ROLL_FULL) : 0, now, 0.05);
+      setRoll(enabled ? rollSides(f.rolling, turned, ROLL_FULL) : [0, 0], 0.05);
       rollFilter.frequency.setTargetAtTime(f.sliding ? 320 : 180, now, 0.05);
       if (!enabled || !f.events.length) return;
       voices = voices.filter(v => v.end > now);
@@ -161,11 +170,11 @@ export function createAudio(opts = {}) {
           if (voices[q].level >= lv) continue;
           voices[q].stop(when); voices.splice(q, 1);
         }
-        const v = voice(e, when); if (v) { voices.push(v); scheduled++; }
+        const v = voice(e, when, turned); if (v) { voices.push(v); scheduled++; }
       }
     },
     /** For tests and the settings row. */
-    state: () => ({ unlocked: !!ctx, rate: ctx?.sampleRate, room: !!stopRoom, running: !!ctx && ctx.state === 'running', voices: voices.length, levels: voices.map(v => v.level), scheduled, enabled, volume, hidden }),
+    state: () => ({ unlocked: !!ctx, rate: ctx?.sampleRate, room: !!stopRoom, running: !!ctx && ctx.state === 'running', voices: voices.length, levels: voices.map(v => v.level), sides: voices.map(v => v.side), scheduled, enabled, volume, hidden }),
   };
   return api;
 }

@@ -44,7 +44,7 @@ export function createReplay() {
     track = createSoundTrack({ params: s.params, table: s.table, ids: s.balls.map(b => b.id) });
     // from the start every event plays, a contact at the strike's instant too; after a seek only those past the sample
     ec = 0; if (t > 0) while (ec < s.end.events.length && s.end.events[ec].t <= lastK*SAMPLE_EVERY*H + 1e-9) ec++;
-    if (t === 0) { const c = s.balls.find(b => b.id === 0); if (c) track.strike(s.strike?.miscue ?? false, s.strike?.V ?? Math.hypot(c.vx, c.vy), c.x); }
+    if (t === 0) { const c = s.balls.find(b => b.id === 0); if (c) track.strike(s.strike?.miscue ?? false, s.strike?.V ?? Math.hypot(c.vx, c.vy), c.x, c.y); }
   };
   const draw = () => {
     if (!tape) return;

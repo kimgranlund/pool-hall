@@ -124,10 +124,10 @@ export function soundDesign() {
     } else if (button === room) {
       room.textContent = 'Stop room';
     } else if (motion) {
-      frame.rolling = v;
+      frame.rolling.push({x: Number(pan.value), y: .5, speed: v});
       frame.sliding = key === 'slide';
     } else {
-      frame.events.push({kind, speed: v, t: 0, x: Number(pan.value), ids: [ball], depth: key === 'occupied' ? 1 : 0});
+      frame.events.push({kind, speed: v, t: 0, x: Number(pan.value), y: .5, ids: [ball], depth: key === 'occupied' ? 1 : 0});
     }
     // The first gesture can return before the browser starts the audio clock.
     if (audio.state().hidden) audio.setHidden(false);

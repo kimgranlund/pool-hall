@@ -45,7 +45,7 @@ for (const [name, mk] of Object.entries(ports)) {
       assert.ok(hit, 'a ball contact sounds');
       assert.ok(Math.abs(hit.speed - launch)/launch < 0.02, `V ${V}: ${hit.speed.toFixed(3)} m/s against a launch of ${launch.toFixed(3)}`);
       assert.deepEqual(hit.ids.slice().sort(), [0, 1]);
-      assert.ok(Math.abs(hit.x - (1 + R)/L) < 0.01, `pan ${hit.x}`);
+      assert.ok(Math.abs(hit.x - (1 + R)/L) < 0.01 && Math.abs(hit.y - 0.5) < 1e-6, `at ${hit.x}, ${hit.y}`);
       assert.equal(s[0].kind, 'strike'); assert.equal(s[0].t, 0); assert.equal(s[0].speed, V);
     }
   });
@@ -159,7 +159,7 @@ test('sound: the 9-ball break sounds through the worker port as through this thr
   // the worker's samples are float32, so its speeds agree to float32 rounding
   eb.forEach((e, i) => assert.ok(Math.abs(e.speed - ea[i].speed) <= 1e-4*Math.max(1, ea[i].speed), `${e.kind} ${e.speed} vs ${ea[i].speed}`));
   // each sound plays in the frame whose play passed its time: none sounds before its frame, none later
-  assert.ok(a.some(f => f.rolling > 0), 'the balls roll');
+  assert.ok(a.some(f => f.rolling.length > 0), 'the balls roll');
   for (const fr of [a, b]) {
     let prev = 0;
     for (const f of fr) {
@@ -204,10 +204,11 @@ test('sound: a replay sounds a contact at the strike\'s instant, as live play do
 
 test('sound: a fast replay keeps only the louder contacts, and a very slow one mutes the rolling', () => {
   const ball = PP.makeBall(1, 1, 0.5); ball.vx = 1; ball.wy = 1/R;
-  const ev = [{ kind: 'ball', t: 0.1, speed: 0.1, x: 0.5, ids: [1, 2] }, { kind: 'ball', t: 0.2, speed: 2, x: 0.5, ids: [1, 3] }];
+  const ev = [{ kind: 'ball', t: 0.1, speed: 0.1, x: 0.5, y: 0.5, ids: [1, 2] }, { kind: 'ball', t: 0.2, speed: 2, x: 0.5, y: 0.5, ids: [1, 3] }];
   assert.equal(soundFrame(ev, [ball], P, 1, 0).events.length, 2);
   assert.deepEqual(soundFrame(ev, [ball], P, 3, 0).events.map(e => e.speed), [2]);
   assert.ok(ev.filter(e => e.speed >= FAST_MIN).length === 1);
-  assert.ok(soundFrame([], [ball], P, 1, 0).rolling > 0.99);
-  assert.equal(soundFrame([], [ball], P, 0.2, 0).rolling, 0);
+  assert.ok(soundFrame([], [ball], P, 1, 0).rolling[0].speed > 0.99);
+  assert.deepEqual(soundFrame([], [ball], P, 1, 0).rolling, [{ x: 1/L, y: 0.5/W, speed: 1 }]);
+  assert.deepEqual(soundFrame([], [ball], P, 0.2, 0).rolling, []);
 });

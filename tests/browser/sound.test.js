@@ -102,3 +102,21 @@ test('sound: pool hall ambience is opt-in, remembered, and confined to welcome a
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('sound: left and right follow the screen when the table stands upright', async () => {
+  const srv = await serve(), browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  try {
+    // the cue ball starts at the middle of the head string: left of centre on a flat table, centred on a turned one
+    for (const [viewport, turned, side] of [[{ width: 1300, height: 900 }, false, -0.5], [{ width: 390, height: 844 }, true, 0]]) {
+      const page = await browser.newPage({ viewport });
+      await page.goto(srv.url); await page.waitForSelector('.ball[data-id="0"]');
+      await page.evaluate(() => window.__pool.ai.setLevel(null));
+      assert.equal(await page.evaluate(() => !!document.querySelector('#table[data-rot]')), turned);
+      for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Space');
+      const strike = await (await page.waitForFunction(() => { const s = window.__pool.audio.state().sides; return s.length ? s : null; })).evaluate(s => s[0]);
+      assert.ok(Math.abs(strike - side) < 0.05, `${viewport.width} px: the stroke at ${strike}`);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
