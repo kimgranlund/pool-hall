@@ -6,6 +6,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `serve.js`: the static server the suites and the profilers load the page from.
 - `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
+- `record.test.js`: Player 1's record page: empty, after a won rack and a reload, narrowed by opponent, on a 320 px phone.
 - `savedgame.test.js`: a match, its opponent and its table come back after a reload; a shot link leaves the saved game alone; the rails, castings and ball set come back too.
 - `smoke.test.js`: the opening break of every game: no page errors, the referee answers, every ball is drawn in place.
 - `controls.test.js`: the on-table drags by held modifier, keys, undo and redo, settings.

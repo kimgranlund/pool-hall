@@ -497,8 +497,11 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 /* settings: Thumb geometry (docs/geometry.md). A 36 px panel with 24 px padding; the rows sit in inset lists whose 12 px
    corner is the panel's less its padding, so they nest concentric. Controls are 48 px pills; the shared Tabs track
    extends each hit area to 44 px. */
-#settings,#lessonlist{width:min(760px,94vw);max-height:88vh}
-#lessonlist{width:min(480px,94vw);max-height:88dvh}
+#settings,#lessonlist,#recordpage{width:min(760px,94vw);max-height:88vh}
+#lessonlist,#recordpage{width:min(480px,94vw);max-height:88dvh}
+#recordpage thead th{white-space:normal;vertical-align:bottom}
+#recordpage tbody :is(th,td){padding-block:6px}
+#recordpage #recordgames{margin-top:var(--group-gap)}
 #lessonlist .set{grid-template-columns:minmax(0,1fr) auto}
 html:has(#settings[open]){overflow:hidden}
 #settings .rating{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}

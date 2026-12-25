@@ -255,6 +255,7 @@
    <div class="set" id="p2wrap"><label for="p2"><span id="p2label">Player 2</span><small id="p2hint">Choose a person or a computer opponent. <span class="match-now">The computer can take its turn while Settings is open.</span></small></label><span class="ui-select"><select class="ui-select__input" id="p2" aria-labelledby="p2label" aria-describedby="p2hint"><option value="">Person</option><option value="club">Club</option><option value="strong">Strong</option><option value="pro">Pro</option></select></span></div>
    <div class="set" id="goalwrap" hidden><label for="goal"><span id="goallabel">Points per game</span><small id="goalhint">Set the target for each game. <span class="match-now">Changing it restarts the match.</span></small></label><span class="ui-select"><select class="ui-select__input" id="goal" aria-labelledby="goallabel" aria-describedby="goalhint"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></span><small id="goalnote" class="length-note" role="status"></small></div>
    <div class="set"><label for="lessonsbtn">Practice<small>Choose a lesson or play through all six.</small></label><button type="button" id="lessonsbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Lessons</button></div>
+   <div class="set"><label for="recordbtn">Your record<small>Wins, best runs and drill scores for Player 1.</small></label><button type="button" id="recordbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Open</button></div>
    <div class="set"><div class="loginfo">Game log<small id="loghint">Includes up to 500 recent shots from this visit and available replay links.</small></div><button id="logbtn" aria-describedby="loghint" type="button" class="ui-button" data-variant="secondary">Copy game log</button></div>
    </div>
    <p id="lognote" class="xpline ui-status-message" role="status" hidden></p>
@@ -338,6 +339,27 @@
   <h3>Start from a lesson</h3>
   <div class="rows" id="lessonitems"></div>
   <p id="lessonwait" role="status" class="xpline" hidden>Wait for the balls to stop.</p>
+ </div>
+</dialog>
+<dialog id="recordpage" class="ui-dialog" data-variant="sheet" aria-labelledby="recordtitle">
+ <div class="sethead ui-panel" data-variant="header"><h2 id="recordtitle">Your record</h2><button id="recordback" type="button" class="ui-button" data-variant="secondary">Back</button></div>
+ <div class="setbody ui-panel" data-variant="body">
+  <div class="rows">
+   <div class="set"><label for="recordagainst">Against</label><span class="ui-select"><select class="ui-select__input" id="recordagainst"><option value="all">Everyone</option><option value="person">Person</option><option value="club">Club</option><option value="strong">Strong</option><option value="pro">Pro</option></select></span></div>
+  </div>
+  <p id="recordsum" class="xpline" role="status"></p>
+  <table class="ui-table" data-variant="stats" id="recordgames" aria-label="Results by game">
+   <thead><tr><th scope="col" aria-label="Game"></th><th scope="col" class="h">Won</th><th scope="col" class="h">Lost</th><th scope="col" class="h">Best run</th><th scope="col" class="h">Break and runs</th></tr></thead>
+   <tbody></tbody>
+  </table>
+  <div id="recorddrillset">
+   <h3>Drills</h3>
+   <table class="ui-table" data-variant="stats" id="recorddrills" aria-label="Drill results">
+    <thead><tr><th scope="col" aria-label="Drill"></th><th scope="col" class="h">Sets</th><th scope="col" class="h">Best score</th><th scope="col" class="h">Best streak</th></tr></thead>
+    <tbody></tbody>
+   </table>
+  </div>
+  <p id="recordnote" class="xpline"></p>
  </div>
 </dialog>
 <!-- The write-up lives in doc.html only; it is loaded here so the page reads as one. -->

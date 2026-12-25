@@ -9,6 +9,7 @@ import { bindPanel } from './panel.js';
 import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
+import { bindRecord } from './record.js';
 import { bindFinish } from './finish.js';
 import { bindOnboarding } from './onboarding.js';
 import { bindAdvice } from './advice.js';
@@ -122,6 +123,7 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   bindFinish(view);
   bindPlayer(view);
   const updateReplay = bindReplay(replay, () => c.model().mode === 'aim');
+  bindRecord(view, () => /** @type {any} */ (window).__pool?.record());
   bindLog(() => /** @type {any} */ (window).__pool?.log);
   if (flow) bindOnboarding(c, view, sh, flow);
   const updateAdvice = bindAdvice(view, sh, advice);

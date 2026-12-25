@@ -15,6 +15,7 @@ folder disagree.
 - `cues.js`: the cue rack: whole cues, the four slots they fill, which slot a stroke uses (the jump zone), each cue's metrics, and the experience points that unlock it.
 - `gamelog.js`: the game log: recent shots of this visit (who, stroke, call, result, foul, rules text, the computer's plan, a replay link), as text to copy from Settings.
 - `progress.js`: experience points: what earns them (`XP`, `featsOf`), the profile saved on the device with the cue racks, and the live profile the controller reports each shot to (undo and redo by shot tag).
+- `record.js`: Player 1's record (`poolhall.record`): racks and matches won and lost, best runs and break and runs by game and opponent, and each drill's best set; undo and redo by shot tag.
 - `savedgame.js`: the game in progress kept between visits (`poolhall.game`): the table at rest, the match, pockets, cloth and Player 2, checked whole before it is put back.
 - `onboarding.js`: the first-run onboarding: the lesson the player is on, the lessons passed, misses on this step (hint and Show me example after three), where the page opens (welcome, resume or nothing), and the `poolhall.onboarding` record.
 - `ai-worker.js`: the AI worker's entry: evaluates a batch of candidate strokes.
