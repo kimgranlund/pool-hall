@@ -18,6 +18,7 @@ Rules and matches
 
 App
 - `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call, lesson feedback, Show me examples and Undo after leaving lessons.
+- `record.test.js`: Player 1's record: what a shot adds, by opponent, undo and redo, two tabs, unreadable saves.
 - `savedgame.test.js`: the game kept between visits: what is saved and when, every game back exactly, bad saves refused, and the saved shapes pinned to `GAME_VERSION`.
 - `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
 - `preview.test.js`: the aim preview ends where the shot ends.

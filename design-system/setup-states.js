@@ -166,6 +166,7 @@ const play = [
   setting('play', 'play-drill', 'Drill selected', '#game', 'A solo drill hides the race, points and Player 2 settings.', ({ change }) => change('#game', 'drill:lineup')),
   setting('play', 'play-computer', 'Computer opponent', '#p2', 'Choose Person or a computer level for Player 2. The computer can take its turn while Settings is open.', ({ change }) => change('#p2', 'strong')),
   setting('play', 'lesson-list', 'Lessons', '#lessonlist', 'Start from Aim or choose a lesson. Completed lessons keep their progress. Back returns to Play.', ({ click }) => click('#lessonsbtn')),
+  setting('play', 'record-page', 'Your record', '#recordpage', 'Player 1’s racks, best runs and drill sets, kept on this device. Choose an opponent to narrow the results. Back returns to Play.', ({ click }) => click('#recordbtn')),
   gameLog(true), gameLog(false)
 ];
 

@@ -44,6 +44,10 @@
   `poolhall.game`: the profile adds up across tabs, while a table can only be replaced, so the tab played last wins.
   It is saved at rest, so closing the page while the balls roll brings back the table before that stroke, as Undo
   would. Undo steps and replays are not kept (a tape is 1 to 5 MB).
+- Player 1's record (`record.js`, Kim, 2026-12-25) has its own key, not a place in the profile: the profile sums both
+  seats for the cue unlocks, and a new field there would make every saved profile another version. A result goes to the
+  opponent at the table when the shot settles. It starts empty: the profile's older wins do not say which game or who
+  against. `main.js` hands the controller the profile with the record behind it, so both follow the same shot tags.
 - The aim and cue angle lessons pass in the controller, before any stroke (`lessonTick`), since the rules never see
   the aim or the cue angle. Aim passes when the guide's object-ball direction (throw included, `contact`) carries the
   whole ball through the marked pocket's mouth (`sendsInto`) for `AIM_HOLD` seconds. The aim preview the spec names

@@ -8,6 +8,7 @@ import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod 
 import { installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
 import { createTrays } from './tray.js';
 import { callLessonHint, createOnboardingView } from './onboarding.js';
+import { renderRecord } from './record.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -363,6 +364,8 @@ export function createView(els) {
       }
       ob.render(m);
     },
+    /** Player 1's record page, drawn on demand. */
+    renderRecord,
     /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap (and letting go of every cap), the setup pick. */
     onboarding: {
       callLessonHint,

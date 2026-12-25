@@ -9,6 +9,7 @@ import { createGameLog } from './app/gamelog.js';
 import { encodeShot } from './app/shotcode.js';
 import { createPreview } from './app/preview.js';
 import { PROFILE_KEY, createProgress } from './app/progress.js';
+import { createRecord } from './app/record.js';
 import { createSavedGame } from './app/savedgame.js';
 import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES } from './rules/index.js';
@@ -37,11 +38,17 @@ const storage = (() => { try { return window.localStorage; } catch { return null
 const hadProfile = (() => { try { return storage?.getItem(PROFILE_KEY) != null; } catch { return false; } })();
 // the computer seat earns nothing: only a human player's shots and wins count
 const progress = createProgress({ storage, earns: seat => seat === 0 || ai.level() == null });
+// Player 1's wins and best runs; undo takes a shot out of both the profile and the record
+const record = createRecord({ storage, opponent: () => ai.level() ?? 'person' });
+const scored = { ...progress,
+  shot: (/** @type {Parameters<typeof progress.shot>} */ ...a) => { progress.shot(...a); record.shot(...a); },
+  undo: (/** @type {number} */ tag) => { progress.undo(tag); record.undo(tag); },
+  redo: (/** @type {number} */ tag) => { progress.redo(tag); record.redo(tag); } };
 // the first-run lessons' record: the controller reports passes and misses, input opens the screens
 const onboarding = createOnboarding({ storage });
 // the game in progress, put back when the page opens again
 const savedGame = createSavedGame({ storage });
-const c = createController({ game: 'nine', sim, progress, onboarding, loadouts: progress.loadouts() ?? undefined,
+const c = createController({ game: 'nine', sim, progress: scored, onboarding, loadouts: progress.loadouts() ?? undefined,
   onSettled: s => {
     const computer = s.seat === 1 && ai.level() != null, p = computer ? ai.lastPlan() : null;
     log.add(s, { by: computer ? `computer (${ai.level()})` : s.before.players[s.seat].name, plan: p ? { shot: p.tag.shot, p: p.tag.p, value: Math.round(p.value*1000)/1000 } : null });
@@ -119,7 +126,7 @@ openHash(); addEventListener('hashchange', openHash);
   preview: { setLength: preview.setLength, length: preview.length, kind: preview.kind, current: preview.current, paths: () => replay.state().active ? null : preview.paths() },
   replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
-  progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
+  record: record.read, progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
   onboarding: { state: onboarding.state, missed: onboarding.missed, open: onboarding.open, view: view.onboarding },
   toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y),
   log: { shots: log.shots, text: () => log.text({ at: new Date().toISOString(), players: c.model().match.players.map((p, i) => i === 1 && ai.level() != null ? `computer (${ai.level()})` : p.name) }) } };
