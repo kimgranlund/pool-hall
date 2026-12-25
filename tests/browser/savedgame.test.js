@@ -45,3 +45,23 @@ test('saved game: a match comes back after a reload with its opponent and table,
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('saved finish: the rails, castings and ball set come back after a reload, and a value that no longer exists is skipped', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 1300, height: 900 } })).newPage();
+    const errors = []; page.on('pageerror', e => errors.push(e.message));
+    const shown = () => page.evaluate(() => [...['railfin', 'metal', 'set'].map(id => document.getElementById(id).value), ...['rail', 'metal'].map(k => document.querySelector(`[data-${k}]`).dataset[k])]);
+    await openTable(page, srv.url);
+    await page.click('#settingsbtn');
+    for (const [id, v] of [['railfin', 'black'], ['metal', 'nickel'], ['set', 'traditional']]) { await settingTab(page, '#' + id); await page.selectOption('#' + id, v); }
+    const picked = ['black', 'nickel', 'traditional', 'black', 'nickel'];
+    assert.deepEqual(await shown(), picked);
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]');
+    assert.deepEqual(await shown(), picked, 'kept, in Settings and on the table');
+    await page.evaluate(() => localStorage.setItem('poolhall.finish', '{"railfin":"oak","metal":"nickel","set":7}'));
+    await page.reload(); await page.waitForSelector('.ball[data-id="0"]');
+    assert.deepEqual(await shown(), ['walnut', 'nickel', 'aramith', 'walnut', 'nickel'], 'only the value that still exists');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
