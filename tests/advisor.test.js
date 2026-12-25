@@ -1,0 +1,73 @@
+// Ask a pro: the answer is the pro level's own plan for the table, it never touches the player's stroke, and it goes
+// away when the table changes.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as PP from '../src/physics/index.js';
+import { createController } from '../src/app/controller.js';
+import { createAdvisor } from '../src/app/ai/advisor.js';
+import { evalLocal } from '../src/app/ai/pool.js';
+import { playOut } from '../src/app/ai/evaluate.js';
+
+const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
+const corner = table.pockets.find(p => p.kind === 'corner' && p.x > P.L/2 && p.y > P.W/2);
+
+/** A 9-ball table mid-rack, Player 1 to shoot. */
+function setUp(over = {}, spec = [[0, corner.mx - 1.0, corner.my - 0.5], [1, corner.mx - 0.45, corner.my - 0.25], [5, 0.6, 1.0], [9, 1.2, 0.3]]) {
+  const c = createController({ game: 'nine', seed: 1 }), s = c.snapshot();
+  c.restore({ ...s, balls: spec.map(([id, x, y]) => PP.makeBall(id, x, y)), match: { ...s.match, brk: false, inHand: 'none', turn: 0, ...over } });
+  return c;
+}
+const settled = async a => { while (a.state().phase === 'thinking') await new Promise(r => setTimeout(r, 5)); return a.state(); };
+
+test('ask a pro: an easy 1 is a pot, its path ends in the called pocket, and the stroke as set is untouched', async () => {
+  const c = setUp(); c.setAim(1); c.setTip(0.1, 0.2); c.setPull(0.1);
+  const before = structuredClone(c.model().stroke), a = createAdvisor(c, { evalBatch: evalLocal });
+  assert.equal(a.ask(), true); assert.equal(a.state().phase, 'thinking');
+  const { advice } = await settled(a);
+  assert.ok(advice.kind === 'pot' && advice.ball === 1 && advice.place === null, JSON.stringify({ ...advice, paths: 0 }));
+  assert.deepEqual(c.model().stroke, before);
+  assert.equal(advice.paths.objId, 1);
+  const m = c.model(), { st, balls } = playOut({ params: m.params, table: m.table, balls: m.balls, match: m.match }, m.balls.map(PP.cloneBall), { ...advice, theta: 0 }, { ball: 1, pocket: advice.pocket });
+  assert.ok(st.turn === 0 && balls.find(b => b.id === 1).pocket === advice.pocket, st.msg);
+  assert.ok(advice.power > 0 && advice.power <= 1 && advice.launch > 0);
+});
+
+test('ask a pro: asking again hides the answer, and a third time shows the same one without a new search', async () => {
+  const c = setUp(); let batches = 0;
+  const a = createAdvisor(c, { evalBatch: (s, t) => { batches++; return evalLocal(s, t); } });
+  a.ask(); const first = (await settled(a)).advice, n = batches;
+  a.ask(); assert.equal(a.state().phase, 'idle'); a.tick();
+  a.ask(); assert.equal(a.state().advice, first); assert.equal(batches, n);
+});
+
+test('ask a pro: aiming keeps the answer; a stroke, or another table, drops it, even while thinking', async () => {
+  const c = setUp(), a = createAdvisor(c, { evalBatch: evalLocal });
+  a.ask(); await settled(a);
+  c.setAim(2); c.setElevation(40); a.tick(); assert.equal(a.state().phase, 'ready');   // 40 degrees picks up the jump cue
+  c.setElevation(0); c.setPull(0.1); c.fire(); a.tick(); assert.equal(a.state().phase, 'idle');
+  assert.equal(a.ask(), false, 'balls moving');
+
+  const d = setUp(), b = createAdvisor(d, { evalBatch: evalLocal });
+  b.ask(); d.setPockets('tight' in PP.POCKETS ? 'tight' : Object.keys(PP.POCKETS).find(k => k !== 'regulation')); b.tick();
+  assert.equal(b.state().phase, 'idle');
+  await new Promise(r => setTimeout(r, 3000)); assert.equal(b.state().phase, 'idle', 'a late answer for the old table stays away');
+});
+
+test('ask a pro: with ball in hand it says where the cue ball goes, and moving the ball there keeps the answer', async () => {
+  const c = setUp({ inHand: 'anywhere' }), a = createAdvisor(c, { evalBatch: evalLocal });
+  a.ask(); const { advice } = await settled(a);
+  assert.ok(advice.place && advice.paths.cue[0][0] === advice.place[0]);
+  const [x, y] = c.cuePos(); assert.ok(c.beginPlace(x, y)); c.dragCue(...advice.place); c.endPlace();
+  assert.deepEqual(c.cuePos(), advice.place);
+  a.tick(); assert.equal(a.state().phase, 'ready');
+});
+
+test('ask a pro: no answer on the computer\'s turn or in a drill, and a failed search says so', async () => {
+  const c = setUp({ turn: 1 });
+  assert.equal(createAdvisor(c, { evalBatch: evalLocal, person: s => s === 0 }).ask(), false);
+  c.newGame('drill', undefined, { drill: 'stop' });
+  assert.equal(createAdvisor(c, { evalBatch: evalLocal }).ask(), false);
+  const a = createAdvisor(setUp(), { evalBatch: () => Promise.reject(new Error('planted')) });
+  const warn = console.warn; console.warn = () => {};
+  try { a.ask(); assert.equal((await settled(a)).phase, 'failed'); } finally { console.warn = warn; }
+});
