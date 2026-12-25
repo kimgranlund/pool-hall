@@ -594,6 +594,8 @@
 <tr><td>Aiming at the ghost ball pockets most cut layouts; throw costs the rest</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>match.test.js</code></td></tr>
 </tbody></table></div>
 
+<p>The game in progress is saved on the device each time the balls stop, with its pockets, cloth and opponent, and is back on the table at the next visit. Closing the page while the balls roll brings back the table before that stroke. Undo steps and replays are not kept.</p>
+
 <h4 id="lessons">First-run lessons: six drills of one shot</h4>
 <p>A first visit opens a welcome, then six lessons, then a shelf to pick the game, the opponent and the race. Each lesson is a drill of one attempt on a fixed layout, with a pass test in place of a score. A miss lays it out again; a pass shows Done for a second and opens the next. Skip goes straight to the shelf, and a player who already has a saved profile is never sent through it.</p>
 <div class="scroll"><table class="facts">
@@ -618,7 +620,7 @@
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
-<p class="take">Every change runs <span data-fig="n-total">483</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
+<p class="take">Every change runs <span data-fig="n-total">484</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
 
 <h3 id="suite">What runs on every change <span class="tag k">known</span></h3>
 <div class="scroll"><table class="facts">
@@ -633,9 +635,9 @@
 <tr><td>Controller</td><td class="n"><span data-fig="n-controller">71</span></td><td></td></tr>
 <tr><td>Input</td><td class="n"><span data-fig="n-input">46</span></td><td></td></tr>
 <tr><td>Shot worker</td><td class="n"><span data-fig="n-shot">16</span></td><td></td></tr>
-<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">67</span></td><td>Which layer may import which</td></tr>
+<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">68</span></td><td>Which layer may import which</td></tr>
 </tbody></table></div>
-<p><span data-fig="n-browser">79</span> browser tests drive the real page:</p>
+<p><span data-fig="n-browser">80</span> browser tests drive the real page:</p>
 <ul>
 <li><b>Shots and replays:</b> shots run in the worker with short main-thread frames; a replay plays the last shot back and its keys work; a shared shot link replays the same shot in a fresh page.</li>
 <li><b>Aim preview:</b> drawn from its paths, it ends where the balls really stop, and the Settings choice switches it off.</li>
