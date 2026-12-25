@@ -618,7 +618,7 @@
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
-<p class="take">Every change runs <span data-fig="n-total">483</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
+<p class="take">Every change runs <span data-fig="n-total">484</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
 
 <h3 id="suite">What runs on every change <span class="tag k">known</span></h3>
 <div class="scroll"><table class="facts">
@@ -633,7 +633,7 @@
 <tr><td>Controller</td><td class="n"><span data-fig="n-controller">71</span></td><td></td></tr>
 <tr><td>Input</td><td class="n"><span data-fig="n-input">46</span></td><td></td></tr>
 <tr><td>Shot worker</td><td class="n"><span data-fig="n-shot">16</span></td><td></td></tr>
-<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">67</span></td><td>Which layer may import which</td></tr>
+<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">68</span></td><td>Which layer may import which</td></tr>
 </tbody></table></div>
 <p><span data-fig="n-browser">79</span> browser tests drive the real page:</p>
 <ul>
@@ -826,9 +826,9 @@
 <p>Inside a substep, motion follows the closed-form solutions for sliding and rolling, so there is no Euler drift. Impact times are solved as a quadratic at constant velocity; at 10 m/s a ball moves 5 mm per substep, under a fifth of its radius, so nothing tunnels. It is now the reference the tests and golden runs hold the second solver to, and the second solver runs live play.</p>
 <div class="glance">
 <div><b><span data-fig="t-break-play">6.3</span> s</b><span>of play in a 15-ball break at an 8 m/s cue, sampled every 2 ms as live play runs it</span></div>
-<div><b><span data-fig="t-break-ms">160</span> ms</b><span>to compute it in Node during a recorded <code>npm run docs</code> run</span></div>
-<div><b><span data-fig="t-break-share">3</span>%</b><span>of the frame budget on average</span></div>
-<div><b><span data-fig="t-break-worst">15</span> ms</b><span>the worst 60 Hz frame</span></div>
+<div><b><span data-fig="t-break-ms">120</span> ms</b><span>to compute it in Node during a recorded <code>npm run docs</code> run</span></div>
+<div><b><span data-fig="t-break-share">2</span>%</b><span>of the frame budget on average</span></div>
+<div><b><span data-fig="t-break-worst">13</span> ms</b><span>the worst 60 Hz frame</span></div>
 </div>
 <p>Timings depend on the machine and are recorded, not checked.</p>
 

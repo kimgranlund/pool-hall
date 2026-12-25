@@ -174,6 +174,11 @@
   20 games: under the planning error the soft breaks scored higher, and it stays in the search for the table to decide. Not handled: the score (a ball near a player who needs one more is valued as at
   0 to 7), and which pocket to choose (always the first).
 
+- Ask a pro (`src/app/ai/advisor.js`, Kim, 2026-12-25) shows a shot and never plays or sets it: the player keeps their own aim,
+  spin, power and call, so the shot stays theirs. It is the `pro` level's plan, struck exactly, from the player's own
+  cue. The search starts from one fixed seed, so a table always gets the same answer and asking twice is not a second
+  opinion. Not offered in drills or lessons: the search does not know their rings and marked pockets.
+
 ## Traps
 
 - `src/app/shotcode.js` is a Kim path (`docs/merging.md`). Anything that moves where a link's balls stop needs a
