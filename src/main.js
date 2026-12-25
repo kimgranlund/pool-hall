@@ -9,6 +9,7 @@ import { createGameLog } from './app/gamelog.js';
 import { encodeShot } from './app/shotcode.js';
 import { createPreview } from './app/preview.js';
 import { PROFILE_KEY, createProgress } from './app/progress.js';
+import { createSavedGame } from './app/savedgame.js';
 import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES } from './rules/index.js';
 import { createView } from './view/index.js';
@@ -38,6 +39,8 @@ const hadProfile = (() => { try { return storage?.getItem(PROFILE_KEY) != null; 
 const progress = createProgress({ storage, earns: seat => seat === 0 || ai.level() == null });
 // the first-run lessons' record: the controller reports passes and misses, input opens the screens
 const onboarding = createOnboarding({ storage });
+// the game in progress, put back when the page opens again
+const savedGame = createSavedGame({ storage });
 const c = createController({ game: 'nine', sim, progress, onboarding, loadouts: progress.loadouts() ?? undefined,
   onSettled: s => {
     const computer = s.seat === 1 && ai.level() != null, p = computer ? ai.lastPlan() : null;
@@ -69,6 +72,7 @@ const ai = createDriver(c, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 
 const frame = (/** @type {number} */ dt) => {
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
+  savedGame.watch(c.model(), ai.level(), c.snapshot);
   const shown = replay.frame(c.model(), dt);
   if (!shown) { ai.tick(); preview.update(c, performance.now()); }   // both wait while a replay plays
   const model = shown ?? { ...c.model(), preview: preview.paths() };
@@ -86,9 +90,12 @@ function start(data) {
   // v 4: the match state gained race, run, clean, drill and player stats; an older payload is dropped, not restored
   const d = /** @type {{ v?: number, snap?: Snapshot, ai?: import('./app/ai/plan.js').Level | null, cues?: [import('./contracts').CueLoadout, import('./contracts').CueLoadout] } | null} */ (data);
   if (d && d.v === 4 && d.cues) { try { c.setLoadouts(d.cues); } catch { /* a cue that no longer exists: keep the defaults */ } }
+  // a hot reload carries the live table; any other load puts back the game saved on this device
+  const saved = d ? null : savedGame.load();
   if (d && d.v === 4 && d.snap) c.restore(d.snap);
-  // Player 2 is a strong computer unless a hot reload carries another choice (null: a human)
-  ai.setLevel(d && 'ai' in d && d.ai !== undefined ? d.ai : DEFAULT_P2);
+  else if (saved) { c.restore(saved.snap); progress.setRackBase(progress.xp() - saved.rackXp); }
+  // Player 2 is a strong computer unless a hot reload or the saved game carries another choice (null: a human)
+  ai.setLevel(d && 'ai' in d && d.ai !== undefined ? d.ai : saved ? saved.level : DEFAULT_P2);
   new ResizeObserver(() => view.resize()).observe(wrap);
   let lastT = performance.now();
   /** @param {number} now */

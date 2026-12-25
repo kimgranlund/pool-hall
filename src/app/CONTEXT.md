@@ -40,6 +40,10 @@
   profile is versioned counts merged across tabs (`progress.js`), and a lesson step is neither a count nor something
   two tabs should add up. The page opens the welcome only with no profile and no record (`entry`), so a player from
   before the flow existed is not sent through it. A pass is kept even if the stroke is undone: the player did it once.
+- The game in progress survives closing the page (Kim, 2026-12-25). `savedgame.js` keeps it under its own key,
+  `poolhall.game`: the profile adds up across tabs, while a table can only be replaced, so the tab played last wins.
+  It is saved at rest, so closing the page while the balls roll brings back the table before that stroke, as Undo
+  would. Undo steps and replays are not kept (a tape is 1 to 5 MB).
 - The aim and cue angle lessons pass in the controller, before any stroke (`lessonTick`), since the rules never see
   the aim or the cue angle. Aim passes when the guide's object-ball direction (throw included, `contact`) carries the
   whole ball through the marked pocket's mouth (`sendsInto`) for `AIM_HOLD` seconds. The aim preview the spec names
@@ -184,4 +188,6 @@
 - The profile (`progress.js`) stores counts, never points, under `poolhall.profile` with a version `v`. A change to its
   shape bumps `PROFILE_VERSION`; an unreadable profile is backed up to `poolhall.profile.bak`, never just overwritten.
   Who earns is fixed at the stroke (`progress.earning()`), so the computer seat never earns, even if Player 2 changes mid-shot.
+- A change to the shape of `Snapshot`, `MatchState`, `DrillState` or `BallState` needs a bump of `GAME_VERSION` in
+  `savedgame.js`, or a game saved before the change comes back half read. `tests/savedgame.test.js` pins the shapes.
 - The computer player's browser test can time out on a loaded machine; the `verify` skill says what to do.
