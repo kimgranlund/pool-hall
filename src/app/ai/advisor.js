@@ -1,0 +1,97 @@
+// Ask a pro: works out the shot the pro computer would play from the table as it stands, for the person at the table.
+// It only reads the controller: the player's aim, spin, power and call stay as they are, and the player strikes.
+// The search is the computer player's own (plan.js, level 'pro'), with the shooter's cue. A change to the table drops
+// the answer; the same table always gets the same answer (one seed), so hiding it and asking again costs nothing.
+
+import { centreBallSpeed, cloneBall, withCueBuild } from '../../physics/index.js';
+import { seeded } from '../../rng.js';
+import { PULL_MAX } from '../controller.js';
+import { buildIn, slotFor } from '../cues.js';
+import { previewPaths } from '../preview.js';
+import { pullFor } from './driver.js';
+import { plan } from './plan.js';
+
+/** @typedef {import('../../contracts').Seat} Seat */
+/** @typedef {import('./driver.js').Controller} Controller */
+/** @typedef {import('./plan.js').Tag} Tag */
+/**
+ * The pro's shot. kind: played to pot, to leave the other player nothing, or to open the rack. shot: which way (a one-pocket
+ * `move` is a safety). ball and pocket: the call, null where the shot has none. at: where the cue ball is struck from;
+ * place: the same spot when it must first be put there (ball in hand), else null. power: fraction of the strongest
+ * stroke. launch: cue-ball speed with a centre hit, m/s. paths: the cue ball and the first ball it hits, struck exactly.
+ * @typedef {{ kind: 'pot' | 'safety' | 'break', shot: Tag['shot'], ball: number | null, pocket: number | null,
+ *   at: [number, number], place: [number, number] | null, phi: number, a: number, b: number, V: number, power: number, launch: number,
+ *   paths: import('../../contracts').PreviewPaths }} Advice
+ */
+/** idle: nothing asked, or hidden; failed: the search threw. @typedef {{ phase: 'idle' | 'thinking' | 'failed', advice: null } | { phase: 'ready', advice: Advice }} AdvisorState */
+
+/** @type {AdvisorState} */ const IDLE = Object.freeze({ phase: 'idle', advice: null });
+
+/**
+ * @param {Controller} c
+ * @param {{ evalBatch: import('./plan.js').EvalBatch, person?: (seat: Seat) => boolean, seed?: number }} opts
+ *   person: whether a person shoots from that seat (the computer's own turns take no questions)
+ */
+export function createAdvisor(c, opts) {
+  const person = opts.person ?? (() => true), seed = opts.seed ?? 2026;
+  /** @type {AdvisorState} */ let state = IDLE;
+  /** The table `state` or `kept` is about. */ let about = '';
+  /** The answer for that table, kept while hidden. @type {Advice | null} */ let kept = null;
+  let gen = 0;
+
+  /** The cue a level stroke is played with now, whatever cue angle is set. @param {ReturnType<Controller['model']>} m */
+  const cueFor = m => buildIn(m.loadouts[m.match.turn], slotFor({ brk: m.match.brk, game: m.match.game, elevationDeg: 0 }));
+  /** Everything the answer rests on. With ball in hand the pro picks the spot, so moving the cue ball changes nothing. */
+  const key = () => {
+    const m = c.model(), free = m.match.inHand !== 'none';
+    return JSON.stringify([{ ...m.match, msg: '' }, m.balls.map(b => free && b.id === 0 ? 0 : [b.id, b.x, b.y, b.on]), m.pockets, m.cloth.name, cueFor(m).id]);
+  };
+  /** Drills judge things the search does not know (a ring to stop in), so the pro is for games. */
+  const canAsk = () => { const m = c.model(); return m.mode === 'aim' && m.match.game !== 'drill' && m.match.winner == null && !m.match.choice && person(m.match.turn); };
+  const drop = () => { gen++; state = IDLE; kept = null; about = ''; };
+
+  async function think() {
+    const g = ++gen, m = c.model(), brk = m.match.brk;
+    const s = structuredClone({ params: withCueBuild(m.params, cueFor(m)), table: m.table, balls: m.balls.map(cloneBall), match: m.match });
+    state = { phase: 'thinking', advice: null };
+    try {
+      const p = await plan(s, 'pro', opts.evalBatch, seeded(seed));
+      if (g !== gen) return;
+      const cue = s.balls.find(b => b.id === 0); if (!cue) throw new Error('no cue ball');
+      if (p.place) Object.assign(cue, { x: p.place[0], y: p.place[1], on: true, pocket: null });
+      const at = /** @type {[number, number]} */ ([cue.x, cue.y]);
+      kept = {
+        kind: p.kind === 'pot' || p.kind === 'break' ? p.kind : 'safety', shot: p.tag.shot, ball: p.picks.ball, pocket: p.picks.pocket,
+        at, place: m.match.inHand !== 'none' ? at : null, phi: p.phi, a: p.a, b: p.b, V: p.V,
+        power: pullFor(p.V, brk)/PULL_MAX, launch: centreBallSpeed(s.params, p.V),
+        // a break run to rest is the slowest shot there is, and its long paths say little
+        paths: previewPaths(s.params, s.table, s.balls, { phi: p.phi, theta: p.theta, a: p.a, b: p.b, V: p.V }, brk ? 'short' : 'full'),
+      };
+      state = { phase: 'ready', advice: kept };
+    } catch (e) {
+      if (g !== gen) return;
+      console.warn('ask a pro failed:', e); state = { phase: 'failed', advice: null };
+    }
+  }
+
+  return {
+    canAsk,
+    /** The button: ask, show an answer already found for this table, or hide the one showing. False when there is nothing to ask. */
+    ask() {
+      if (!canAsk()) return false;
+      if (state.phase === 'thinking') return true;
+      const k = key(); if (k !== about) drop();
+      if (state.phase === 'ready') { state = IDLE; return true; }
+      if (kept) { state = { phase: 'ready', advice: kept }; return true; }
+      about = k; void think(); return true;
+    },
+    /** Call once per frame: drops the answer once a shot runs or the table changes. */
+    tick() {
+      if (state.phase === 'idle') return;
+      const m = c.model();
+      if (m.mode === 'run' || !person(m.match.turn) || key() !== about) drop();
+    },
+    state: () => state,
+  };
+}
+/** @typedef {ReturnType<typeof createAdvisor>} Advisor */
