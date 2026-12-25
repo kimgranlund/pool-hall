@@ -9,6 +9,7 @@ import { bindPanel } from './panel.js';
 import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
+import { bindFinish } from './finish.js';
 import { bindOnboarding } from './onboarding.js';
 export { bindSound } from './sound.js';
 
@@ -114,6 +115,7 @@ export function bindInput(tableEl, c, view, nav, flow) {
   const updateAim = bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
+  bindFinish(view);
   bindPlayer(view);
   const updateReplay = bindReplay(replay, () => c.model().mode === 'aim');
   bindLog(() => /** @type {any} */ (window).__pool?.log);

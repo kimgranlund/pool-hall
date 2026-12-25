@@ -452,8 +452,6 @@ export function bindPanel(c, view, sh) {
   $('#settingsbtn').addEventListener('click', openRack); $('#endchange').addEventListener('click', openRack); renderRack();
   bindSettingsTabs(renderRack);
   $('#cloth').addEventListener('change', e => { const cl = c.setCloth(/** @type {ClothKey} */ (/** @type {HTMLSelectElement} */ (e.target).value)); view.status(`${cl.name}: slide μ ${cl.muS}, roll μ ${cl.muR}.`); });
-  $('#metal').addEventListener('change', e => view.setMetal(/** @type {HTMLSelectElement} */ (e.target).value));
-  $('#railfin').addEventListener('change', e => view.setRail(/** @type {HTMLSelectElement} */ (e.target).value));
   $('#speed').addEventListener('change', e => c.setTimeScale(+/** @type {HTMLSelectElement} */ (e.target).value));
   // aim preview length: Off, Short (0.8 s after contact), Full; the preview lives in main.js (window.__pool.preview)
   const pvl = /** @type {HTMLSelectElement} */ (/** @type {unknown} */ ($('#previewlen')));
@@ -474,10 +472,6 @@ export function bindPanel(c, view, sh) {
   bleed.addEventListener('change', () => {
     view.setBleed(bleed.checked);
     try { localStorage.setItem(BLEED_KEY, bleed.checked ? '1' : '0'); } catch { /* storage refused: this visit only */ }
-  });
-  $('#set').addEventListener('change', e => {
-    const v = /** @type {'aramith' | 'traditional'} */ (/** @type {HTMLSelectElement} */ (e.target).value);
-    view.setBallSet(v);
   });
 
   // A button clicked with the mouse gives focus back, so Space shoots instead of clicking it again.
