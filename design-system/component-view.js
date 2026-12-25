@@ -61,7 +61,7 @@ function measurement(cell, target, el) {
   field('Radius',r.label);
   field('Padding',values(css.padding));
   field('Gap',values(css.gap));
-  if (el.matches('#settings,#lessonlist')) {
+  if (el.matches('#settings,#lessonlist,#recordpage')) {
     // The scrollable body and fixed header own the insets, not the dialog.
     const header = win.getComputedStyle(el.querySelector('.sethead'));
     const body = win.getComputedStyle(el.querySelector('.setbody'));
@@ -87,7 +87,7 @@ function measurement(cell, target, el) {
       field('Clearance',px(status.getBoundingClientRect().top - score.getBoundingClientRect().bottom));
   }
   if (el.matches('.pmark')) field('Min target',POCKET_TARGET_PX);
-  if (el.matches('select, #sharelink, #settings button, #lessonlist button, #choice button, #endshow, #choiceshow, #push')) {
+  if (el.matches('select, #sharelink, #settings button, #lessonlist button, #recordpage button, #choice button, #endshow, #choiceshow, #push')) {
     field('Text inset',parseFloat(css.paddingLeft)+parseFloat(css.borderLeftWidth));
   }
   if (el.matches('#retrylog,#dismissshare,.replay-steps,#quick')) {

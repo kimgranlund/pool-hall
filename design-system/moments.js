@@ -56,7 +56,7 @@ function reveal(el) {
     const y = el.getBoundingClientRect().top - shelf.getBoundingClientRect().top;
     if (y < 0 || y + el.offsetHeight > shelf.clientHeight) shelf.scrollTop += y - shelf.clientHeight / 3;
   }
-  const dialog = el.closest('#settings,#lessonlist');
+  const dialog = el.closest('#settings,#lessonlist,#recordpage');
   if (!dialog || el === dialog) return;
   const top = dialog.querySelector('.sethead').getBoundingClientRect().bottom;
   const bottom = dialog.getBoundingClientRect().bottom;
@@ -66,9 +66,9 @@ function reveal(el) {
   }
 }
 
-// Settings can cover the game shelf, and Lessons can cover Settings.
+// Settings can cover the game shelf, and Lessons or the record can cover Settings.
 export function activeDialog(doc) {
-  return doc.querySelector('#lessonlist[open]') || doc.querySelector('#settings[open]') || doc.querySelector('dialog[open]');
+  return doc.querySelector('#lessonlist[open],#recordpage[open]') || doc.querySelector('#settings[open]') || doc.querySelector('dialog[open]');
 }
 
 // Keep measurements in unscaled game pixels. Exclude controls behind a modal.

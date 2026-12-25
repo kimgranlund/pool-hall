@@ -86,6 +86,7 @@ try {
     'log-manual': '#retrylog',
     'lesson-miss': '[data-ob=showme]:not([hidden])',
     'lesson-list': '#lessonlist[open] #lessonsall',
+    'record-page': '#recordpage[open] #recordagainst',
     'view-sound': '#teststrike:enabled',
     'aim-place': '#placecue',
     'aim-call': '#callball',

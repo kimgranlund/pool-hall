@@ -11,4 +11,5 @@ folder disagree.
 - `hud.js`: the chrome round the table: score line (with the potted-ball dots full bleed shows instead of trays), status, choices, hint, toolbar state, end-of-rack card, shot controls' display, settings pickers.
 - `icons.js`: shared SVG drawings and mask renderer for controls, game tiles and pocket settings.
 - `onboarding.js`: the first-run onboarding's screens: the welcome or resume card, a lesson's spotlight (a veil with one lit circle that follows the balls), its callout and the lit key strip, and the setup shelf of games.
+- `record.js`: Player 1's record page over Settings: results by game and opponent, and the drills' best sets.
 - `tray.js`: the potted-ball trays, one per player.

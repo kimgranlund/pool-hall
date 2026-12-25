@@ -12,6 +12,7 @@ folder disagree.
 - `controls.js` — Aim, first contact, placement and calls on desktop and phone, plus the full-bleed toolbar and spin face.
 - `sound.js`: the sound controls: the first gesture wakes the audio, the Sound, Volume and pool hall ambience controls, the mute key, the `poolhall.sound` record.
 - `settings.js`: the settings dialog's four tabs (Play, Equipment, Aim & view, Controls): arrow keys between them, the last one kept for the next visit.
+- `record.js`: opens and closes Player 1's record and picks the opponent it shows.
 - `finish.js`: the rails, castings and ball set in Settings, and the `poolhall.finish` record that keeps them.
 - `lessons.js`: the first-run lessons' hints, built from `bindings.js`: each lesson's callout rows and the lit key strip's caps, for a desk, a keyboard alone or a touch screen.
 - `onboarding.js`: the first-run flow's input: opens the screen picked at entry, wires the welcome, lesson and setup buttons, presses the strip's caps, follows the device in hand, and moves from lesson to lesson to the setup.
