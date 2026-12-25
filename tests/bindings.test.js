@@ -38,7 +38,7 @@ check('bindings: the hints on the table name the keys the table binds (B, O, I J
 });
 check('bindings: every shot action has a key, and the shot keys are the ones the help shows', () => {
   const acts = new Set(SHOT_KEYS.values());
-  const want = ['aimLeft', 'aimRight', 'tipUp', 'tipDown', 'tipLeft', 'tipRight', 'angleDown', 'angleUp', 'powerUp', 'powerDown', 'shoot', 'callBall', 'callPocket', 'cueUp', 'cueDown', 'cueLeft', 'cueRight'];
+  const want = ['aimLeft', 'aimRight', 'tipUp', 'tipDown', 'tipLeft', 'tipRight', 'angleDown', 'angleUp', 'powerUp', 'powerDown', 'shoot', 'callBall', 'callPocket', 'askPro', 'cueUp', 'cueDown', 'cueLeft', 'cueRight'];
   return [want.every(a => acts.has(/** @type {any} */ (a))) && acts.size === want.length, [...acts].join(' ')];
 });
 check('bindings: the help and legend render every key cap and modifier (no raw [X] or {mod} left), and the legend has one entry per drag tool', () => {

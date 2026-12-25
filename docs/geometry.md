@@ -60,7 +60,7 @@ Thumb fits them this way:
 
 - Seven buttons stay in the bar on a phone: Settings, Full screen | Spin, Replay | Undo, Redo, More. They are 48 px where
   the screen allows and never under 44 (a 360 px phone, a 375 px tall phone on its side).
-- More shows where the bar cannot hold all twelve: a landscape window under 900 px wide (its table column is
+- More shows where the bar cannot hold all thirteen: a landscape window under 900 px wide (its table column is
   too narrow), an upright screen up to 650 px, and a landscape window 520 px high or less. It is a native popover (`popover`,
   `popovertarget`), anchored to the button with CSS anchor positioning and a fixed fallback; Live speed and the two aim
   nudges keep it open because they step, the other rows close it.

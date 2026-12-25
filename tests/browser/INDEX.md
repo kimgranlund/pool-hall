@@ -17,6 +17,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `bleed.test.js`: the full-bleed phone layout behind `?bleed`: the turned table fills an upright phone, cut at the cushions.
 - `player-mode.test.js`: the table on its side on an upright phone, player mode, the Keys legend.
 - `player2.test.js`: the Player 2 control and the computer's "Thinking" line.
+- `advice.test.js`: Ask a pro on the page: the shot in words and lines, hidden again by the button or key, cleared by a stroke, on a phone and in full bleed, not offered in drills or on the computer's turn.
 - `ai.test.js`: the computer player plays its shot on AI workers.
 - `cue-rack.test.js` covers cue selection, the jump cue angle and rating alignment when a player changes cues.
 - `onboarding.test.js` covers welcome and resume, keyboard and touch hints, lesson progress, recovery and Show me examples, both orders of calling a shot, and the draft settings in Choose a game.

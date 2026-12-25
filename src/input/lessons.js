@@ -76,7 +76,7 @@ export const LESSON_ROWS = Object.freeze({
 const LABEL = Object.freeze({
   aimLeft: 'aim', aimRight: 'aim', tipUp: 'spin', tipDown: 'draw', tipLeft: 'spin', tipRight: 'spin',
   angleDown: 'lower', angleUp: 'raise', powerUp: 'power', powerDown: 'power', shoot: 'shoot',
-  callBall: 'ball', callPocket: 'pocket', cueUp: 'place', cueDown: 'place', cueLeft: 'place', cueRight: 'place',
+  callBall: 'ball', callPocket: 'pocket', askPro: 'ask a pro', cueUp: 'place', cueDown: 'place', cueLeft: 'place', cueRight: 'place',
   stroke: 'stroke', shift: 'fine', 'hold:call': 'call', 'hold:angle': 'angle',
 });
 

@@ -9,6 +9,7 @@ folder disagree.
 - `keys.js`: the keyboard: how each action in the bindings table is carried out.
 - `table.js`: the pointer on the table: aim, spin, cue angle, stroke and call drags, chosen by the keys held at the press.
 - `panel.js`: the shot controls (spin control and cue-angle dial, power bar), the toolbar's rack and history buttons, the rules text's choices, settings.
+- `advice.js`: Ask a pro: the toolbar button and its key ask for the pro's shot or hide it.
 - `controls.js` — Aim, first contact, placement and calls on desktop and phone, plus the full-bleed toolbar and spin face.
 - `sound.js`: the sound controls: the first gesture wakes the audio, the Sound, Volume and pool hall ambience controls, the mute key, the `poolhall.sound` record.
 - `settings.js`: the settings dialog's four tabs (Play, Equipment, Aim & view, Controls): arrow keys between them, the last one kept for the next visit.

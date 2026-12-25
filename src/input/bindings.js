@@ -12,7 +12,7 @@ import { CUE_STEP, FINE, REPLAY_RATES, REPLAY_SCRUB, STEP } from './gestures.js'
 /**
  * A key the shot keys act on. Every one has a handler in keys.js (a typed record, so a missing one fails the type check).
  * @typedef {'aimLeft' | 'aimRight' | 'tipUp' | 'tipDown' | 'tipLeft' | 'tipRight' | 'angleDown' | 'angleUp'
- *   | 'powerUp' | 'powerDown' | 'shoot' | 'callBall' | 'callPocket' | 'cueUp' | 'cueDown' | 'cueLeft' | 'cueRight'} ShotAction
+ *   | 'powerUp' | 'powerDown' | 'shoot' | 'callBall' | 'callPocket' | 'askPro' | 'cueUp' | 'cueDown' | 'cueLeft' | 'cueRight'} ShotAction
  */
 /** @typedef {'undo' | 'redo'} ModAction */
 /** @typedef {'toggle' | 'slower' | 'faster'} ReplayAction what a replay key does at any time */
@@ -71,6 +71,7 @@ export const BINDINGS = Object.freeze(/** @type {Binding[]} */ ([
   { topic: 'Call a shot', ctx: 'hold', keys: ['c'], dt: '[c@] + click a ball', help: 'Call the ball. Click a pocket ring to call the pocket.', legend: { k: 'call', text: '[c@]+click: call a ball' } },
   { ctx: 'shot', keys: { b: 'callBall' }, help: 'Call the next ball by number. Hold Shift to go back. Cycle past the last ball to clear the selection.' },
   { ctx: 'shot', keys: { o: 'callPocket' }, help: 'Call the next pocket. Hold Shift to go back. Cycle past the last pocket to clear the selection.' },
+  { topic: 'Ask a pro', ctx: 'shot', keys: { g: 'askPro' }, help: 'Show the shot the pro computer would play. Press again to hide it. Your aim stays as you set it.' },
   { topic: 'Power and shooting', ctx: 'pointer', dt: '{stroke} + drag', help: 'Drag farther for more power. Release the mouse button to shoot. Release {stroke} first to cancel. For finer power, press {shift} after the cue starts moving.', legend: { k: 'power', text: '{stroke} drag: stroke, release to shoot' } },
   { ctx: 'pointer', dt: 'Pull back on the cue', help: 'Pull farther for more power. Release to shoot. Slide back to the start to cancel.' },
   { ctx: 'shot', keys: { r: 'powerUp', f: 'powerDown', arrowup: 'powerUp', arrowdown: 'powerDown' }, help: 'Increase or decrease power.' },

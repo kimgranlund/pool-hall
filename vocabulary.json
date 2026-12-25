@@ -408,6 +408,16 @@
       "evidence": ["src/app/ai/geometry.js#moveLeave", "src/app/ai/plan.js#moveTasks"]
     },
     {
+      "id": "ask-a-pro",
+      "prefLabel": "Ask a pro",
+      "altLabel": ["pro's shot"],
+      "definition": "The button that shows the shot the pro level of the computer player would play from the table as it stands: its lines on the cloth and, in words, whether it is a pot or a safety, how hard and with what spin.",
+      "scopeNote": "It shows and never plays: the player's aim, spin, power and call stay as set. Not the aim preview, which follows the player's own stroke.",
+      "related": ["safety"],
+      "scheme": "pool",
+      "evidence": ["src/app/ai/advisor.js#createAdvisor", "src/view/hud.js#adviceText", "index.html#askbtn"]
+    },
+    {
       "id": "sound-event",
       "prefLabel": "sound event",
       "definition": "One sound the table makes: a contact, a pocket drop, a ball leaving the table, the stroke or a landing, with its time after the strike and how hard it was, worked out from the physics event log and the 2 ms samples.",

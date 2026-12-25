@@ -7,6 +7,7 @@ import { createController } from '../src/app/controller.js';
 import { createAdvisor } from '../src/app/ai/advisor.js';
 import { evalLocal } from '../src/app/ai/pool.js';
 import { playOut } from '../src/app/ai/evaluate.js';
+import { adviceText } from '../src/view/hud.js';
 
 const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
 const corner = table.pockets.find(p => p.kind === 'corner' && p.x > P.L/2 && p.y > P.W/2);
@@ -70,4 +71,17 @@ test('ask a pro: no answer on the computer\'s turn or in a drill, and a failed s
   const a = createAdvisor(setUp(), { evalBatch: () => Promise.reject(new Error('planted')) });
   const warn = console.warn; console.warn = () => {};
   try { a.ask(); assert.equal((await settled(a)).phase, 'failed'); } finally { console.warn = warn; }
+});
+
+test('ask a pro: the words say pot, bank, combination, kick, move or break, the power and the spin', () => {
+  const base = { kind: 'pot', shot: 'direct', ball: 3, pocket: 3, power: 0.434, a: 0, b: -0.45, place: null, paths: { objId: 3 } };
+  const say = over => adviceText({ phase: 'ready', advice: { ...base, ...over } }, table);
+  assert.equal(say({}), "Pro's shot: pot the 3 in the top-right corner pocket. 43% power, draw.");
+  assert.match(say({ shot: 'bank', a: 0.3, b: 0.15 }), /: bank the 3 in .* follow and right spin\.$/);
+  assert.match(say({ shot: 'combo', paths: { objId: 2 } }), /: pot the 3 off the 2 in /);
+  assert.match(say({ kind: 'safety', shot: 'safety', pocket: null, b: 0 }), /: safety off the 3\. .*centre hit\.$/);
+  assert.match(say({ kind: 'safety', shot: 'sweep', pocket: null }), /: safety, kick at the 3\./);
+  assert.match(say({ kind: 'safety', shot: 'move' }), /: safety, send the 3 toward the top-right corner\./);
+  assert.match(say({ kind: 'break', shot: 'break', ball: null, pocket: null, place: [0.6, 0.6] }), /: break\. .* Place the cue ball in the ring\.$/);
+  assert.equal(adviceText({ phase: 'idle', advice: null }, table), '');
 });

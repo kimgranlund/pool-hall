@@ -204,7 +204,7 @@ test('Menu owns the open panel and its keyboard ring, including toolbar overflow
   assert.deepEqual(copies.map(r => r.selector),[]);
   assert.match(html,/<button\b(?=[^>]*id="morebtn")[^>]*\bui-menu__trigger\b/);
   assert.match(html,/<div\b(?=[^>]*id="moremenu")(?=[^>]*popover)[^>]*\bui-menu\b/);
-  for (const id of ['fullbtn','nudgel','nudger','keysbtn','speedbtn','sharebtn','restart']) {
+  for (const id of ['fullbtn','nudgel','nudger','askbtn','keysbtn','speedbtn','sharebtn','restart']) {
     assert.match(html.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'))?.[0] || '',/\bui-menu__item\b/,id);
   }
 });
