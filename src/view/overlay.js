@@ -21,6 +21,8 @@ const PREVIEW_TOL_PX = 1.2;
 const PREVIEW_SEGS = 120;
 /** Most segments per path of the pro's shot; a shot to rest needs a few dozen. */
 const PRO_SEGS = 60;
+/** Most pots drawn after the pro's shot: the 2nd, 3rd and 4th. */
+const PRO_NEXT = 3;
 /** Cue length, m (58 in). */
 const CUE_LEN = 1.47;
 
@@ -58,8 +60,17 @@ function drawPaths(pools, M, pv) {
   }
 }
 
+/** Elements for the pots planned after the pro's shot: every line first, so the marks lie over them. A mark's outer
+ * element is placed, its inner one turned upright. @param {(cls: string, n: number) => HTMLElement[]} hidden */
+function nextMarks(hidden) {
+  const lines = Array.from({ length: PRO_NEXT }, () => ({ cue: hidden('proline next', 1), obj: hidden('proline obj next', 2) })), nums = hidden('pronum', PRO_NEXT);
+  nums.forEach((e, i) => { e.appendChild(document.createElement('b')).textContent = ['2nd', '3rd', '4th'][i]; });
+  return lines.map((l, i) => ({ ...l, num: nums[i] }));
+}
+
 /**
- * The pro's shot (Ask a pro): both paths, a ring where the pro aims and, with ball in hand, one where the cue ball goes.
+ * The pro's shot (Ask a pro): both paths, a ring where the pro aims and, with ball in hand, one where the cue ball goes;
+ * then, fainter, the pots planned after it, each marked 2nd, 3rd or 4th where the cue ball is to lie for it.
  * Drawn once per answer. @param {Overlay} o @param {Mapping} M @param {import('../app/ai/advisor.js').Advice | null} a
  */
 function drawAdvice(o, M, a) {
@@ -70,6 +81,12 @@ function drawAdvice(o, M, a) {
     e.style.display = x == null ? 'none' : '';
     if (x != null && y != null) e.style.transform = `translate3d(${M.X(x) - M.r}px,${M.Y(y) - M.r}px,0)`;
   }
+  o.pro.next.forEach((e, i) => {
+    const n = a?.next?.[i];
+    e.num.style.display = n ? '' : 'none';
+    if (n) e.num.style.transform = `translate3d(${M.X(n.from[0])}px,${M.Y(n.from[1])}px,0) translate(-50%,-50%)`;
+    drawPaths(e, M, n ? { cue: [n.from, n.ghost], obj: n.way, objId: n.ball, V: 0 } : null);
+  });
 }
 
 /**
@@ -102,6 +119,7 @@ export function buildOverlay(root, M, m, lampGroups, onScreen = null, pocketText
   /** @param {string} cls @param {number} n */
   const hidden = (cls, n) => Array.from({ length: n }, () => { const e = el(cls, ov); e.style.display = 'none'; return e; });
   const pro = { cue: hidden('proline', PRO_SEGS), obj: hidden('proline obj', PRO_SEGS), aim: hidden('proring', 1)[0], place: hidden('proring place', 1)[0],
+    next: nextMarks(hidden),
     shown: /** @type {import('../app/ai/advisor.js').Advice | null} */ (null) };
   const traceDots = Array.from({ length: TRACE_DOTS }, () => { const d = el('trace', ov); d.style.display = 'none'; return d; });
   return { root, ov, preview, pro, drillRing, drillKey: '', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueShadows: /** @type {HTMLElement[]} */ ([]), cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), lampGroups };

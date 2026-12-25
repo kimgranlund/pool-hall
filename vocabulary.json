@@ -411,7 +411,7 @@
       "id": "ask-a-pro",
       "prefLabel": "Ask a pro",
       "altLabel": ["pro's shot"],
-      "definition": "The button that shows the shot the pro level of the computer player would play from the table as it stands: its lines on the cloth and, in words, whether it is a pot or a safety, how hard and with what spin.",
+      "definition": "The button that shows the shot the pro level of the computer player would play from the table as it stands: its lines on the cloth and, in words, whether it is a pot or a safety, how hard and with what spin; after a pot, also the three pots planned next.",
       "scopeNote": "It shows and never plays: the player's aim, spin, power and call stay as set. Not the aim preview, which follows the player's own stroke.",
       "related": ["safety"],
       "scheme": "pool",

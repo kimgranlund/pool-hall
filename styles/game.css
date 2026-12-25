@@ -192,6 +192,8 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .ghost{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;border:1px solid rgba(255,255,255,.55)}
 .proline{height:2px;margin-top:-1px;transform-origin:0 50%;background:var(--accent);box-shadow:0 0 0 .5px var(--bg)}   /* the pro's shot: solid for the cue ball, dashed for the ball it hits */
 .proline.obj{background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 10px);box-shadow:none}
+.proline.next{opacity:.6}   /* the pots planned after it */
+.pronum>b{display:block;padding:0 .4em;border-radius:var(--radius-pill);background:var(--accent);color:var(--bg);box-shadow:0 0 0 1px var(--bg);font:700 var(--text-xs)/1.4 var(--font-ui);text-align:center}
 .proring{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;border:1.5px solid var(--accent);box-shadow:0 0 0 1px var(--bg)}
 .trace{width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.65)}
 /* overlay.js projects the length, cue angle and three shadows. Keep the taper
@@ -301,6 +303,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 /* turned on its side (the view sets data-rot when that gives a bigger table): the drop shadow still falls down the screen */
 .table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}
 .table[data-rot] .pod{rotate:90deg}
+.table[data-rot] .pronum>b{rotate:90deg}
 #tablewrap>*{grid-area:1/1}
 /* end of a rack or match: a card over the table, shown once the balls stop; hide it to look at the table */
 #endcard,#choicecard{position:relative;z-index:30;max-height:100%}

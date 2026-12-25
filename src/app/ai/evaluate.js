@@ -22,7 +22,7 @@ import { TRI15, slots } from '../../rules/layout.js';
  * and swerve included). Each `noise` row [dphi rad, dV fraction, da, db] is one execution of it.
  * @typedef {{ place: [number, number] | null, phi: number, theta: number, a: number, b: number, V: number,
  *   picks: { ball: number | null, pocket: number | null }, refine: { id: number, dir: [number, number] } | null,
- *   noise: [number, number, number, number][], field?: number }} Task
+ *   noise: [number, number, number, number][], field?: number, ahead?: number }} Task
  */
 /** `after`: the table the exact (first) execution leaves, for a deeper look. */
 /** @typedef {{ phi: number, values: number[], mean: number, kept: number, after: { balls: BallState[], match: MatchState } | null }} TaskResult */
@@ -145,19 +145,26 @@ function potted(s, balls) {
   return balls.filter(b => b.id !== 0 && !b.on && (theirs == null || b.pocket !== theirs) && s.balls.some(q => q.id === b.id && q.on)).length;
 }
 
+/** What the player shooting next may play, for `leave` and `planRun`. @param {MatchState} st @param {number} ahead balls planned after the next one */
+export function leaveOpts(st, ahead) {
+  const p = st.players[st.turn].pocket;
+  return { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && p != null ? [p] : undefined, banks: st.game === 'bank' || st.game === 'onepocket', directs: st.game !== 'bank',
+    next: (/** @type {readonly BallState[]} */ bs) => GAMES[st.game].legalFirst(st, bs), ahead };
+}
+
 /**
  * Score a table at rest for `me`, after the rules have refereed the shot.
  * @param {AiState} s state before the shot @param {MatchState} st after @param {BallState[]} balls after
- * @param {number} [w] weight of the one-pocket position term
+ * @param {number} [w] weight of the one-pocket position term @param {number} [ahead] balls planned after the next one
  */
-export function scoreOutcome(s, st, balls, w = 0) {
+export function scoreOutcome(s, st, balls, w = 0, ahead = 1) {
   const me = s.match.turn, op = me === 0 ? 1 : 0;
   if (st.winner != null) return st.winner === me ? WIN : -WIN;
   const pts = ((st.players[me].score - s.match.players[me].score) - (st.players[op].score - s.match.players[op].score))*W8.point;
   if (st.choice) return pts - 20;
   const shooter = st.turn, g = GAMES[st.game];
-  const opt = { inHand: st.inHand !== 'none', pockets: st.game === 'onepocket' && st.players[shooter].pocket != null ? [/** @type {number} */ (st.players[shooter].pocket)] : undefined, banks: st.game === 'bank' || st.game === 'onepocket', directs: st.game !== 'bank' };
-  let lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), { ...opt, next: bs => g.legalFirst(st, bs) }), pos = field(s, st, balls, w);
+  const opt = leaveOpts(st, ahead);
+  let lv = leave(s.params, s.table, balls, g.legalFirst(st, balls), opt), pos = field(s, st, balls, w);
   if (st.game === 'straight') lv = straightLeave(s, st, balls, lv);
   const fr = freed(s, st, balls), nextPocket = st.players[shooter].pocket;
   if (st.game === 'onepocket' && nextPocket != null && w) pos += (shooter === me ? 1 : -1)*W8.move*moveLeave(s.params, s.table, balls, nextPocket, opt.inHand);
@@ -196,11 +203,11 @@ export function lucky(s, st, rest, picks) {
  * Credit only what was called: a lucky result is scored as if the turn had passed on the table it left (a lucky
  * win as nothing), never above what it really scored, so the search never picks a shot for its slop. A bad result
  * counts in full.
- * @param {AiState} s @param {MatchState} st @param {BallState[]} rest @param {number} v
+ * @param {AiState} s @param {MatchState} st @param {BallState[]} rest @param {number} v @param {number} [ahead]
  */
-export function passedValue(s, st, rest, v) {
+export function passedValue(s, st, rest, v, ahead = 1) {
   if (st.winner != null) return Math.min(v, 0);
-  return Math.min(v, scoreOutcome(s, { ...st, turn: s.match.turn === 0 ? 1 : 0 }, rest));
+  return Math.min(v, scoreOutcome(s, { ...st, turn: s.match.turn === 0 ? 1 : 0 }, rest, 0, ahead));
 }
 
 /** @param {AiState} s @param {Task} t @returns {TaskResult} */
@@ -211,7 +218,7 @@ export function evaluate(s, t) {
   /** @type {TaskResult['after']} */ let after = null;
   for (const [dp, dv, da, db] of t.noise.length ? t.noise : [[0, 0, 0, 0]]) {
     const { st, balls: rest } = playOut(s, balls, { phi: phi + dp, theta: t.theta, a: t.a + da, b: t.b + db, V: Math.max(0.2, t.V*(1 + dv)) }, t.picks);
-    const raw = scoreOutcome(s, st, rest, t.field ?? 0), luck = lucky(s, st, rest, t.picks), v = luck ? passedValue(s, st, rest, raw) : raw;
+    const raw = scoreOutcome(s, st, rest, t.field ?? 0, t.ahead), luck = lucky(s, st, rest, t.picks), v = luck ? passedValue(s, st, rest, raw, t.ahead) : raw;
     if (!after) after = { balls: rest, match: st };
     values.push(v); if (!luck && (st.winner === me || (st.winner == null && st.turn === me && !st.choice))) kept++;
   }

@@ -174,9 +174,9 @@ export function canReach(/** @type {Params} */ P, /** @type {readonly BallState[
  * the `PATTERN_LINES` likeliest pots is worth its chance times (1 - PATTERN + PATTERN*follow), where
  * `follow` is the best chance on the next legal ball from any of the places the cue ball can be sent
  * after that pot (`shapeSpots`). Of two equal pots, the one from which the cue ball can reach a shot
- * on the ball after scores higher: pattern play two balls deep, not a whole run.
+ * on the ball after scores higher. `ahead` is how many balls after the first are planned: 1, or 2 for the pro (`planRun`).
  * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number[]} legal
- * @param {{ inHand?: boolean, pockets?: number[], banks?: boolean, directs?: boolean, next?: (balls: readonly BallState[]) => number[] }} [opt]
+ * @param {{ inHand?: boolean, pockets?: number[], banks?: boolean, directs?: boolean, next?: (balls: readonly BallState[]) => number[], ahead?: number }} [opt]
  */
 export function leave(P, table, balls, legal, opt = {}) {
   const cue = balls.find(b => b.id === 0);
@@ -188,26 +188,61 @@ export function leave(P, table, balls, legal, opt = {}) {
         best = Math.max(best, makeChance(0, 0.3, Math.hypot(tx - o.x, ty - o.y), 'direct')); } }
     return Math.max(best, opt.directs === false ? 0.3 : 0.15);
   }
-  /** @type {PotLine[]} */ const lines = [];
-  for (const id of legal) {
-    const o = balls.find(b => b.id === id && b.on); if (!o) continue;
-    lines.push(...potLines(P, table, balls, cue.x, cue.y, o, opt));
-  }
-  if (!opt.next) return lines.reduce((m, l) => Math.max(m, l.p), 0);
-  lines.sort((a, b) => b.p - a.p);
-  for (const l of lines.slice(0, PATTERN_LINES)) {   // a later line scores under the 4th's floor, p*(1 - PATTERN)
-    const rest = balls.filter(b => b.id !== l.pot), nextIds = opt.next(rest).filter(id => rest.some(b => b.id === id && b.on));   // none left: the last ball
-    let follow = nextIds.length ? 0 : 1;   // the last ball: nothing after it
-    for (const [x, y] of nextIds.length ? shapeSpots(P, rest, cue.x, cue.y, l) : []) {
-      const at = rest.map(b => b.id === 0 ? { ...b, x, y } : b);
-      for (const id of nextIds) {
-        const o = at.find(b => b.id === id && b.on); if (!o) continue;
-        for (const m of potLines(P, table, at, x, y, o, opt)) follow = Math.max(follow, m.p);
-      }
-    }
-    best = Math.max(best, l.p*(1 - PATTERN + PATTERN*follow));
+  if (opt.next) return planRun(P, table, balls, legal, { ...opt, next: opt.next })?.value ?? 0;
+  return legalLines(P, table, balls, cue, legal, opt).reduce((m, l) => Math.max(m, l.p), 0);
+}
+
+/** Every pot of a legal ball from the cue ball. */
+function legalLines(/** @type {Params} */ P, /** @type {Table} */ table, /** @type {readonly BallState[]} */ balls, /** @type {BallState} */ cue, /** @type {number[]} */ legal, /** @type {Parameters<typeof potLines>[6]} */ opt) {
+  return legal.flatMap(id => { const o = balls.find(b => b.id === id && b.on); return o ? potLines(P, table, balls, cue.x, cue.y, o, opt) : []; });
+}
+
+/**
+ * One pot of a planned run: the line, where the cue ball is struck from, and what the pot and the rest of the run
+ * after it are worth. @typedef {{ line: PotLine, from: [number, number], value: number, then: Run | null }} Run
+ */
+/**
+ * The best run of pots from where the cue ball lies, or null with no pot on. Each pot is worth its chance times (1 - PATTERN +
+ * PATTERN*v), v the value of the best pot after it from any place the cue ball can be sent (`shapeSpots`), itself
+ * valued the same way, `ahead` more pots deep. A search over every spot and pot would grow 40-fold a ball, so below
+ * the first ball only the likeliest `RUN_BEAM` go deeper.
+ * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number[]} legal
+ * @param {{ pockets?: number[], banks?: boolean, directs?: boolean, next: (balls: readonly BallState[]) => number[], ahead?: number }} opt
+ * @returns {Run | null}
+ */
+export function planRun(P, table, balls, legal, opt) {
+  const cue = balls.find(b => b.id === 0); if (!cue || !cue.on) return null;
+  /** @type {Run | null} */ let best = null;
+  const lines = legalLines(P, table, balls, cue, legal, opt).sort((a, b) => b.p - a.p).slice(0, PATTERN_LINES);   // a later line scores under the 4th's floor, p*(1 - PATTERN)
+  for (const l of lines) {
+    if (best && l.p <= best.value) break;   // even with perfect shape after it
+    const { follow, then } = after(P, table, balls, cue.x, cue.y, l, opt, opt.ahead ?? 1), value = l.p*(1 - PATTERN + PATTERN*follow);
+    if (!best || value > best.value) best = { line: l, from: [cue.x, cue.y], value, then };
   }
   return best;
+}
+
+/** What follows pot line `l` played from (cx, cy): the best next pot and its worth, 1 after the last ball. @returns {{ follow: number, then: Run | null }} */
+function after(/** @type {Params} */ P, /** @type {Table} */ table, /** @type {readonly BallState[]} */ balls, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {PotLine} */ l, /** @type {Parameters<typeof planRun>[4]} */ opt, /** @type {number} */ ahead) {
+  const rest = balls.filter(b => b.id !== l.pot), nextIds = opt.next(rest).filter(id => rest.some(b => b.id === id && b.on));   // none left: the last ball
+  if (!nextIds.length) return { follow: 1, then: null };
+  /** @type {{ m: PotLine, at: [number, number], bs: BallState[] }[]} */ const seen = [];
+  for (const [x, y] of shapeSpots(P, rest, cx, cy, l)) {
+    const bs = rest.map(b => b.id === 0 ? { ...b, x, y } : b);
+    for (const id of nextIds) {
+      const o = bs.find(b => b.id === id && b.on); if (!o) continue;
+      for (const m of potLines(P, table, bs, x, y, o, opt)) seen.push({ m, at: [x, y], bs });
+    }
+  }
+  seen.sort((a, b) => b.m.p - a.m.p);
+  if (ahead === 1) return seen.length ? { follow: seen[0].m.p, then: { line: seen[0].m, from: seen[0].at, value: seen[0].m.p, then: null } } : { follow: 0, then: null };
+  /** @type {Run | null} */ let then = null;
+  for (const { m, at, bs } of seen.slice(0, RUN_BEAM)) {
+    if (then && m.p <= then.value) break;
+    const a = after(P, table, bs, at[0], at[1], m, opt, ahead - 1), value = m.p*(1 - PATTERN + PATTERN*a.follow);
+    if (!then || value > then.value) then = { line: m, from: at, value, then: a.then };
+  }
+  return { follow: then?.value ?? 0, then };
 }
 
 /**
@@ -239,6 +274,8 @@ export const MOVE_NEAR = 0.6, MOVE_REACH = 1.2;
 
 /** Weight of the shape on the ball after in a leave, and how many pots are looked at for it. */
 export const PATTERN = 0.3, PATTERN_LINES = 4;
+/** Below the first ball of a planned run, how many of the likeliest pots are followed deeper. */
+export const RUN_BEAM = 6;
 /** How far (m) the cue ball is sent after the pot, and the turn (rad) follow or draw gives its path off the tangent line. */
 const SHAPE_DIST = [0.25, 0.6, 1.0], SHAPE_TURN = [0, 0.5, -0.5];
 

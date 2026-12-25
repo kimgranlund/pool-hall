@@ -33,6 +33,22 @@ test('ask a pro: an easy 1 is a pot, its path ends in the called pocket, and the
   assert.ok(advice.power > 0 && advice.power <= 1 && advice.launch > 0);
 });
 
+test('ask a pro: it plans the next three balls, in order, from where the pro\'s stroke really leaves the cue ball', async () => {
+  const spec = [[0, corner.mx - 1.0, corner.my - 0.5], [1, corner.mx - 0.45, corner.my - 0.25], [3, 1.5, 0.35], [5, 0.6, 1.0], [7, 0.7, 0.4], [9, 1.2, 0.3]];
+  const c = setUp({}, spec), a = createAdvisor(c, { evalBatch: evalLocal });
+  a.ask(); const { advice } = await settled(a);
+  assert.equal(advice.kind, 'pot'); assert.deepEqual(advice.next.map(n => n.ball), [3, 5, 7]);
+  const m = c.model(), { balls } = playOut({ params: m.params, table: m.table, balls: m.balls, match: m.match }, m.balls.map(PP.cloneBall), { ...advice, theta: 0 }, { ball: 1, pocket: advice.pocket });
+  const cue = balls.find(b => b.id === 0);
+  assert.deepEqual(advice.next[0].from, [cue.x, cue.y]);
+  for (const n of advice.next) { const o = balls.find(b => b.id === n.ball), pk = table.pockets[n.pocket], end = n.way.at(-1);
+    assert.deepEqual(n.way[0], [o.x, o.y]); assert.ok(Math.hypot(end[0] - pk.mx, end[1] - pk.my) < P.R); }
+  // control: a table with one ball has nothing to plan after it
+  const d = setUp({}, [spec[0], [9, ...spec[1].slice(1)]]), b = createAdvisor(d, { evalBatch: evalLocal });
+  b.ask(); const last = (await settled(b)).advice;
+  assert.ok(last.kind === 'pot' && last.next === null);
+});
+
 test('ask a pro: asking again hides the answer, and a third time shows the same one without a new search', async () => {
   const c = setUp(); let batches = 0;
   const a = createAdvisor(c, { evalBatch: (s, t) => { batches++; return evalLocal(s, t); } });
@@ -83,5 +99,7 @@ test('ask a pro: the words say pot, bank, combination, kick, move or break, the 
   assert.match(say({ kind: 'safety', shot: 'sweep', pocket: null }), /: safety, kick at the 3\./);
   assert.match(say({ kind: 'safety', shot: 'move' }), /: safety, send the 3 toward the top-right corner\./);
   assert.match(say({ kind: 'break', shot: 'break', ball: null, pocket: null, place: [0.6, 0.6] }), /: break\. .* Place the cue ball in the ring\.$/);
+  assert.match(say({ next: [{ ball: 4, pocket: 3 }, { ball: 9, pocket: 1 }] }), new RegExp(`Then the 4 ${table.pockets[3].name}, the 9 ${table.pockets[1].name}\\.$`));
+  assert.match(say({ next: [] }), /No clear pot after it\.$/);
   assert.equal(adviceText({ phase: 'idle', advice: null }, table), '');
 });

@@ -24,6 +24,9 @@ test('ask a pro: the button shows a pot in words and lines, hides it, and a stro
     await page.evaluate(() => window.__pool.controller.setAim(1));
     await page.click('#askbtn'); await ready(page);
     assert.match(await page.textContent('#status'), /^Pro's shot: pot the 1 in the .* pocket\. \d+% power, /);
+    // the run after it: words, and a mark where the cue ball is to lie for each pot
+    assert.match(await page.textContent('#status'), / Then the 3 .*, the 5 .*, the 9 .*\.$/);
+    assert.deepEqual(await page.locator('.pronum:visible').allTextContents(), ['2nd', '3rd', '4th']);
     assert.equal(await page.getAttribute('#askbtn', 'aria-pressed'), 'true');
     assert.equal(await page.evaluate(() => window.__pool.model().stroke.phi), 1, 'the aim stays the player\'s');
     // the ring sits where the pro's aim line meets the 1: two radii from its centre
@@ -32,7 +35,7 @@ test('ask a pro: the button shows a pot in words and lines, hides it, and a stro
     assert.ok(Math.abs(gap - 2) < 0.15, `ring ${gap} radii from the 1`);
 
     await page.keyboard.press('g'); await page.waitForFunction(() => window.__pool.advice().phase === 'idle');
-    await page.waitForTimeout(60); assert.equal(await lines(page), 0); assert.doesNotMatch(await page.textContent('#status'), /Pro's shot/);
+    await page.waitForTimeout(60); assert.equal(await lines(page), 0); assert.equal(await page.locator('.pronum:visible').count(), 0); assert.doesNotMatch(await page.textContent('#status'), /Pro's shot/);
     await page.keyboard.press('g'); await ready(page);
     await page.evaluate(() => { window.__pool.controller.setPower(0.3); window.__pool.controller.fire(); });
     await page.waitForFunction(() => window.__pool.advice().phase === 'idle' && document.querySelector('#askbtn').disabled);
