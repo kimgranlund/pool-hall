@@ -520,6 +520,7 @@
 </svg>
 <figcaption>Every candidate is judged by the same physics and rules you play against, so the computer can't see a shot that the table wouldn't allow.</figcaption>
 </figure>
+<p><b>Ask a pro runs the same search for you.</b> On your turn in a game, the speech-bubble button (or <kbd>G</kbd>) shows the shot the pro level would play from the table as it stands, with your cue: its paths in yellow, a ring to line your own ghost ball up with, and in words whether it is a pot or a safety, how hard and with what spin. It never moves your cue. The paths are the stroke played exactly, so a shot struck a little off goes elsewhere. The same table always gives the same answer.</p>
 <p>Player 2 is the computer by default, at the strong level; Settings switches it to club, pro or a human. The levels differ in how widely they search and how much noise they strike with. Replaying the best few with that noise makes it favour shots that still work when struck a little off.</p>
 <div class="scroll"><table class="facts">
 <thead><tr><th>Level</th><th class="n">Aim error, one standard deviation</th><th>Also tries</th></tr></thead>
@@ -620,7 +621,7 @@
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
-<p class="take">Every change runs <span data-fig="n-total">486</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
+<p class="take">Every change runs <span data-fig="n-total">487</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
 
 <h3 id="suite">What runs on every change <span class="tag k">known</span></h3>
 <div class="scroll"><table class="facts">
@@ -635,9 +636,9 @@
 <tr><td>Controller</td><td class="n"><span data-fig="n-controller">71</span></td><td></td></tr>
 <tr><td>Input</td><td class="n"><span data-fig="n-input">46</span></td><td></td></tr>
 <tr><td>Shot worker</td><td class="n"><span data-fig="n-shot">16</span></td><td></td></tr>
-<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">70</span></td><td>Which layer may import which</td></tr>
+<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">71</span></td><td>Which layer may import which</td></tr>
 </tbody></table></div>
-<p><span data-fig="n-browser">81</span> browser tests drive the real page:</p>
+<p><span data-fig="n-browser">84</span> browser tests drive the real page:</p>
 <ul>
 <li><b>Shots and replays:</b> shots run in the worker with short main-thread frames; a replay plays the last shot back and its keys work; a shared shot link replays the same shot in a fresh page.</li>
 <li><b>Aim preview:</b> drawn from its paths, it ends where the balls really stop, and the Settings choice switches it off.</li>
@@ -828,9 +829,9 @@
 <p>Inside a substep, motion follows the closed-form solutions for sliding and rolling, so there is no Euler drift. Impact times are solved as a quadratic at constant velocity; at 10 m/s a ball moves 5 mm per substep, under a fifth of its radius, so nothing tunnels. It is now the reference the tests and golden runs hold the second solver to, and the second solver runs live play.</p>
 <div class="glance">
 <div><b><span data-fig="t-break-play">6.3</span> s</b><span>of play in a 15-ball break at an 8 m/s cue, sampled every 2 ms as live play runs it</span></div>
-<div><b><span data-fig="t-break-ms">120</span> ms</b><span>to compute it in Node during a recorded <code>npm run docs</code> run</span></div>
-<div><b><span data-fig="t-break-share">2</span>%</b><span>of the frame budget on average</span></div>
-<div><b><span data-fig="t-break-worst">13</span> ms</b><span>the worst 60 Hz frame</span></div>
+<div><b><span data-fig="t-break-ms">200</span> ms</b><span>to compute it in Node during a recorded <code>npm run docs</code> run</span></div>
+<div><b><span data-fig="t-break-share">3</span>%</b><span>of the frame budget on average</span></div>
+<div><b><span data-fig="t-break-worst">18</span> ms</b><span>the worst 60 Hz frame</span></div>
 </div>
 <p>Timings depend on the machine and are recorded, not checked.</p>
 

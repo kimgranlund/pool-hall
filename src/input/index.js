@@ -11,6 +11,7 @@ import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 import { bindFinish } from './finish.js';
 import { bindOnboarding } from './onboarding.js';
+import { bindAdvice } from './advice.js';
 export { bindSound } from './sound.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -22,6 +23,7 @@ export { bindSound } from './sound.js';
  * @property {() => boolean} replaying
  * @property {(redo: boolean) => void} history
  * @property {() => void} showChoice
+ * @property {() => void} askPro   ask for the pro's shot, or hide the one showing
  * @property {Partial<Record<'points'|'race', number>>} [lengths]
  * @property {boolean} mac
  * @property {{ stroke: string }} names   key names as this platform prints them
@@ -36,8 +38,9 @@ export { bindSound } from './sound.js';
 /**
  * @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {{ platform?: string, userAgent?: string }} nav
  * @param {import('./onboarding.js').FlowPorts} [flow] the first-run onboarding, when the page keeps one
+ * @param {import('./advice.js').AdvicePort} [advice] Ask a pro, when the page has it
  */
-export function bindInput(tableEl, c, view, nav, flow) {
+export function bindInput(tableEl, c, view, nav, flow, advice) {
   // A shot key can trigger :focus-visible without moving focus.
   addEventListener('keydown', e => {
     if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.dataset.nav = 'keys';
@@ -74,6 +77,7 @@ export function bindInput(tableEl, c, view, nav, flow) {
   /** @type {Shared} */
   const sh = {
     showChoice: () => {},
+    askPro: () => {},
     history(redo) {
       if (sh.replaying() || c.model().mode === 'run') return;
       if (!(redo ? c.redo() : c.undo())) {
@@ -120,9 +124,11 @@ export function bindInput(tableEl, c, view, nav, flow) {
   const updateReplay = bindReplay(replay, () => c.model().mode === 'aim');
   bindLog(() => /** @type {any} */ (window).__pool?.log);
   if (flow) bindOnboarding(c, view, sh, flow);
+  const updateAdvice = bindAdvice(view, sh, advice);
   return (/** @type {ReturnType<Controller['model']>} */ model) => {
     updateAim(model);
     updateReplay?.(model.mode === 'aim');
+    updateAdvice(model);
     if (receipt) {
       if (model.mode !== 'run') view.status(receipt);
       receipt = '';

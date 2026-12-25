@@ -6,6 +6,9 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 
 ## Invariants
 
+- The pro's shot (Ask a pro) is drawn once per answer in the accent, over the player's own guide, so the player can turn their
+  ghost ball onto the pro's ring. The ring is where the aim line meets the ball (`aimQuery`, as the guide's ghost is), not
+  where squirt and swerve bring the cue ball. The words go to the status line, which says pockets as the table is turned.
 - The view imports no other layer at runtime, only types (`tests/boundaries.test.js`). Everything it shows arrives in
   the `Model`; if something is missing, the controller adds it.
 - The view writes text, attributes and styles only; input owns every event handler.

@@ -2,6 +2,7 @@
 
 import { createController } from './app/controller.js';
 import { workerSim } from './app/worker-sim.js';
+import { createAdvisor } from './app/ai/advisor.js';
 import { createDriver } from './app/ai/driver.js';
 import { createPool } from './app/ai/pool.js';
 import { createReplay } from './app/replay.js';
@@ -52,7 +53,8 @@ const view = createView({ table: tableEl, wrap, trays: document.getElementById('
 // test turns the flag off to see the first visit
 const link = location.hash.startsWith('#shot-') || location.hash === '#play';
 const updateControls = bindInput(tableEl, c, view, navigator, { record: onboarding, demonstrate: key => replay.demonstrate(recordExample(key)), setOpponent: l => ai.setLevel(l),
-  first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) });
+  first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) },
+  { ask: () => advisor.ask(), canAsk: m => advisor.canAsk(m) });
 
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
 const audio = createAudio();
@@ -68,14 +70,16 @@ const pool = () => aiPool ??= createPool({
   spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/ai-worker.js', import.meta.url), { type: 'module' })) : null,
 });
 const ai = createDriver(c, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
+// Ask a pro: the same search, on the same workers, for a seat a person plays
+const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });
 
 const frame = (/** @type {number} */ dt) => {
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   savedGame.watch(c.model(), ai.level(), c.snapshot);
   const shown = replay.frame(c.model(), dt);
-  if (!shown) { ai.tick(); preview.update(c, performance.now()); }   // both wait while a replay plays
-  const model = shown ?? { ...c.model(), preview: preview.paths() };
+  if (!shown) { ai.tick(); advisor.tick(); preview.update(c, performance.now()); }   // they wait while a replay plays
+  const model = shown ?? { ...c.model(), preview: preview.paths(), advice: advisor.state() };
   view.render(model, GAMES[c.model().match.game], replay.example()?.power ?? c.power());
   updateControls(model);
   audio.play((shown ?? c.model()).sounds, view.rotated());
@@ -119,6 +123,7 @@ openHash(); addEventListener('hashchange', openHash);
   preview: { setLength: preview.setLength, length: preview.length, kind: preview.kind, current: preview.current, paths: () => replay.state().active ? null : preview.paths() },
   replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
+  advice: () => advisor.state(),
   progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
   onboarding: { state: onboarding.state, missed: onboarding.missed, open: onboarding.open, view: view.onboarding },
   toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y),

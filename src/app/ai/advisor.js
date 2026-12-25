@@ -3,7 +3,7 @@
 // The search is the computer player's own (plan.js, level 'pro'), with the shooter's cue. A change to the table drops
 // the answer; the same table always gets the same answer (one seed), so hiding it and asking again costs nothing.
 
-import { centreBallSpeed, cloneBall, withCueBuild } from '../../physics/index.js';
+import { aimQuery, centreBallSpeed, cloneBall, withCueBuild } from '../../physics/index.js';
 import { seeded } from '../../rng.js';
 import { PULL_MAX } from '../controller.js';
 import { buildIn, slotFor } from '../cues.js';
@@ -18,10 +18,11 @@ import { plan } from './plan.js';
  * The pro's shot. kind: played to pot, to leave the other player nothing, or to open the rack. shot: which way (a one-pocket
  * `move` is a safety). ball and pocket: the call, null where the shot has none. at: where the cue ball is struck from;
  * place: the same spot when it must first be put there (ball in hand), else null. power: fraction of the strongest
- * stroke. launch: cue-ball speed with a centre hit, m/s. paths: the cue ball and the first ball it hits, struck exactly.
+ * stroke. launch: cue-ball speed with a centre hit, m/s. ghost: where the aim line first meets a ball or a cushion, as the
+ * player's own guide draws it. paths: the cue ball and the first ball it hits, struck exactly.
  * @typedef {{ kind: 'pot' | 'safety' | 'break', shot: Tag['shot'], ball: number | null, pocket: number | null,
  *   at: [number, number], place: [number, number] | null, phi: number, a: number, b: number, V: number, power: number, launch: number,
- *   paths: import('../../contracts').PreviewPaths }} Advice
+ *   ghost: { x: number, y: number }, paths: import('../../contracts').PreviewPaths }} Advice
  */
 /** idle: nothing asked, or hidden; failed: the search threw. @typedef {{ phase: 'idle' | 'thinking' | 'failed', advice: null } | { phase: 'ready', advice: Advice }} AdvisorState */
 
@@ -42,12 +43,12 @@ export function createAdvisor(c, opts) {
   /** The cue a level stroke is played with now, whatever cue angle is set. @param {ReturnType<Controller['model']>} m */
   const cueFor = m => buildIn(m.loadouts[m.match.turn], slotFor({ brk: m.match.brk, game: m.match.game, elevationDeg: 0 }));
   /** Everything the answer rests on. With ball in hand the pro picks the spot, so moving the cue ball changes nothing. */
-  const key = () => {
-    const m = c.model(), free = m.match.inHand !== 'none';
+  const key = (m = c.model()) => {
+    const free = m.match.inHand !== 'none';
     return JSON.stringify([{ ...m.match, msg: '' }, m.balls.map(b => free && b.id === 0 ? 0 : [b.id, b.x, b.y, b.on]), m.pockets, m.cloth.name, cueFor(m).id]);
   };
   /** Drills judge things the search does not know (a ring to stop in), so the pro is for games. */
-  const canAsk = () => { const m = c.model(); return m.mode === 'aim' && m.match.game !== 'drill' && m.match.winner == null && !m.match.choice && person(m.match.turn); };
+  const canAsk = (m = c.model()) => m.mode === 'aim' && m.match.game !== 'drill' && m.match.winner == null && !m.match.choice && person(m.match.turn);
   const drop = () => { gen++; state = IDLE; kept = null; about = ''; };
 
   async function think() {
@@ -64,6 +65,7 @@ export function createAdvisor(c, opts) {
         kind: p.kind === 'pot' || p.kind === 'break' ? p.kind : 'safety', shot: p.tag.shot, ball: p.picks.ball, pocket: p.picks.pocket,
         at, place: m.match.inHand !== 'none' ? at : null, phi: p.phi, a: p.a, b: p.b, V: p.V,
         power: pullFor(p.V, brk)/PULL_MAX, launch: centreBallSpeed(s.params, p.V),
+        ghost: aimQuery(s.params, s.balls, p.phi).ghost,
         // a break run to rest is the slowest shot there is, and its long paths say little
         paths: previewPaths(s.params, s.table, s.balls, { phi: p.phi, theta: p.theta, a: p.a, b: p.b, V: p.V }, brk ? 'short' : 'full'),
       };
@@ -89,7 +91,7 @@ export function createAdvisor(c, opts) {
     tick() {
       if (state.phase === 'idle') return;
       const m = c.model();
-      if (m.mode === 'run' || !person(m.match.turn) || key() !== about) drop();
+      if (m.mode === 'run' || !person(m.match.turn) || key(m) !== about) drop();
     },
     state: () => state,
   };

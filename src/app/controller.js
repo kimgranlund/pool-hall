@@ -73,6 +73,7 @@ import { seeded, newSeed } from '../rng.js';
  * @property {PocketKey} pockets
  * @property {Cloth} cloth                   the cloth preset in play (name and friction)
  * @property {import('../contracts').PreviewPaths | null} [preview]  aim preview paths; main.js adds them, the controller never sets them
+ * @property {import('./ai/advisor.js').AdvisorState} [advice]  the pro's shot, when asked for; main.js adds it, the controller never sets it
  * @property {Cue} cue                       the shaft of the cue in hand (name and endmass)
  * @property {CueBuild} cueBuild             the cue in hand: the shooter's cue for this stroke's slot
  * @property {CueSlot} cueSlot               which of the shooter's four cues that is (break, jump, game, 14.1)

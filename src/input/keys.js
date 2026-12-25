@@ -57,6 +57,7 @@ export function bindKeys(c, view, sh) {
       }
       view.status(m.stroke.pull && !c.power().V ? 'Below minimum. Add more power to shoot.' : `Load power first: ${sh.names.stroke}-drag on the table, press ${capAt(POWER_KEY)}, or drag the power bar and let go.`); },
     callBall: (_, shift) => call('ball', shift ? -1 : 1), callPocket: (_, shift) => call('pocket', shift ? -1 : 1),
+    askPro: (_f, _shift, repeat) => { if (!repeat) sh.askPro(); },
     cueUp: f => moveCue(0, 1, f), cueDown: f => moveCue(0, -1, f), cueLeft: f => moveCue(-1, 0, f), cueRight: f => moveCue(1, 0, f),
   };
 

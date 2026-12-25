@@ -82,7 +82,7 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
       const icon = button.querySelector('svg').getBoundingClientRect(), box = button.getBoundingClientRect();
       return Math.abs(icon.y + icon.height / 2 - box.y - box.height / 2) < .5;
     }), 'an empty speed badge leaves Replay centred');
-    assert.equal(await page.locator('#gamebar.ui-toolbar .ui-toolbar__item').count(),13);
+    assert.equal(await page.locator('#gamebar.ui-toolbar .ui-toolbar__item').count(),14);
     assert.equal(await page.locator('#gamebar .ui-toolbar__group').count(),5);
     // the tooltip prints the name on keyboard focus too, not only on mouse hover
     await page.focus('#table');
@@ -314,11 +314,11 @@ test('score line: potted balls line up with each player\'s text, the same distan
 });
 
 // Thumb on a phone (docs/geometry.md; Kim, 2026-12-18: an overflow menu): the bar keeps seven buttons of 44 to 48 px and
-// Fine aim, Keys, Speed, Share and the rack go behind More, a menu of 48 px rows inside the screen. A row closes the menu, but
+// Fine aim, Ask a pro, Keys, Speed, Share and the rack go behind More, a menu of 48 px rows inside the screen. A row closes the menu, but
 // Speed and fine aim step, so they stay open. The wide toolbar shows all actions.
-test('toolbar: the More menu holds six 48 px rows on a phone; a wide window shows all twelve', async () => {
+test('toolbar: the More menu holds seven 48 px rows on a phone; a wide window shows all thirteen', async () => {
   const srv = await serve(), browser = await chromium.launch();
-  const MORE = ['nudgel', 'nudger', 'keysbtn', 'speedbtn', 'sharebtn', 'restart'];
+  const MORE = ['nudgel', 'nudger', 'askbtn', 'keysbtn', 'speedbtn', 'sharebtn', 'restart'];
   try {
     for (const [w, h] of [[320, 640], [360, 780], [390, 844], [844, 390], [667, 375], [667, 320]]) {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
@@ -371,7 +371,7 @@ test('toolbar: the More menu holds six 48 px rows on a phone; a wide window show
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await openTable(page, srv.url);
     const wide = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return `${b.id}:${r.width}x${r.height}`; }));
-    assert.deepEqual(wide, ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', ...MORE, 'undo', 'redo'].map(id => `${id}:48x48`), 'desktop: twelve 48 px buttons, no More');
+    assert.deepEqual(wide, ['settingsbtn', 'fullbtn', 'spinbtn', 'replaybtn', ...MORE, 'undo', 'redo'].map(id => `${id}:48x48`), 'desktop: thirteen 48 px buttons, no More');
 
     const focus = () => page.evaluate(() => document.activeElement.id);
     const pull = () => page.evaluate(() => window.__pool.model().stroke.pull);

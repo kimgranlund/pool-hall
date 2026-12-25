@@ -106,6 +106,7 @@ export const components = [
     ['More menu', '#moremenu', 'play-more'],
     ['Spin', '#spinbtn', 'toolbar spin-follow-1'],
     ['Nudge left / right', '#nudgel', 'toolbar aim-fine', '.nudge'],
+    ['Ask a pro', '#askbtn', 'toolbar play-more play-running'],
     ['Keys', '#keysbtn', 'toolbar play-more play-keys'],
     ['Key legend', '#legend', 'play-keys'],
     ['How it works', '.writeup-link', 'play-standard'],
@@ -183,7 +184,7 @@ export const componentIndex = {
   Button: [
     'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
-    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Keys', 'Speed', 'Copy shot link',
+    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
@@ -244,6 +245,8 @@ note(['Settings'],
   'Use an accessible name for an icon button. Hover or keyboard focus reveals the label on desktop.');
 note(['Spin'],
   'In the standard layout Spin stays selected while the panel is open. On a full-bleed phone the spin face replaces the toolbar.');
+note(['Ask a pro'],
+  'Available on a player’s turn in a game. It stays selected while the pro’s shot is on the table. On a phone, find it in More.');
 note(['Keys'],
   'This disclosure toggles the key legend. Compare collapsed and expanded in the standard phone layout.');
 note(['Restart'],

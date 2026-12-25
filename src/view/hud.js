@@ -308,6 +308,28 @@ export function powerText(p) {
   return `${mph.toFixed(mph < 10 ? 1 : 0)} mph · ${mph < 3 ? 'soft' : mph < 7 ? 'medium' : mph < 14 ? 'firm' : mph < 22 ? 'power' : 'break'}`;
 }
 
+const KICKS = ['kick', 'kick2', 'sweep'];
+/**
+ * The pro's shot in words: what to play, how hard and with what spin (Ask a pro).
+ * @param {import('../app/ai/advisor.js').AdvisorState} s @param {import('../contracts').Table} table @returns {string}
+ */
+export function adviceText(s, table) {
+  if (s.phase === 'thinking') return 'Asking a pro…';
+  if (s.phase === 'failed') return 'The pro could not work out a shot. Ask again.';
+  const a = s.advice; if (!a) return '';
+  const first = a.paths.objId, ball = a.ball ?? first;
+  const pocket = a.pocket == null ? '' : ` in the ${table.pockets[a.pocket].name} pocket`;
+  const what = a.kind === 'break' || a.shot === 'break' ? 'break'
+    : a.shot === 'move' ? `safety, send the ${ball} toward the ${a.pocket == null ? 'pocket' : table.pockets[a.pocket].name}`
+    : a.kind === 'safety' ? (ball == null ? 'safety' : KICKS.includes(a.shot) ? `safety, kick at the ${ball}` : `safety off the ${ball}`)
+    : a.shot === 'combo' && first != null && first !== ball ? `pot the ${ball} off the ${first}${pocket}`
+    : `${a.shot === 'bank' ? 'bank' : 'pot'} the ${ball}${pocket}`;
+  const spin = [a.b > SPIN_SHOWN ? 'follow' : a.b < -SPIN_SHOWN ? 'draw' : '', a.a > SPIN_SHOWN ? 'right spin' : a.a < -SPIN_SHOWN ? 'left spin' : ''].filter(Boolean).join(' and ');
+  return `Pro's shot: ${what}. ${Math.round(a.power*100)}% power, ${spin || 'centre hit'}.${a.place ? ' Place the cue ball in the ring.' : ''}`;
+}
+/** Tip offsets under this, as a fraction of the ball's radius, read as a centre hit. */
+const SPIN_SHOWN = 0.08;
+
 /** Per-frame writes go through these: an unchanged text, attribute or style is not written again, so a
  *  still HUD costs no style, layout or paint (writing the same textContent still replaces the text node). */
 /** @param {Element} e @param {string} v */ const putText = (e, v) => { if (e.textContent !== v) e.textContent = v; };

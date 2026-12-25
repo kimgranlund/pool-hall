@@ -9,7 +9,7 @@ const server = await serve();
 const browser = await chromium.launch({ executablePath:process.env.CHROMIUM_PATH });
 const placements = library.filter(item=>item.state);
 try {
-  assert.equal(placements.length,28);
+  assert.equal(placements.length,29);
   const page = await browser.newPage({viewport:{width:1340,height:960}});
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));

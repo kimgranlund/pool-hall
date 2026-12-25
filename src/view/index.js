@@ -5,7 +5,7 @@ import { Mapping, SETS, B, CUSH, lamps, line, arc, roundCorners } from './scene.
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
-import { installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
+import { adviceText, installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
 import { createTrays } from './tray.js';
 import { callLessonHint, createOnboardingView } from './onboarding.js';
 
@@ -205,6 +205,7 @@ export function createView(els) {
   /** @param {string} text */
   const pocketText = text => rot ? text.replace(POCKET_NAMES, name => TURNED_POCKETS.get(name) ?? name) : text;
   let lastStatus = '';
+  /** @type {Model['advice']} */ let shownAdvice;
   /** @param {string} msg */
   function setStatus(msg) { lastStatus = msg; writeStatus(pocketText(msg)); }
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
@@ -315,6 +316,12 @@ export function createView(els) {
         shownMsg = m.match.msg; setStatus(m.match.msg);
         // full bleed: a new referee message shows as a pill even with the controls hidden, until a tap or the next stroke
         if (shell && m.match.msg) shell.dataset.say = ''; else delete shell?.dataset.say;
+      }
+      // Ask a pro: say the shot as it arrives, and put the referee's message back when it goes (the first frame has none to put back)
+      if (m.advice && m.advice !== shownAdvice) {
+        const was = shownAdvice; shownAdvice = m.advice;
+        const text = adviceText(m.advice, m.table);
+        if (m.mode !== 'run' && (text || was)) { setStatus(text || m.match.msg); shell?.toggleAttribute('data-say', !!text); }
       }
       if (m.mode === 'run' && shell?.hasAttribute('data-say')) delete shell.dataset.say;
       // raising the cue into a jump's range picks up the jump cue, and lowering it puts it back: say so
