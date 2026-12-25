@@ -133,6 +133,12 @@
   3° of cut the spots are straight follow and draw only, and above it a fan of ±0.5 rad about the tangent line, so
   a small cut's follow or draw straight along the line is not offered; on an open 8-ball table both groups count as
   next; spots are not checked for a scratch path.
+- The pro level plans one ball further, four shots in all (`ahead: 2` in `LEVELS`, `planRun` in geometry.js; Kim, 2026-12-24
+  Pacific, asked that it consider the 4th). It is there because Kim asked, not because it wins more. `tools/ai-runout.js` on 80
+  mid-rack tables a game (a real break, then random balls taken off), against two balls deep: 94 balls to 97 in 9-ball
+  (12 run-outs to 14; better on 1 table, worse on 2), 200 to 209 in 8-ball (17 to 20; better on 5, worse on 9), within
+  one standard error. Do not raise `PATTERN` to make the later balls count for more: at 0.5 and 0.7 8-ball fell to 188
+  and 176 balls (1.6 and 2.3 standard errors), because it gives up chance on this pot for shape the geometry only hopes for.
 - Problem balls are broken out, not penalised (Kim, 2026-12-17: "a system for identifying problem balls"). In 8-ball,
   a ball of the shooter's group with no lane to a pocket, or touching another with one lane at most
   (`problemBalls`), gets break-out strokes: the top pot lines whose cue ball goes on toward it, played 1.7 and 2.4
@@ -184,7 +190,8 @@
 
 - Ask a pro (`src/app/ai/advisor.js`, Kim, 2026-12-25) shows a shot and never plays or sets it: the player keeps their own aim,
   spin, power and call, so the shot stays theirs. It is the `pro` level's plan, struck exactly, from the player's own
-  cue. The search starts from one fixed seed, so a table always gets the same answer and asking twice is not a second
+  cue. After a pot it also gives the next three (`next`, `planRun` in geometry.js; Kim, 2026-12-24 Pacific: "does not consider
+  next, 3rd, and 4th shots at all"): the same run the leave was valued by, from where the exact stroke stops. The search starts from one fixed seed, so a table always gets the same answer and asking twice is not a second
   opinion. Not offered in drills or lessons: the search does not know their rings and marked pockets.
 
 ## Traps

@@ -310,7 +310,7 @@ export function powerText(p) {
 
 const KICKS = ['kick', 'kick2', 'sweep'];
 /**
- * The pro's shot in words: what to play, how hard and with what spin (Ask a pro).
+ * The pro's shot in words: what to play, how hard, with what spin, and the pots planned after it (Ask a pro).
  * @param {import('../app/ai/advisor.js').AdvisorState} s @param {import('../contracts').Table} table @returns {string}
  */
 export function adviceText(s, table) {
@@ -325,7 +325,8 @@ export function adviceText(s, table) {
     : a.shot === 'combo' && first != null && first !== ball ? `pot the ${ball} off the ${first}${pocket}`
     : `${a.shot === 'bank' ? 'bank' : 'pot'} the ${ball}${pocket}`;
   const spin = [a.b > SPIN_SHOWN ? 'follow' : a.b < -SPIN_SHOWN ? 'draw' : '', a.a > SPIN_SHOWN ? 'right spin' : a.a < -SPIN_SHOWN ? 'left spin' : ''].filter(Boolean).join(' and ');
-  return `Pro's shot: ${what}. ${Math.round(a.power*100)}% power, ${spin || 'centre hit'}.${a.place ? ' Place the cue ball in the ring.' : ''}`;
+  const then = !a.next ? '' : a.next.length ? ` Then ${a.next.map(n => `the ${n.ball} ${table.pockets[n.pocket].name}`).join(', ')}.` : ' No clear pot after it.';
+  return `Pro's shot: ${what}. ${Math.round(a.power*100)}% power, ${spin || 'centre hit'}.${a.place ? ' Place the cue ball in the ring.' : ''}${then}`;
 }
 /** Tip offsets under this, as a fraction of the ball's radius, read as a centre hit. */
 const SPIN_SHOWN = 0.08;

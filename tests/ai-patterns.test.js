@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as PP from '../src/physics/index.js';
 import { GAMES, newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
-import { leave, potLines, shapeSpots, target } from '../src/app/ai/geometry.js';
+import { leave, planRun, potLines, shapeSpots, target } from '../src/app/ai/geometry.js';
 
 const P = PP.DEFAULT_PARAMS, { R, L, W } = P, table = PP.buildTable(P, PP.POCKETS.regulation);
 const corner = /** @type {import('../src/contracts').Pocket} */ (table.pockets.find(p => p.kind === 'corner' && p.x > L/2 && p.y > W/2));
@@ -54,4 +54,17 @@ test('ai pattern play: the last ball has nothing after it, so its pot is not mar
   const two = [L/2 - 0.3, 0.25], boxed = table.pockets.map((pk, i) => { const [tx, ty] = target(pk, R), d = Math.hypot(tx - two[0], ty - two[1]); return /** @type {[number, number, number]} */ ([10 + i, two[0] + 2.05*R*(tx - two[0])/d, two[1] + 2.05*R*(ty - two[1])/d]); });
   const notLast = balls([[0, cue[0], cue[1]], [1, o[0], o[1]], [2, two[0], two[1]], ...boxed]);
   assert.ok(leave(P, table, notLast, [1], { next }) < leave(P, table, notLast, [1]) - 0.05, 'control');
+});
+
+test('ai pattern play: two balls ahead, a stuck third ball marks the leave down (control: one ball ahead, it changes nothing)', () => {
+  const u = Math.SQRT1_2, o1 = [corner.mx - 0.5*u, corner.my - 0.5*u], cue = [o1[0] - 0.5*u, o1[1] - 0.5*u], three = [0.7, 0.8];
+  const boxed = table.pockets.map((pk, i) => { const [tx, ty] = target(pk, R), d = Math.hypot(tx - three[0], ty - three[1]); return /** @type {[number, number, number]} */ ([10 + i, three[0] + 2.05*R*(tx - three[0])/d, three[1] + 2.05*R*(ty - three[1])/d]); });
+  const base = /** @type {[number, number, number][]} */ ([[0, cue[0], cue[1]], [1, o1[0], o1[1]], [2, 2.0, 0.3], [3, three[0], three[1]], [9, 0.3, 1.1]]);
+  const [open, stuck] = [balls(base), balls([...base, ...boxed])];
+  const at = (/** @type {any[]} */ bs, /** @type {number} */ ahead) => leave(P, table, bs, [1], { next, ahead });
+  assert.ok(Math.abs(at(open, 1) - at(stuck, 1)) < 1e-12, `control ${at(open, 1)} ${at(stuck, 1)}`);
+  assert.ok(at(open, 2) > at(stuck, 2) + 0.02, `${at(open, 2)} ${at(stuck, 2)}`);
+  /** @type {number[]} */ const order = [];
+  for (let r = planRun(P, table, open, [1], { next, ahead: 2 }); r; r = r.then) order.push(r.line.pot);
+  assert.deepEqual(order, [1, 2, 3]);
 });

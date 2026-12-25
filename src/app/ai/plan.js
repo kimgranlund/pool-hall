@@ -23,7 +23,7 @@ import { turnValue } from './evaluate.js';
 /** @typedef {'club' | 'strong' | 'pro'} Level */
 /**
  * @typedef {{ lines: number, speeds: number[], spins: [number, number][], safeties: number, places: number,
- *   finalists: number, samples: number, deep: boolean, combos: number, kicks2: boolean, moves: number, field: number, breakouts: number,
+ *   finalists: number, samples: number, deep: boolean, ahead: number, combos: number, kicks2: boolean, moves: number, field: number, breakouts: number,
  *   sigma: [number, number, number, number] }} LevelDef
  */
 /**
@@ -38,15 +38,16 @@ import { turnValue } from './evaluate.js';
 /**
  * lines: pot lines tried; combos: two-ball combinations tried; kicks2: two-rail kicks when hidden;
  * moves: one-pocket shots that send a ball toward your pocket without potting it; field: weight of
- * where the balls lie in one-pocket (see evaluate). sigma: aim (rad), speed (fraction), tip side
+ * where the balls lie in one-pocket (see evaluate); ahead: balls planned after the next one, so the pro's 2 is this
+ * shot and the three after it. sigma: aim (rad), speed (fraction), tip side
  * and tip height (fractions of R), for one stroke. deep (one-shot lookahead) is off at every level:
  * over 40 racks of pro against pro-without-it it went 21-19 and cost about 0.3 s a shot.
  */
 /** @type {Record<Level, LevelDef>} */
 export const LEVELS = {
-  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, combos: 0, kicks2: false, moves: 2, field: 12, breakouts: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
-  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, combos: 2, kicks2: true, moves: 3, field: 12, breakouts: 2, sigma: [0.0016, 0.03, 0.02, 0.02] },
-  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, combos: 4, kicks2: true, moves: 5, field: 12, breakouts: 3, sigma: [0.0007, 0.02, 0.01, 0.01] },
+  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, ahead: 1, combos: 0, kicks2: false, moves: 2, field: 12, breakouts: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
+  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, ahead: 1, combos: 2, kicks2: true, moves: 3, field: 12, breakouts: 2, sigma: [0.0016, 0.03, 0.02, 0.02] },
+  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, ahead: 2, combos: 4, kicks2: true, moves: 5, field: 12, breakouts: 3, sigma: [0.0007, 0.02, 0.01, 0.01] },
 };
 const MAX_V = 6, HARD_BREAK = ['eight', 'nine', 'ten', 'bank'];
 /** Safety strokes tried on each reachable legal ball: hit fractions (of a full ball, + to the left) and cue speeds (m/s). */
@@ -313,6 +314,7 @@ export async function plan(s, level, evalBatch, rng) {
     const c = /** @type {BallState} */ (s.balls.find(b => b.id === 0)), id = GAMES[m.game].legalFirst(m, s.balls)[0], o = s.balls.find(b => b.id === id) ?? c;
     tasks = [{ place: null, phi: Math.atan2(o.y - c.y, o.x - c.x), theta: 0, a: 0, b: 0, V: 2.5, picks: { ball: id ?? null, pocket: null }, refine: null, noise: [], tag: { shot: 'fallback' } }];
   }
+  for (const t of tasks) t.ahead = L.ahead;
   const first = await evalBatch(s, tasks);
   const order = finalists(tasks, first, Math.max(1, L.finalists));
   /** @type {Plan[]} */ let best = [];
@@ -398,7 +400,7 @@ export function finalists(tasks, first, n) {
 }
 
 /** The next shot's search, narrow and exact, used to look one shot ahead. @type {LevelDef} */
-const NEXT = { lines: 3, speeds: [1], spins: [[0, 0], [0, 0.4], [0, -0.4]], safeties: 0, places: 0, finalists: 0, samples: 0, deep: false, combos: 0, kicks2: false, moves: 0, field: 0, breakouts: 0, sigma: [0, 0, 0, 0] };
+const NEXT = { lines: 3, speeds: [1], spins: [[0, 0], [0, 0.4], [0, -0.4]], safeties: 0, places: 0, finalists: 0, samples: 0, deep: false, ahead: 1, combos: 0, kicks2: false, moves: 0, field: 0, breakouts: 0, sigma: [0, 0, 0, 0] };
 
 /**
  * Look one shot ahead: where a finalist keeps the table, replace the geometric guess at the
