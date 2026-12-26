@@ -2,12 +2,11 @@
 // JSDoc type imports (`import('...')` inside comments) are not runtime imports and are ignored.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readdirSync, readFileSync } from 'node:fs';
+import { posix } from 'node:path';
 
-const SRC = fileURLToPath(new URL('../src/', import.meta.url));
-/** folder -> folders it may import at runtime (rng.js is shared and imports nothing) */
+const SRC = new URL('../src/', import.meta.url);
+/** folder -> folders it may import at runtime (rng.js is shared and imports nothing) @type {Record<string, string[]>} */
 const ALLOWED = {
   physics: ['physics'],
   rules: ['rules', 'physics', 'rng.js'],
@@ -18,17 +17,30 @@ const ALLOWED = {
   'main.js': ['app', 'rules', 'view', 'input', 'audio'],
   'rng.js': [],
 };
-const files = d => readdirSync(d).flatMap(f => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : p.endsWith('.js') ? [p] : []; });
-const top = p => relative(SRC, p).split(/[\\/]/)[0];
+const top = (/** @type {string} */ p) => p.split('/')[0];
 
-for (const file of files(SRC)) {
-  const from = top(file), code = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+/** Every import a file may not make. @param {string} file its path under src/ @param {string} text @returns {string[]} */
+function broken(file, text) {
+  const code = text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   const specs = [...code.matchAll(/^\s*(?:import|export)\s[^'"]*?from\s+['"]([^'"]+)['"]|^\s*import\s+['"]([^'"]+)['"]/gm)].map(m => m[1] ?? m[2]);
-  test(`boundaries: ${relative(SRC, file)}`, () => {
-    for (const s of specs) {
-      assert.ok(s.startsWith('.'), `${s}: no bare imports in src`);
-      const to = top(resolve(dirname(file), s));
-      assert.ok(ALLOWED[from]?.includes(to), `${from} may not import ${to} (${s})`);
-    }
+  return specs.flatMap(s => {
+    if (!s.startsWith('.')) return [`${file}: no bare imports in src (${s})`];
+    const from = top(file), to = top(posix.join(posix.dirname(file), s));
+    return ALLOWED[from]?.includes(to) ? [] : [`${file}: ${from} may not import ${to} (${s})`];
   });
 }
+
+test('boundaries: every file under src/ imports only the layers it may', () => {
+  const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map(f => f.replaceAll('\\', '/')).filter(f => f.endsWith('.js'));
+  assert.ok(Object.keys(ALLOWED).every(k => files.some(f => top(f) === k)), 'every layer was read');
+  assert.deepEqual(files.flatMap(f => broken(f, readFileSync(new URL(f, SRC), 'utf8'))), []);
+});
+
+test('boundaries: a planted import across layers, a bare one, a re-export and a folder outside the table are caught; a type import is not', () => {
+  assert.deepEqual(broken('view/hud.js', "import { a } from '../app/cues.js';"), ['view/hud.js: view may not import app (../app/cues.js)']);
+  assert.deepEqual(broken('app/ai/plan.js', "import {\n  a,\n  b,\n} from '../../view/index.js';\nimport '../cues.js';"), ['app/ai/plan.js: app may not import view (../../view/index.js)']);
+  assert.equal(broken('physics/ball.js', "export * from '../rules/index.js';").length, 1);
+  assert.equal(broken('rules/match.js', "import x from 'lodash';").length, 1);
+  assert.equal(broken('net/sync.js', "import { a } from '../app/cues.js';").length, 1);
+  assert.deepEqual(broken('view/hud.js', "/** @typedef {import('../app/cues.js').Cue} Cue */\nimport { a } from './icons.js';"), []);
+});

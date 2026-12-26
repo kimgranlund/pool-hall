@@ -17,15 +17,10 @@
 ## Decisions
 
 - No check uses the network, so each runs the same in a thread, on a laptop and in CI. `tools/check-context.js` only
-  reads files; `tools/doc-figures.js` also runs the engine, and reads how many checks each counted test file ran from
-  the record `npm test` leaves (`tools/test-counts.js`). Browser tests
-  are counted from their source instead (`browserTests`: top-level `test(` calls), because running them needs
-  Chromium; that count, `n-browser`, stays out of `n-total`, which is the headless checks only.
-- `npm run verify` runs each headless test file once. `tools/doc-figures.js` used to run nine of them again to count
-  their checks, about 65 of its 80 s (2026-12-23). It reads the record instead, and runs the nine itself when the
-  record cannot stand for a run now: the hash of `src/`, `tests/`, `tools/` and the package files differs, a counted
-  file failed, did not run or held no checks, or a Node option could have left checks out. A counted test that starts reading another
-  folder needs that folder in `INPUTS`, or an edit there leaves a stale record in use.
+  reads files; `tools/doc-figures.js` also runs the engine.
+- The write-up does not say how many tests there are (2026-12-26). It did, with a check that failed when the number was
+  out, and two pull requests that each added a file left it wrong on `main` with nothing broken: 2 of the 6 red runs in
+  the last 100. A count says nothing about what the tests hold.
 - `tools/check-context.js` treats a backticked token as a repo path only when its first segment is a top-level entry
   of the repo, or when it is a bare file name with one of the extensions in `BARE` (not `.js`); that keeps prose such as `origin/main`
   or `Node.js` from failing the check. Write repo paths from the root in any routed file so the check covers them.

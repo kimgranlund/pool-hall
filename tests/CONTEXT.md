@@ -70,5 +70,3 @@
 - For interrupted touch drags, wait for the DOM `pointercancel` event before inspecting rollback.
   Chromium can acknowledge a CDP `touchCancel` command before the renderer handles it.
 - Use Playwright’s ControlOrMeta for strokes, spin and undo. CI runs Linux, while local macOS uses Command for those actions.
-- `doc.html` quotes the check counts of the files `tools/doc-figures.js` counts (`boundaries` among them, so a new
-  `src/` file moves one); `npm run docs` rewrites them.

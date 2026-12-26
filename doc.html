@@ -436,7 +436,6 @@
 <tr><td>Pro tight</td><td class="n">3.75 in</td><td class="n">4.25 in</td><td>tight practice tables</td></tr>
 </tbody></table></div>
 <div class="glance">
-<div><b><span data-fig="n-pockets">20</span></b><span>pocket tests, covering every pocket of every preset</span></div>
 <div><b>±<span data-fig="pocket-protight-corner">26</span> mm</b><span>window that drops a straight ball into a pro tight corner</span></div>
 <div><b>±<span data-fig="pocket-protight-side">32</span> mm</b><span>the same window for a pro tight side</span></div>
 <div><b><span data-fig="jaw-graze">14</span>°</b><span>turned by a 0.5 mm graze of a rounded jaw, where a knife edge gives 21°</span></div>
@@ -481,7 +480,7 @@
 <li><b>Shot record</b>When the balls stop, the rules fold that log into one shot record: first ball hit, balls pocketed and where, scratch, rails reached, cushions and kisses per ball.</li>
 <li><b>Next table</b>The game's <code>GameDef</code> (<code>target</code>, <code>rack</code>, <code>call</code>, <code>legalFirst</code>, <code>resolve</code>) returns the next table.</li>
 </ol>
-<p>A pending choice, such as accepting the table or picking a pocket, is a list of option ids, so undo restores it exactly. <span class="tag k">known</span> <span data-fig="n-rules">81</span> rules tests pass, including real physics breaks in all six games.</p>
+<p>A pending choice, such as accepting the table or picking a pocket, is a list of option ids, so undo restores it exactly. <span class="tag k">known</span> The rules tests include real physics breaks in all six games.</p>
 <div class="scroll"><table class="stack">
 <thead><tr><th>Game</th><th>What the engine enforces</th><th>Rules source</th></tr></thead>
 <tbody>
@@ -590,7 +589,7 @@
 <caption>Evidence</caption>
 <thead><tr><th>Claim</th><th>How sure</th><th>Source</th><th>Checked by</th></tr></thead>
 <tbody>
-<tr><td>The race, the stats and every drill work as described</td><td><span class="tag k">known</span></td><td>A design choice</td><td><span data-fig="n-match">46</span> tests in <code>match.test.js</code></td></tr>
+<tr><td>The race, the stats and every drill work as described</td><td><span class="tag k">known</span></td><td>A design choice</td><td><code>match.test.js</code></td></tr>
 <tr><td>With real physics, a stroke straight at the 1 pockets every stop-shot layout, and every one has a stroke that stops on the ring</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>match.test.js</code></td></tr>
 <tr><td>Aiming at the ghost ball pockets most cut layouts; throw costs the rest</td><td><span class="tag k">known</span></td><td>The engine</td><td><code>match.test.js</code></td></tr>
 </tbody></table></div>
@@ -622,24 +621,24 @@
 </tbody></table></div>
 
 <h2 id="tests">Validation: textbook results, checked on every change</h2>
-<p class="take">Every change runs <span data-fig="n-total">481</span> headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
+<p class="take">Every change runs headless checks and a browser suite. The engine is also held against textbook results, and against one session of rail shots measured on a real table.</p>
 
 <h3 id="suite">What runs on every change <span class="tag k">known</span></h3>
 <div class="scroll"><table class="facts">
 <caption><code>npm test</code>, under <code>node --test</code></caption>
-<thead><tr><th>Suite</th><th class="n">Checks</th><th>What it holds</th></tr></thead>
+<thead><tr><th>Suite</th><th>What it holds</th></tr></thead>
 <tbody>
-<tr><td>Physics</td><td class="n"><span data-fig="n-physics">110</span></td><td>The textbook results below</td></tr>
-<tr><td>Golden runs</td><td class="n"><span data-fig="n-golden">16</span></td><td>The physics to its recorded output, bit for bit (a ball's orientation, which only draws it, within a rounding tolerance); re-recorded only on an intended physics change</td></tr>
-<tr><td>Pockets</td><td class="n"><span data-fig="n-pockets">20</span></td><td>Every pocket of every preset</td></tr>
-<tr><td>Rules</td><td class="n"><span data-fig="n-rules">81</span></td><td>All six games</td></tr>
-<tr><td>Match</td><td class="n"><span data-fig="n-match">46</span></td><td>The race, the stats and the drills</td></tr>
-<tr><td>Controller</td><td class="n"><span data-fig="n-controller">71</span></td><td></td></tr>
-<tr><td>Input</td><td class="n"><span data-fig="n-input">46</span></td><td></td></tr>
-<tr><td>Shot worker</td><td class="n"><span data-fig="n-shot">16</span></td><td></td></tr>
-<tr><td>Import boundaries</td><td class="n"><span data-fig="n-boundaries">75</span></td><td>Which layer may import which</td></tr>
+<tr><td>Physics</td><td>The textbook results below</td></tr>
+<tr><td>Golden runs</td><td>The physics to its recorded output, bit for bit (a ball's orientation, which only draws it, within a rounding tolerance); re-recorded only on an intended physics change</td></tr>
+<tr><td>Pockets</td><td>Every pocket of every preset</td></tr>
+<tr><td>Rules</td><td>All six games</td></tr>
+<tr><td>Match</td><td>The race, the stats and the drills</td></tr>
+<tr><td>Controller</td><td>The shot lifecycle, undo and redo, and the cue rack</td></tr>
+<tr><td>Input</td><td>Which tool the held keys select, fine movement and the power drag</td></tr>
+<tr><td>Shot worker</td><td>A shot run in the worker ends as it does in the page, bit for bit</td></tr>
+<tr><td>Import boundaries</td><td>Which layer may import which</td></tr>
 </tbody></table></div>
-<p><span data-fig="n-browser">85</span> browser tests drive the real page:</p>
+<p>Browser tests drive the real page:</p>
 <ul>
 <li><b>Shots and replays:</b> shots run in the worker with short main-thread frames; a replay plays the last shot back and its keys work; a shared shot link replays the same shot in a fresh page.</li>
 <li><b>Aim preview:</b> drawn from its paths, it ends where the balls really stop, and the Settings choice switches it off.</li>
