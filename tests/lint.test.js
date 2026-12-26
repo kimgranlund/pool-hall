@@ -2,7 +2,7 @@
 // second program, and a run without it, or with a rule list it no longer reads, would pass everything.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -16,9 +16,9 @@ const SCRIPT = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scri
 function lint(files) {
   const dir = mkdtempSync(join(tmpdir(), 'lint-'));
   try {
-    for (const f of ['.oxlintrc.json', 'tsconfig.json']) copyFileSync(join(ROOT, f), join(dir, f));
-    symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
     for (const d of ['src', 'tests', 'tools']) mkdirSync(join(dir, d));
+    for (const f of ['.oxlintrc.json', 'tsconfig.json', 'tests/tsconfig.json']) copyFileSync(join(ROOT, f), join(dir, f));
+    symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'));
     for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(join(dir, f)), { recursive: true }); writeFileSync(join(dir, f), text); }
     const [bin, ...args] = SCRIPT.split(' ');
     const run = spawnSync(join(ROOT, 'node_modules/.bin', bin), [...args, '--format=json'], { cwd: dir, encoding: 'utf8' });
@@ -59,6 +59,21 @@ test('lint: each planted fault is caught', () => {
     'tests/unused.test.js no-unused-vars',
     'tools/floating.js no-floating-promises',
   ]);
+});
+
+// the exemption reaches an unawaited subtest too: there Node's runner is the check, which cancels it and fails its parent
+test('lint: a test() may go unawaited; any other promise beside it may not', () => {
+  const file = (/** @type {string} */ body) => `import { test } from 'node:test';\n${CLEAN}${body}\n`;
+  assert.deepEqual(lint({
+    'tests/ok.test.js': file("test('a', async t => { await t.test('b', () => {}); });"),
+    'tests/promise.test.js': file("test('a', () => { save(); });"),
+  }), ['tests/promise.test.js no-floating-promises']);
+});
+
+test('types: the list of headless tests left out of the type check only shrinks', () => {
+  const { exclude } = JSON.parse(readFileSync(join(ROOT, 'tests/tsconfig.json'), 'utf8'));
+  for (const f of exclude) assert.ok(existsSync(join(ROOT, 'tests', f)), `${f} is gone: take it off the list`);
+  assert.ok(exclude.length <= 24, 'type the new test instead of leaving it out; lower this number when a file leaves the list');
 });
 
 test('lint: a second config in a folder changes nothing', () => {

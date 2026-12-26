@@ -40,7 +40,7 @@
 
 - Use consecutive presses to exercise aim, placement and calls. Assert the resulting table state and wait for the next render before reading a highlight. Exercise active controls in each layout since a change in panel height can also change the table orientation.
 
-- Node's own runner (`node --test`), no framework, so `npm ci` installs only TypeScript and Playwright.
+- Node's own runner (`node --test`), no framework, so `npm ci` installs only the checkers (TypeScript, Node's types, the linter) and Playwright.
 - The golden fixture is re-recorded only for a deliberate physics change, after the shot-link `VERSION` bump
   (`.claude/rules/physics.md`); `recordRefusal` in `tests/helpers.js` refuses a re-record under an unchanged `VERSION`.
 - The golden tests allow a ball's orientation, and nothing else, a rounding tolerance (Kim, 2026-12-23, issue #174): Apple chips
