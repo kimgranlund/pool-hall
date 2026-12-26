@@ -134,10 +134,10 @@ A merge made by auto-merge fires no workflows, not even CI's push run on `main`,
 `workflow_dispatch` fires none when it ends. `.github/workflows/main-ci.yml` therefore works from the runs it can see:
 after a green CI or gate run on a pull request, after CI's push or hand-dispatched run on `main`, and about hourly as
 the backstop, it looks at `main`'s head. When that commit has no CI run yet, it starts one, unless the pull request
-already passed CI on the same code: its branch held all of `main` when it merged, so the squash made the very tree its
-CI tested. Then it records that on the commit as the status
-`CI (same code as its pull request)` and starts nothing. When the newest finished CI run on `main`'s head is red (failed, timed
-out or failed to start) it opens one `needs Kim` issue for that commit, labelled `ci` and assigned to Kim, naming the
+already passed CI on the same code: its branch held all of `main` when it merged and its base was `main` throughout, so
+the squash made the very tree its CI tested. Then it records that on the commit as the status
+`CI (same code as its pull request)` and starts nothing. When the newest finished CI run on `main`'s head is red
+(failed, timed out or failed to start) it opens one `needs Kim` issue for that commit, labelled `ci` and assigned to Kim, naming the
 merged pull request and the run, once per commit (a closed issue is not filed again). A head whose CI runs were all
 cancelled, twice or more, counts as red (a hung job). When the head is green it closes the open red-main issues.
 
@@ -145,8 +145,8 @@ cancelled, twice or more, counts as red (a hung job). When the head is green it 
 
 `.github/workflows/pages.yml` publishes the game and the write-up (`index.html`, `doc.html`, `icon.svg`, `social-preview.png`, `src/` and CSS in `styles/`) to
 GitHub Pages from `main`. Auto-merges fire no push, so it runs after each CI on main run and after CI's runs on `main`,
-and deploys `main`'s head only when CI has a green run on that commit, or the status above stands for one, and the page does not already show it. A merge
-reaches the page within about two hours at worst. Pages must be on, with Source set to GitHub Actions (Settings,
+and deploys `main`'s head only when CI has a green run on that commit, or the status above stands for one, and the page
+does not already show it. A merge reaches the page within about two hours at worst. Pages must be on, with Source set to GitHub Actions (Settings,
 Pages); a private repository can publish only on a paid GitHub plan.
 
 ## Pull requests
