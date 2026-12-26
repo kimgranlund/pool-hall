@@ -39,8 +39,8 @@ test('boundaries: every file under src/ imports only the layers it may', () => {
 test('boundaries: a planted import across layers, a bare one, a re-export and a folder outside the table are caught; a type import is not', () => {
   assert.deepEqual(broken('view/hud.js', "import { a } from '../app/cues.js';"), ['view/hud.js: view may not import app (../app/cues.js)']);
   assert.deepEqual(broken('app/ai/plan.js', "import {\n  a,\n  b,\n} from '../../view/index.js';\nimport '../cues.js';"), ['app/ai/plan.js: app may not import view (../../view/index.js)']);
-  assert.equal(broken('physics/ball.js', "export * from '../rules/index.js';").length, 1);
-  assert.equal(broken('rules/match.js', "import x from 'lodash';").length, 1);
-  assert.equal(broken('net/sync.js', "import { a } from '../app/cues.js';").length, 1);
+  assert.deepEqual(broken('physics/ball.js', "export * from '../rules/index.js';"), ['physics/ball.js: physics may not import rules (../rules/index.js)']);
+  assert.deepEqual(broken('rules/match.js', "import x from 'lodash';"), ['rules/match.js: no bare imports in src (lodash)']);
+  assert.deepEqual(broken('net/sync.js', "import { a } from '../app/cues.js';"), ['net/sync.js: net may not import app (../app/cues.js)']);
   assert.deepEqual(broken('view/hud.js', "/** @typedef {import('../app/cues.js').Cue} Cue */\nimport { a } from './icons.js';"), []);
 });
