@@ -14,7 +14,7 @@ The merge gate (a Kim path)
 - `pr-gate.js`: lane, paths, labels and approval evidence to auto-merge, wait or needs Kim (`docs/merging.md`).
 
 Setup
-- `start-check.sh`: a fresh checkout's start check: `npm ci`, a Chromium launch, `npm run verify`.
+- `start-check.sh`: a fresh checkout's start check: `npm ci`, a Chromium launch, the type check. It runs no tests; CI ran them on that commit.
 
 Benches and comparisons
 - `solver-compare.js`: the stepper and the event solver on the same shots: how far apart they end and how long each took.

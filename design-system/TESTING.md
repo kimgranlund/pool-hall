@@ -70,7 +70,7 @@ Each row names an existing file under [tests/browser](../tests/browser/INDEX.md)
 | `preview-accuracy.test.js` | Predicted endpoints against actual shots | Claude |
 | `drills.test.js` | Drill progression through a complete set | Claude |
 | `ai.test.js` | Opponent workers, placement and responsiveness | Claude |
-| `worker.test.js` | Worker and fallback agreement, frame timing | Claude |
+| `worker.test.js` | Worker frame timing, fallback without workers | Claude |
 | `smoke.test.js` | Every game's break, referee and settled table | Claude |
 
 ## Focused standalone controls
