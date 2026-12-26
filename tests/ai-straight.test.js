@@ -10,8 +10,10 @@ import { BREAK, breakBall, breakShot, freshRack, potLines } from '../src/app/ai/
 import { KEEP, straightLeave } from '../src/app/ai/evaluate.js';
 import { LEVELS, breakoutTasks } from '../src/app/ai/plan.js';
 
+/** @import { BallState } from '../src/contracts' */
+
 const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation), rack = slots(P, TRI15);
-const bestPot = (/** @type {PP.BallState[]} */ balls, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {PP.BallState} */ o) => Math.max(0, ...potLines(P, table, balls, cx, cy, o, { banks: false }).map(l => l.p));
+const bestPot = (/** @type {BallState[]} */ balls, /** @type {number} */ cx, /** @type {number} */ cy, /** @type {BallState} */ o) => Math.max(0, ...potLines(P, table, balls, cx, cy, o, { banks: false }).map(l => l.p));
 
 test('ai straight pool: a ball beside the rack spot is a break ball; one far up table or on the spot is not', () => {
   const at = (/** @type {number} */ x, /** @type {number} */ y) => { const b = PP.makeBall(1, x, y); return breakBall(P, table, [PP.makeBall(0, 0.5, 0.5), b], b, rack); };
@@ -51,8 +53,8 @@ test('ai straight pool: on a fresh rack the leave is the break shot, ball in han
   const at = (/** @type {number} */ cx, /** @type {number} */ cy, inHand = /** @type {'none' | 'kitchen-rerack'} */ ('none')) => {
     const balls = [[0, cx, cy], [1, 1.75, 0.3], ...racked].map(([id, x, y]) => PP.makeBall(id, x, y));
     const s = { params: P, table, balls, match: { ...m, brk: false, inHand, turn: /** @type {0 | 1} */ (0) } };
-    const lines = potLines(P, table, balls, cx, cy, /** @type {PP.BallState} */ (balls[1]), { banks: false }).sort((a, b) => b.p - a.p);
-    return { lv: straightLeave(s, s.match, balls, 0.2), p: bestPot(balls, cx, cy, /** @type {PP.BallState} */ (balls[1])), tasks: breakoutTasks(s, LEVELS.pro, null, balls, lines) };
+    const lines = potLines(P, table, balls, cx, cy, /** @type {BallState} */ (balls[1]), { banks: false }).sort((a, b) => b.p - a.p);
+    return { lv: straightLeave(s, s.match, balls, 0.2), p: bestPot(balls, cx, cy, /** @type {BallState} */ (balls[1])), tasks: breakoutTasks(s, LEVELS.pro, null, balls, lines) };
   };
   const open = at(1.3, 0.25), closed = at(1.4, 0.5);
   assert.ok(Math.abs(open.lv - open.p) < 1e-9, `open: ${open.lv} of ${open.p}`);

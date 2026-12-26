@@ -13,6 +13,12 @@
 
 ## Decisions
 
+- `npm run check` holds the headless tests to the types in `src/` (2026-12-26), so a test that builds a record the code
+  no longer uses fails there. `match.test.js` had been building shot records without two fields the rules read. The
+  files not typed yet are the `exclude` list in `tests/tsconfig.json`: a new test is typed from the start, and a file
+  leaves the list once `npm run check` is clean on it. Never add one. Build shot records and matches with `builders.js`,
+  not a copy in the test.
+
 - In [Welcome and Resume](browser/onboarding.test.js), wait for the shot to settle in the browser before checking the restored actions. A synchronous loop of controller ticks blocks delivery of the simulation worker’s samples. A delayed worker can leave the shot in motion for the entire loop.
 
 - [The computer player](browser/ai.test.js) judges "the search stays off the main thread" by each main-thread task's

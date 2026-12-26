@@ -7,11 +7,17 @@ import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, UNLOCK_ORDER, loadoutUnlo
 import { FEATS, GAP_CAP_S, PROFILE_KEY, XP, createProgress, featsOf, newProfile, nextUnlock, noCounts, parseProfile, shotCounts, xpOf } from '../src/app/progress.js';
 import { seeded } from '../src/rng.js';
 import { P, check } from './helpers.js';
+import { shot } from './builders.js';
 
-const rec = (o = {}) => ({ brk: false, first: 3, pots: [], scratch: false, jumped: [], railAfter: true, railBalls: [], hist: {}, calledBall: 3, calledAtContact: false, kick: false, calledPocket: 2, push: false, lowestBefore: 1, legalBefore: [], ...o });
-const facts = (o = {}, r = {}) => ({ record: rec(r), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', aimHit: 3, aimFull: true, over: false, ...o });
-const BOTH = [true, true], P1 = [true, false];
-const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+/** @import { ShotRecord } from '../src/contracts' */
+/** @import { ShotFacts } from '../src/app/progress.js' */
+
+/** One shot's facts: a legal hit on the called 3, with the given facts and record fields changed.
+ * @param {Partial<ShotFacts>} o @param {Partial<ShotRecord>} r @returns {ShotFacts} */
+const facts = (o = {}, r = {}) => ({ record: shot({ first: 3, calledBall: 3, calledPocket: 2, ...r }), foul: null, a: 0, b: 0, elevationDeg: 0, slot: 'game', aimHit: 3, aimFull: true, over: false, ...o });
+/** Which seats earn. @type {readonly [boolean, boolean]} */ const BOTH = [true, true];
+/** @type {readonly [boolean, boolean]} */ const P1 = [true, false];
+const same = (/** @type {readonly string[]} */ a, /** @type {readonly string[]} */ b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
 // --- the cues' unlock data
 check('unlocks: every cue has a whole, non-negative unlockXp', () => [Object.values(CUE_BUILDS).every(c => Number.isInteger(c.unlockXp) && c.unlockXp >= 0)]);

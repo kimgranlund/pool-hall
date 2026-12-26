@@ -83,7 +83,7 @@ check('events: the 8-ball shot that met a rounding-level touch ends within 0.5 m
   const keys = /** @type {(keyof typeof PP.POCKETS)[]} */ (Object.keys(PP.POCKETS));
   /** @param {number} seed @param {boolean} memo @param {(w: any, n: number) => void} [poke] */
   const play = (seed, memo, poke) => {
-    const r = seeded(seed), n = 2 + Math.floor(r()*8), balls = [];
+    const r = seeded(seed), n = 2 + Math.floor(r()*8), balls = /** @type {ReturnType<typeof PP.makeBall>[]} */ ([]);
     for (let i = 0; i < n; i++) { let x = 0, y = 0; do { x = 0.2 + r()*(P.L - 0.4); y = 0.2 + r()*(P.W - 0.4); } while (balls.some(b => Math.hypot(b.x - x, b.y - y) < 3*P.R)); balls.push(PP.makeBall(i, x, y)); }
     const w = PP.createWorld({ pockets: PP.POCKETS[keys[seed % keys.length]], balls });
     const s = { phi: r()*2*Math.PI, theta: r() < 0.3 ? r()*0.9 : 0, a: (r() - 0.5)*0.6, b: (r() - 0.5)*0.6, V: 0.5 + r()*7 };

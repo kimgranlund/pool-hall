@@ -10,10 +10,13 @@ import { field, playOut } from '../src/app/ai/evaluate.js';
 import { plan, LEVELS, KICK_FAN } from '../src/app/ai/plan.js';
 import { evalLocal } from '../src/app/ai/pool.js';
 
+/** @import { AiState } from '../src/app/ai/evaluate.js' */
+
 const P = PP.DEFAULT_PARAMS, { R } = P, table = PP.buildTable(P, PP.POCKETS.regulation);
-/** A table in `game` after the break with these balls, Player 2 to shoot. */
-function state(/** @type {string} */ game, /** @type {[number, number, number][]} */ spec, over = {}) {
-  const m = newGame(/** @type {any} */ (game), { params: P, rng: seeded(1) }, table).state;
+/** A table in `game` after the break with these balls, Player 2 to shoot.
+ * @param {AiState['match']['game']} game @param {[number, number, number][]} spec @param {Partial<AiState['match']>} over @returns {AiState} */
+function state(game, spec, over = {}) {
+  const m = newGame(game, { params: P, rng: seeded(1) }, table).state;
   return { params: P, table, balls: spec.map(([id, x, y]) => PP.makeBall(id, x, y)), match: { ...m, brk: false, inHand: 'none', turn: 1, ...over } };
 }
 const rot = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a) => [x*Math.cos(a) - y*Math.sin(a), x*Math.sin(a) + y*Math.cos(a)];
@@ -64,10 +67,11 @@ test('ai kicks: most two-rail mirror aims reach the ball first in the real physi
 
 test('ai one-pocket: a ball by your pocket scores higher than the same ball by theirs', () => {
   const mine = 3, theirs = 2, base = newGame('onepocket', { params: P, rng: seeded(1) }, table).state;
-  const players = base.players.map((p, i) => ({ ...p, pocket: i === 1 ? mine : theirs }));
+  const [one, two] = base.players;
+  /** @type {AiState['match']['players']} */ const players = [{ ...one, pocket: theirs }, { ...two, pocket: mine }];
   const at = (/** @type {number} */ x, /** @type {number} */ y) => state('onepocket', [[0, 1.27, 0.2], [1, x, y], [2, 1.27, 0.64]], { players });
   const near = at(2.3, 1.05), far = at(0.24, 1.05), mid = at(1.27, 1.05);
-  const f = (/** @type {any} */ s) => field(s, s.match, s.balls, 12);
+  const f = (/** @type {AiState} */ s) => field(s, s.match, s.balls, 12);
   assert.ok(f(near) > 5 && f(far) < -5 && Math.abs(f(mid)) < 0.5, `${f(near).toFixed(2)} ${f(mid).toFixed(2)} ${f(far).toFixed(2)}`);
   assert.equal(field({ ...near, match: { ...near.match, game: 'nine' } }, { ...near.match, game: 'nine' }, near.balls, 12), 0, 'other games are untouched');
 });

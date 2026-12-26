@@ -3,7 +3,11 @@
 import { createController } from '../src/app/controller.js';
 import { GAME_KEY, GAME_VERSION, createSavedGame, parseGame } from '../src/app/savedgame.js';
 import { GAMES } from '../src/rules/index.js';
+import { num, str } from '../src/app/shape.js';
 import { check } from './helpers.js';
+
+/** @import { Fields } from '../src/app/shape.js' */
+/** @typedef {{ x: number, name?: string }} Saved */
 
 const store = () => { const m = new Map(); return { m, writes: 0, getItem(/** @type {string} */ k) { return m.get(k) ?? null; }, setItem(/** @type {string} */ k, /** @type {string} */ v) { this.writes++; m.set(k, v); } }; };
 const saver = (/** @type {any} */ storage) => createSavedGame({ storage, warn: () => {} });
@@ -79,3 +83,12 @@ for (const g of /** @type {import('../src/contracts').GameKey[]} */ (Object.keys
     return [none];
   });
 }
+
+// `npm run check` holds the saved-data checks to their types: each line below must be a type error, or it fails there
+{ void (/** @satisfies {Fields<Saved>} */ ({ x: num, name: str }));
+  // @ts-expect-error a field with no check, even an optional one
+  void (/** @satisfies {Fields<Saved>} */ ({ x: num }));
+  // @ts-expect-error a check for a field the type does not have
+  void (/** @satisfies {Fields<Saved>} */ ({ x: num, name: str, y: num }));
+  // @ts-expect-error a check of the wrong type
+  void (/** @satisfies {Fields<Saved>} */ ({ x: str, name: str })); }

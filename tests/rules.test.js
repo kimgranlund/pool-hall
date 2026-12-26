@@ -3,18 +3,14 @@ import * as PP from '../src/physics/index.js';
 import * as RU from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
 import { P, check } from './helpers.js';
+import { ball, keysOf, must, off, pot, referee, shot, toGame } from './builders.js';
 
-const ctx = { params: P, rng: seeded(7) };
-const table = PP.buildTable(P);
-const shot = (o) => Object.assign({ brk: false, first: null, pots: [], scratch: false, jumped: [], railAfter: true, railBalls: [], hist: {}, calledBall: null, calledAtContact: false, kick: false, calledPocket: null, push: false, lowestBefore: 1, legalBefore: [] }, o);
-/** A match in progress: g.st and g.balls are the test's own copies, so the test may poke them between shots. */
-const fresh = (game, opts) => { let g = toG(RU.newGame(game, ctx, table, opts)); if (g.st.choice) g = choose(g, g.st.choice.options[0].id); return g; };
-const toG = o => ({ st: o.state, balls: o.balls });
-const res = (g, s) => toG(RU.resolve(g.st, g.balls, s, ctx));
-const choose = (g, id) => toG(RU.applyChoice(g.st, g.balls, id, ctx));
-const ball = (g, id) => g.balls.find(b => b.id === id);
-const off = (g, ids) => { for (const id of ids) ball(g, id).on = false; };
-const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
+/** @import { FoulKind, GameKey, PhysicsEvent, ShotRecord } from '../src/contracts' */
+/** @import { Game } from './builders.js' */
+
+const { ctx, table, fresh: newGame, res, choose } = referee(7);
+/** A new match past any opening choice. @param {GameKey} game @param {Parameters<typeof newGame>[1]} [opts] */
+const fresh = (game, opts) => { const g = newGame(game, opts); return g.st.choice ? choose(g, g.st.choice.options[0].id) : g; };
 
 // --- 8-ball
 { let g = fresh('eight');
@@ -37,10 +33,10 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   check('8-ball: 8 down early loses', () => [g.st.winner === 1, g.st.msg]); }
 // --- kick shots: the aim line meets a rail first, so the stroke has no ball on it; a picked pocket then calls
 // the first ball the cue ball hits (WPA: a rail before contact is legal), instead of leaving the shot uncalled
-{ const kick = (g, objId, pocket, legal) => {
+{ const kick = (/** @type {Game} */ g, /** @type {number} */ objId, /** @type {number} */ pocket, /** @type {number[]} */ legal) => {
     const aim = { hit: null, ghost: { x: 0, y: 0 }, objDir: null };
     const call = RU.buildCall(RU.GAMES.eight, g.st, g.balls, aim, { ball: null, pocket }, false, table.pockets);
-    const ev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, objId] }, { type: 'pocket', t: 0.5, ids: [objId], pocket }];
+    /** @type {PhysicsEvent[]} */ const ev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, objId] }, { type: 'pocket', t: 0.5, ids: [objId], pocket }];
     off(g, [objId]);
     return res(g, RU.shotRecord(ev, g.st, { ...call, legalBefore: legal }));
   };
@@ -63,7 +59,7 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   w = kick(w, 11, 2, [1,2,3,4,5,6,7]);
   check('8-ball: a kick that hits the other group first is still a foul', () => [w.st.foul === 'wrong-first' && w.st.turn === 1, w.st.msg]);
   let b = fresh('bank'); b.st.brk = false; b.st.turn = 0;
-  const bev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 4] }, { type: 'cushion', t: 0.3, ids: [4] }, { type: 'pocket', t: 0.6, ids: [4], pocket: 2 }];
+  /** @type {PhysicsEvent[]} */ const bev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 4] }, { type: 'cushion', t: 0.3, ids: [4] }, { type: 'pocket', t: 0.6, ids: [4], pocket: 2 }];
   off(b, [4]); b = res(b, RU.shotRecord(bev, b.st, pk));
   check('bank: a kick with only a pocket picked is not a called bank, and says to call the ball', () => [b.st.players[0].score === 0 && b.st.turn === 1 && b.st.msg.includes('call the ball'), b.st.msg]);
   const late = RU.shotRecord([{ type: 'ball', t: 0.2, ids: [0, 3] }, { type: 'cushion', t: 0.3, ids: [0] }, { type: 'pocket', t: 0.5, ids: [3], pocket: 2 }], u.st, pk);
@@ -73,7 +69,7 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   const named = RU.shotRecord([{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 3] }, { type: 'pocket', t: 0.5, ids: [3], pocket: 2 }], u.st, { ...pk, ball: 5 });
   check('a kick keeps a ball called at the stroke', () => [named.calledBall === 5 && !named.calledAtContact]);
   let s = fresh('straight', { goal: 150 }); s.st.brk = false; s.st.turn = 0;
-  const sev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 6] }, { type: 'pocket', t: 0.5, ids: [6], pocket: 4 }];
+  /** @type {PhysicsEvent[]} */ const sev = [{ type: 'cushion', t: 0.1, ids: [0] }, { type: 'ball', t: 0.2, ids: [0, 6] }, { type: 'pocket', t: 0.5, ids: [6], pocket: 4 }];
   off(s, [6]); s = res(s, RU.shotRecord(sev, s.st, { ...pk, pocket: 4 }));
   check('14.1: a kick into the picked pocket scores', () => [s.st.players[0].score === 1 && s.st.turn === 0, s.st.msg]); }
 // --- 9-ball
@@ -130,8 +126,8 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   check('14.1: third consecutive foul costs 1 + 1 + 16 and forces a re-break', () => [g.st.players[0].score === -18 && g.st.brk, String(g.st.players[0].score)]); }
 // --- one-pocket
 { let g = fresh('onepocket');
-  const mine = g.st.players[0].pocket, theirs = g.st.players[1].pocket;
-  check('one-pocket: players get the two foot corners', () => [RU.FOOT_POCKETS.includes(mine) && RU.FOOT_POCKETS.includes(theirs) && mine !== theirs]);
+  const mine = must(g.st.players[0].pocket), theirs = must(g.st.players[1].pocket);
+  check('one-pocket: players get the two foot corners', () => [[mine, theirs].every(p => RU.FOOT_POCKETS.some(f => f === p)) && mine !== theirs]);
   g = res(g, shot({ brk: true, first: 1, pots: [pot(g, 3, mine), pot(g, 4, theirs), pot(g, 5, 4)] })); const a = g;
   check('one-pocket: own pocket scores, opponent pocket scores for them, others spotted', () => [a.st.players[0].score === 1 && a.st.players[1].score === 1 && ball(a, 5).on && a.st.turn === 0]);
   g = res(g, shot({ scratch: true, first: 2 }));
@@ -146,12 +142,12 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   check('bank: kissed bank does not count', () => [g.st.players[1].score === 0 && g.st.turn === 0, g.st.msg]); }
 // --- shotRecord from real events
 { const g = fresh('bank'); g.st.brk = false;
-  const ev = [ { type: 'ball', t: 0.1, ids: [0, 4] }, { type: 'cushion', t: 0.3, ids: [4] }, { type: 'cushion', t: 0.32, ids: [0] }, { type: 'pocket', t: 0.6, ids: [4], pocket: 2 } ];
+  /** @type {PhysicsEvent[]} */ const ev = [ { type: 'ball', t: 0.1, ids: [0, 4] }, { type: 'cushion', t: 0.3, ids: [4] }, { type: 'cushion', t: 0.32, ids: [0] }, { type: 'pocket', t: 0.6, ids: [4], pocket: 2 } ];
   const s = RU.shotRecord(ev, g.st, { ball: 4, pocket: 2, push: false, lowestBefore: 1, legalBefore: [] });
   check('shotRecord: first contact, rail, bank history, pocket', () => [s.first === 4 && s.railAfter && s.hist[4].cushions === 1 && !s.hist[4].kissed && s.pots[0].pocket === 2]);
   // a cue ball landing on top of its first ball meets it twice in one instant (the slate bounces it back): one hit, not a
   // kiss (review of PR 43); the cue ball meeting it again later is a kiss, as before
-  const land = [ { type: 'ball', t: 0.1, ids: [0, 4] }, { type: 'ball', t: 0.1, ids: [4, 0] }, { type: 'cushion', t: 0.3, ids: [4] } ];
+  /** @type {PhysicsEvent[]} */ const land = [ { type: 'ball', t: 0.1, ids: [0, 4] }, { type: 'ball', t: 0.1, ids: [4, 0] }, { type: 'cushion', t: 0.3, ids: [4] } ];
   const s2 = RU.shotRecord(land, g.st, { ball: 4, pocket: 2, push: false, lowestBefore: 1, legalBefore: [] });
   const s3 = RU.shotRecord([...land.slice(0, 1), { type: 'ball', t: 0.15, ids: [0, 4] }], g.st, { ball: 4, pocket: 2, push: false, lowestBefore: 1, legalBefore: [] });
   check('shotRecord: two cue-ball contacts with the first ball at one instant are one hit; a later one is a kiss', () => [s2.first === 4 && !s2.hist[4].kissed && s3.hist[4].kissed]); }
@@ -161,8 +157,8 @@ const pot = (g, id, pocket) => { off(g, [id]); return { id, pocket }; };
   check('reducer: inputs unchanged, outputs are plain data', () => [JSON.stringify(g.st) === JSON.stringify(st0) && JSON.stringify(g.balls) === JSON.stringify(balls0) && JSON.stringify(structuredClone(out)) === JSON.stringify(out)]); }
 // --- real physics breaks for every game: no exceptions, sane states
 const rng = seeded(11);
-for (const game of Object.keys(RU.GAMES)) {
-  const results = [];
+for (const game of keysOf(RU.GAMES)) {
+  /** @type {{ err: string | null, msg: string }[]} */ const results = [];
   for (let trial = 0; trial < 5; trial++) {
     let g = fresh(game, { goal: 50 });
     const w = PP.createWorld({ balls: g.balls.map(PP.cloneBall) });
@@ -170,7 +166,7 @@ for (const game of Object.keys(RU.GAMES)) {
     PP.strike(P, w.balls[0], { phi: (rng() - 0.5)*0.02, theta: 0, a: 0, b: 0, V: 7 });
     let n = 0; while (PP.anyMoving(w) && n++ < 60000) PP.step(w);
     const s = RU.shotRecord(w.events, g.st, call);
-    let err = null; try { g = toG(RU.resolve(g.st, w.balls, s, ctx)); if (g.st.choice) g = choose(g, g.st.choice.options[0].id); } catch (e) { err = e.message; }
+    /** @type {string | null} */ let err = null; try { g = toGame(RU.resolve(g.st, w.balls, s, ctx)); if (g.st.choice) g = choose(g, g.st.choice.options[0].id); } catch (e) { err = String(e); }
     results.push({ err, msg: g.st.msg });
   }
   check(`${RU.GAMES[game].name}: physics break resolves`, () => [results.every(r => !r.err && typeof r.msg === 'string'), results.map(r => r.err || r.msg).join(' | ')]);
@@ -179,19 +175,19 @@ for (const game of Object.keys(RU.GAMES)) {
 // 14.1 rack outline: drawn round the rack, every ball inside it with at least R of room, apex toward the head
 { const RU2 = await import('../src/rules/index.js'), LAY = await import('../src/rules/layout.js');
   const P2 = (await import('../src/physics/index.js')).DEFAULT_PARAMS;
-  const poly = RU2.GAMES.straight.rackOutline?.(P2);
-  const inside = (x, y) => poly.every((a, i) => { const b = poly[(i + 1) % 3], c = poly[(i + 2) % 3];
+  const poly = must(RU2.GAMES.straight.rackOutline)(P2);
+  const inside = (/** @type {number} */ x, /** @type {number} */ y) => poly.every((a, i) => { const b = poly[(i + 1) % 3], c = poly[(i + 2) % 3];
     const s = (b[0] - a[0])*(y - a[1]) - (b[1] - a[1])*(x - a[0]), sc = (b[0] - a[0])*(c[1] - a[1]) - (b[1] - a[1])*(c[0] - a[0]);
     return Math.sign(s) === Math.sign(sc) && Math.abs(s)/Math.hypot(b[0] - a[0], b[1] - a[1]) >= P2.R; });
   const sl = LAY.slots(P2, LAY.TRI15);
-  check('14.1: the rack outline holds all 15 rack slots with a ball radius of room', () => [!!poly && poly.length === 3 && sl.every(s => inside(s.x, s.y)), JSON.stringify(poly)]);
+  check('14.1: the rack outline holds all 15 rack slots with a ball radius of room', () => [poly.length === 3 && sl.every(s => inside(s.x, s.y)), JSON.stringify(poly)]);
   check('14.1: the outline apex sits just head-side of the foot spot', () => { const ax = Math.min(...poly.map(p => p[0])), F = LAY.footSpot(P2); return [ax < F.x && F.x - ax < 3*P2.R, `${(F.x - ax).toFixed(4)} m`]; });
   check('only 14.1 draws a rack outline', () => [Object.entries(RU2.GAMES).every(([k, g]) => (g.rackOutline !== null) === (k === 'straight')), Object.keys(RU2.GAMES).join()]); }
 
 // --- foul taxonomy: every FoulKind is reported as data, and every kind has a shot that produces it
 { const { FOUL_TEXT } = await import('../src/rules/outcome.js');
-  const open = game => { const g = fresh(game); g.st.brk = false; g.st.turn = 0; return g; };
-  /** [label, game, shot, expected kind] */
+  const open = (/** @type {GameKey} */ game) => { const g = fresh(game); g.st.brk = false; g.st.turn = 0; return g; };
+  /** @type {[label: string, game: GameKey, shot: Partial<ShotRecord>, kind: FoulKind | null][]} */
   const cases = [
     ['scratch', 'nine', { first: 1, scratch: true }, 'scratch'],
     ['scratch on the break', 'eight', { brk: true, first: 1, scratch: true }, 'break-scratch'],
@@ -210,16 +206,16 @@ for (const game of Object.keys(RU.GAMES)) {
     const g0 = open(game); if (s.brk) g0.st.brk = true;
     const g = res(g0, shot(s));
     if (g.st.foul) seen.add(g.st.foul);
-    check(`foul kind: ${label} (${game}) reports ${want}`, () => [g.st.foul === want, g.st.foul, g.st.msg]);
+    check(`foul kind: ${label} (${game}) reports ${want}`, () => [g.st.foul === want, `${g.st.foul}; ${g.st.msg}`]);
   }
   const kinds = Object.keys(FOUL_TEXT);
-  check('foul kind: every FoulKind is produced by a case above', () => [kinds.every(k => seen.has(k)), kinds.filter(k => !seen.has(k))]);
+  check('foul kind: every FoulKind is produced by a case above', () => [kinds.every(k => seen.has(k)), kinds.filter(k => !seen.has(k)).join()]);
 
   let g = open('nine'); g = res(g, shot({ first: null })); g.st.turn = 0; g = res(g, shot({ first: 1 }));
-  check('foul kind: the next legal shot clears it', () => [g.st.foul === null, g.st.foul]);
+  check('foul kind: the next legal shot clears it', () => [g.st.foul === null, String(g.st.foul)]);
   g = open('nine');
   for (let i = 0; i < 3; i++) { g.st.turn = 0; g = res(g, shot({ first: null })); }
-  check('foul kind: a third consecutive foul ends the rack and keeps its kind', () => [g.st.winner === 1 && g.st.foul === 'no-hit', g.st.winner, g.st.foul]);
+  check('foul kind: a third consecutive foul ends the rack and keeps its kind', () => [g.st.winner === 1 && g.st.foul === 'no-hit', `${g.st.winner} ${g.st.foul}`]);
   g = open('nine'); g = res(g, shot({ first: 3, lowestBefore: 1 }));
   check('foul kind: the message is rendered from the kind', () => [g.st.msg.startsWith(`Foul: ${FOUL_TEXT['wrong-first']} (lowest is the 1)`), g.st.msg]);
 }
@@ -246,7 +242,7 @@ for (const game of Object.keys(RU.GAMES)) {
 // cut up to 80 deg off its axis, on or off the axis, is called for that pocket at every preset (review of PR 32: aiming
 // at the mouth centre called a neighbour, and an angle to any point in a side hole is nearer a corner for a thin cut)
 for (const cfg of Object.values(PP.POCKETS)) {
-  const g = fresh('eight'), tb = PP.buildTable(P, cfg), bad = []; let n = 0;
+  const g = fresh('eight'), tb = PP.buildTable(P, cfg), bad = /** @type {string[]} */ ([]); let n = 0;
   for (const p of tb.pockets) for (const dep of [0, 0.002, p.shelf*0.9]) for (const lat of [0, 0.4]) for (const off of [0, 30, -30, 60, -60, 80, -80]) {
     const ox = p.mx + p.ax*dep + p.ay*lat*p.half, oy = p.my + p.ay*dep - p.ax*lat*p.half;
     const t = Math.atan2(p.ay, p.ax) + off*Math.PI/180, ux = Math.cos(t), uy = Math.sin(t);
@@ -261,14 +257,14 @@ for (const cfg of Object.values(PP.POCKETS)) {
 }
 // a ball off the table on a break or a push out (issue #16): object balls can now leave the slate in a played shot, so
 // the breaks of 8-ball, bank and one-pocket and the 9/10-ball push out check for one too (WPA: a foul)
-{ const brkJump = (/** @type {string} */ game) => { const g = fresh(game); g.st.turn = 0; off(g, [5]); return res(g, shot({ brk: true, first: 1, jumped: [5], railBalls: [2, 3, 4, 6], railAfter: true })); };
+{ const brkJump = (/** @type {GameKey} */ game) => { const g = fresh(game); g.st.turn = 0; off(g, [5]); return res(g, shot({ brk: true, first: 1, jumped: [5], railBalls: [2, 3, 4, 6], railAfter: true })); };
   const e = brkJump('eight'), e5 = ball(e, 5);
   check('jumped on the break: 8-ball, a foul, ball in hand behind the head string, the ball spotted', () => [e.st.foul === 'jumped' && e.st.turn === 1 && e.st.inHand === 'kitchen' && !e.st.brk && e5.on, e.st.msg]);
   const b = brkJump('bank');
   check('jumped on the break: bank pool, a foul that owes a ball, the ball spotted', () => [b.st.foul === 'jumped' && b.st.turn === 1 && !b.st.brk && b.st.players[0].score === -1 && b.st.players[0].fouls === 1 && ball(b, 5).on, `${b.st.msg} score ${b.st.players[0].score}`]);
   const o = brkJump('onepocket');
   check('jumped on the break: one-pocket, a foul', () => [o.st.foul === 'jumped' && o.st.turn === 1, o.st.msg]);
-  for (const game of ['nine', 'ten']) {
+  for (const game of /** @type {const} */ (['nine', 'ten'])) {
     const g = fresh(game); g.st.brk = false; g.st.turn = 0; g.st.pushAvail = true; off(g, [5]);
     const p = res(g, shot({ push: true, first: null, jumped: [5], railAfter: false }));
     check(`jumped on a push out: ${game}, a foul, not a push`, () => [p.st.foul === 'jumped' && p.st.turn === 1 && !p.st.choice, p.st.msg]);
