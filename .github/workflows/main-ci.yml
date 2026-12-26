@@ -3,7 +3,10 @@
 # a69533a woke nothing). So one job does both halves, from the runs it can see:
 # - runs after a green CI or PR gate run on a pull request (the moments a merge is about to land) and hourly as the
 #   backstop, and after CI's push or hand-dispatched run on main; red PR runs skip it, and a skipped job bills nothing;
-# - starts CI on main's head when that commit has no CI run yet;
+# - when that commit has no CI run yet, starts one, unless its pull request already passed CI on this very code: the
+#   pull request's branch held all of main when it merged, so its CI tested the tree the squash made. Then it records
+#   that on the commit as the status `CI (same code as its pull request)`, with a link to the run that passed, and
+#   pages.yml deploys on that status as it does on a green run;
 # - when the newest finished CI run on main's head is red (failure, timed out, failed to start), opens one `needs Kim`
 #   issue for that commit, assigned to the repository owner; when it is green, closes the open ones.
 #   A cancelled run (superseded, or cancelled by hand) is not counted, unless every run on the head was cancelled and
@@ -31,6 +34,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+      statuses: write
     concurrency:
       group: main-ci-start
       cancel-in-progress: false
@@ -39,6 +43,7 @@ jobs:
       REPO: ${{ github.repository }}
       BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
       OWNER: ${{ github.repository_owner }}
+      COVERED: CI (same code as its pull request)
     steps:
       - run: |
           head=$(gh api "repos/$REPO/commits/$BRANCH" --jq .sha)
@@ -47,11 +52,31 @@ jobs:
           jq '[.[] | select(.conclusion != "cancelled")]' all.json > runs.json
           runs=$(jq length runs.json); cancelled=$(jq '[.[] | select(.conclusion == "cancelled")] | length' all.json)
           case "$runs$cancelled" in ''|*[!0-9]*) echo "::error::could not count CI runs on $head"; exit 1 ;; esac
+          # Whether the pull request behind this commit passed CI on the same tree; sets covered_url and the status.
+          # Any answer missing or unexpected means no, and CI runs. A function called in a condition ignores `set -e`,
+          # so each read is checked by hand.
+          covered() {
+            covered_url=$(gh api "repos/$REPO/commits/$head/status" --jq "[.statuses[] | select(.context == \"$COVERED\" and .state == \"success\")][0].target_url // \"\"") || return 1
+            if [ -n "$covered_url" ]; then return 0; fi
+            pr_head=$(gh api "repos/$REPO/commits/$head/pulls" --jq "[.[] | select(.merge_commit_sha == \"$head\" and .merged_at != null)] | if length == 1 then .[0].head.sha else \"\" end") || return 1
+            [ -n "$pr_head" ] || return 1
+            commit=$(gh api "repos/$REPO/git/commits/$head" --jq 'if (.parents | length) == 1 then .parents[0].sha + " " + .tree.sha else "" end') || return 1
+            [ -n "$commit" ] || return 1
+            pr_tree=$(gh api "repos/$REPO/git/commits/$pr_head" --jq .tree.sha) || return 1
+            [ "$pr_tree" = "${commit#* }" ] || return 1
+            behind=$(gh api "repos/$REPO/compare/${commit% *}...$pr_head" --jq .behind_by) || return 1
+            [ "$behind" = 0 ] || return 1
+            covered_url=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$pr_head&event=pull_request&per_page=20" --jq '.workflow_runs[0] | select(.conclusion == "success") | .html_url') || return 1
+            [ -n "$covered_url" ] || return 1
+            gh api "repos/$REPO/statuses/$head" -f state=success -f context="$COVERED" -f target_url="$covered_url" -f description="The pull request passed CI on this exact code" >/dev/null || return 1
+          }
           # The newest finished run that counts decides; latest and url come from the same run.
           jq '[.[] | select(.status == "completed")][0] // {}' runs.json > latest.json
           latest=$(jq -r '.conclusion // ""' latest.json); url=$(jq -r '.html_url // ""' latest.json)
           if [ "$runs" -eq 0 ] && [ "$cancelled" -ge 2 ]; then
             latest=cancelled_repeatedly; url=$(jq -r '.[0].html_url' all.json)
+          elif [ "$runs" -eq 0 ] && covered; then
+            latest=success; url=$covered_url; echo "$BRANCH at $head is the code its pull request passed CI on: $url"
           elif [ "$runs" -eq 0 ]; then
             gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"; echo "started CI on $BRANCH at $head"
           else

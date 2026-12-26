@@ -6,8 +6,9 @@
 # (main-ci.yml says why). This workflow runs instead after each CI on main run (main-ci.yml: after green pull request
 # runs and hourly), after CI's own runs on main (a hand merge's push run), and by hand. Each run looks at main's head
 # (github.sha, which for workflow_run is the default branch's latest commit) and deploys it only when
-# - CI has a green run on that exact commit (main does not require branches to be up to date, so a squash commit is
-#   not always the tree its pull request tested; a red or unfinished head waits for the next run), and
+# - CI has a green run on that exact commit, or main-ci.yml recorded on it that its pull request passed CI on the same
+#   code (main does not require branches to be up to date, so a squash commit is not always the tree its pull request
+#   tested; a red or unfinished head waits for the next run), and
 # - no successful github-pages deployment already names that commit.
 # So a merge reaches the page within about two hours at worst: up to an hour until main-ci.yml starts CI on the new
 # head, and up to an hour until main-ci.yml runs again after that CI ends. A hand run (workflow_dispatch) skips neither
@@ -38,6 +39,7 @@ jobs:
     permissions:
       actions: read
       deployments: read
+      statuses: read
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
@@ -49,6 +51,13 @@ jobs:
         run: |
           green=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&branch=main&status=success&per_page=1" --jq '.total_count')
           case "$green" in ''|*[!0-9]*) echo "::error::could not count green CI runs on $SHA"; exit 1 ;; esac
+          any=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&branch=main&per_page=1" --jq '.total_count')
+          case "$any" in ''|*[!0-9]*) echo "::error::could not count CI runs on $SHA"; exit 1 ;; esac
+          # The recorded pass counts only while the commit has no CI run of its own: a later red run by hand wins.
+          if [ "$any" -eq 0 ]; then
+            green=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "CI (same code as its pull request)" and .state == "success")] | length')
+            case "$green" in ''|*[!0-9]*) echo "::error::could not read the statuses on $SHA"; exit 1 ;; esac
+          fi
           if [ "$green" -eq 0 ]; then
             echo "CI has no green run on $SHA yet; not deploying"; echo "deploy=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
