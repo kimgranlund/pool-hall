@@ -34,4 +34,4 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `replay-keys.test.js`: replay from the keyboard, protected match history and Escape in More.
 - `shotcode.test.js`: a shot link opened in a fresh page replays that shot ball for ball.
 - `stale-call.test.js`: the stale called ball, in the page.
-- `worker.test.js`: the shot runs in a module worker and keeps the main thread's frame work small.
+- `worker.test.js`: the shot runs in a module worker and keeps the main thread's frame work small; a page without workers falls back to this thread.

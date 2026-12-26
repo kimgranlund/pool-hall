@@ -80,8 +80,17 @@ export function cell(P, thDeg, vIn, side) {
 }
 
 const SIDES = /** @type {const} */ ({ none: 0, run: 1, rev: -1 });
-/** Every cell, engine against measurement. @param {import('../src/contracts').Params} [P] */
+/** Each matrix by its constants: one takes seconds and the same constants give the same rows. @type {Map<string, ReturnType<typeof compute>>} */
+const done = new Map();
+/** Every cell, engine against measurement. Computed once per set of constants, so callers share the rows. @param {import('../src/contracts').Params} [P] */
 export function matrix(P = PP.DEFAULT_PARAMS) {
+  const key = JSON.stringify(P);
+  let rows = done.get(key);
+  if (!rows) done.set(key, rows = compute(P));
+  return rows;
+}
+/** @param {import('../src/contracts').Params} P */
+function compute(P) {
   return Object.entries(MATRIX).flatMap(([block, row]) => Object.entries(row).map(([eng, m]) => {
     const r = cell(P, m[0], m[1], SIDES[/** @type {keyof typeof SIDES} */ (eng)]);
     return { block, eng, m, r };
