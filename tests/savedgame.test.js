@@ -61,23 +61,21 @@ for (const g of /** @type {import('../src/contracts').GameKey[]} */ (Object.keys
     ['a ball at no position', g => { g.snap.balls[1].x = null; }], ['a ball outside the cushions', g => { g.snap.balls[1].x = 99; }],
     ['one player', g => { g.snap.match.players.pop(); }], ['a player without stats', g => { delete g.snap.match.players[1].stats; }],
     ['a third seat', g => { g.snap.match.turn = 2; }], ['a choice with no options', g => { g.snap.match.choice = { prompt: 'Pick.', options: [] }; }],
+    ['a pocket that is not one', g => { g.snap.match.players[0].pocket = 6; }], ['an unknown group', g => { g.snap.match.players[0].group = 'toString'; }],
+    ['an unknown foul', g => { g.snap.match.foul = 'tickle'; }], ['a match without a field', g => { delete g.snap.match.foul; }],
+    ['a choice the rules cannot apply', g => { g.snap.match.choice = { prompt: 'Pick.', options: [{ id: 'pocket:9', label: 'x' }] }; }],
+    ['a potted ball that is not on the list', g => { g.snap.potted = [{ id: 77, seat: 0 }]; }], ['a lesson', g => { g.snap.match.drill.key = 'lesson-aim'; }, d],
     ['a rack with a drill in it', g => { g.snap.match.drill = saved(d).snap.match.drill; }], ['a drill without its layout', g => { delete g.snap.match.drill.layout; }, d],
   ];
   for (const [name, edit, from] of bad) check(`refused: ${name}`, () => { const g = saved(from); edit(g); return [parseGame(JSON.stringify(g)) === null]; });
+  check('accepted: a pending choice, a pocket pick, a foul and spotted balls, as the rules leave them', () => {
+    const g = saved(); g.snap.match.foul = 'scratch'; g.snap.match.returned = [3];
+    return [['take', 'rerack', 'pocket:5'].every(id => { g.snap.match.choice = { prompt: 'Pick.', options: [{ id, label: 'x' }] }; return !!parseGame(JSON.stringify(g)); })];
+  });
   check('refused without throwing: text that is not JSON, or holds no object', () => [['{', 'null', '3', '[]', '{}', '{"v":1}'].every(t => parseGame(t) === null)]);
   check('a store that throws leaves the game to this visit', () => {
     const w = saver({ getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } }), e = createController({ game: 'nine', seed: 3 });
     const none = w.load() === null; w.watch(e.model(), null, e.snapshot); e.setCloth('worn'); w.watch(e.model(), null, e.snapshot);
     return [none];
   });
-
-  // The shapes GAME_VERSION 1 stands for. When this fails, bump GAME_VERSION and then update the lists.
-  const keys = (/** @type {object} */ o) => Object.keys(o).sort().join(' '), m = c.snapshot(), dr = /** @type {object} */ (d.model().match.drill);
-  const shape = { snap: keys(m), match: keys(m.match), player: keys(m.match.players[0]), stats: keys(m.match.players[0].stats), ball: keys(m.balls[0]), drill: keys(dr) };
-  check('the saved shapes are the ones this version was written for', () => [GAME_VERSION === 1 && JSON.stringify(shape) === JSON.stringify({
-    snap: 'balls cloth match pockets potted',
-    match: 'breaker brk choice clean drill foul game goal inHand msg players pushAvail race run turn winner',
-    player: 'fouls group name pocket racks score stats', stats: 'bestRun breakAndRuns fouls made pots shots',
-    ball: 'Q id on pocket vx vy vz wx wy wz x y z', drill: 'best key layout name of pocket score streak target tries',
-  }), JSON.stringify(shape)]);
 }

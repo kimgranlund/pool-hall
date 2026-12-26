@@ -7,6 +7,7 @@ import { cloneBall, createWorld, strike } from '../physics/index.js';
 import { runShot } from '../physics/shot.js';
 import { createController } from './controller.js';
 import { LESSONS } from '../rules/index.js';
+import { list, lit, nullable, obj } from './shape.js';
 
 /** @typedef {import('../contracts').LessonKey} LessonKey */
 /** @typedef {import('./progress.js').Store} Store */
@@ -29,6 +30,8 @@ export const SHOW_ME_AFTER = 3;
 
 /** @param {unknown} k @returns {k is LessonKey} */
 const isLessonKey = k => typeof k === 'string' && /** @type {readonly string[]} */ (LESSONS).includes(k);
+/** @type {import('./shape.js').Is<OnboardingRecord>} */
+const isRecord = obj(/** @satisfies {import('./shape.js').Fields<OnboardingRecord>} */ ({ v: lit(ONBOARDING_VERSION), status: lit('started', 'skipped', 'done'), step: nullable(isLessonKey), passed: list(isLessonKey) }));
 
 /**
  * A saved record read back, or null when there is none or it cannot be used (another version, malformed): either way
@@ -37,12 +40,11 @@ const isLessonKey = k => typeof k === 'string' && /** @type {readonly string[]} 
  */
 export function parseOnboarding(text) {
   if (text == null) return null;
-  /** @type {any} */ let d;
+  /** @type {unknown} */ let d;
   try { d = JSON.parse(text); } catch { return null; }
-  if (!d || d.v !== ONBOARDING_VERSION || !['started', 'skipped', 'done'].includes(d.status)) return null;
-  if (d.step !== null && !isLessonKey(d.step)) return null;
-  if (!Array.isArray(d.passed) || !d.passed.every(isLessonKey)) return null;
-  return { v: ONBOARDING_VERSION, status: d.status, step: d.step, passed: LESSONS.filter(k => d.passed.includes(k)) };
+  if (!isRecord(d)) return null;
+  const { status, step, passed } = d;
+  return { v: ONBOARDING_VERSION, status, step, passed: LESSONS.filter(k => passed.includes(k)) };
 }
 
 /**
