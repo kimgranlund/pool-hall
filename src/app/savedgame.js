@@ -5,7 +5,9 @@
 import { CLOTHS, DEFAULT_PARAMS, POCKETS } from '../physics/index.js';
 import { GAMES } from '../rules/index.js';
 import { DRILLS, isLesson } from '../rules/drills.js';
+import { FOUL_TEXT, IN_HAND_TEXT } from '../rules/outcome.js';
 import { LEVELS } from './ai/plan.js';
+import { bool, keyOf, list, lit, nil, nullable, num, obj, optional, str, tuple, where } from './shape.js';
 
 /** @typedef {import('./controller.js').Snapshot} Snapshot */
 /** @typedef {import('./controller.js').Model} Model */
@@ -15,33 +17,50 @@ import { LEVELS } from './ai/plan.js';
 /** @typedef {{ getItem(key: string): string | null, setItem(key: string, value: string): void }} Store */
 
 export const GAME_KEY = 'poolhall.game';
-/** Bump when the shape of Snapshot, MatchState or BallState changes: an older game is dropped, never half read. */
+/** Bump when a saved field changes its meaning: an older game is dropped, never misread. A field added or renamed needs no bump; the checks below refuse a game without it. */
 export const GAME_VERSION = 1;
 
-const num = (/** @type {unknown} */ v) => typeof v === 'number' && Number.isFinite(v);
-const nums = (/** @type {any} */ o, /** @type {string[]} */ keys) => !!o && typeof o === 'object' && keys.every(k => num(o[k]));
-const seat = (/** @type {unknown} */ v) => v === 0 || v === 1;
-const pocketOrNull = (/** @type {unknown} */ v) => v === null || (Number.isInteger(v) && Number(v) >= 0 && Number(v) < 6);
-const options = (/** @type {any} */ c) => c === null || (typeof c?.prompt === 'string' && Array.isArray(c.options) && c.options.length > 0
-  && c.options.every((/** @type {any} */ o) => typeof o?.id === 'string' && typeof o.label === 'string'));
+/** @template T @typedef {import('./shape.js').Is<T>} Is */
+/** @template T @typedef {import('./shape.js').Fields<T>} Fields */
+/** @typedef {import('../contracts').ChoiceId} ChoiceId */
+/** Every choice but a pocket pick. @type {Readonly<Record<Exclude<ChoiceId, `pocket:${number}`>, true>>} */
+const CHOICES = { take: true, give: true, accept: true, rerack: true, next: true, again: true };
+/** @type {Readonly<Record<import('../contracts').Group, true>>} */
+const GROUPS = { solids: true, stripes: true };
 
-/** @param {any} b */
-const ballOk = b => nums(b, ['id', 'x', 'y', 'vx', 'vy', 'wx', 'wy', 'wz', 'z', 'vz']) && typeof b.on === 'boolean' && pocketOrNull(b.pocket)
-  && Array.isArray(b.Q) && b.Q.length === 9 && b.Q.every(num)
-  && (!b.on || (b.x >= 0 && b.x <= DEFAULT_PARAMS.L && b.y >= 0 && b.y <= DEFAULT_PARAMS.W));
-/** @param {any} p */
-const playerOk = p => nums(p, ['score', 'fouls', 'racks']) && typeof p.name === 'string' && [null, 'solids', 'stripes'].includes(p.group)
-  && pocketOrNull(p.pocket) && nums(p.stats, ['shots', 'pots', 'made', 'fouls', 'bestRun', 'breakAndRuns']);
-/** @param {any} d */
-const drillOk = d => nums(d, ['tries', 'of', 'score', 'streak', 'best']) && Object.hasOwn(DRILLS, d.key) && typeof d.name === 'string'
-  && pocketOrNull(d.pocket) && (d.target === null || nums(d.target, ['x', 'y', 'r']))
-  && Array.isArray(d.layout) && d.layout.every((/** @type {any} */ l) => Array.isArray(l) && l.length === 3 && l.every(num));
-/** @param {any} m */
-const matchOk = m => nums(m, ['goal', 'race', 'run']) && Object.hasOwn(GAMES, m.game) && seat(m.turn) && seat(m.breaker)
-  && (m.winner === null || seat(m.winner)) && ['none', 'kitchen', 'kitchen-rerack', 'anywhere'].includes(m.inHand)
-  && ['brk', 'pushAvail', 'clean'].every(k => typeof m[k] === 'boolean') && typeof m.msg === 'string' && options(m.choice)
-  && Array.isArray(m.players) && m.players.length === 2 && m.players.every(playerOk)
-  && (m.game === 'drill' ? drillOk(m.drill) && !isLesson(m.drill.key) : m.drill === null);
+const seat = lit(0, 1), pocket = nullable(lit(0, 1, 2, 3, 4, 5));
+const pocketChoice = /** @type {Is<`pocket:${number}`>} */ (v => typeof v === 'string' && /^pocket:[0-5]$/.test(v));
+const choiceId = /** @type {Is<ChoiceId>} */ (v => keyOf(CHOICES)(v) || pocketChoice(v));
+
+/** @type {Is<import('../contracts').BallState>} */
+const ball = where(obj(/** @satisfies {Fields<import('../contracts').BallState>} */ ({
+  id: num, x: num, y: num, vx: num, vy: num, wx: num, wy: num, wz: num, z: num, vz: num,
+  Q: tuple(num, num, num, num, num, num, num, num, num), on: bool, pocket,
+})), b => !b.on || (b.x >= 0 && b.x <= DEFAULT_PARAMS.L && b.y >= 0 && b.y <= DEFAULT_PARAMS.W));
+/** @type {Is<import('../contracts').Player>} */
+const player = obj(/** @satisfies {Fields<import('../contracts').Player>} */ ({
+  name: str, score: num, fouls: num, racks: num, group: nullable(keyOf(GROUPS)), pocket,
+  stats: obj(/** @satisfies {Fields<import('../contracts').PlayerStats>} */ ({ shots: num, pots: num, made: num, fouls: num, bestRun: num, breakAndRuns: num })),
+}));
+/** @type {Is<import('../contracts').DrillState>} */
+const drill = where(obj(/** @satisfies {Fields<import('../contracts').DrillState>} */ ({
+  key: keyOf(DRILLS), name: str, tries: num, of: num, score: num, streak: num, best: num, pocket,
+  target: nullable(obj({ x: num, y: num, r: num })), layout: list(tuple(num, num, num)),
+})), d => !isLesson(d.key));
+/** @type {Is<import('../contracts').MatchState>} */
+const match = where(obj(/** @satisfies {Fields<import('../contracts').MatchState>} */ ({
+  game: keyOf(GAMES), turn: seat, breaker: seat, winner: nullable(seat), brk: bool, pushAvail: bool, clean: bool,
+  inHand: keyOf(IN_HAND_TEXT), foul: nullable(keyOf(FOUL_TEXT)), returned: optional(list(num)), msg: str,
+  choice: nullable(where(obj({ prompt: str, options: list(obj({ id: choiceId, label: str })) }), c => c.options.length > 0)),
+  goal: num, race: num, run: num, drill: nullable(drill), players: tuple(player, player),
+})), m => (m.game === 'drill') === !nil(m.drill));
+/** The balls are each there once, the cue ball on the table, and every potted ball is one of them. @type {Is<Snapshot>} */
+const snapshotShape = where(obj(/** @satisfies {Fields<Snapshot>} */ ({ balls: list(ball), match, pockets: keyOf(POCKETS), cloth: keyOf(CLOTHS), potted: list(obj({ id: num, seat })) })), s => {
+  const ids = new Set(s.balls.map(b => b.id));
+  return ids.size === s.balls.length && s.balls.some(b => b.id === 0 && b.on) && (s.potted ?? []).every(p => ids.has(p.id));
+});
+/** @type {Is<SavedGame>} */
+const savedGame = obj(/** @satisfies {Fields<SavedGame>} */ ({ v: lit(GAME_VERSION), snap: snapshotShape, level: nullable(keyOf(LEVELS)), rackXp: num }));
 
 /**
  * A saved game read back, or null when there is none or any part of it cannot be used. It is refused whole: a table put
@@ -50,16 +69,9 @@ const matchOk = m => nums(m, ['goal', 'race', 'run']) && Object.hasOwn(GAMES, m.
  */
 export function parseGame(text) {
   if (text == null) return null;
-  /** @type {any} */ let d;
+  /** @type {unknown} */ let d;
   try { d = JSON.parse(text); } catch { return null; }
-  const s = d?.snap;
-  if (d?.v !== GAME_VERSION || !s || !num(d.rackXp) || !(d.level === null || Object.hasOwn(LEVELS, d.level))) return null;
-  if (!Object.hasOwn(POCKETS, s.pockets) || !Object.hasOwn(CLOTHS, s.cloth) || !matchOk(s.match)) return null;
-  if (!Array.isArray(s.balls) || !s.balls.every(ballOk)) return null;
-  const ids = new Set(s.balls.map((/** @type {any} */ b) => b.id));
-  if (ids.size !== s.balls.length || !s.balls.some((/** @type {any} */ b) => b.id === 0 && b.on)) return null;
-  if (!Array.isArray(s.potted) || !s.potted.every((/** @type {any} */ p) => ids.has(p?.id) && seat(p.seat))) return null;
-  return d;
+  return savedGame(d) ? d : null;
 }
 
 /**

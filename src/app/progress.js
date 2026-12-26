@@ -8,6 +8,7 @@
 
 import { CUE_BUILDS, JUMP_ELEVATION, SLOTS, UNLOCK_ORDER, isUnlocked } from './cues.js';
 import { matchOver } from '../rules/index.js';
+import { count, obj } from './shape.js';
 
 /** @typedef {import('../contracts').Feat} Feat */
 /** @typedef {import('../contracts').XpCounts} XpCounts */
@@ -118,7 +119,8 @@ function addCounts(a, b, k, floor = true) {
   return { seconds: f0(a.seconds + k*b.seconds), racks: f0(a.racks + k*b.racks), matches: f0(a.matches + k*b.matches), breakAndRuns: f0(a.breakAndRuns + k*b.breakAndRuns), feats };
 }
 
-const isCount = (/** @type {unknown} */ v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+/** @type {import('./shape.js').Is<XpCounts>} */
+const isCounts = obj(/** @satisfies {import('./shape.js').Fields<XpCounts>} */ ({ seconds: count, racks: count, matches: count, breakAndRuns: count, feats: obj({ english: count, kick: count, bank: count, combo: count, jump: count, masse: count }) }));
 /** @param {unknown} l @returns {l is CueLoadout} */
 const isLoadout = l => !!l && typeof l === 'object' && SLOTS.every(k => { const id = /** @type {Record<string, unknown>} */ (l)[k]; return typeof id === 'string' && Object.hasOwn(CUE_BUILDS, id) && CUE_BUILDS[id].slots.includes(k); });
 
@@ -134,7 +136,7 @@ export function parseProfile(text) {
   try { d = JSON.parse(text); } catch { return { profile: newProfile(), problem: 'the saved profile is not JSON', countsOk: false }; }
   if (!d || d.v !== PROFILE_VERSION) return { profile: newProfile(), problem: `the saved profile is version ${d?.v}, not ${PROFILE_VERSION}`, countsOk: false };
   const c = d.counts;
-  if (!c || !['seconds', 'racks', 'matches', 'breakAndRuns'].every(k => isCount(c[k])) || !c.feats || !FEATS.every(f => isCount(c.feats[f])))
+  if (!isCounts(c))
     return { profile: newProfile(), problem: 'the saved profile\'s counts are malformed', countsOk: false };
   const counts = { seconds: c.seconds, racks: c.racks, matches: c.matches, breakAndRuns: c.breakAndRuns, feats: /** @type {Record<Feat, number>} */ (Object.fromEntries(FEATS.map(f => [f, c.feats[f]]))) };
   const l = Array.isArray(d.loadouts) && d.loadouts.length === 2 && d.loadouts.every(isLoadout) ? /** @type {[CueLoadout, CueLoadout]} */ ([{ ...d.loadouts[0] }, { ...d.loadouts[1] }]) : null;

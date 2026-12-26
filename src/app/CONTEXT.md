@@ -204,6 +204,8 @@
 - The profile (`progress.js`) stores counts, never points, under `poolhall.profile` with a version `v`. A change to its
   shape bumps `PROFILE_VERSION`; an unreadable profile is backed up to `poolhall.profile.bak`, never just overwritten.
   Who earns is fixed at the stroke (`progress.earning()`), so the computer seat never earns, even if Player 2 changes mid-shot.
-- A change to the shape of `Snapshot`, `MatchState`, `DrillState` or `BallState` needs a bump of `GAME_VERSION` in
-  `savedgame.js`, or a game saved before the change comes back half read. `tests/savedgame.test.js` pins the shapes.
+- A new field on `Snapshot`, `MatchState`, `Player`, `DrillState` or `BallState` fails `npm run check` until
+  `savedgame.js` checks it (`shape.js`), and a game saved before it is then refused whole. Bump `GAME_VERSION` only when
+  a field keeps its name and type but changes its meaning, which no check can see. This replaced a test that pinned the
+  field names (2026-12-26): it could say a name had changed, not that the reader checked it, and `foul` went unchecked.
 - The computer player's browser test can time out on a loaded machine; the `verify` skill says what to do.
