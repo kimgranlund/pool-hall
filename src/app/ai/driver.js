@@ -64,7 +64,7 @@ export function createDriver(c, opts) {
 
   return {
     /** Call once per frame. */
-    tick() { if (!busy && myTurn()) act(); },
+    tick() { if (!busy && myTurn()) void act(); },
     /** @param {Level | null} l */
     setLevel(l) { level = l; gen++; },
     level: () => level,

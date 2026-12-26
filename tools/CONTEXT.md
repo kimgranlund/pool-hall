@@ -21,6 +21,10 @@
 - The write-up does not say how many tests there are (2026-12-26). It did, with a check that failed when the number was
   out, and two pull requests that each added a file left it wrong on `main` with nothing broken: 2 of the 6 red runs in
   the last 100. A count says nothing about what the tests hold.
+- The linter (`.oxlintrc.json`, 2026-12-26) runs only rules that find faults the type check and the tests miss: promises
+  nobody waits for, a switch that misses a union member, unused or self-assigned variables, and values of type `any`
+  used without a check. No formatting or style rules. The `any` rules cover the engine, the rules, the computer player
+  and the saved-data readers built on `src/app/shape.js`; a file joins the list once it is clean.
 - `tools/check-context.js` treats a backticked token as a repo path only when its first segment is a top-level entry
   of the repo, or when it is a bare file name with one of the extensions in `BARE` (not `.js`); that keeps prose such as `origin/main`
   or `Node.js` from failing the check. Write repo paths from the root in any routed file so the check covers them.

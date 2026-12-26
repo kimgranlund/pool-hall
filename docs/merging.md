@@ -22,7 +22,7 @@ The gate labels a pull request `needs Kim` and leaves auto-merge off when it tou
 
 - the gate, CI, rulesets and the agents' own rules (`.github/`, `.claude/`, `AGENTS.md`, `CLAUDE.md`, `tools/pr-gate.js`,
   `tests/pr-gate.test.js`);
-- dependencies and the type-check settings (`package.json`, `package-lock.json`, `tsconfig.json`);
+- dependencies and the type-check and lint settings (`package.json`, `package-lock.json`, `tsconfig.json`, `.oxlintrc.json`);
 - anything that moves where saved shot links' balls stop, and the tests that guard it (`tests/fixtures/`,
   `tests/golden.test.js`, `tests/shotcode.test.js`, `tests/helpers.js`, `src/app/shotcode.js`).
 

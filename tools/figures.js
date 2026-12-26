@@ -11,7 +11,6 @@ import { CUE_BUILDS, JUMP_ELEVATION, UNLOCK_ORDER, cueMetrics } from '../src/app
 import { ENGLISH_MIN, GAP_CAP_S, XP } from '../src/app/progress.js';
 
 const P = PP.DEFAULT_PARAMS, { R, L, W } = P;
-const run = (w, maxT = 40) => { let n = 0; while (PP.anyMoving(w) && n < maxT/PP.H) { PP.step(w); n++; } return n; };
 const solo = (x, y, params = P) => PP.createWorld({ params, balls: [PP.makeBall(0, x, y)] });
 const deg = r => r*180/Math.PI;
 const f2 = v => v.toFixed(2), f1 = v => v.toFixed(1), f3 = v => v.toFixed(3), f0 = v => v.toFixed(0);
@@ -166,7 +165,7 @@ export function figures() {
   const strike = s => { const b = PP.makeBall(0, 0.5, 0.635); PP.strike(P, b, s); return b; };
   const centre = strike({ phi: 0, theta: 0, a: 0, b: 0, V: 1 });
   const sq05 = (() => { const b = PP.makeBall(0, 0.5, 0.635); return PP.strike(P, b, { phi: 0, theta: 0, a: 0.5, b: 0, V: 2 }).squirtDeg; })();
-  const sq375 = (() => { const b = PP.makeBall(0, 0.5, 0.635); return Math.atan((2.5*0.375*Math.sqrt(1-0.375**2)) / (1 + 20 + 2.5*(1-0.375**2)))*180/Math.PI; })();
+  const sq375 = Math.atan((2.5*0.375*Math.sqrt(1-0.375**2)) / (1 + 20 + 2.5*(1-0.375**2)))*180/Math.PI;
   const pt = PP.POCKETS.protight;
   return {
     'side-break-deg': sideBreak().toFixed(0),

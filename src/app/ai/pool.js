@@ -47,7 +47,7 @@ export function createPool(opts = {}) {
       tasks.forEach((_, i) => parts[i % n].push(i));
       try {
         const res = await Promise.all(parts.map((idx, k) => send(workers[k], s, idx.map(i => tasks[i]))));
-        /** @type {TaskResult[]} */ const out = new Array(tasks.length);
+        const out = /** @type {TaskResult[]} */ (new Array(tasks.length));
         parts.forEach((idx, k) => idx.forEach((i, j) => { out[i] = res[k][j]; }));
         return out;
       } catch { drop(); return evalLocal(s, tasks); }

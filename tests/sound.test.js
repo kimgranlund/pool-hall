@@ -113,7 +113,7 @@ for (const [name, mk] of Object.entries(ports)) {
   test(`sound (${name} port): a jaw hit sounds as a jaw, and a miscue as a miscue`, () => {
     // a ball rolled along a rail into the corner, which the jaw tip turns (the jaw tips sit behind the rail line, so
     // the normal geometry is checked by the cut and cushion cases; here, that a jaw sounds as one and no louder than the ball came)
-    const table = PP.buildTable(P, PP.POCKETS.regulation), j = table.points[0];
+    const table = PP.buildTable(P, PP.POCKETS.regulation);
     // the first of a fan of strokes at the corner from the middle of the table that the physics plays off a jaw
     let port, launch = 0, s = [], f;
     for (let k = 0; k < 60 && !port?.events().some(e => e.type === 'jaw'); k++) {
@@ -184,8 +184,8 @@ test('sound: a replay sounds what live play sounded, at the same play times, at 
   const live = []; let n = 0; while (c.model().mode === 'run' && n++ < 40000) { c.tick(1/60); live.push(...c.model().sounds.events); }
   const r = createReplay(); r.record(tapes[0]);
   const at = rate => {
-    r.play(0, rate); const m = c.model(), out = []; let f, frames = 0;
-    while ((f = r.frame(m, 1/60))) { out.push(f.sounds); frames++; }
+    r.play(0, rate); const m = c.model(), out = []; let f;
+    while ((f = r.frame(m, 1/60))) { out.push(f.sounds); }
     return { events: out.flatMap(s => s.events), frames: out };
   };
   const one = at(1), half = at(0.5);

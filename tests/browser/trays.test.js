@@ -14,7 +14,7 @@ test('trays: a pot rolls into the shooter\'s tray and rests in its slot; undo ta
     await openTable(page, srv.url);
     // player 2 to shoot the 1 straight into a corner; player 1 has already potted the 7 and the 4
     await page.evaluate(() => {
-      const c = window.__pool.controller, s0 = c.snapshot(), m = c.model(), P = m.params, pk = m.table.pockets[0];
+      const c = window.__pool.controller, s0 = c.snapshot(), m = c.model(), pk = m.table.pockets[0];
       const ux = pk.ax, uy = pk.ay, at = k => [pk.mx - ux*k, pk.my - uy*k];   // along the pocket axis: the old centre line met the jaw first
       const balls = s0.balls.map(b => b.id === 0 ? { ...b, x: at(0.45)[0], y: at(0.45)[1] } : b.id === 1 ? { ...b, x: at(0.2)[0], y: at(0.2)[1] } : b.id === 7 || b.id === 4 ? { ...b, on: false, pocket: 2 } : b);
       c.restore({ ...s0, balls, match: { ...s0.match, turn: 1, brk: false }, potted: [{ id: 7, seat: 0 }, { id: 4, seat: 0 }] });

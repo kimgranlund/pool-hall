@@ -99,7 +99,7 @@ export const racks = {
     const solids = shuffle([1, 2, 3, 4, 5, 6, 7], rng), stripes = shuffle([9, 10, 11, 12, 13, 14, 15], rng);
     const cornerS = /** @type {number} */ (solids.pop()), cornerT = /** @type {number} */ (stripes.pop());
     const rest = shuffle([...solids, ...stripes], rng);
-    /** @type {number[]} */ const order = new Array(15); order[4] = 8; order[10] = rng() < 0.5 ? cornerS : cornerT; order[14] = order[10] === cornerS ? cornerT : cornerS;
+    const order = /** @type {number[]} */ (new Array(15)); order[4] = 8; order[10] = rng() < 0.5 ? cornerS : cornerT; order[14] = order[10] === cornerS ? cornerT : cornerS;
     for (let i = 0; i < 15; i++) if (order[i] == null) order[i] = /** @type {number} */ (rest.pop());
     placeRack(board, TRI15, order, ctx);
   },

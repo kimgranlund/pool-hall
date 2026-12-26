@@ -1,0 +1,49 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "off"
+  },
+  "plugins": [
+    "typescript"
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "args": "none",
+        "caughtErrors": "none",
+        "ignoreRestSiblings": true
+      }
+    ],
+    "no-self-assign": "error",
+    "no-self-compare": "error",
+    "eqeqeq": [
+      "error",
+      "smart"
+    ],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/switch-exhaustiveness-check": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/physics/**/*.js",
+        "src/rules/**/*.js",
+        "src/app/ai/**/*.js",
+        "src/app/savedgame.js",
+        "src/app/onboarding.js"
+      ],
+      "rules": {
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-return": "error",
+        "typescript/no-unsafe-argument": "error"
+      }
+    }
+  ]
+}

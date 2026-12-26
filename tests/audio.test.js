@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAudio, DIRECT, MAX_VOICES, LOOKAHEAD, KNOCK, MASTER, ROLL_LEVEL } from '../src/audio/index.js';
-import { AZIMUTH, FAR, MAKEUP, NEAR, around, onScreen, rollSides } from '../src/audio/stage.js';
+import { AZIMUTH, FAR, MAKEUP, NEAR, around, rollSides } from '../src/audio/stage.js';
 import { RECIPES, pulseGain, pulseLength, voiceOf, levelOf, contact } from '../src/audio/voices.js';
 
 /** A fake context: every node is a plain object; started sources land in `started` with their start time. */

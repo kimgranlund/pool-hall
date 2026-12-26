@@ -32,7 +32,7 @@ import { pathToFileURL } from 'node:url';
 export const KIM_PATHS = [
   '.github/', '.claude/', 'AGENTS.md', 'CLAUDE.md', 'package.json', 'package-lock.json', 'tools/pr-gate.js',
   'tests/fixtures/', 'tests/golden.test.js', 'tests/shotcode.test.js', 'tests/helpers.js', 'tests/pr-gate.test.js',
-  'src/app/shotcode.js', 'tsconfig.json',
+  'src/app/shotcode.js', 'tsconfig.json', '.oxlintrc.json',
 ];
 /** Paths that make a pull request deep: the engine, the referee, the shared types, and the checks CI runs. */
 export const DEEP_PATHS = [
@@ -61,7 +61,6 @@ export const ACTIONS_APP_ID = 15368;
  * the Claude app may approve for Kim (APPROVAL_APPS). Changing this is a Kim path, merged by Kim (docs/merging.md).
  */
 export const TRUST_KIM_APPROVED = true;
-/** @type {Lane[]} */ const ORDER = ['quick', 'standard', 'deep'];
 
 /** @param {string} path @param {string[]} patterns */
 export const matches = (path, patterns) => patterns.some(p => (p.endsWith('/') ? path.startsWith(p) : path === p));
