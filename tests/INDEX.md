@@ -53,7 +53,7 @@ The repo's own checks
 - `test-counts.test.js`: the record `npm test` leaves for the write-up's check counts what the runner counts, and is refused after an edit, a partial run, a failure, a file with no checks or a cut-short run; the files at fault are named.
 - `check-context.test.js`: plants route, index, README and retired-label drift and checks `tools/check-context.js` reports each.
 - `repo-context.test.js`: `CLAUDE.md` loads `AGENTS.md`; every skill has a name and a description.
-- `pr-gate.test.js`: every case the merge gate holds back, and each way an approval is stale or unproven (a Kim path).
+- `pr-gate.test.js`: every case the merge gate holds back, and each way an approval is stale or unproven; and the scripts in `main-ci.yml` and `pages.yml`, run against a stand-in `gh` (needs `bash` and `jq`; a Kim path).
 
 Shared
 - `helpers.js`: shared physics helpers (`P`, `check`, `run`, `solo`, `hasEvent`) and `recordRefusal`, which guards the golden re-record (a Kim path).

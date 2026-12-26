@@ -275,10 +275,8 @@ test('every CI job can hold a merge: it is a required check, or the required `br
   assert.deepEqual([...jobs.keys()].sort(), [...REQUIRED_CHECKS, ...needs].sort(), 'a job outside these would not hold a merge');
   for (const job of REQUIRED_CHECKS) assert.doesNotMatch(jobs.get(job) ?? '', /^ {4}name:/m, `${job}: a name would rename its check`);
   assert.match(browser, /^ {4}if: always\(\)$/m, 'a skipped required check counts as passed');
-  for (const job of needs) {
-    const variable = new RegExp(`(\\w+): \\$\\{\\{ needs\\.${job}\\.result \\}\\}`).exec(browser)?.[1];
-    assert.ok(variable && browser.includes(`[ "$${variable}" = success ]`), `browser does not require ${job}`);
-  }
+  const required = needs.map(job => `[ "$${new RegExp(`(\\w+): \\$\\{\\{ needs\\.${job}\\.result \\}\\}`).exec(browser)?.[1]}" = success ]`);
+  assert.equal(browser.trimEnd().split('\n').at(-1)?.trim(), required.join(' && '), 'the last command decides, and needs every job green');
 });
 
 test('the gate workflow judges from main and never runs the pull request', () => {
@@ -417,6 +415,8 @@ test('CI on main: it starts CI whenever the code might not be what the pull requ
     ['a run from another branch', { [prRuns]: { workflow_runs: [ciRun('success', 'claude/other')] } }],
     ['a second pull request from the commit', { [`commits/${PR_HEAD}/pulls`]: [{ number: 7 }, { number: 8 }] }],
     ['a change of base', { 'issues/7/events?per_page=100': [{ event: 'base_ref_changed' }] }],
+    ['a base GitHub changed', { 'issues/7/events?per_page=100': [{ event: 'automatic_base_change_succeeded' }] }],
+    ['a history longer than a page', { 'issues/7/events?per_page=100': Array(100).fill({ event: 'labeled' }) }],
     ['a status someone else wrote', { [`commits/${MERGE}/statuses?per_page=100`]: [recorded('someone')], [`commits/${MERGE}/pulls`]: [] }],
     ['one cancelled run on main', { [`actions/workflows/ci.yml/runs?head_sha=${MERGE}&branch=main&per_page=20`]: { workflow_runs: [ciRun('cancelled')] } }],
   ];

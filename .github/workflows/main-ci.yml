@@ -4,7 +4,7 @@
 # - runs after a green CI or PR gate run on a pull request (the moments a merge is about to land) and hourly as the
 #   backstop, and after CI's push or hand-dispatched run on main; red PR runs skip it, and a skipped job bills nothing;
 # - when that commit has no CI run yet, starts one, unless its pull request already passed CI on this very code: the
-#   pull request's branch held all of main when it merged, so its CI tested the tree the squash made. Then it records
+#   pull request's branch held all of main when it merged, and its base was main throughout, so its CI tested the tree the squash made. Then it records
 #   that on the commit as the status `CI (same code as its pull request)`, with a link to the run that passed, and
 #   pages.yml deploys on that status as it does on a green run;
 # - when the newest finished CI run on main's head is red (failure, timed out, failed to start), opens one `needs Kim`
