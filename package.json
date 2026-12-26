@@ -6,7 +6,7 @@
     "test": "node --test --test-reporter=spec \"tests/*.test.js\"",
     "test:browser": "node --test \"tests/browser/*.test.js\"",
     "check": "tsc -p tsconfig.json",
-    "lint": "oxlint --deny-warnings src tests tools",
+    "lint": "oxlint -c .oxlintrc.json --disable-nested-config --deny-warnings src tests tools",
     "docs": "node tools/doc-figures.js --write",
     "verify": "npm run check && npm run lint && npm test && node tools/doc-figures.js && node tools/check-context.js"
   },

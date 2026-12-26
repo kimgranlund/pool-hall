@@ -36,12 +36,13 @@ export function createDriver(c, opts) {
   const myTurn = () => { const m = c.model(); return level != null && m.mode === 'aim' && m.match.winner == null && m.match.turn === seat; };
 
   async function act() {
-    // the plan is for level strokes: put down a jump cue left in hand by the last stroke's cue angle first, so the
-    // cue planned with is the cue fired
-    if (c.model().cueSlot === 'jump') c.setElevation(0);
-    busy = true; const g = gen, k = key();
-    const still = () => g === gen && level != null && key() === k && myTurn();
+    busy = true;
     try {
+      // the plan is for level strokes: put down a jump cue left in hand by the last stroke's cue angle first, so the
+      // cue planned with is the cue fired
+      if (c.model().cueSlot === 'jump') c.setElevation(0);
+      const g = gen, k = key();
+      const still = () => g === gen && level != null && key() === k && myTurn();
       const s = state();
       if (s.match.choice) { await wait(showMs); if (still()) c.choose(chooseOption(s)); return; }
       const p = await plan(s, /** @type {Level} */ (level), opts.evalBatch, rng);
