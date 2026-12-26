@@ -135,7 +135,7 @@ A merge made by auto-merge fires no workflows, not even CI's push run on `main`,
 after a green CI or gate run on a pull request, after CI's push or hand-dispatched run on `main`, and about hourly as
 the backstop, it looks at `main`'s head. When that commit has no CI run yet, it starts one, unless the pull request
 already passed CI on the same code: its branch held all of `main` when it merged, so the squash made the very tree its
-CI tested (13 of the last 14 merges on 2026-12-26). Then it records that on the commit as the status
+CI tested. Then it records that on the commit as the status
 `CI (same code as its pull request)` and starts nothing. When the newest finished CI run on `main`'s head is red (failed, timed
 out or failed to start) it opens one `needs Kim` issue for that commit, labelled `ci` and assigned to Kim, naming the
 merged pull request and the run, once per commit (a closed issue is not filed again). A head whose CI runs were all

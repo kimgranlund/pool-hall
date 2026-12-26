@@ -56,18 +56,26 @@ jobs:
           # Any answer missing or unexpected means no, and CI runs. A function called in a condition ignores `set -e`,
           # so each read is checked by hand.
           covered() {
-            covered_url=$(gh api "repos/$REPO/commits/$head/status" --jq "[.statuses[] | select(.context == \"$COVERED\" and .state == \"success\")][0].target_url // \"\"") || return 1
+            covered_url=$(gh api "repos/$REPO/commits/$head/statuses?per_page=100" --jq "[.[] | select(.context == \"$COVERED\" and .state == \"success\" and .creator.login == \"github-actions[bot]\")][0].target_url // \"\"") || return 1
             if [ -n "$covered_url" ]; then return 0; fi
-            pr_head=$(gh api "repos/$REPO/commits/$head/pulls" --jq "[.[] | select(.merge_commit_sha == \"$head\" and .merged_at != null)] | if length == 1 then .[0].head.sha else \"\" end") || return 1
-            [ -n "$pr_head" ] || return 1
+            pr=$(gh api "repos/$REPO/commits/$head/pulls" --jq "[.[] | select(.merge_commit_sha == \"$head\" and .merged_at != null)] | if length == 1 then .[0] | \"\(.number) \(.head.sha) \(.head.ref)\" else \"\" end") || return 1
+            read -r pr_number pr_head pr_ref <<< "$pr"
+            [ -n "$pr_ref" ] || return 1
+            # CI tests the merge with the base the pull request had then, so that must have been main throughout: no
+            # other pull request from this commit, and no change of base (nor a history too long to read in one page).
+            pulls=$(gh api "repos/$REPO/commits/$pr_head/pulls" --jq length) || return 1
+            [ "$pulls" = 1 ] || return 1
+            moved=$(gh api "repos/$REPO/issues/$pr_number/events?per_page=100" --jq 'length == 100 or any(.event == "base_ref_changed" or .event == "automatic_base_change_succeeded")') || return 1
+            [ "$moved" = false ] || return 1
             commit=$(gh api "repos/$REPO/git/commits/$head" --jq 'if (.parents | length) == 1 then .parents[0].sha + " " + .tree.sha else "" end') || return 1
             [ -n "$commit" ] || return 1
             pr_tree=$(gh api "repos/$REPO/git/commits/$pr_head" --jq .tree.sha) || return 1
             [ "$pr_tree" = "${commit#* }" ] || return 1
             behind=$(gh api "repos/$REPO/compare/${commit% *}...$pr_head" --jq .behind_by) || return 1
             [ "$behind" = 0 ] || return 1
-            covered_url=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$pr_head&event=pull_request&per_page=20" --jq '.workflow_runs[0] | select(.conclusion == "success") | .html_url') || return 1
-            [ -n "$covered_url" ] || return 1
+            covered_url=$(gh api "repos/$REPO/actions/workflows/ci.yml/runs?head_sha=$pr_head&event=pull_request&per_page=20" --jq '.workflow_runs[0] | select(.conclusion == "success") | .head_branch + " " + .html_url') || return 1
+            [ "${covered_url% *}" = "$pr_ref" ] || return 1
+            covered_url=${covered_url#* }
             gh api "repos/$REPO/statuses/$head" -f state=success -f context="$COVERED" -f target_url="$covered_url" -f description="The pull request passed CI on this exact code" >/dev/null || return 1
           }
           # The newest finished run that counts decides; latest and url come from the same run.
@@ -75,7 +83,7 @@ jobs:
           latest=$(jq -r '.conclusion // ""' latest.json); url=$(jq -r '.html_url // ""' latest.json)
           if [ "$runs" -eq 0 ] && [ "$cancelled" -ge 2 ]; then
             latest=cancelled_repeatedly; url=$(jq -r '.[0].html_url' all.json)
-          elif [ "$runs" -eq 0 ] && covered; then
+          elif [ "$runs" -eq 0 ] && [ "$cancelled" -eq 0 ] && covered; then
             latest=success; url=$covered_url; echo "$BRANCH at $head is the code its pull request passed CI on: $url"
           elif [ "$runs" -eq 0 ]; then
             gh workflow run ci.yml --repo "$REPO" --ref "$BRANCH"; echo "started CI on $BRANCH at $head"

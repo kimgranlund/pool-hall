@@ -55,7 +55,7 @@ jobs:
           case "$any" in ''|*[!0-9]*) echo "::error::could not count CI runs on $SHA"; exit 1 ;; esac
           # The recorded pass counts only while the commit has no CI run of its own: a later red run by hand wins.
           if [ "$any" -eq 0 ]; then
-            green=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "CI (same code as its pull request)" and .state == "success")] | length')
+            green=$(gh api "repos/$REPO/commits/$SHA/statuses?per_page=100" --jq '[.[] | select(.context == "CI (same code as its pull request)" and .state == "success" and .creator.login == "github-actions[bot]")] | length')
             case "$green" in ''|*[!0-9]*) echo "::error::could not read the statuses on $SHA"; exit 1 ;; esac
           fi
           if [ "$green" -eq 0 ]; then
