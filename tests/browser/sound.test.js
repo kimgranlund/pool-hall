@@ -57,6 +57,8 @@ test('sound: pool hall ambience is opt-in, remembered, and confined to welcome a
     const welcome = page.locator('#welcome-room'), setup = page.locator('#setup-room');
     await page.goto(srv.url); await welcome.waitFor();
     assert.equal(await welcome.isChecked(), false);
+    // the card slides in: a tap on it before it rests can make Playwright scroll the page to reach it, which moves the card
+    await page.locator('#obwelcome').evaluate(e => Promise.all(e.getAnimations({ subtree: true }).map(a => a.finished)));
     await page.tap('#obwline');
     assert.equal((await audio(page)).room, false, 'silent even after a gesture');
     await page.setViewportSize({ width: 320, height: 568 });

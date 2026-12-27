@@ -52,7 +52,8 @@ The repo's own checks
 - `css-motion.test.js`: the checkable rules of `.claude/rules/css-motion.md`, each with a planted fault.
 - `tokens.test.js`: `tokens.json` against the `:root` rule and the chrome CSS.
 - `social-preview.test.js`: the link preview image the page names exists, is the declared size, and is published by the Pages workflow.
-- `charts.test.js`: plants a stale chart, an unknown chart and a broken series and checks `tools/charts.js` reports each; checks the measured ranges the charts draw against their sources.
+- `page.test.js`: old section links go on to `doc.html`, ids are unique, and the real-table numbers under How we know are the write-up's.
+- `charts.test.js`: plants a stale chart, an unknown chart and a broken series and checks `tools/charts.js` reports each; checks the measured ranges the charts draw against their sources, and that the figure check covers both pages.
 - `check-context.test.js`: plants route, index, README and retired-label drift and checks `tools/check-context.js` reports each.
 - `repo-context.test.js`: `CLAUDE.md` loads `AGENTS.md`; every skill has a name and a description.
 - `pr-gate.test.js`: every case the merge gate holds back, and each way an approval is stale or unproven; and the scripts in `main-ci.yml` and `pages.yml`, run against a stand-in `gh` (needs `bash` and `jq`; a Kim path).

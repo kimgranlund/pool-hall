@@ -1,13 +1,14 @@
-// Fill the write-up's engine figures from the code, or check they match.
+// Fill the engine figures the write-up and the page below the game quote from the code, or check they match.
 //   node tools/doc-figures.js           check: exit 1 listing every stale figure
-//   node tools/doc-figures.js --write   rewrite doc.html (timings included)
+//   node tools/doc-figures.js --write   rewrite both pages (timings included)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { figures, breakTiming, charts } from './figures.js';
 import { fillCharts } from './charts.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const docPath = root + 'doc.html';
+/** The pages that quote figures: the write-up, and the page below the game. */
+export const PAGES = ['doc.html', 'index.html'];
 const write = process.argv.includes('--write');
 
 /**
@@ -37,11 +38,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const t = breakTiming();
     Object.assign(want, { 't-break-play': t.play.toFixed(1), 't-break-ms': String(Math.round(t.ms/10)*10), 't-break-share': String(Math.round(t.share*100)), 't-break-worst': String(Math.round(t.worst)) });
   }
-  const r = checkDoc(readFileSync(docPath, 'utf8'), want, charts(), write);
-  if (r.unknown.length) { console.error('doc.html names figures or charts the code does not compute:', r.unknown.join(', ')); process.exit(1); }
-  if (r.unused.length) console.warn('computed but not quoted:', r.unused.join(', '));
-  if (r.unusedCharts.length) console.warn('charts computed but not drawn:', r.unusedCharts.join(', '));
-  if (write) { writeFileSync(docPath, r.doc); console.log(r.stale.length ? `updated ${r.stale.length} figures and charts:\n  ${r.stale.join('\n  ')}` : 'doc.html already current'); }
-  else if (r.stale.length) { console.error(`doc.html is stale (run npm run docs):\n  ${r.stale.join('\n  ')}`); process.exit(1); }
-  else console.log(`doc.html: ${r.figures} figures and ${r.charts} charts match the code`);
+  const unused = new Set(), unusedCharts = new Set(), specs = charts();
+  let stale = false;
+  PAGES.forEach((page, i) => {
+    const r = checkDoc(readFileSync(root + page, 'utf8'), want, specs, write);
+    if (r.unknown.length) { console.error(`${page} names figures or charts the code does not compute:`, r.unknown.join(', ')); process.exit(1); }
+    // unused: on no page
+    for (const [all, here] of /** @type {const} */ ([[unused, r.unused], [unusedCharts, r.unusedCharts]])) {
+      if (!i) here.forEach(k => all.add(k)); else for (const k of all) if (!here.includes(k)) all.delete(k);
+    }
+    if (write) { writeFileSync(root + page, r.doc); console.log(r.stale.length ? `updated ${r.stale.length} figures and charts in ${page}:\n  ${r.stale.join('\n  ')}` : `${page} already current`); }
+    else if (r.stale.length) { stale = true; console.error(`${page} is stale (run npm run docs):\n  ${r.stale.join('\n  ')}`); }
+    else console.log(`${page}: ${r.figures} figures and ${r.charts} charts match the code`);
+  });
+  if (unused.size) console.warn('computed but not quoted:', [...unused].join(', '));
+  if (unusedCharts.size) console.warn('charts computed but not drawn:', [...unusedCharts].join(', '));
+  if (stale) process.exit(1);
 }

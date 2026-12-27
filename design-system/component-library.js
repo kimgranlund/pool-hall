@@ -118,7 +118,7 @@ export const components = [
     ['Ask a pro', '#askbtn', 'toolbar play-more play-running'],
     ['Keys', '#keysbtn', 'toolbar play-more play-keys'],
     ['Key legend', '#legend', 'play-keys'],
-    ['How it works', '.writeup-link', 'play-standard'],
+    ['How to play', '.writeup-link', 'play-standard'],
     ['Speed', '#speedbtn', 'play-speed-05 play-speed-1 play-speed-025 play-speed-01'],
     ['Copy shot link', '#sharebtn', 'replay-ready play-more replay-copy replay-refused'],
     ['Restart', '#restart', 'play-more play-running play-restart'],
@@ -211,7 +211,7 @@ export const componentIndex = {
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
   Input: ['Selected link', 'Game log'],
   Keycap: ['Lesson keys', 'Key legend'],
-  Link: ['How it works'],
+  Link: ['How to play'],
   List: ['Key list', 'Touch help'],
   Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
   Menu: ['More menu'],
@@ -311,7 +311,7 @@ note(['Break cue', 'Jump cue', 'Playing cue', '14.1 cue'],
   'The longest cue option sets the column width for all four pickers. When stacked, the label and value share an 18 px inset.');
 note(['More menu'],
   'The 840 px desktop window and upright phone both show More. On a wide desktop these actions sit directly in the toolbar. The 29 px menu corner follows the 24 px row corner, 4 px padding and 1 px border.');
-note(['How it works'],
+note(['How to play'],
   'The text sits in a 48 px target at the bottom of the desktop column. The phone omits this column.');
 note(['Place cue ball'],
   'The overlay leaves both ends of the table available for placement. Full bleed reserves a row for Cancel placement. The standard layout uses the space for power steps.');
@@ -373,7 +373,7 @@ export const absent = {
   'Tap hint': 'The hint belongs to the full-bleed phone layout.',
   'Touch help': 'The fine-pointer layout uses the key list.',
   'Keys': 'Full bleed hides Keys. Leave player mode to reach it through More.',
-  'How it works': 'The upright phone hides the left column.',
+  'How to play': 'The upright phone hides the left column.',
   'Trays and dots': 'See Potted balls for the phone treatment.',
   'Potted balls': 'See Trays and dots for the desktop treatment.'
 };

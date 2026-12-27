@@ -13,6 +13,7 @@ import { bindRecord } from './record.js';
 import { bindDaily } from './daily.js';
 import { bindFinish } from './finish.js';
 import { bindOnboarding } from './onboarding.js';
+import { bindPage } from './page.js';
 import { bindAdvice } from './advice.js';
 export { bindSound } from './sound.js';
 
@@ -105,7 +106,8 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   };
   // the help list and the legend are written from the bindings table, before the platform's key names go in
   const help = document.getElementById('keyhelp'), legend = document.getElementById('legend');
-  const writeHelp = () => { if (help) help.innerHTML = helpHtml(); if (legend) legend.innerHTML = legendHtml(); view.setKeyNames(mac); view.setTool(tool); view.setKeyCaps(capAt); };
+  const writeHelp = () => { if (help) help.innerHTML = helpHtml(); if (legend) legend.innerHTML = legendHtml(); view.setKeyNames(mac); view.setTool(tool); view.setKeyCaps(capAt); page?.keys(); };
+  /** @type {ReturnType<typeof bindPage>} */ let page = null;
   writeHelp();
   // letter keys are read by position (keyAt); the caps show what this layout prints there, from the layout map where
   // the browser has one (Chromium), else learnt from each letter pressed (issue #20)
@@ -127,12 +129,13 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   const updateReplay = bindReplay(replay, () => c.model().mode === 'aim');
   bindRecord(view, () => /** @type {any} */ (window).__pool?.record());
   bindLog(() => /** @type {any} */ (window).__pool?.log);
-  if (flow) bindOnboarding(c, view, sh, flow);
+  if (flow) { bindOnboarding(c, view, sh, flow); page = bindPage(c, view, sh, flow); }
   const updateAdvice = bindAdvice(view, sh, advice);
   return (/** @type {ReturnType<Controller['model']>} */ model) => {
     updateAim(model);
     updateReplay?.(model.mode === 'aim');
     updateAdvice(model);
+    page?.update(model);
     if (receipt) {
       if (model.mode !== 'run') view.status(receipt);
       receipt = '';

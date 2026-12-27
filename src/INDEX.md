@@ -7,6 +7,7 @@ folder disagree. Each layer folder has its own `INDEX.md` and `CONTEXT.md`.
 - `main.js`: the entry point: wires controller, view and input, runs the one frame loop, keeps hot-reload state.
 - `manifest.webmanifest`: home-screen launch in player mode, with the published icon.
 - `rng.js`: the seeded random source (mulberry32), shared by physics callers and rules; imports nothing.
+- `writeup.js`: the page script of `doc.html`, and the figure-drawn diagrams under the game; imports nothing.
 - `physics/`: the engine.
 - `rules/`: the referee: games, drills, racks, the call and the shot record.
 - `app/`: the controller, the shot ports and workers, preview, replay, shot links, the cue rack, the computer player.

@@ -65,7 +65,7 @@ test('share: Copy link puts the shot link on the clipboard, and an opened link s
       await other.waitForFunction(() => !document.querySelector('#sharenote').hidden, null, { timeout: 10000 });
       assert.ok(await other.evaluate(() => window.__pool.replay.opened()?.same));
       assert.match(await other.locator('#sharenote').textContent(), /shared shot/);
-      // The write-up and the workers can still be loading: closing now would fail their route.fetch after the test.
+      // The workers can still be loading: closing now would fail their route.fetch after the test.
     } finally { await other.unrouteAll({ behavior: 'wait' }); }
   } finally { await browser.close(); await srv.close(); }
 });

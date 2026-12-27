@@ -99,12 +99,17 @@
 - The flow never opens by itself under automation (`navigator.webdriver`, in `src/main.js`): every browser test and tool
   opens a fresh page, and a welcome holding focus would take their keys. `tests/browser/onboarding.test.js` turns the
   flag off to see the first visit.
-- Welcome and Resume use natural Tab order so keyboard users can reach the write-up. Keep waiting actions focusable while the view makes the surrounding game inert. The Player mode and controls shortcuts respect their inert controls too, so they cannot hide the write-up or reveal the toolbar behind the card.
+- Welcome and Resume use natural Tab order so keyboard users can reach the page below the game. Keep waiting actions focusable while the view makes the surrounding game inert. The Player mode and controls shortcuts respect their inert controls too, so they cannot hide the write-up or reveal the toolbar behind the card.
 - The Welcome and Resume cards carry their own Full screen button because the toolbar's is inert behind them (Kim, 2026-12-24). The backslash key stays off there. Its note names the key or the toolbar for later, and explains the remaining bars when the browser refuses full screen, as an iPhone does.
 - Change hints overrides automatic device detection for the lessons. Otherwise the tap that selects a hint style
   could immediately undo it. The shelf is a modal dialog. More options edits its pending game, length and
   opponent. Done keeps those edits on the shelf, Escape restores the previous pick and only Start match or Start drill commits it.
   Keep the running match out of this draft so its values cannot replace a pending pick on the next frame.
+
+- The page below the game (`page.js`) never starts over a match with shots played: a tile opens Choose a game with that
+  game picked and the opponent and length in play kept, and only Start there gives the match up. The computer plays on
+  behind the shelf, so Start checks again that the balls are still. Today's table starts at once when nothing would be lost
+  (Kim, 2026-12-27). Its tiles are copies of the shelf's, so a game's name and line have one home, `#obsetup` in `index.html`.
 
 ## Traps
 

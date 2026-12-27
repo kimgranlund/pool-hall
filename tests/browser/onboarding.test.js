@@ -170,10 +170,8 @@ test('onboarding: the lesson and shot labels stay inside a phone, with and witho
       let page = await firstVisit(browser, opts);
       await page.goto(srv.url);
       assert.ok(await page.evaluate(() => matchMedia('(pointer: coarse)').matches));
-      // Start with the card partly scrolled toward the write-up.
+      // Start with the card partly scrolled toward the page below.
       if (width === 375) {
-        // The write-up arrives after the load event; until then the page is too short to scroll this far.
-        await page.waitForFunction(() => document.documentElement.scrollHeight - innerHeight >= 120);
         await page.evaluate(() => window.scrollTo(0, 120));
         assert.equal(await page.evaluate(() => scrollY), 120);
         const start = await centre(page, '#obwelcome [data-ob=begin]');
@@ -570,7 +568,7 @@ test('Welcome and Resume block table gestures and shot controls until the card c
       if (screen === 'resume') await page.addInitScript(() => localStorage.setItem('poolhall.onboarding', JSON.stringify({
         v:1, status:'started', step:'lesson-draw', passed:['lesson-aim', 'lesson-shoot', 'lesson-power']
       })));
-      await page.goto(srv.url + (width === 390 ? '#overview' : ''));
+      await page.goto(srv.url + (width === 390 ? '#page-shoot' : ''));
       await page.waitForSelector('#obwelcome'); await frame(page);
       assert.equal(await shown(page), screen);
       const shot = () => page.evaluate(() => {
@@ -580,19 +578,17 @@ test('Welcome and Resume block table gestures and shot controls until the card c
       const before = await shot();
       assert.ok(await page.locator('#status').evaluate(el => !!el.closest('[inert]')), 'the referee is quiet behind the card');
       assert.ok(await page.locator('#obwline[role=status]').evaluate(el => !el.closest('[inert]')), 'the card has its own live status');
-      // A section link can open the write-up below a still-active card.
+      // A section link can open the page below a still-active card.
       if (width !== 320) {
         if (phone) {
-          await page.waitForSelector('#overview');
-          await page.waitForFunction(() => document.querySelector('#overview').getBoundingClientRect().top < innerHeight);
+          await page.waitForSelector('#page-shoot');
+          await page.waitForFunction(() => document.querySelector('#page-shoot').getBoundingClientRect().top < innerHeight);
           assert.ok(await page.locator('#obwelcome').evaluate(el => el.getBoundingClientRect().bottom <= 0),
             'the card scrolls away with the game on a direct section link');
         } else {
           await page.click('.writeup-link', { timeout: 3000 });
           assert.equal(new URL(page.url()).hash, '#writeup');
         }
-        await page.click('#writeup .toc a[href="#phys"]', { timeout: 3000 });
-        assert.equal(new URL(page.url()).hash, '#phys');
         assert.equal(await shown(page), screen);
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await frame(page);
@@ -613,7 +609,7 @@ test('Welcome and Resume block table gestures and shot controls until the card c
           document.addEventListener('scrollend', () => { clearTimeout(timer); resolve(scrollY); }, { once:true });
         }));
         await page.keyboard.press('Space');
-        assert.deepEqual(await shot(), before, 'shot keys leave the table still from How it works');
+        assert.deepEqual(await shot(), before, 'shot keys leave the table still from How to play');
         assert.ok((await scrolled) > 0, 'Space scrolls the page');
         await page.keyboard.press('Backslash');
         assert.equal(await page.locator('html[data-player]').count(), 0, 'player mode cannot hide the focused link');
@@ -621,9 +617,8 @@ test('Welcome and Resume block table gestures and shot controls until the card c
         await page.keyboard.press('Enter');
         await page.waitForURL('**/#writeup');
       }
-      await page.waitForSelector('#writeup .toc');
       await page.locator('#welcome-room').press('Tab');
-      assert.ok(await page.locator('#writeup .toc a:focus').count(), 'Tab skips the inert controls');
+      assert.ok(await page.locator('#pagedaybtn:focus').count(), 'Tab skips the inert controls');
       await page.keyboard.press('Shift+Tab');
       assert.ok(await page.locator('#welcome-room:focus').count());
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

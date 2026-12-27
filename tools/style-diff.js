@@ -26,8 +26,9 @@ const VIEWS = [
     await p.waitForTimeout(1200);
   } },
   { name: 'writeup', viewport: { width: 1440, height: 900 }, prep: async p => {
-    await p.waitForSelector('#writeup .toc', { timeout: 10000 }); await p.evaluate(() => document.querySelector('#writeup')?.scrollIntoView()); await p.waitForTimeout(300);
+    await p.goto(new URL('doc.html', p.url()).href); await p.waitForSelector('.toc', { timeout: 10000 });
   } },
+  { name: 'below', viewport: { width: 1440, height: 900 }, prep: async p => { await p.evaluate(() => document.querySelector('#writeup')?.scrollIntoView()); await p.waitForTimeout(300); } },
   { name: 'phone', viewport: { width: 390, height: 844 }, mobile: true },
   { name: 'phone-landscape', viewport: { width: 844, height: 390 }, mobile: true },
 ];

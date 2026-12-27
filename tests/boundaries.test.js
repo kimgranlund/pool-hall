@@ -16,6 +16,7 @@ const ALLOWED = {
   audio: ['audio'],
   'main.js': ['app', 'rules', 'view', 'input', 'audio'],
   'rng.js': [],
+  'writeup.js': [],
 };
 const top = (/** @type {string} */ p) => p.split('/')[0];
 
