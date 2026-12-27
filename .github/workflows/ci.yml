@@ -1,8 +1,8 @@
 # Runs on every pull request and on pushes to main: `npm run verify` (types, headless tests, write-up figures,
-# vocabulary and AGENTS.md routes), then in Chromium the browser suite and the design-system guide check
-# (design-system/check.js). The guide check is a step of `browser`, not a job of its own, because main's ruleset waits
-# only for `verify` and `browser`: a red job outside those two would not hold a merge. Cloud threads use their
-# preinstalled Chromium; a GitHub runner has none, so this job installs the one the pinned Playwright expects.
+# vocabulary and AGENTS.md routes), and beside it, in Chromium, the browser suite and the design-system guide check
+# (design-system/check.js). Main's ruleset waits only for `verify` and `browser`, so `browser` is the job that ends
+# green only when `suite` and `guide` both did: a red job outside those two names would not hold a merge. Cloud threads
+# use their preinstalled Chromium; a GitHub runner has none, so these jobs install the one the pinned Playwright expects.
 name: CI
 
 on:
@@ -31,7 +31,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run verify
 
-  browser:
+  suite:
+    name: browser suite
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -42,13 +43,24 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - id: suite
-        run: npm run test:browser
+      - run: npm run test:browser
+
+  guide:
+    name: design-system guide
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
       # The guide check at its three widths side by side; every width runs to its end, and any failure fails the step.
-      # It runs after a red browser suite too, so one run shows both results. `timeout` ends a hung width with its log:
+      # `timeout` ends a hung width with its log:
       # it exits 124, or 137 when the width ignored the stop signal for 30 s and was killed (an out-of-memory kill is 137 too).
       - name: Design-system guide check
-        if: success() || (failure() && steps.suite.outcome == 'failure')
         run: |
           widths="1280 390 320"; failed=0
           for w in $widths; do
@@ -67,3 +79,18 @@ jobs:
             echo "::group::$w px"; cat "$RUNNER_TEMP/guide-$w.log"; echo "::endgroup::"
           done
           exit "$failed"
+
+  # The check main's ruleset waits for. `always()` keeps it from being skipped, which GitHub would count as passed.
+  browser:
+    needs: [suite, guide]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - env:
+          SUITE: ${{ needs.suite.result }}
+          GUIDE: ${{ needs.guide.result }}
+        run: |
+          echo "browser suite: $SUITE, design-system guide: $GUIDE"
+          [ "$SUITE" = success ] && [ "$GUIDE" = success ]

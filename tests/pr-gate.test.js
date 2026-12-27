@@ -2,10 +2,10 @@
 // condition; the first case is the control that does merge, so a gate that holds everything also fails here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { decide as decideOn, readLane, rulesGuardMain, REQUIRED_CHECKS, KIM_PATHS, DEEP_PATHS, KIM_LOGIN, ACTIONS_APP_ID,
   TRUST_KIM_APPROVED, HEAD_EVENTS, APPROVAL_APPS } from '../tools/pr-gate.js';
 
@@ -264,8 +264,19 @@ test('the committed ruleset guards main, and requires exactly the CI jobs', () =
   assert.equal(rulesGuardMain(ruleset.rules.filter((/** @type {{ type: string }} */ r) => r.type !== 'required_status_checks')), false);
   assert.equal(rulesGuardMain(ruleset.rules.filter((/** @type {{ type: string }} */ r) => r.type !== 'pull_request')), false);
   assert.equal(rulesGuardMain([]), false);
-  const jobs = [...read('.github/workflows/ci.yml').split(/^jobs:\s*$/m)[1].matchAll(/^ {2}([\w-]+):\s*$/gm)].map(m => m[1]);
-  assert.deepEqual(jobs.sort(), [...REQUIRED_CHECKS].sort(), 'ci.yml jobs and the required checks disagree');
+});
+
+test('every CI job can hold a merge: it is a required check, or the required `browser` waits for it', () => {
+  const body = read('.github/workflows/ci.yml').split(/^jobs:\s*$/m)[1];
+  const starts = [...body.matchAll(/^ {2}([\w-]+):\s*$/gm)];
+  const jobs = new Map(starts.map((m, i) => [m[1], body.slice(m.index, starts[i + 1]?.index)]));
+  const browser = jobs.get('browser') ?? '';
+  const needs = (/^ {4}needs: \[([^\]]+)\]$/m.exec(browser)?.[1] ?? '').split(', ');
+  assert.deepEqual([...jobs.keys()].sort(), [...REQUIRED_CHECKS, ...needs].sort(), 'a job outside these would not hold a merge');
+  for (const job of REQUIRED_CHECKS) assert.doesNotMatch(jobs.get(job) ?? '', /^ {4}name:/m, `${job}: a name would rename its check`);
+  assert.match(browser, /^ {4}if: always\(\)$/m, 'a skipped required check counts as passed');
+  const required = needs.map(job => `[ "$${new RegExp(`(\\w+): \\$\\{\\{ needs\\.${job}\\.result \\}\\}`).exec(browser)?.[1]}" = success ]`);
+  assert.equal(browser.trimEnd().split('\n').at(-1)?.trim(), required.join(' && '), 'the last command decides, and needs every job green');
 });
 
 test('the gate workflow judges from main and never runs the pull request', () => {
@@ -307,7 +318,6 @@ test('docs/merging.md lists every Kim path', () => {
 test('CI on main: starts only when main\'s head has no CI run, one at a time', () => {
   const wf = read('.github/workflows/main-ci.yml'), gate = read('.github/workflows/pr-gate.yml');
   assert.ok(wf.indexOf('head_sha=$head') > 0 && wf.indexOf('head_sha=$head') < wf.indexOf('gh workflow run ci.yml'), 'checks for a run before starting one');
-  assert.match(wf, /if \[ "\$runs" -eq 0 \]; then\s+gh workflow run ci\.yml/);
   assert.match(wf, /group: main-ci-start\s+cancel-in-progress: false/);
   assert.match(wf, /cron: '\d+ \* \* \* \*'/, 'the backstop runs at most hourly');
   assert.doesNotMatch(wf, /pull-requests: write|contents: write/);
@@ -334,4 +344,104 @@ test('CI on main: which runs wake it, and how it reports a red main', () => {
   assert.match(wf, /issues\?state=open&labels=ci&per_page=100" --jq '\.\[\] \| select\(\.pull_request \| not\)/, 'issue lookups use the label the report files with, and skip pull requests');
   assert.match(wf, /titles=\$\(gh api [^\n]*\n\s+if printf '%s\\n' "\$titles" \| grep -qxF "\$title"/, 'a failed lookup stops the step instead of filing');
   assert.match(wf, /success\)\s+numbers=\$\(open_red \.number\)\s+for n in \$numbers[\s\S]*gh issue close/, 'a green head closes the red-main issues');
+});
+
+// The two scripts that decide from the runs and statuses on main's head, run as committed against a stand-in `gh`:
+// it answers a read from the case's replies (through the script's own --jq), fails one that has none, and logs the rest.
+const FAKE_GH = `#!/usr/bin/env bash
+if [ "$1" = api ] && [ "$3" != -f ]; then
+  jq -e --arg u "$2" 'has($u)' "$CASE/replies.json" >/dev/null || { echo "no reply for $2" >&2; exit 1; }
+  jq --arg u "$2" '.[$u]' "$CASE/replies.json" | jq -r "\${4:-.}"
+else
+  echo "$*" >> "$CASE/calls.txt"
+fi
+`;
+const MERGE = 'aaaaaaa1', PARENT = 'bbbbbbb1', PR_HEAD = 'ccccccc1', RUN_URL = 'https://ci.example/run/1';
+const COVERED = (/^ {6}COVERED: (.+)$/m.exec(read('.github/workflows/main-ci.yml')) ?? [])[1];
+const ciRun = (/** @type {string | null} */ conclusion, head_branch = 'main') =>
+  ({ status: conclusion ? 'completed' : 'in_progress', conclusion, head_branch, html_url: RUN_URL });
+const recorded = (login = 'github-actions[bot]') => ({ context: COVERED, state: 'success', target_url: RUN_URL, creator: { login } });
+/** Run a workflow's script. Replies are keyed by API path under the repository; returns what it wrote and called.
+ * @param {string} file @param {Record<string, unknown>} replies @param {Record<string, string>} env */
+const runScript = (file, replies, env) => {
+  const dir = mkdtempSync(join(tmpdir(), 'workflow-'));
+  const script = (/^( *)(?:- )?run: \|\n((?:\1 .*\n|\n)+)/m.exec(read(file)) ?? [])[2];
+  writeFileSync(join(dir, 'script.sh'), script);
+  writeFileSync(join(dir, 'gh'), FAKE_GH, { mode: 0o755 });
+  writeFileSync(join(dir, 'replies.json'), JSON.stringify(Object.fromEntries(Object.entries(replies).map(([k, v]) => [`repos/o/r/${k}`, v]))));
+  execFileSync('bash', ['-e', 'script.sh'], { cwd: dir, stdio: 'pipe',
+    env: { ...process.env, PATH: dir + delimiter + process.env.PATH, CASE: dir, REPO: 'o/r', GITHUB_OUTPUT: join(dir, 'output.txt'), ...env } });
+  const text = (/** @type {string} */ f) => existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '';
+  return { calls: text('calls.txt'), output: text('output.txt') };
+};
+/** main-ci.yml on a head whose pull request passed CI on the same code, with some replies changed.
+ * @param {Record<string, unknown>} changed */
+const mainCi = (changed = {}) => {
+  const { calls } = runScript('.github/workflows/main-ci.yml', {
+    'commits/main': { sha: MERGE },
+    [`actions/workflows/ci.yml/runs?head_sha=${MERGE}&branch=main&per_page=20`]: { workflow_runs: [] },
+    [`commits/${MERGE}/statuses?per_page=100`]: [],
+    [`commits/${MERGE}/pulls`]: [{ number: 7, title: 'Case', merge_commit_sha: MERGE, merged_at: at(0), head: { sha: PR_HEAD, ref: BRANCH } }],
+    [`commits/${PR_HEAD}/pulls`]: [{ number: 7 }],
+    'issues/7/events?per_page=100': [{ event: 'merged' }],
+    [`git/commits/${MERGE}`]: { parents: [{ sha: PARENT }], tree: { sha: 'tree1' } },
+    [`git/commits/${PR_HEAD}`]: { tree: { sha: 'tree1' } },
+    [`compare/${PARENT}...${PR_HEAD}`]: { behind_by: 0 },
+    [`actions/workflows/ci.yml/runs?head_sha=${PR_HEAD}&event=pull_request&per_page=20`]: { workflow_runs: [ciRun('success', BRANCH)] },
+    'issues?state=open&labels=ci&per_page=100': [], 'issues?state=all&labels=ci&per_page=100&sort=created&direction=desc': [],
+    ...changed,
+  }, { BRANCH: 'main', OWNER: 'o', COVERED });
+  return { started: calls.includes('workflow run ci.yml'), recorded: calls.includes(`api repos/o/r/statuses/${MERGE} -f state=success`), filed: calls.includes('issue create') };
+};
+const STARTS = { started: true, recorded: false, filed: false };
+
+test('CI on main: a merge whose pull request passed CI on the same code is recorded, not tested again', () => {
+  assert.deepEqual(mainCi(), { started: false, recorded: true, filed: false });
+  assert.deepEqual(mainCi({ [`commits/${MERGE}/statuses?per_page=100`]: [recorded()], [`commits/${MERGE}/pulls`]: [] }),
+    { started: false, recorded: false, filed: false }, 'already recorded');
+});
+
+test('CI on main: it starts CI whenever the code might not be what the pull request tested', () => {
+  const prRuns = `actions/workflows/ci.yml/runs?head_sha=${PR_HEAD}&event=pull_request&per_page=20`;
+  /** @type {[string, Record<string, unknown>][]} */
+  const cases = [
+    ['a push with no pull request', { [`commits/${MERGE}/pulls`]: [] }],
+    ['a merge commit, not a squash', { [`git/commits/${MERGE}`]: { parents: [{ sha: PARENT }, { sha: PR_HEAD }], tree: { sha: 'tree1' } } }],
+    ['another tree', { [`git/commits/${PR_HEAD}`]: { tree: { sha: 'tree2' } } }],
+    ['a branch behind main', { [`compare/${PARENT}...${PR_HEAD}`]: { behind_by: 1 } }],
+    ['a red run', { [prRuns]: { workflow_runs: [ciRun('failure', BRANCH), ciRun('success', BRANCH)] } }],
+    ['an unfinished run', { [prRuns]: { workflow_runs: [ciRun(null, BRANCH), ciRun('success', BRANCH)] } }],
+    ['no run', { [prRuns]: { workflow_runs: [] } }],
+    ['a run from another branch', { [prRuns]: { workflow_runs: [ciRun('success', 'claude/other')] } }],
+    ['a second pull request from the commit', { [`commits/${PR_HEAD}/pulls`]: [{ number: 7 }, { number: 8 }] }],
+    ['a change of base', { 'issues/7/events?per_page=100': [{ event: 'base_ref_changed' }] }],
+    ['a base GitHub changed', { 'issues/7/events?per_page=100': [{ event: 'automatic_base_change_succeeded' }] }],
+    ['a history longer than a page', { 'issues/7/events?per_page=100': Array(100).fill({ event: 'labeled' }) }],
+    ['a status someone else wrote', { [`commits/${MERGE}/statuses?per_page=100`]: [recorded('someone')], [`commits/${MERGE}/pulls`]: [] }],
+    ['one cancelled run on main', { [`actions/workflows/ci.yml/runs?head_sha=${MERGE}&branch=main&per_page=20`]: { workflow_runs: [ciRun('cancelled')] } }],
+  ];
+  for (const [name, changed] of cases) assert.deepEqual(mainCi(changed), STARTS, name);
+});
+
+test('CI on main: a head with its own CI run is judged by that run', () => {
+  const own = `actions/workflows/ci.yml/runs?head_sha=${MERGE}&branch=main&per_page=20`;
+  const quiet = { started: false, recorded: false, filed: false };
+  assert.deepEqual(mainCi({ [own]: { workflow_runs: [ciRun('success')] } }), quiet);
+  assert.deepEqual(mainCi({ [own]: { workflow_runs: [ciRun(null)] } }), quiet);
+  assert.deepEqual(mainCi({ [own]: { workflow_runs: [ciRun('failure')] } }), { ...quiet, filed: true });
+  assert.deepEqual(mainCi({ [own]: { workflow_runs: [ciRun('cancelled'), ciRun('cancelled')] } }), { ...quiet, filed: true });
+});
+
+test('the public page deploys on a green run, or on the recorded pass only while main\'s head has no run of its own', () => {
+  /** @param {number} green @param {number} any @param {unknown[]} statuses */
+  const deploys = (green, any, statuses) => runScript('.github/workflows/pages.yml', {
+    [`actions/workflows/ci.yml/runs?head_sha=${MERGE}&branch=main&status=success&per_page=1`]: { total_count: green },
+    [`actions/workflows/ci.yml/runs?head_sha=${MERGE}&branch=main&per_page=1`]: { total_count: any },
+    [`commits/${MERGE}/statuses?per_page=100`]: statuses, [`deployments?environment=github-pages&sha=${MERGE}&per_page=20`]: [],
+  }, { SHA: MERGE }).output.trim() === 'deploy=true';
+  assert.equal(deploys(1, 1, []), true);
+  assert.equal(deploys(0, 0, [recorded()]), true);
+  assert.equal(deploys(0, 0, []), false);
+  assert.equal(deploys(0, 0, [recorded('someone')]), false);
+  assert.equal(deploys(0, 1, [recorded()]), false, 'a red run of its own wins');
 });
