@@ -35,7 +35,8 @@ test('ask a pro: the button shows a pot in words and lines, hides it, and a stro
     assert.ok(Math.abs(gap - 2) < 0.15, `ring ${gap} radii from the 1`);
 
     await page.keyboard.press('g'); await page.waitForFunction(() => window.__pool.advice().phase === 'idle');
-    await page.waitForTimeout(60); assert.equal(await lines(page), 0); assert.equal(await page.locator('.pronum:visible').count(), 0); assert.doesNotMatch(await page.textContent('#status'), /Pro's shot/);
+    // the state turns idle on the key press, the lines go with the next render, which a loaded runner can hold past any fixed wait
+    await page.waitForFunction(() => [...document.querySelectorAll('.proline')].every(e => e.style.display === 'none')); assert.equal(await lines(page), 0); assert.equal(await page.locator('.pronum:visible').count(), 0); assert.doesNotMatch(await page.textContent('#status'), /Pro's shot/);
     await page.keyboard.press('g'); await ready(page);
     await page.evaluate(() => { window.__pool.controller.setPower(0.3); window.__pool.controller.fire(); });
     await page.waitForFunction(() => window.__pool.advice().phase === 'idle' && document.querySelector('#askbtn').disabled);
