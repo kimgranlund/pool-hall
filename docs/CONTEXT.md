@@ -16,8 +16,10 @@
 - The write-up (`doc.html`) is being restructured in place, one section per pull request (Kim, 2026-12-18, option A
   of the redesign plan). Every subsection takes one shape: a heading that states its point, a one-sentence takeaway
   (`.take`), a figure or key figures (`.glance`), at most three short paragraphs, an evidence table (`.evidence`:
-  claim, how sure, source, checked by; a table of plain facts, such as which cue a stroke gets, is `.facts`), and an "Edge cases and history" note (`details.notes`). Confidence marks go in
-  the table's column rather than mid-sentence, and history ("before issue #N…") goes in the note. Where sources
+  claim, how sure, source, checked by; a table of plain facts, such as which cue a stroke gets, is `.facts`), and an "Edge cases and limits" note (`details.notes`). Confidence marks go in
+  the table's column rather than mid-sentence. The write-up says how the game works today: no history of fixes and no
+  list of next steps (Kim, 2026-12-27), because git and GitHub issues hold those. A rejected approach stays only as the reason
+  for the one in use. Where sources
   disagree, the disagreement stays visible in a `.callout`. The components are styled in `styles/game.css` with tokens only.
   Charts are drawn from engine series and checked like the figures (`tools/charts.js`, `tools/CONTEXT.md`).
   Section order follows the reader: what the game does (physics, numbers, rendering, table and rules, the computer
