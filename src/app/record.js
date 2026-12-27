@@ -1,6 +1,6 @@
 // Player 1's record on this device, kept between visits: racks and matches won and lost, best run and break and runs,
-// for each game against each opponent, and the best set of each drill. Every change first reads what is stored, so two
-// tabs add up. Undo takes a shot's part back by its tag, as the profile does (progress.js).
+// for each game against each opponent, and the best set of each drill (not the table of the day). Every change first
+// reads what is stored, so two tabs add up. Undo takes a shot's part back by its tag, as the profile does (progress.js).
 
 import { GAMES, matchOver } from '../rules/index.js';
 import { DRILLS, isLesson } from '../rules/drills.js';

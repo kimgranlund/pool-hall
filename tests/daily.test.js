@@ -37,6 +37,13 @@ check('the caller\'s random source does not reach the layout, and another day is
   // six balls, one on each lane from the middle ball; the outer six are open themselves
   const x = L*0.4, y = W/2, ring = [[0, 0], [L, 0], [0, W], [L, W], [L/2, 0], [L/2, W]].map(([px, py], i) => { const d = Math.hypot(px - x, py - y), f = i < 4 ? 0.3 : 0.5; return /** @type {[number, number, number]} */ ([i + 2, x + (px - x)*f*(i < 4 ? 1 : 0.35/d), y + (py - y)*f*(i < 4 ? 1 : 0.6/d)]); });
   const boxed = /** @type {[number, number, number][]} */ ([[0, L/8, W/4], [1, x, y], ...ring]);
+  /** The boxed layout with the ball on the bottom-right lane swapped for the cue ball. */
+  const cueInLane = () => /** @type {[number, number, number][]} */ (boxed.filter(b => b[0] !== 0).map(b => b[0] === 3 ? [0, b[1], b[2]] : b));
+  // the 1 on the long string, its corner lanes blocked, only the side pocket left, met at 45° or not
+  const only = (/** @type {number} */ x) => { const y = W/2; return /** @type {[number, number, number][]} */ ([[0, L/8, W/4], [1, x, y],
+    ...[[0, 0], [L, 0], [0, W], [L, W]].map(([px, py], i) => /** @type {[number, number, number]} */ ([i + 2, x + (px - x)*0.3, y + (py - y)*0.3]))]); };
+  check('a side pocket counts at 45° or less, not past it', () => [isFair(only(L/2 - W*0.45), P) && !isFair(only(L/2 - W*0.55), P)]);
+  check('the cue ball blocks no lane, being in hand', () => { return [isFair(cueInLane(), P) && !isFair(boxed, P)]; });
   check('not fair: a ball with every pocket blocked; it is fair with one lane opened', () => [!isFair(boxed, P) && isFair(boxed.filter(b => b[0] !== 3), P)]);
 }
 check('a day is a real date written YYYY-MM-DD', () => [RU.isDay('2028-02-29') && !['2027-02-29', '2027-2-9', '27-02-09', '2027-13-01', '', '2027-01-01T00:00', undefined, null, 20270101].some(d => RU.isDay(d))]);
@@ -54,8 +61,8 @@ const line = (/** @type {DrillGame} */ g) => RU.GAMES.drill.scoreLine(g.st.playe
   check('the run starts again with the visit', () => [g.st.run === 1 && g.st.players[0].stats.bestRun === 3 && g.st.drill.best === 3, `run ${g.st.run}`]);
   g = res(g, shot({ first: 3, scratch: true, pots: [pot(g, 3, 1)] }));
   check('a scratch ends the visit and its ball comes back', () => [ball(g, 3).on && g.st.drill.score === 4 && g.st.drill.tries === 2 && g.st.msg === 'Scratch. Visit 3: ball in hand, 5 balls left. The 3 is back on the foot spot.', g.st.msg]);
-  g = res(g, shot({ first: 5, jumped: [5], pots: [pot(g, 6, 1)] }));
-  check('so does a ball knocked off the table', () => [ball(g, 6).on && g.st.drill.score === 4 && g.st.drill.tries === 3 && /^A ball left the table\. Visit 4/.test(g.st.msg), g.st.msg]);
+  off(g, [5]); g = res(g, shot({ first: 5, jumped: [5], pots: [pot(g, 6, 1)] }));
+  check('so does a ball knocked off the table: it and the potted ball both come back', () => [ball(g, 5).on && ball(g, 6).on && g.st.drill.score === 4 && g.st.drill.tries === 3 && /^A ball left the table\. Visit 4/.test(g.st.msg), g.st.msg]);
   g = res(g, shot());
   check('hitting nothing ends the visit', () => [g.st.drill.tries === 4 && /^No ball hit\. Visit 5/.test(g.st.msg), g.st.msg]);
   off(g, [5, 6, 8, 9]); const lost = structuredClone(g);

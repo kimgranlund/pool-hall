@@ -13,7 +13,7 @@ export const DAILY_BALLS = 9;
  * behind any ball, and between any two), and this far from a pocket (so none hangs in one).
  */
 const INSET = 3, GAP = 4.2, CLEAR = 6;
-/** Layouts drawn before giving up. About 4 in 10 are fair, so running out means the rule or the table changed. */
+/** Layouts drawn before giving up. About 1 in 3 is fair, so running out means the rule or the table changed. */
 const DRAWS = 1000;
 
 /** Whether `day` is a real calendar day written YYYY-MM-DD. @param {unknown} day @returns {day is string} */
@@ -23,21 +23,26 @@ export function isDay(day) {
   return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === day;
 }
 
-/** Pocket mouths as [x, y, side pocket], near enough to judge a lane by. @param {Params} P @returns {[number, number, boolean][]} */
-const mouths = P => [[0, 0, false], [P.L, 0, false], [0, P.W, false], [P.L, P.W, false], [P.L/2, 0, true], [P.L/2, P.W, true]];
+/** A corner pocket's mouth centre is this far in from both cushion lines, in ball radii: 1.4 on the regulation table (`buildTable`). */
+const MOUTH = 1.4;
+/** Pocket mouths as [x, y, side pocket]: the same for every pocket cut, so the player's pockets never change the day. @param {Params} P @returns {[number, number, boolean][]} */
+const mouths = P => {
+  const m = MOUTH*P.R;
+  return [[m, m, false], [P.L - m, m, false], [m, P.W - m, false], [P.L - m, P.W - m, false], [P.L/2, 0, true], [P.L/2, P.W, true]];
+};
 
 /**
- * Whether ball `i` has a pocket it can be sent straight into: no other ball touches its path, and a side pocket is met
- * at 45° or less. @param {readonly [number, number, number][]} balls @param {number} i @param {Params} P
+ * Whether ball `i` has a pocket it can be sent straight into: no other object ball touches its path (the cue ball is in
+ * hand, so it never blocks), and a side pocket is met at 45° or less. @param {readonly [number, number, number][]} balls @param {number} i @param {Params} P
  */
 function open(balls, i, P) {
   const [, x, y] = balls[i], reach = 4*P.R*P.R;
   return mouths(P).some(([px, py, side]) => {
     const dx = px - x, dy = py - y, len2 = dx*dx + dy*dy;
     if (side && dx*dx > dy*dy) return false;
-    return balls.every(([, bx, by], j) => {
+    return balls.every(([id, bx, by], j) => {
       const along = (bx - x)*dx + (by - y)*dy, off = (bx - x)*dy - (by - y)*dx;
-      return j === i || along <= 0 || off*off >= reach*len2;
+      return id === 0 || j === i || along <= 0 || off*off >= reach*len2;
     });
   });
 }

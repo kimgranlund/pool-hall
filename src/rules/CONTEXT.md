@@ -11,6 +11,7 @@
   `src/rules/drills.js`) and `cloneBall` (`src/rules/match.js`). The referee reads the event log the physics produced
   and never runs physics itself (`tests/boundaries.test.js` holds the import direction).
 - Randomness comes from the caller's `Rng` (`src/rng.js`), never `Math.random`, so a seeded test replays exactly.
+  The table of the day's layout is the exception: it seeds its own from the date (Decisions).
 - Positions come from the params' table size (`src/rules/layout.js`), so a rack fits any table the physics builds.
 - The call is fixed at the stroke (`buildCall`), from what the cue points at on the resting balls, not from what was
   last drawn. A stale called ball was a real bug (`tests/controller.test.js`, `tests/browser/stale-call.test.js`).
@@ -48,7 +49,7 @@
   score: each visit but the last ends in one shot without a pot, so shots mostly restate the visits.
 - Fair means every ball has a pocket open from the start and none is frozen or hanging (`isFair`). It does not mean every
   day is as hard as the next. With `tools/ai-daily.js` from 2027-01-01, `strong` took 1 to 4 visits over 10 days (mean
-  2.4) and `club` with twice its stroke error 5 to 17 over 14 days (mean 11.2). No person has played them.
+  2.6) and `club` with twice its stroke error 5 to 19 over 14 days (mean 11.1). No person has played them.
 
 ## Traps
 

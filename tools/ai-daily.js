@@ -28,7 +28,8 @@ async function clear(day, seed) {
   while (match.winner == null && shots < MAX_SHOTS) {
     // The planner reads "still my turn" as having kept the table, which here is true after a miss too. It plans the
     // same balls as a line-up run, where a miss ends the run; the stroke is then refereed as the table of the day.
-    const asRun = { ...match, drill: { ...match.drill, key: 'lineup', of: 3, tries: 0 } };
+    // A line-up scores its run when the run ends, so the streak starts at 0 here or a miss late in a visit would pay.
+    const asRun = { ...match, drill: { ...match.drill, key: 'lineup', of: 3, tries: 0, streak: 0 } };
     const p = await plan({ params: P, table, balls, match: asRun }, 'solo', pool.evalBatch, search);
     const placed = balls.map(b => b.id === 0 && p.place ? { ...b, x: p.place[0], y: p.place[1] } : { ...b });
     const out = playOut({ params: P, table, balls: placed, match }, placed, strokeWithError(p, 'solo', hand), p.picks);
