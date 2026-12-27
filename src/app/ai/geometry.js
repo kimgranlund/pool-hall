@@ -35,6 +35,10 @@ export function clear(balls, R, /** @type {number} */ ax, /** @type {number} */ 
 
 /** Where a ball aims to enter a pocket: the mouth centre, a little inside. @param {Pocket} p @param {number} R */
 export const target = (p, R) => /** @type {[number, number]} */ ([p.mx + p.ax*R*0.4, p.my + p.ay*R*0.4]);
+/** Whether a ball sits in pocket `p`'s jaws, so near or past `target` that a line to it says nothing about the pocket. @param {Pocket} p @param {number} R @param {{ x: number, y: number }} o */
+export const hanging = (p, R, o) => { const [tx, ty] = target(p, R); return Math.hypot(p.x - o.x, p.y - o.y) < p.r + p.shelf + 2*R && (tx - o.x)*p.ax + (ty - o.y)*p.ay < R; };
+/** Where ball `o` is to be sent to drop in pocket `p`: `target`, or the hole itself for a ball already hanging in the jaws. @param {Pocket} p @param {number} R @param {{ x: number, y: number }} o @returns {[number, number]} */
+export const aimPoint = (p, R, o) => hanging(p, R, o) ? [p.x, p.y] : target(p, R);
 
 /**
  * Chance of making a shot, from its geometry alone. Longer cue and object-ball travel and a
@@ -58,7 +62,7 @@ export function potLines(P, table, balls, cx, cy, obj, opt = {}) {
   const skip = [0, obj.id];
   for (const pk of table.pockets) {
     if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
-    const [tx, ty] = target(pk, R);
+    const [tx, ty] = aimPoint(pk, R, obj);
     /** @type {[number, number, number, number, 'direct'|'bank'][]} aim point for the object ball, its path's bounce, kind */
     const routes = [];
     if (opt.directs !== false) routes.push([tx, ty, tx, ty, 'direct']);
@@ -108,7 +112,7 @@ export function comboLines(P, table, balls, cx, cy, a, b, opt = {}) {
   const inside = (/** @type {number} */ x, /** @type {number} */ y) => x > R && x < L - R && y > R && y < W - R;
   for (const pk of table.pockets) {
     if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
-    const [tx, ty] = target(pk, R), e2 = Math.hypot(tx - b.x, ty - b.y); if (e2 < 1e-6) continue;
+    const [tx, ty] = aimPoint(pk, R, b), e2 = Math.hypot(tx - b.x, ty - b.y); if (e2 < 1e-6) continue;
     const ubx = (tx - b.x)/e2, uby = (ty - b.y)/e2, gbx = b.x - 2*R*ubx, gby = b.y - 2*R*uby;   // where `a` must be when it hits `b`
     if (!inside(gbx, gby) || !clear(balls, R, b.x, b.y, tx, ty, skip)) continue;
     const vax = gbx - a.x, vay = gby - a.y, e1 = Math.hypot(vax, vay); if (e1 < 1e-6) continue;
@@ -183,7 +187,7 @@ export function leave(P, table, balls, legal, opt = {}) {
   let best = 0;
   if (opt.inHand || !cue || !cue.on) {
     for (const id of legal) { const o = balls.find(b => b.id === id && b.on); if (!o) continue;
-      for (const pk of table.pockets) { if (opt.pockets && !opt.pockets.includes(pk.i)) continue; const [tx, ty] = target(pk, P.R);
+      for (const pk of table.pockets) { if (opt.pockets && !opt.pockets.includes(pk.i)) continue; const [tx, ty] = aimPoint(pk, P.R, o);
         if (opt.directs === false || !clear(balls, P.R, o.x, o.y, tx, ty, [0, o.id])) continue;
         best = Math.max(best, makeChance(0, 0.3, Math.hypot(tx - o.x, ty - o.y), 'direct')); } }
     return Math.max(best, opt.directs === false ? 0.3 : 0.15);
@@ -255,11 +259,11 @@ function after(/** @type {Params} */ P, /** @type {Table} */ table, /** @type {r
  * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number} pocket @param {boolean} inHand
  */
 export function moveLeave(P, table, balls, pocket, inHand) {
-  const { R, L, W } = P, cue = balls.find(b => b.id === 0), [tx, ty] = target(table.pockets[pocket], R), free = inHand || !cue || !cue.on;
+  const { R, L, W } = P, cue = balls.find(b => b.id === 0), pk = table.pockets[pocket], free = inHand || !cue || !cue.on;
   let best = 0;
   for (const o of balls) {
     if (!o.on || o.id === 0) continue;
-    const e = Math.hypot(tx - o.x, ty - o.y), near = Math.exp(-e/MOVE_NEAR); if (near <= best) continue;
+    const [tx, ty] = aimPoint(pk, R, o), e = Math.hypot(tx - o.x, ty - o.y), near = Math.exp(-e/MOVE_NEAR); if (near <= best) continue;
     if (free || e < 1e-6) { best = near; continue; }
     const cx = /** @type {BallState} */ (cue).x, cy = /** @type {BallState} */ (cue).y, ux = (tx - o.x)/e, uy = (ty - o.y)/e, gx = o.x - 2*R*ux, gy = o.y - 2*R*uy;
     if (gx < R || gx > L - R || gy < R || gy > W - R) continue;   // frozen to the cushion on the far side: no move that way
@@ -318,7 +322,7 @@ export function problemBalls(P, table, balls, ids, opt = {}) {
     let lanes = 0;
     for (const pk of table.pockets) {
       if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
-      const [tx, ty] = target(pk, R); if (clear(balls, R, o.x, o.y, tx, ty, [0, o.id])) lanes++;
+      const [tx, ty] = aimPoint(pk, R, o); if (clear(balls, R, o.x, o.y, tx, ty, [0, o.id])) lanes++;
     }
     const touching = balls.some(b => b.on && b.id !== 0 && b.id !== o.id && Math.hypot(b.x - o.x, b.y - o.y) < 2.1*R);
     return lanes === 0 || (touching && lanes <= 1) ? [o] : [];
@@ -371,7 +375,7 @@ export function breakBall(P, table, balls, ball, rack) {
   rack = rack.slice(1);   // the apex stays empty after a rerack
   let best = 0;
   for (const pk of table.pockets) {
-    const [tx, ty] = target(pk, R), e = Math.hypot(tx - ball.x, ty - ball.y), ux = (tx - ball.x)/e, uy = (ty - ball.y)/e;
+    const [tx, ty] = aimPoint(pk, R, ball), e = Math.hypot(tx - ball.x, ty - ball.y), ux = (tx - ball.x)/e, uy = (ty - ball.y)/e;
     if (!clear(balls, R, ball.x, ball.y, tx, ty, [0, ball.id])) continue;
     const gx = ball.x - 2*R*ux, gy = ball.y - 2*R*uy;
     const hit = [1, -1].some(side => BREAK_TURN.some(a => { const c = Math.cos(a), s = Math.sin(a), px = -uy*side, py = ux*side;
