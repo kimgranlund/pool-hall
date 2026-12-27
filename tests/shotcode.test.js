@@ -7,20 +7,24 @@ import { runShot } from '../src/physics/shot.js';
 import { readFileSync } from 'node:fs';
 import { decodeShot, encodeShot, replayShot, PREFIX, VERSION } from '../src/app/shotcode.js';
 import { recordRefusal } from './helpers.js';
+import { must } from './builders.js';
 import { createReplay } from '../src/app/replay.js';
 import { newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
 
+/** @import { ShotChunk, ShotEnd } from '../src/contracts' */
+/** @import { ShotTape } from '../src/app/replay.js' */
+
 const P = PP.withCue(PP.withCloth(PP.DEFAULT_PARAMS, 't760'), 'ld'), table = PP.buildTable(P, PP.POCKETS.tv);
-/** A 9-ball break, struck and run to rest, as the worker SimPort records it. */
+/** A 9-ball break, struck and run to rest, as the worker SimPort records it. @returns {ShotTape} */
 function breakTape() {
   const balls = newGame('nine', { params: P, rng: seeded(7) }, table).balls;
   const w = PP.createWorld({ params: P, table, balls: balls.map(PP.cloneBall) });
   const cue = /** @type {any} */ (w.balls.find(b => b.id === 0));
   PP.strike(P, cue, { phi: 0.004, theta: 0, a: 0.1, b: -0.2, V: 9 });
-  const struck = w.balls.map(PP.cloneBall), chunks = []; let end = null;
-  runShot(w, c => { chunks.push(c); if (c.end) end = c.end; });
-  return { params: P, table, balls: struck, chunks, end, pockets: 'tv' };
+  const struck = w.balls.map(PP.cloneBall), /** @type {ShotChunk[]} */ chunks = [], /** @type {ShotEnd[]} */ ends = [];
+  runShot(w, c => { chunks.push(c); if (c.end) ends.push(c.end); });
+  return { params: P, table, balls: struck, chunks, end: must(ends.at(-1)), pockets: 'tv' };
 }
 
 test('shot link: a break round-trips exactly, in about half a kilobyte of plain letters and digits', () => {
@@ -30,7 +34,7 @@ test('shot link: a break round-trips exactly, in about half a kilobyte of plain 
   assert.deepEqual([d.cloth, d.cue, d.pockets], ['t760', 'ld', 'tv']);
   for (const b of t.balls) {
     const e = /** @type {any} */ (d.balls.find(x => x.id === b.id));
-    for (const k of ['x', 'y', 'vx', 'vy', 'wx', 'wy', 'wz', 'on']) assert.equal(e[k], b[k], `ball ${b.id} ${k}`);
+    for (const k of /** @type {const} */ (['x', 'y', 'vx', 'vy', 'wx', 'wy', 'wz', 'on'])) assert.equal(e[k], b[k], `ball ${b.id} ${k}`);
   }
 });
 
@@ -54,7 +58,7 @@ test('shot link: a code changed in transit is not taken for the recorded shot, a
 
 test('replay: code() gives the last shot\'s code and open() plays it as the newest shot', () => {
   const r = createReplay(), t = breakTape();
-  r.record(/** @type {any} */ (t));
+  r.record(t);
   const code = /** @type {string} */ (r.code());
   const res = r.open('#' + code, 0.5);
   assert.ok(res.same);
@@ -105,9 +109,9 @@ test('shot link: a shot played with a cue rack shaft (index past the first four)
   const balls = newGame('nine', { params: Pc, rng: seeded(9) }, tb).balls;
   const w = PP.createWorld({ params: Pc, table: tb, balls: balls.map(PP.cloneBall) });
   PP.strike(Pc, /** @type {any} */ (w.balls.find(b => b.id === 0)), { phi: 0.003, theta: 0, a: 0.3, b: 0, V: 9 });
-  const struck = w.balls.map(PP.cloneBall), chunks = []; let end = null;
-  runShot(w, c => { chunks.push(c); if (c.end) end = c.end; });
-  const d = decodeShot(encodeShot({ params: Pc, table: tb, balls: struck, chunks, end }, 'regulation'));
+  const struck = w.balls.map(PP.cloneBall), /** @type {ShotChunk[]} */ chunks = [], /** @type {ShotEnd[]} */ ends = [];
+  runShot(w, c => { chunks.push(c); if (c.end) ends.push(c.end); });
+  const d = decodeShot(encodeShot({ params: Pc, table: tb, balls: struck, chunks, end: must(ends.at(-1)) }, 'regulation'));
   assert.equal(d.cue, 'hickory');
   const r = replayShot(d); assert.ok(r.same && !r.older, `worst ${r.worst}`);
 });

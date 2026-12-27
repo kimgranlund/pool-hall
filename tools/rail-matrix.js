@@ -33,7 +33,7 @@ function quad(t, x) {
   const S = Array(5).fill(0), B = [0, 0, 0];
   t.forEach((ti, i) => { let p = 1; for (let k = 0; k < 5; k++) { S[k] += p; if (k < 3) B[k] += p*x[i]; p *= ti; } });
   const A = [[S[0], S[1], S[2]], [S[1], S[2], S[3]], [S[2], S[3], S[4]]];
-  const det = m => m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1]) - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0]) + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const det = (/** @type {number[][]} */ m) => m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1]) - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0]) + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
   const D = det(A); return [0, 1, 2].map(j => det(A.map((r, i) => r.map((v, k) => k === j ? B[i] : v)))/D);
 }
 

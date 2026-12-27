@@ -73,7 +73,7 @@ test('lint: a test() may go unawaited; any other promise beside it may not', () 
 test('types: the list of headless tests left out of the type check only shrinks', () => {
   const { exclude } = JSON.parse(readFileSync(join(ROOT, 'tests/tsconfig.json'), 'utf8'));
   for (const f of exclude) assert.ok(existsSync(join(ROOT, 'tests', f)), `${f} is gone: take it off the list`);
-  assert.ok(exclude.length <= 22, 'type the new test instead of leaving it out; lower this number when a file leaves the list');
+  assert.ok(exclude.length <= 16, 'type the new test instead of leaving it out; lower this number when a file leaves the list');
 });
 
 test('lint: a second config in a folder changes nothing', () => {

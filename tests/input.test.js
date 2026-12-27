@@ -5,7 +5,7 @@ import { replayKey } from '../src/input/bindings.js';
 import { check } from './helpers.js';
 
 const m = (o = {}) => ({ shift: false, stroke: false, call: false, angle: false, ...o });
-const t = o => { const r = toolOf(m(o)); return r.tool + (r.fine ? '+fine' : ''); };
+const t = (/** @type {Parameters<typeof m>[0]} */ o = {}) => { const r = toolOf(m(o)); return r.tool + (r.fine ? '+fine' : ''); };
 check('no modifier: aim', () => [t() === 'aim', t()]);
 check('Shift: fine aim', () => [t({ shift: true }) === 'aim+fine', t({ shift: true })]);
 check('Cmd/Ctrl+Shift: spin (Option is not used: Claude\'s artifact viewer takes it for commenting)', () => [t({ stroke: true, shift: true }) === 'spin', t({ stroke: true, shift: true })]);
@@ -17,7 +17,7 @@ check('stroke key is Cmd on a Mac and Ctrl elsewhere', () => [modsOf(ev, true, n
 check('held letters pass through, Option changes nothing', () => { const r = modsOf(ev, true, { call: false, angle: true }); return [r.angle && !r.call && toolOf(r).tool === 'angle', JSON.stringify(r)]; });
 check('platform detection', () => [isMac({ platform: 'MacIntel' }) && !isMac({ platform: 'Win32' }) && !isMac({ platform: 'Linux x86_64' }), '']);
 
-const cue = [1, 0.6], from = [2, 0.6], to = [2, 0.7];
+const cue = /** @type {[number, number]} */ ([1, 0.6]), from = /** @type {[number, number]} */ ([2, 0.6]), to = /** @type {[number, number]} */ ([2, 0.7]);
 const coarse = aimTurn(cue, from, to, false), fine = aimTurn(cue, from, to, true);
 check('aim drag turns with the pointer around the cue ball', () => [Math.abs(coarse - Math.atan2(0.1, 1)) < 1e-12, String(coarse)]);
 check('Shift aim drag turns one tenth as far', () => [Math.abs(fine - coarse*FINE) < 1e-15, `${fine} vs ${coarse}`]);
@@ -39,8 +39,8 @@ check('a touch counts as on the cue stick behind the ball, near its line, and no
 const idle = { active: false, t: 0, duration: 0, rate: 1, paused: false }, run = { active: true, t: 1, duration: 4, rate: 0.5, paused: false };
 check('replay: P plays the last shot, or nothing when none is kept', () => [replayKey('p', idle, 2)?.do === 'play' && replayKey('P', idle, 0) === null, '']);
 check('replay: P or Escape stops a running replay; Space pauses, then resumes', () => [replayKey('p', run, 2)?.do === 'stop' && replayKey('Escape', run, 2)?.do === 'stop' && replayKey(' ', run, 2)?.do === 'pause' && replayKey(' ', { ...run, paused: true }, 2)?.do === 'resume', '']);
-check('replay: [ and ] step the rate and stop at the ends', () => { const r = (k, rate) => /** @type {any} */ (replayKey(k, { ...idle, rate }, 1)).rate; return [r(']', 0.5) === 1 && r('[', 0.5) === 0.25 && r('[', 0.25) === 0.25 && r(']', 1) === 1, '']; });
-check('replay: arrows scrub 0.25 s, clamped to the shot', () => { const f = k => /** @type {any} */ (replayKey(k, run, 1)).fraction; return [f('ArrowRight') === 1.25/4 && f('ArrowLeft') === 0.75/4 && /** @type {any} */ (replayKey('ArrowLeft', { ...run, t: 0.1 }, 1)).fraction === 0, '']; });
+check('replay: [ and ] step the rate and stop at the ends', () => { const r = (/** @type {string} */ k, /** @type {number} */ rate) => /** @type {any} */ (replayKey(k, { ...idle, rate }, 1)).rate; return [r(']', 0.5) === 1 && r('[', 0.5) === 0.25 && r('[', 0.25) === 0.25 && r(']', 1) === 1, '']; });
+check('replay: arrows scrub 0.25 s, clamped to the shot', () => { const f = (/** @type {string} */ k) => /** @type {any} */ (replayKey(k, run, 1)).fraction; return [f('ArrowRight') === 1.25/4 && f('ArrowLeft') === 0.75/4 && /** @type {any} */ (replayKey('ArrowLeft', { ...run, t: 0.1 }, 1)).fraction === 0, '']; });
 check('replay: other shot keys are blocked while it runs, and pass through when it does not', () => [replayKey('r', run, 1)?.do === 'block' && replayKey('Enter', run, 1)?.do === 'block' && replayKey('r', idle, 1) === null && replayKey(' ', idle, 1) === null && replayKey('ArrowLeft', idle, 1) === null, '']);
 
 // Aim drags turn the aim, never point it (Kim, 16 Dec 2026); a plain drag turns at most AIM_CAP per screen pixel (issue #7).
@@ -92,8 +92,8 @@ check('every step stays inside the 0.5 R miscue limit of a leather tip', () => [
 import { facePlace } from '../src/input/controls.js';
 {
   const face = { w: 208, h: 320 }, screen = { w: 440, h: 956 };
-  const clear = (ball, [x, y]) => x + face.w <= ball.x - ball.r || x >= ball.x + ball.r || y + face.h <= ball.y - ball.r || y >= ball.y + ball.r;
-  const on = ([x, y]) => x >= 8 && y >= 8 && x + face.w <= screen.w - 8 && y + face.h <= screen.h - 8;
+  const clear = (/** @type {{ x: number, y: number, r: number }} */ ball, /** @type {[number, number]} */ [x, y]) => x + face.w <= ball.x - ball.r || x >= ball.x + ball.r || y + face.h <= ball.y - ball.r || y >= ball.y + ball.r;
+  const on = (/** @type {[number, number]} */ [x, y]) => x >= 8 && y >= 8 && x + face.w <= screen.w - 8 && y + face.h <= screen.h - 8;
   for (const ball of [{ x: 220, y: 100, r: 9 }, { x: 220, y: 900, r: 9 }, { x: 20, y: 478, r: 9 }, { x: 430, y: 479, r: 9 }]) {
     const at = facePlace(ball, face, screen);
     check(`spin face for a ball at ${ball.x}, ${ball.y}: on screen and clear of the ball`, () => [clear(ball, at) && on(at), String(at)]);
@@ -108,7 +108,7 @@ import { LEVER_MAX, LEVER_MIN, cutAim, fullAim, leverRate, leverTurn } from '../
     [Math.abs(leverRate(20) - 0.2*deg) < 1e-12 && Math.abs(leverRate(400) - 0.02*deg) < 1e-12 && leverRate(0) === LEVER_MAX && leverRate(1e6) === LEVER_MIN && leverRate(60) < leverRate(30), `${leverRate(60)/deg}`]);
   check('lever: a 10-point arc 300 points out turns 0.2°', () => { const t = leverTurn(10/300, 300); return [Math.abs(t - 0.2*deg) < 1e-12, String(t/deg)]; });
   check('full ball: straight at the ball', () => [Math.abs(fullAim([0, 0], [1, 1]) - Math.PI/4) < 1e-12, '']);
-  const R = 0.028575, cue = [0.5, 0.3], ball = [1.5, 0.6], mouth = [2.5, 0.6];
+  const R = 0.028575, cue = /** @type {[number, number]} */ ([0.5, 0.3]), ball = /** @type {[number, number]} */ ([1.5, 0.6]), mouth = /** @type {[number, number]} */ ([2.5, 0.6]);
   check('cut: a straight-in ball is aimed full', () => { const a = cutAim([0.5, 0.6], ball, mouth, R); return [Math.abs(a) < 1e-12, String(a)]; });
   check('cut: the aim line passes through the ghost ball, two radii behind the ball from the pocket', () => {
     const a = cutAim(cue, ball, mouth, R), g = [ball[0] - 2*R, ball[1]];
