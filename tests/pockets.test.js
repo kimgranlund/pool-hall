@@ -3,16 +3,19 @@ import * as PP from '../src/physics/index.js';
 import { fateOf } from '../src/physics/world.js';
 import { P, check } from './helpers.js';
 
+/** @typedef {(typeof PP.POCKETS)[keyof typeof PP.POCKETS]} Preset */
+/** @param {Preset} cfg @param {number} off */
 function corner(cfg, off, speed = 1.5) {     // shot along the corner diagonal, offset sideways by `off` metres
   const b = PP.makeBall(0, 0.5, 0.5), w = PP.createWorld({ pockets: cfg, balls: [b] });
   const d = Math.SQRT1_2; b.x += off*d; b.y -= off*d; b.vx = -speed*d; b.vy = -speed*d;
   for (let i = 0; i < 12000 && PP.isMoving(b); i++) PP.step(w); return !b.on;
 }
+/** @param {Preset} cfg @param {number} off */
 function side(cfg, off, speed = 1.5) {
   const b = PP.makeBall(0, P.L/2 + off, 0.6), w = PP.createWorld({ pockets: cfg, balls: [b] }); b.vy = -speed;
   for (let i = 0; i < 12000 && PP.isMoving(b); i++) PP.step(w); return !b.on;
 }
-const win = (f, cfg) => { let lo = 0; for (let o = 0; o < 0.06; o += 0.0005) { if (f(cfg, o)) lo = o; else break; } return lo; };
+const win = (/** @type {typeof corner} */ f, /** @type {Preset} */ cfg) => { let lo = 0; for (let o = 0; o < 0.06; o += 0.0005) { if (f(cfg, o)) lo = o; else break; } return lo; };
 let prev = Infinity;
 for (const cfg of Object.values(PP.POCKETS)) {
   check(`${cfg.name}: straight into corner drops`, () => [corner(cfg, 0)]);
@@ -42,7 +45,7 @@ for (const cfg of Object.values(PP.POCKETS)) {
 // because the side hole was drawn reaching 24 mm in front of the nose line, 29 mm in front of the slate lip). For every preset and pocket, the hole's nearest edge is
 // the lip, a resting ball whose centre is over the hole inside the mouth (out to 2R past the lip, as deep as a ball can reach before it drops) is pocketed, and one just short of it is not.
 for (const cfg of Object.values(PP.POCKETS)) {
-  const t = PP.buildTable(P, cfg), bad = [];
+  const t = PP.buildTable(P, cfg), bad = /** @type {string[]} */ ([]);
   let over = 0;
   for (const p of t.pockets) {
     const s = (p.x - p.mx)*p.ax + (p.y - p.my)*p.ay, lat = (p.x - p.mx)*p.ay - (p.y - p.my)*p.ax;

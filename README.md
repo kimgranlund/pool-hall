@@ -44,8 +44,8 @@ other layer at runtime (they take what they need from the controller); main.js w
 ## Commands
 
 ```
-npm ci                 TypeScript (type check only) and Playwright (browser tests)
-npm run check          tsc --checkJs, strict, over src/
+npm ci                 TypeScript, Node's types and the linter (checks only), and Playwright (browser tests)
+npm run check          tsc --checkJs, strict, over src/ and the headless tests that tests/tsconfig.json does not leave out
 npm run lint           oxlint, the short rule list in .oxlintrc.json, over src/, tests/ and tools/
 npm test               every tests/*.test.js, headless (no browser)
 npm run test:browser   every tests/browser/*.test.js in Chromium (doc.html, Validation, says what they cover)

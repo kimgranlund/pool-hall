@@ -9,14 +9,17 @@ import { leave, moveLeave } from '../src/app/ai/geometry.js';
 import { W8, field, scoreOutcome, turnValue } from '../src/app/ai/evaluate.js';
 import { LEVELS, choose, kindOf, onePocketBreak, plan } from '../src/app/ai/plan.js';
 
+/** @import { AiState } from '../src/app/ai/evaluate.js' */
+
 const P = PP.DEFAULT_PARAMS, { R, W } = P, table = PP.buildTable(P, PP.POCKETS.regulation);
 /** Foot pockets: 1 bottom-right is Player 2's (the shooter), 3 top-right is Player 1's. */
 const MINE = 1, THEIRS = 3;
-/** A one-pocket table after the break with these balls, Player 2 to shoot. @param {[number, number, number][]} spec */
+/** A one-pocket table after the break with these balls, Player 2 to shoot.
+ * @param {[number, number, number][]} spec @param {Partial<AiState['match']>} over @returns {AiState} */
 function state(spec, over = {}) {
   const m = newGame('onepocket', { params: P, rng: seeded(1) }, table).state;
-  const players = m.players.map((p, i) => ({ ...p, pocket: i === 1 ? MINE : THEIRS }));
-  return { params: P, table, balls: spec.map(([id, x, y]) => PP.makeBall(id, x, y)), match: { ...m, brk: false, inHand: 'none', choice: null, turn: 1, players, ...over } };
+  const [one, two] = m.players;
+  return { params: P, table, balls: spec.map(([id, x, y]) => PP.makeBall(id, x, y)), match: { ...m, brk: false, inHand: 'none', choice: null, turn: 1, players: [{ ...one, pocket: THEIRS }, { ...two, pocket: MINE }], ...over } };
 }
 const pk = table.pockets[THEIRS];
 
@@ -32,7 +35,8 @@ test('ai one-pocket moveLeave: a ball by the pocket with a straight move on it c
 
 test('ai one-pocket value: a table that leaves the other player only a bank into their pocket costs the bank', () => {
   // the 1 on the bottom rail, the cue ball just above it: no straight shot into the top-right corner, a bank off the bottom rail
-  const s = state([[0, 2.0, 0.35], [1, 2.1, 0.15]]), passed = { ...s.match, turn: 0 };
+  const s = state([[0, 2.0, 0.35], [1, 2.1, 0.15]]);
+  /** @type {AiState['match']} */ const passed = { ...s.match, turn: 0 };
   assert.equal(leave(P, table, s.balls, [1], { pockets: [THEIRS] }), 0, 'no straight shot');
   const bank = leave(P, table, s.balls, [1], { pockets: [THEIRS], banks: true });
   assert.ok(bank > 0.3, `bank ${bank.toFixed(3)}`);
@@ -79,8 +83,9 @@ test('ai one-pocket choice: the search plays a move worth more than every safety
 test('ai one-pocket break: from the kitchen near the side cushion on the breaker\'s side, into the second ball on that side', () => {
   const g = newGame('onepocket', { params: P, rng: seeded(3) }, table), m = g.state;
   for (const mine of [1, 3]) {
-    const players = m.players.map((p, i) => ({ ...p, pocket: i === m.turn ? mine : 4 - mine }));
-    const s = { params: P, table, balls: g.balls, match: { ...m, choice: null, players } };
+    const [one, two] = m.players, theirs = 4 - mine;
+    /** @type {AiState} */ const s = { params: P, table, balls: g.balls, match: { ...m, choice: null,
+      players: [{ ...one, pocket: m.turn === 0 ? mine : theirs }, { ...two, pocket: m.turn === 1 ? mine : theirs }] } };
     const tasks = onePocketBreak(s, LEVELS.pro), side = table.pockets[mine].y < W/2 ? -1 : 1;
     const objs = s.balls.filter(b => b.on && b.id !== 0).sort((a, b) => a.x - b.x), head = objs[0];
     assert.ok(tasks.length >= 9, `${tasks.length} strokes`);
@@ -97,8 +102,9 @@ test('ai one-pocket break: from the kitchen near the side cushion on the breaker
 test('ai one-pocket value: a ball sent into the other player\'s pocket earns no credit for the ball on a kept turn', () => {
   const s = state([[0, 1.0, 0.6], [1, 2.2, 0.3], [2, 2.2, 1.0]]);
   const rest = s.balls.map(b => b.id === 1 ? { ...b, on: false, pocket: MINE } : b.id === 2 ? { ...b, on: false, pocket: THEIRS } : b);
-  const players = s.match.players.map((p, i) => ({ ...p, score: p.score + 1 }));
-  const after = { ...s.match, players, turn: 1 }, ball = W8.ball;
+  const [one, two] = s.match.players;
+  /** @type {AiState['match']} */ const after = { ...s.match, players: [{ ...one, score: one.score + 1 }, { ...two, score: two.score + 1 }], turn: 1 };
+  const ball = W8.ball;
   const v = scoreOutcome(s, after, rest, LEVELS.pro.field);
   W8.ball = 0; const none = scoreOutcome(s, after, rest, LEVELS.pro.field); W8.ball = ball;
   assert.equal(v - none, W8.ball, 'one ball counted: the one in my pocket');

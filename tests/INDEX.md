@@ -57,5 +57,7 @@ The repo's own checks
 
 Shared
 - `helpers.js`: shared physics helpers (`P`, `check`, `run`, `solo`, `hasEvent`) and `recordRefusal`, which guards the golden re-record (a Kim path).
+- `builders.js`: the shot record, the match in progress and the rules around one, typed by `src/contracts.d.ts`; start a scripted match from these.
+- `tsconfig.json`: which headless tests `npm run check` types (all but the `exclude` list).
 - `fixtures/`: `physics-golden.json`, the recorded output the golden tests compare with (a Kim path).
 - `browser/`: the Chromium suites (their own `INDEX.md`).

@@ -27,7 +27,9 @@
   without a check. No formatting or style rules. The `any` rules cover the engine, the rules, the computer player,
   `src/app/savedgame.js` and `src/app/onboarding.js`; a file joins the list once it is clean.
   `npm run lint` names its one config and turns nested ones off, since a second config in a folder could switch rules
-  off without the gate seeing it. `tests/lint.test.js` plants each fault. The type-aware rules use the TypeScript inside
+  off without the gate seeing it. `tests/lint.test.js` plants each fault. A top-level `test()`
+  may go unawaited (`allowForKnownSafeCalls`): the runner waits for it. That covers an unawaited
+  `t.test()` as well, which Node's runner fails itself. The type-aware rules use the TypeScript inside
   `oxlint-tsgolint`, a different version from `npm run check`'s, so the two can disagree about an inferred type.
 - `tools/check-context.js` treats a backticked token as a repo path only when its first segment is a top-level entry
   of the repo, or when it is a bare file name with one of the extensions in `BARE` (not `.js`); that keeps prose such as `origin/main`

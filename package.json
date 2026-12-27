@@ -5,12 +5,13 @@
   "scripts": {
     "test": "node --test --test-reporter=spec \"tests/*.test.js\"",
     "test:browser": "node --test \"tests/browser/*.test.js\"",
-    "check": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json && tsc -p tests",
     "lint": "oxlint -c .oxlintrc.json --disable-nested-config --deny-warnings src tests tools",
     "docs": "node tools/doc-figures.js --write",
     "verify": "npm run check && npm run lint && npm test && node tools/doc-figures.js && node tools/check-context.js"
   },
   "devDependencies": {
+    "@types/node": "22.20.8",
     "oxlint": "1.99.0",
     "oxlint-tsgolint": "7.1.2000",
     "playwright": "1.63.0",

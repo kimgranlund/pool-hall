@@ -10,11 +10,13 @@ import { W8, scoreOutcome, turnValue } from '../src/app/ai/evaluate.js';
 import { LONG, MARGIN, SURE, choose, finalists, plan } from '../src/app/ai/plan.js';
 import { evalLocal } from '../src/app/ai/pool.js';
 
+/** @import { AiState } from '../src/app/ai/evaluate.js' */
+
 const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
-/** A 9-ball table after the break with these balls, Player 2 to shoot. */
-function nineState(/** @type {[number, number, number][]} */ spec) {
+/** A 9-ball table after the break with these balls, Player 2 to shoot. @param {[number, number, number][]} spec @returns {AiState} */
+function nineState(spec) {
   const m = newGame('nine', { params: P, rng: seeded(1) }, table).state;
-  return { params: P, table, balls: spec.map(([id, x, y]) => PP.makeBall(id, x, y)), match: { ...m, brk: false, inHand: 'none', turn: /** @type {0 | 1} */ (1) } };
+  return { params: P, table, balls: spec.map(([id, x, y]) => PP.makeBall(id, x, y)), match: { ...m, brk: false, inHand: 'none', turn: 1 } };
 }
 
 test('ai safety: the table is worth to the shooter what it costs the other player, and no shot is worth less than none to face', () => {

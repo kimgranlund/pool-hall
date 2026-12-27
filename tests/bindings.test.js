@@ -16,7 +16,7 @@ check('bindings: index.html holds no hand-written key help or legend (both are g
 });
 check('bindings: keys.js names no bound key itself (modifier names such as Alt aside) and never reads e.code', () => {
   const code = keysJs.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
-  const lit = code.match(/(['"`])(arrow\w+|escape|enter|[a-z\\[\] ])\1/gi) ?? [];
+  /** @type {string[]} */ const lit = code.match(/(['"`])(arrow\w+|escape|enter|[a-z\\[\] ])\1/gi) ?? [];
   if (/\.code\b/.test(code)) lit.push('e.code');
   return [lit.length === 0, lit.join(' ')];
 });

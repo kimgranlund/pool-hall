@@ -13,6 +13,12 @@
 
 ## Decisions
 
+- `npm run check` holds the headless tests to the types in `src/` (2026-12-26), so a test that builds a record the code
+  no longer uses fails there. `match.test.js` had been building shot records without two fields the rules read. The
+  files not typed yet are the `exclude` list in `tests/tsconfig.json`: a new test is typed from the start, and a file
+  leaves the list once `npm run check` is clean on it. Never add one. Build shot records and matches with `builders.js`,
+  not a copy in the test.
+
 - In [Welcome and Resume](browser/onboarding.test.js), wait for the shot to settle in the browser before checking the restored actions. A synchronous loop of controller ticks blocks delivery of the simulation worker’s samples. A delayed worker can leave the shot in motion for the entire loop.
 
 - [The computer player](browser/ai.test.js) judges "the search stays off the main thread" by each main-thread task's
@@ -34,7 +40,7 @@
 
 - Use consecutive presses to exercise aim, placement and calls. Assert the resulting table state and wait for the next render before reading a highlight. Exercise active controls in each layout since a change in panel height can also change the table orientation.
 
-- Node's own runner (`node --test`), no framework, so `npm ci` installs only TypeScript and Playwright.
+- Node's own runner (`node --test`), no framework, so `npm ci` installs only the checkers (TypeScript, Node's types, the linter) and Playwright.
 - The golden fixture is re-recorded only for a deliberate physics change, after the shot-link `VERSION` bump
   (`.claude/rules/physics.md`); `recordRefusal` in `tests/helpers.js` refuses a re-record under an unchanged `VERSION`.
 - The golden tests allow a ball's orientation, and nothing else, a rounding tolerance (Kim, 2026-12-23, issue #174): Apple chips

@@ -1,0 +1,31 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["../src/**/*.d.ts", "*.js"],
+  "exclude": [
+    "advisor.test.js",
+    "ai-realism.test.js",
+    "ai.test.js",
+    "audio.test.js",
+    "charts.test.js",
+    "controller.test.js",
+    "css-architecture.test.js",
+    "css-motion.test.js",
+    "golden.test.js",
+    "input.test.js",
+    "onboarding.test.js",
+    "physics.test.js",
+    "pr-gate.test.js",
+    "preview.test.js",
+    "progress.test.js",
+    "rail.test.js",
+    "replay.test.js",
+    "shot.test.js",
+    "shotcode.test.js",
+    "sound-tools.test.js",
+    "sound.test.js",
+    "tokens.test.js"
+  ]
+}

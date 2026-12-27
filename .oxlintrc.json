@@ -24,7 +24,20 @@
       "error",
       "smart"
     ],
-    "typescript/no-floating-promises": "error",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          {
+            "from": "package",
+            "package": "node:test",
+            "name": [
+              "test"
+            ]
+          }
+        ]
+      }
+    ],
     "typescript/no-misused-promises": "error",
     "typescript/switch-exhaustiveness-check": "error"
   },
