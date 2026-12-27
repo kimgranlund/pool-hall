@@ -27,7 +27,7 @@ export function renderDayRow(m) {
   const go = on ? 'Continue' : d.done ? 'Play again' : 'Play';
   // Settings' row, and the section below the game, which the design guide's frames leave out
   for (const [sel, text] of [['#dailyhint', hint], ['#dailybtn', go], ['#pagedayhint', hint], ['#pagedaybtn', go]]) {
-    const e = document.querySelector(sel); if (e) e.textContent = text;
+    const e = document.querySelector(sel); if (e && e.textContent !== text) e.textContent = text;
   }
   $('#dailyshare').hidden = !d.done;
 }

@@ -8,7 +8,7 @@ import { fillCharts } from './charts.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 /** The pages that quote figures: the write-up, and the page below the game. */
-const PAGES = ['doc.html', 'index.html'];
+export const PAGES = ['doc.html', 'index.html'];
 const write = process.argv.includes('--write');
 
 /**

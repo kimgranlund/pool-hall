@@ -10,8 +10,8 @@ import { drillOf, pickGame } from './onboarding.js';
 /** @typedef {import('./onboarding.js').FlowPorts} FlowPorts */
 /** @typedef {import('../view/onboarding.js').SetupPick} SetupPick */
 
-/** Whether starting something else would lose play: shots taken in a match nobody has won. @param {import('../contracts').MatchState} m */
-const underWay = m => m.winner == null && !m.drill?.key.startsWith('lesson-') && m.players.some(p => p.stats.shots > 0);
+/** Whether starting something else would lose play: shots taken in a match not over yet, between its racks included. @param {ReturnType<Controller['model']>} model */
+const underWay = ({ match: m, over }) => !over && !m.drill?.key.startsWith('lesson-') && m.players.some(p => p.stats.shots > 0);
 
 /**
  * @param {Controller} c @param {InputView} view @param {Shared} sh @param {FlowPorts} flow
@@ -38,7 +38,7 @@ export function bindPage(c, view, sh, flow) {
   /** Whether a new game can start now; while the balls move, say why not beside the button. @param {Element} from */
   const ready = from => {
     if (c.model().mode === 'run') {
-      const note = /** @type {HTMLElement} */ (from.closest('section')?.querySelector('.pagenote'));
+      const note = /** @type {HTMLElement} */ ((from.closest('[data-shelf]')?.previousElementSibling ?? from.closest('section')?.querySelector('.pagenote')));
       note.textContent = 'Wait for the balls to stop.'; note.hidden = false;
       return false;
     }
@@ -48,7 +48,15 @@ export function bindPage(c, view, sh, flow) {
     return true;
   };
   /** @param {SetupPick['game']} game */
-  const choose = game => { ob.setPick(pickGame(ob.pick(), game, sh.lengths)); ob.show('setup'); };
+  const choose = game => {
+    // the opponent and length in play stay as they are; a first visit gets the shelf's own easier start
+    if (!ob.screen()) {
+      const m = c.model().match, p2 = /** @type {HTMLSelectElement | null} */ (document.querySelector('#p2')), was = ob.pick();
+      const opponent = p2 ? /** @type {SetupPick['opponent']} */ (p2.value || 'human') : was.opponent;
+      ob.setPick(m.game === 'drill' ? { ...was, opponent } : { game: m.game, opponent, length: m.game === 'straight' ? m.goal : m.race });
+    }
+    ob.setPick(pickGame(ob.pick(), game, sh.lengths)); ob.show('setup');
+  };
   const toTable = () => { window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('table')?.focus({ preventScroll: true }); };
 
   page.addEventListener('click', e => {
@@ -56,8 +64,9 @@ export function bindPage(c, view, sh, flow) {
     if (!b || !ready(b)) return;
     const pick = b.dataset.pick;
     if (pick) { choose(pick.startsWith('drill:') ? `drill:${drillOf(pick)}` : /** @type {SetupPick['game']} */ (pick)); return; }
-    const m = c.model(), on = m.daily?.table?.day === m.daily?.today && m.match.winner == null;
-    if (!on && underWay(m.match)) { choose('drill:daily'); return; }
+    const m = c.model(); if (!m.daily) return;
+    const on = m.daily.table?.day === m.daily.today && m.match.winner == null;
+    if (!on && underWay(m)) { choose('drill:daily'); return; }
     if (!on) { c.newGame('drill', undefined, { drill: 'daily' }); view.clearTrace(); }
     ob.show(null);
     // the card's controls stay inert until the next frame draws the change of screen
@@ -66,11 +75,11 @@ export function bindPage(c, view, sh, flow) {
   // a match started from the shelf is played at the table, not where the reader left the page; Back leaves them there
   document.querySelector('#obsetup')?.addEventListener('close', () => { if (started) toTable(); started = false; });
   let started = false;
-  document.querySelector('#obsetup [data-ob=start]')?.addEventListener('click', () => { started = true; });
+  document.querySelector('#obsetup [data-ob=start]')?.addEventListener('click', () => { started = c.model().mode !== 'run'; });
 
   const keys = () => {
-    for (const k of /** @type {NodeListOf<HTMLElement>} */ (page.querySelectorAll('kbd[data-key]')))
-      k.textContent = capsOf(/** @type {import('./lessons.js').KeyRef} */ (k.dataset.key), sh.names).join(' ');
+    for (const k of /** @type {NodeListOf<HTMLElement>} */ (page.querySelectorAll('kbd[data-cap]')))
+      k.textContent = capsOf(/** @type {import('./lessons.js').KeyRef} */ (k.dataset.cap), sh.names).join(' ');
   };
   keys();
   return {

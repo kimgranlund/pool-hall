@@ -30,7 +30,6 @@ test('page below the game: a tile opens Choose a game with it picked, and only S
   assert.deepEqual(await names('#writeup [data-pick]'), await names('#obsetup [data-game]:not([data-game="drill:daily"])'));
   assert.equal(await page.locator('#writeup [data-pick] .rack svg').count(), await page.locator('#obsetup [data-game] .rack svg').count(), 'with the rack pictures');
 
-  // from the welcome card: a game picked here is the visitor's choice, as Choose a game on the card is
   await page.click('#writeup [data-pick=nine]'); await frame(page);
   assert.equal(await shelf(page), 'nine');
   await page.click('#obsetup [data-ob=start]'); await frame(page);
@@ -38,7 +37,7 @@ test('page below the game: a tile opens Choose a game with it picked, and only S
   assert.equal(await page.evaluate(() => scrollY), 0, 'the game starts at the table');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'table');
 
-  await page.evaluate(() => window.__pool.ai.setLevel(null));
+  assert.equal(await page.evaluate(() => window.__pool.ai.level()), null, 'the opponent in play stays');
   await shoot(page);
   await page.click('#writeup [data-pick=eight]');
   assert.equal(await shelf(page), null, 'nothing opens while the balls move');
@@ -55,6 +54,48 @@ test('page below the game: a tile opens Choose a game with it picked, and only S
     assert.equal(await shelf(page), null);
     assert.deepEqual(await match(page), before, button + ', then Back: the match goes on');
     assert.ok(await page.evaluate(() => scrollY) > 0, 'and the reader stays where they were');
+  }
+}));
+
+test('page below the game: Start waits for a shot the computer took behind the shelf', () => run(async (page, url) => {
+  await openTable(page, url);
+  await page.click('#writeup [data-pick=eight]'); await frame(page);
+  await page.click('#obsetup [data-opp=pro]');
+  await shoot(page);
+  await page.click('#obsetup [data-ob=start]'); await frame(page);
+  assert.equal(await shelf(page), 'eight', 'the shelf stays open');
+  assert.ok(await page.locator('#obwait').isVisible());
+  assert.equal(await page.evaluate(() => window.__pool.ai.level()), null, 'and the opponent is unchanged');
+  await settled(page);
+  await page.click('#obsetup [data-ob=start]'); await frame(page);
+  assert.equal((await match(page)).game, 'eight');
+  assert.equal(await page.evaluate(() => window.__pool.ai.level()), 'pro');
+}));
+
+test('page below the game: between the racks of a match, its score, opponent and length are kept', () => run(async (page, url) => {
+  await openTable(page, url);
+  await page.evaluate(() => { const c = window.__pool.controller; c.newGame('nine', undefined, { race: 7 }); });
+  await shoot(page); await settled(page);
+  await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); c.restore({ ...s, match: { ...s.match, winner: 0 } }); });
+  await frame(page);
+  await page.evaluate(() => { const p = document.querySelector('#p2'); p.value = 'pro'; p.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.click('#pagedaybtn'); await frame(page);
+  assert.equal(await shelf(page), 'drill:daily'); assert.equal((await match(page)).game, 'nine');
+  await page.keyboard.press('Escape'); await frame(page);
+  await page.click('#writeup [data-pick=eight]'); await frame(page);
+  assert.deepEqual(await page.evaluate(() => window.__pool.onboarding.view.pick()), { game: 'eight', opponent: 'pro', length: 7 });
+}));
+
+test('page below the game: under the welcome card, a pick or the table of the day is the visitor\'s choice', () => run(async (page, url) => {
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+  const screen = () => page.evaluate(() => window.__pool.onboarding.view.screen());
+  for (const button of ['[data-pick=ten]', '#pagedaybtn']) {
+    await page.goto(url); await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector('#obwelcome:visible');
+    assert.equal(await screen(), 'welcome');
+    assert.deepEqual(await page.locator('.shoot kbd:visible').allInnerTexts(), ['Ctrl', 'Ctrl', 'Shift', 'V']);
+    await page.click('#writeup ' + button);
+    if (button === '#pagedaybtn') { await page.waitForFunction(() => document.activeElement?.id === 'table'); assert.equal(await screen(), null); assert.equal((await match(page)).drill, 'daily'); }
+    else { await frame(page); assert.equal(await shelf(page), 'ten'); assert.equal(await page.evaluate(() => window.__pool.onboarding.view.pick().opponent), 'club', 'a first visit gets the easier start'); }
   }
 }));
 

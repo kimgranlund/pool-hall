@@ -107,7 +107,8 @@
   Keep the running match out of this draft so its values cannot replace a pending pick on the next frame.
 
 - The page below the game (`page.js`) never starts over a match with shots played: a tile opens Choose a game with that
-  game picked, and only Start there gives the match up. Today's table starts at once when nothing would be lost
+  game picked and the opponent and length in play kept, and only Start there gives the match up. The computer plays on
+  behind the shelf, so Start checks again that the balls are still. Today's table starts at once when nothing would be lost
   (Kim, 2026-12-27). Its tiles are copies of the shelf's, so a game's name and line have one home, `#obsetup` in `index.html`.
 
 ## Traps

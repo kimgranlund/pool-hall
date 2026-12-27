@@ -270,7 +270,7 @@ function copyStates(id, selector) {
 }
 const articleLink = {
   ...byId.get('play-standard'),run:articleExample.run,phoneNotice:absent['How to play'],
-  note:'Follow the link at the foot of the desktop column to read the write-up below the game.'
+  note:'Follow the link at the foot of the desktop column to reach the page below the game.'
 };
 const linkPreview = previewFor(articleLink);
 const scrubPreview = previewFor('replay-seek-500');

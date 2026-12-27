@@ -4,10 +4,10 @@
 // Each case plants the fault it claims to catch.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { renderChart, fillCharts } from '../tools/charts.js';
 import { charts, OB_RAIL } from '../tools/figures.js';
-import { checkDoc } from '../tools/doc-figures.js';
+import { PAGES, checkDoc } from '../tools/doc-figures.js';
 import { MATRIX, matrix } from '../tools/rail-matrix.js';
 
 const page = readFileSync(new URL('../doc.html', import.meta.url), 'utf8');
@@ -124,4 +124,13 @@ test('the rail-matrix charts draw each cell at its own place, under its own name
       assert.deepEqual(dot, [[x, read(r)]], `${cell}: one dot, the engine's fitted reading`);
     }
   }
+});
+
+test('the figure check covers every page that quotes a figure, and catches a stale one below the game', () => {
+  const quoting = readdirSync(new URL('../', import.meta.url)).filter(f => f.endsWith('.html') && readFileSync(new URL('../' + f, import.meta.url), 'utf8').includes('data-fig='));
+  assert.deepEqual([...PAGES].sort(), quoting.sort());
+  const below = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const want = Object.fromEntries([...below.matchAll(/data-fig="([\w-]+)">([^<]*)</g)].map(m => [m[1], m[2]]));
+  assert.deepEqual(checkDoc(below, want, {}).stale, []);
+  assert.equal(checkDoc(below.replace('data-fig="ob-throw">4', 'data-fig="ob-throw">5'), want, {}).stale.length, 1);
 });

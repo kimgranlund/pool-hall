@@ -129,7 +129,13 @@ export function bindOnboarding(c, view, sh, flow) {
     }, { once: true });
   }
 
+  const busy = /** @type {HTMLElement | null} */ (document.querySelector('#obwait'));
+  setup.addEventListener('close', () => { if (busy) busy.hidden = true; });
   function start() {
+    // the computer plays on behind the shelf, and newGame refuses while the balls move: keep the shelf and the choices
+    const moving = c.model().mode === 'run';
+    if (busy) busy.hidden = !moving;
+    if (moving) return;
     const p = ob.pick();
     sh.lengths = {};
     ob.show(null);

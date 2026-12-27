@@ -23,17 +23,18 @@ test('ids are unique on each page', () => {
   for (const s of [page, doc]) { const all = ids(s); assert.deepEqual(all.filter((id, i) => all.indexOf(id) !== i), []); }
 });
 
-/** The figures on a row of a table and the reference cell beside each. @param {string} html @returns {Map<string, string>} */
-const targets = html => new Map([...html.matchAll(/<tr>.*?<\/tr>/gs)].flatMap(([row]) => {
-  const key = row.match(/data-fig="(ob-[\w-]+)"/)?.[1], cells = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(c => c[1].replace(/<[^>]+>/g, ''));
-  return key ? [/** @type {[string, string]} */ ([key, cells.join(' | ')])] : [];
+/** Each reference figure's real-table cell, tags off. @param {string} html @param {number} at the cell's column @returns {Map<string, string>} */
+const targets = (html, at) => new Map([...html.matchAll(/<tr>.*?<\/tr>/gs)].flatMap(([row]) => {
+  const cells = [...row.matchAll(/<td[^>]*>(.*?)<\/td>/gs)].map(c => c[1].replace(/<[^>]+>/g, ''));
+  return [...row.matchAll(/data-fig="(ob-[\w-]+)"/g)].map(m => /** @type {[string, string]} */ ([m[1], cells[at]]));
 }));
+const numbers = (/** @type {string | undefined} */ s) => s?.match(/\d+(\.\d+)?/g) ?? [];
+/** The page's real-table cells that are not the write-up's. @param {string} html */
+const uncited = html => { const cited = targets(doc, 1); return [...targets(html, 2)].filter(([k, real]) => !numbers(real).length || numbers(real).join() !== numbers(cited.get(k)).join()).map(([k]) => k); };
 
 test('the real-table numbers under How we know are the ones the write-up cites', () => {
-  const cited = targets(doc), shown = targets(page);
-  assert.equal(shown.size, 4);
-  for (const [key, row] of shown) {
-    const real = row.split(' | ').at(-1) ?? '';
-    for (const n of real.match(/[\d.]+/g) ?? assert.fail(key)) assert.ok(cited.get(key)?.includes(n), `${key}: ${n} is not in the write-up's row "${cited.get(key)}"`);
-  }
+  assert.equal(targets(page, 2).size, 4);
+  assert.deepEqual(uncited(page), []);
+  // negative control: numbers found elsewhere in the write-up's row do not count
+  assert.deepEqual(uncited(page.replace('>4–6°<', '>4–9°<')), ['ob-throw']);
 });
