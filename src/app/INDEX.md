@@ -16,6 +16,7 @@ folder disagree.
 - `gamelog.js`: the game log: recent shots of this visit (who, stroke, call, result, foul, rules text, the computer's plan, a replay link), as text to copy from Settings.
 - `progress.js`: experience points: what earns them (`XP`, `featsOf`), the profile saved on the device with the cue racks, and the live profile the controller reports each shot to (undo and redo by shot tag).
 - `record.js`: Player 1's record (`poolhall.record`): racks and matches won and lost, best runs and break and runs by game and opponent, and each drill's best set; undo and redo by shot tag.
+- `daily.js`: the table of the day on this device (`poolhall.daily`): which day it is, each day's first result, a first try left part way, the text to share and the link that opens a day.
 - `shape.js`: checks for data read back from the device, one per field of the type they must match, so a new saved field without its check fails `npm run check`.
 - `savedgame.js`: the game in progress kept between visits (`poolhall.game`): the table at rest, the match, pockets, cloth and Player 2, checked whole before it is put back.
 - `onboarding.js`: the first-run onboarding: the lesson the player is on, the lessons passed, misses on this step (hint and Show me example after three), where the page opens (welcome, resume or nothing), and the `poolhall.onboarding` record.

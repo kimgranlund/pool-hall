@@ -4,6 +4,7 @@
 
 import { GAMES, matchOver } from '../rules/index.js';
 import { DRILLS, isLesson } from '../rules/drills.js';
+import { localDay } from './daily.js';
 
 /** @typedef {import('../contracts').MatchState} MatchState */
 /** @typedef {import('../contracts').Seat} Seat */
@@ -92,7 +93,7 @@ export function changeOf(before, after, shooter) {
  */
 export function createRecord(opts) {
   const store = opts.storage ?? null, warn = opts.warn ?? (m => console.warn(`record: ${m}`));
-  const today = opts.today ?? (() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); });
+  const today = opts.today ?? localDay;
   let record = newRecord(), saved = !!store;
   /** tag -> the change, where it went, and each best it raised with the value before @type {Map<number, { change: Change, to: [Opponent, RecordGame] | RecordDrill, raised: Partial<Record<typeof BESTS[number], number>>, on: boolean }>} */
   const ledger = new Map();

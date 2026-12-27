@@ -54,8 +54,8 @@ const match = where(obj(/** @satisfies {Fields<import('../contracts').MatchState
   choice: nullable(where(obj({ prompt: str, options: list(obj({ id: choiceId, label: str })) }), c => c.options.length > 0)),
   goal: num, race: num, run: num, drill: nullable(drill), players: tuple(player, player),
 })), m => (m.game === 'drill') === !nil(m.drill));
-/** The balls are each there once, the cue ball on the table, and every potted ball is one of them. @type {Is<Snapshot>} */
-const snapshotShape = where(obj(/** @satisfies {Fields<Snapshot>} */ ({ balls: list(ball), match, pockets: keyOf(POCKETS), cloth: keyOf(CLOTHS), potted: list(obj({ id: num, seat })) })), s => {
+/** The table of the day's first try is read back with it too (daily.js). The balls are each there once, the cue ball on the table, and every potted ball is one of them. @type {Is<Snapshot>} */
+export const snapshotShape = where(obj(/** @satisfies {Fields<Snapshot>} */ ({ balls: list(ball), match, pockets: keyOf(POCKETS), cloth: keyOf(CLOTHS), potted: list(obj({ id: num, seat })), own: optional(obj({ pockets: keyOf(POCKETS), cloth: keyOf(CLOTHS) })) })), s => {
   const ids = new Set(s.balls.map(b => b.id));
   return ids.size === s.balls.length && s.balls.some(b => b.id === 0 && b.on) && (s.potted ?? []).every(p => ids.has(p.id));
 });

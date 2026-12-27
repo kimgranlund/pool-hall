@@ -44,7 +44,9 @@ import { seeded, newSeed } from '../rng.js';
 /** @typedef {{ id: number, seat: import('../contracts').Seat }} TrayBall */
 /** @typedef {import('../contracts').Seat} Seat */
 /** The cues are a setting, not table state: undo leaves them as they are. */
-/** @typedef {{ balls: BallState[], match: MatchState, pockets: PocketKey, cloth: ClothKey, potted?: TrayBall[] }} Snapshot */
+/** @typedef {{ pockets: PocketKey, cloth: ClothKey }} Equipment */
+/** own: the player's pockets and cloth, put aside while the table of the day is on. */
+/** @typedef {{ balls: BallState[], match: MatchState, pockets: PocketKey, cloth: ClothKey, potted?: TrayBall[], own?: Equipment }} Snapshot */
 
 /**
  * Everything the view needs for one frame. Read-only by convention; the view writes only the DOM.
@@ -80,6 +82,7 @@ import { seeded, newSeed } from '../rng.js';
  * @property {readonly [CueLoadout, CueLoadout]} loadouts  each seat's four cues
  * @property {readonly [number, number]} jumpZone  cue angles, degrees, that pick up the jump cue (the jump zone on the angle dial)
  * @property {import('../contracts').XpSummary | null} xp  experience points and cue unlocks, or null when the controller keeps no profile
+ * @property {import('./daily.js').DailyState | null} daily  the table of the day: today's result, and the day on the table; null when the controller keeps none
  * @property {import('./onboarding.js').OnboardingState | null} onboarding  the first-run lessons' progress, or null when the controller keeps none
  */
 
@@ -101,6 +104,8 @@ export const MIN_PULL = 0.004;
 export const MAX_ELEVATION = 80;
 /** The guide's pull before any stroke has been played: half of full, a medium shot (about 2 m/s). */
 export const GUIDE_PULL = PULL_MAX/2;
+/** The table a page opens with, and the one the table of the day is always played on, so it is the same for everyone. */
+const HOUSE = /** @type {Readonly<Equipment>} */ (Object.freeze({ pockets: 'regulation', cloth: 't860' }));
 /** Undo depth, shots and restarts. */
 const HISTORY = 50;
 /** How long the aim lesson's line must stay in the pocket before it passes, seconds (spec: half a second). */
@@ -119,17 +124,21 @@ export function sendsInto(o, dir, p, R) {
 }
 
 /**
- * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout], progress?: import('./progress.js').Progress, onboarding?: import('./onboarding.js').Onboarding, onSettled?: (s: import('./gamelog.js').Settled) => void }} [opts]
+ * @param {{ game?: GameKey, goal?: number, seed?: number, sim?: SimPort, pockets?: PocketKey, cloth?: ClothKey, loadouts?: readonly [CueLoadout, CueLoadout], progress?: import('./progress.js').Progress, onboarding?: import('./onboarding.js').Onboarding, daily?: import('./daily.js').Daily, onSettled?: (s: import('./gamelog.js').Settled) => void }} [opts]
  *   `onSettled` hears each shot the rules resolved, for the game log
+ *   daily: says which day it is and keeps the table of the day's first result; without it that drill needs a `day` and every try is practice
  *   onboarding: told of each lesson passed or missed; without one the lessons still play and pass, and nothing is kept
  *   progress: the saved profile (experience points, cue unlocks, the saved racks); without one every cue is open and nothing is counted
  */
 export function createController(opts = {}) {
-  let pocketKey = opts.pockets ?? /** @type {PocketKey} */ ('regulation');
+  let pocketKey = opts.pockets ?? HOUSE.pockets;
   /** Params without a cue: the cloth. The cue in hand is added by `equip`. */
-  let base = withCloth(DEFAULT_PARAMS, opts.cloth ?? 't860');
+  let base = withCloth(DEFAULT_PARAMS, opts.cloth ?? HOUSE.cloth);
   const progress = opts.progress ?? null;
   const onboarding = opts.onboarding ?? null;
+  const daily = opts.daily ?? null;
+  /** The player's own pockets and cloth, while the table of the day is on. */
+  /** @type {Equipment | null} */ let own = null;
   /** @type {[CueLoadout, CueLoadout]} */ let loadouts = checkLoadouts(opts.loadouts ?? DEFAULT_LOADOUTS);
   /** @type {CueSlot} */ let slot = 'game';
   let build = buildIn(loadouts[0], slot);
@@ -243,15 +252,29 @@ export function createController(opts = {}) {
     if (c && c.on && t) stroke.phi = Math.atan2(t.y - c.y, t.x - c.x);
   }
   /** @returns {Snapshot} */
-  const snapshot = () => ({ balls: balls.map(cloneBall), match: structuredClone(match), pockets: pocketKey, cloth: base.cloth, potted: potted.map(p => ({ ...p })) });
+  const snapshot = () => ({ balls: balls.map(cloneBall), match: structuredClone(match), pockets: pocketKey, cloth: base.cloth, potted: potted.map(p => ({ ...p })), ...(own && { own: { ...own } }) });
   /** Record the state before a shot or restart; a new action drops whatever was undone. */
   const remember = () => { history.push(snapshot()); if (history.length > HISTORY) history.shift(); future = []; };
 
   /** The lesson being played, or null. */
   const lesson = () => (match.game === 'drill' && match.drill && isLesson(match.drill.key) ? match.drill.key : null);
+  /** Which table of the day is on, or null. */
+  const dayOn = () => match.drill?.day ?? null;
+  /** The first try at a day counts until its table is cleared: it cannot be undone or restarted. */
+  const counting = () => { const day = dayOn(); return !!daily && day != null && daily.result(day) == null; };
+  /** @param {Equipment} e */
+  function furnish(e) {
+    pocketKey = e.pockets; base = withCloth(DEFAULT_PARAMS, e.cloth); params = withCueBuild(base, build); table = buildTable(params, POCKETS[pocketKey]);
+  }
+  /** Put the house pockets and cloth on for the table of the day, and the player's own back after it. @param {boolean} on */
+  function useHouse(on) {
+    if (on && !own) { own = { pockets: pocketKey, cloth: base.cloth }; furnish(HOUSE); }
+    else if (!on && own) { furnish(own); own = null; }
+  }
   // A lesson snapshot only describes its table. Undo cannot switch the
   // instruction card or put a closed lesson on the Redo stack.
   const canUndo = () => mode !== 'run' && history.length > 0 &&
+    !(counting() && history.at(-1)?.match.drill?.day === dayOn()) &&
     (!onboarding || !lesson() || history.at(-1)?.match.drill?.key === match.drill?.key);
   /**
    * The two lessons that pass before any stroke, judged here because the rules never see the aim or the cue angle
@@ -316,7 +339,9 @@ export function createController(opts = {}) {
     notePots(balls);
     if (match.winner == null && pending) {
       const before = match, events = sim.events(), record = shotRecord(events, match, pending);
+      const counted = counting();
       take(resolve(match, balls, record, ctx()));
+      if (counted) daily?.settled(snapshot());
       const key = before.drill && isLesson(before.drill.key) ? before.drill.key : null;
       // Power has no object ball, so railAfter misses rebounds. Correct the verdict
       // before the game log and the automatic reset consume it.
@@ -371,7 +396,7 @@ export function createController(opts = {}) {
         legal: match.winner == null ? game().legalFirst(match, now) : [],
         aim, contact: guide(now, aim),
         tip: tipContact(params, stroke).r,
-        simDt, cuePath, sounds, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, onboarding: onboarding ? onboarding.state() : null, jumpZone: JUMP_ELEVATION,
+        simDt, cuePath, sounds, lastStrike, pockets: pocketKey, cloth: CLOTHS[params.cloth], cue: CUES[params.cue], cueBuild: build, cueSlot: slot, loadouts: [loadouts[0], loadouts[1]], xp: progress ? progress.summary() : null, onboarding: onboarding ? onboarding.state() : null, daily: daily ? daily.state(match) : null, jumpZone: JUMP_ELEVATION,
         trays: [potted.filter(p => p.seat === 0).map(p => p.id), potted.filter(p => p.seat === 1).map(p => p.id)],
         canUndo: canUndo(), canRedo: future.length > 0 && mode !== 'run',
       };
@@ -571,7 +596,7 @@ export function createController(opts = {}) {
     },
     /** @param {Snapshot} s */
     restore(s) {
-      pocketKey = s.pockets; base = withCloth(DEFAULT_PARAMS, s.cloth); params = withCueBuild(base, build); table = buildTable(params, POCKETS[pocketKey]);
+      furnish(s); own = s.own ? { ...s.own } : null;
       balls = s.balls.map(cloneBall); match = structuredClone(s.match); mode = 'aim'; live = null; pending = null;
       potted = (s.potted ?? []).map(p => ({ ...p })); prunePots();
       picks = { ball: null, pocket: null }; pushArmed = false;
@@ -582,31 +607,38 @@ export function createController(opts = {}) {
     /**
      * Start a game, match or drill (or restart this one); undo brings the previous table back.
      * @param {GameKey} g @param {number} [goal] points to win, in 14.1
-     * @param {{ race?: number, drill?: import('../contracts').DrillKey }} [more] racks to win the match (0: open play; default the game's own), which drill
+     * @param {{ race?: number, drill?: import('../contracts').DrillKey, day?: string }} [more] racks to win the match (0: open play; default the game's own), which drill,
+     *   and which table of the day (YYYY-MM-DD; default today). A first try left part way is taken up where it was
      */
     newGame(g, goal, more = {}) {
       if (mode === 'run') return;
-      const previousLesson = lesson();
-      remember(); potted = [];
+      const previousLesson = lesson(), isDaily = g === 'drill' && more.drill === 'daily', day = isDaily ? more.day ?? daily?.today() : undefined;
+      if (day != null && counting() && dayOn() === day) { match = { ...match, msg: 'Your first try counts, so it cannot be restarted.' }; return; }
+      const kept = day == null ? null : daily?.attempt(day);
+      // before anything changes: a day that is not one throws here
+      const out = kept ? { state: kept.match, balls: kept.balls } : newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, day, names: match.players.map(p => p.name) });
+      remember(); potted = kept?.potted ?? []; useHouse(isDaily);
       // A lesson opens with a level cue, a centre tip and no power, and so does the game after it: Cue angle ends
       // with the cue raised, and Call opened that way.
       if (previousLesson || (more.drill && isLesson(more.drill))) Object.assign(stroke, { theta: 0, a: 0, b: 0, pull: 0 });
-      take(newGame(g, ctx(), table, { goal, race: more.race, drill: more.drill, names: match.players.map(p => p.name) })); markRack();
+      take(out); markRack();
       // The lesson card closes outside the table snapshot. Restore the preceding
       // game on Undo instead of a lesson with no instructions or controls.
       if (previousLesson && !lesson()) history = history.filter(s => !s.match.drill || !isLesson(s.match.drill.key));
       mode = 'aim'; stroke.phi = 0; stroke.pull = 0; equip(); aimAtNext();
     },
-    /** Start this match (or drill) again from 0–0, keeping its game, goal and race. */
-    restart() { api.newGame(match.game, match.goal, { race: match.race, drill: match.drill?.key }); },
+    /** Start this match (or drill) again from 0–0, keeping its game, goal, race and day. */
+    restart() { api.newGame(match.game, match.goal, { race: match.race, drill: match.drill?.key, day: match.drill?.day }); },
     /** After a rack: the next one; after the match: a rematch; after a drill: the same drill again. */
     nextRack() { if (match.winner == null || mode === 'run') return; remember(); potted = []; take(nextRack(match, ctx(), table)); markRack(); stroke.phi = 0; stroke.pull = 0; aimAtNext(); },
+    /** The text to share for a day's first result, today's unless another day is given; null before there is one. @param {string} [day] */
+    shareDaily(day) { return daily?.share(day ?? daily.today()) ?? null; },
     /** @param {ChoiceId} id */
     choose(id) { if (mode === 'run') return; take(applyChoice(match, balls, id, ctx())); aimAtNext(); },
 
     // ---- equipment
-    /** @param {ClothKey} key */
-    setCloth(key) { base = withCloth(base, key); equip(); return CLOTHS[key]; },
+    /** On the table of the day this and `setPockets` are kept for the game after it. @param {ClothKey} key */
+    setCloth(key) { if (own) { own.cloth = key; return CLOTHS[key]; } base = withCloth(base, key); equip(); return CLOTHS[key]; },
     /**
      * Put a cue in one of a seat's four slots (it must be a cue for that slot); the shooter's hand follows at once.
      * @param {import('../contracts').Seat} seat @param {CueSlot} s @param {string} id @returns {CueBuild}
@@ -625,7 +657,7 @@ export function createController(opts = {}) {
     /** The cue rack for the settings: slots, the cues each may hold, and every cue's metrics and scores. */
     cueRack,
     /** @param {PocketKey} key */
-    setPockets(key) { if (mode === 'run') return; pocketKey = key; table = buildTable(params, POCKETS[key]); },
+    setPockets(key) { if (mode === 'run') return; if (own) { own.pockets = key; return; } pocketKey = key; table = buildTable(params, POCKETS[key]); },
   };
   return api;
 }
