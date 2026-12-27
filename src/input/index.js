@@ -10,6 +10,7 @@ import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
 import { bindRecord } from './record.js';
+import { bindDaily } from './daily.js';
 import { bindFinish } from './finish.js';
 import { bindOnboarding } from './onboarding.js';
 import { bindAdvice } from './advice.js';
@@ -120,6 +121,7 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   const updateAim = bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
+  bindDaily(c, view);
   bindFinish(view);
   bindPlayer(view);
   const updateReplay = bindReplay(replay, () => c.model().mode === 'aim');

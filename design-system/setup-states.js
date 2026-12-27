@@ -1,5 +1,6 @@
 // Each example starts in a fresh table.html. The game owns the copy, bindings and transitions.
 import { SHOW_ME_AFTER } from '../src/app/onboarding.js';
+import { matchStates, refuseShare } from './match-states.js';
 import { LESSON_COPY } from '../src/view/onboarding.js';
 
 function teach({ p }, key) {
@@ -102,6 +103,7 @@ const games = [
   shelf('setup-straight', '14.1 · points', '#oblenv', 'Choose 25, 50, 100 or 150 points. Switching games keeps the points and race targets separate until you leave game selection.', 'straight'),
   shelf('setup-one', 'One-pocket · open play', '[data-len="-1"]', 'At Open play, Shorter is unavailable. Longer returns to a race.', 'onepocket', 'club', -2),
   shelf('setup-bank', 'Bank pool · longest race', '[data-len="1"]', 'The longest race is 11. Longer dims at this limit. Shorter steps back to 9.', 'bank', 'pro', 4),
+  shelf('setup-daily', 'Table of the day', '[data-game="drill:daily"]', 'Everyone gets the same nine balls each day. The opponent and match length disappear. Start table lays it out.', 'drill:daily'),
   ...[['stop', 'Stop shot'], ['cut', 'Cut shots'], ['lineup', 'Line-up']].map(([key, name]) =>
     shelf('setup-' + key, name + ' · solo', '[data-game="drill:' + key + '"]',
       'Select a practice tile to see the task. The opponent and match length disappear. Select Start drill to practise.', 'drill:' + key))
@@ -117,6 +119,9 @@ function setting(tab, id, label, target, note, apply, prepare) {
     await apply?.(ctx);
   } };
 }
+
+/** Clear today's table, as its result example does. */
+const clearDay = ctx => matchStates.find(s => s.id === 'result-daily').run(ctx);
 
 async function recordShot({ p, doc }) {
   const c = p.controller;
@@ -164,6 +169,12 @@ const play = [
     change('#goal', '100');
   }),
   setting('play', 'play-drill', 'Drill selected', '#game', 'A solo drill hides the race, points and Player 2 settings.', ({ change }) => change('#game', 'drill:lineup')),
+  setting('play', 'play-daily', 'Table of the day cleared', '#dailyrow', 'Once today’s table is cleared, the row gives the result and offers to share it. Playing again is practice.', null, clearDay),
+  setting('play', 'play-daily-copy', 'Table of the day · copy by hand', '#dailytext', 'The browser refuses the copy, so the result waits in a selected field.', async ctx => {
+    refuseShare(ctx);
+    ctx.click('#dailyshare');
+    await ctx.wait('#dailytext');
+  }, clearDay),
   setting('play', 'play-computer', 'Computer opponent', '#p2', 'Choose Person or a computer level for Player 2. The computer can take its turn while Settings is open.', ({ change }) => change('#p2', 'strong')),
   setting('play', 'lesson-list', 'Lessons', '#lessonlist', 'Start from Aim or choose a lesson. Completed lessons keep their progress. Back returns to Play.', ({ click }) => click('#lessonsbtn')),
   setting('play', 'record-page', 'Your record', '#recordpage', 'Player 1’s racks, best runs and drill sets, kept on this device. Choose an opponent to narrow the results. Back returns to Play.', ({ click }) => click('#recordbtn')),

@@ -14,8 +14,9 @@ import { createRecord } from './app/record.js';
 import { createDaily, dayOfLink } from './app/daily.js';
 import { createSavedGame } from './app/savedgame.js';
 import { createOnboarding, entry, recordExample } from './app/onboarding.js';
-import { GAMES } from './rules/index.js';
+import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
+import { dayName } from './view/daily.js';
 import { bindInput, bindSound } from './input/index.js';
 import { createAudio } from './audio/index.js';
 
@@ -86,6 +87,7 @@ const ai = createDriver(c, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });
 
 /** A day opened from a link (#day-2026-12-27), waiting for the balls to stop. @type {string | null} */ let linkedDay = null;
+/** Why a day link did not open, said once the table is drawn. */ let refusal = '';
 function openDay() {
   if (!linkedDay) return;
   const m = c.model(), day = linkedDay; if (m.mode === 'run') return;
@@ -102,6 +104,7 @@ const frame = (/** @type {number} */ dt) => {
   if (!shown) { ai.tick(); advisor.tick(); preview.update(c, performance.now()); }   // they wait while a replay plays
   const model = shown ?? { ...c.model(), preview: preview.paths(), advice: advisor.state() };
   view.render(model, GAMES[c.model().match.game], replay.example()?.power ?? c.power());
+  if (refusal && model.mode !== 'run') { view.status(refusal); refusal = ''; }   // after the referee's message, which it replaces
   updateControls(model);
   audio.play((shown ?? c.model()).sounds, view.rotated());
 };
@@ -134,7 +137,8 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 const openHash = () => {
   if (location.hash.startsWith('#day-')) {
     linkedDay = dayOfLink(location.hash, daily.today());
-    if (!linkedDay) console.warn(`${location.hash} is not a table that can be played yet`);
+    const day = location.hash.slice('#day-'.length);
+    if (!linkedDay) refusal = isDay(day) ? `The table for ${dayName(day)} is not open yet.` : 'This link to a table of the day cannot be read. Ask for a fresh link.';
     // a reload must bring back the table being played, not open the link again
     window.history.replaceState(null, '', location.pathname + location.search);
     return;

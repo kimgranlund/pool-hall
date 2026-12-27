@@ -28,7 +28,7 @@
 /**
  * What the setup shelf shows picked. game: a game key or `drill:<key>` (as the Settings game menu writes it);
  * length: racks to win (0 is open play) or, for 14.1, points.
- * @typedef {{ game: Exclude<GameKey, 'drill'> | `drill:${'stop' | 'cut' | 'lineup'}`, opponent: Opponent, length: number }} SetupPick
+ * @typedef {{ game: Exclude<GameKey, 'drill'> | `drill:${'stop' | 'cut' | 'lineup' | 'daily'}`, opponent: Opponent, length: number }} SetupPick
  */
 
 /** The setup screen's default (spec, story 7): a short, winnable match. */
@@ -334,7 +334,7 @@ export function createOnboardingView(els) {
     putText(setup.querySelector('#oboppnote'), pick.opponent === 'human' ? 'Two people on this device' : `Computer opponent · ${level}`);
     const games = pick.game === 'onepocket' || pick.game === 'bank';
     putText(setup.querySelector('#oblenl'), pick.game === 'straight' ? 'Points to win' : games ? 'Games to win' : 'Racks to win');
-    putText(setup.querySelector('[data-ob=start]'), drill ? 'Start drill' : 'Start match');
+    putText(setup.querySelector('[data-ob=start]'), pick.game === 'drill:daily' ? 'Start table' : drill ? 'Start drill' : 'Start match');
     putText(setup.querySelector('[data-ob=back]'), lesson ? 'Play 9-ball instead' : 'Back to table');
     putText(setup.querySelector('#obbacknote'), lesson ? 'Back discards your selection and starts 9-ball.' : 'Back discards your selection.');
     putText(setup.querySelector('#oblenv'), lengthText(pick));

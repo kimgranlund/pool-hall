@@ -89,6 +89,28 @@ function drill(c, key, ctx) {
   return lastShot(c, ctx, s, .04);
 }
 
+// The last ball of the day by a corner, three visits in.
+function daily(c, ctx) {
+  const s = rack(c, 'drill', { drill: 'daily', day: c.model().daily.today }), { L, W } = c.model().params;
+  Object.assign(s.match.drill, { tries: 3, score: 8, best: 4 });
+  s.match.players[0].stats.shots = 11;
+  pot(s, 0, [1, 2, 3, 4, 5, 6, 7, 8]);
+  for (const b of s.balls) if (b.id === 0 || b.id === 9) {
+    const inset = b.id ? .22 : .50;
+    b.x = L - inset;
+    b.y = W - inset;
+  }
+  return lastShot(c, ctx, s, .3);
+}
+
+/** Refuse both ways to hand a text over, in this frame only. */
+export function refuseShare({ doc }) {
+  const refuse = async () => { throw new Error('Sharing unavailable in this example'); };
+  const nav = doc.defaultView.navigator;
+  Object.defineProperty(nav, 'share', { configurable: true, value: refuse });
+  Object.defineProperty(nav, 'clipboard', { configurable: true, value: { writeText: refuse } });
+}
+
 // Play the last shot for real so Undo shot, XP, the log and replay all work.
 async function lastShot(c, { wait }, s, power) {
   c.restore(s);
@@ -143,6 +165,8 @@ export const matchStates = [
   score('score-winner', 'Winner highlighted', 'Prepared final shot. The turn dot clears and the winner’s name turns yellow.', finish, '#p0.won'),
   ...['stop', 'cut', 'lineup'].map(key => score('score-' + key, key === 'lineup' ? 'Line-up · runs' : key === 'cut' ? 'Cut shots · angle' : 'Stop shot · streak',
     'Practice hides the second player. The score tracks one set and the referee gives the next target.', c => c.restore(rack(c, 'drill', { drill: key })))),
+
+  score('score-daily', 'Table of the day · visits', 'The visit and the balls left stand by the name. The day replaces the race, and there is no points number.', c => c.restore(rack(c, 'drill', { drill: 'daily', day: c.model().daily.today }))),
 
   referee('ref-keep', 'Keep shooting', 'The lowest ball went in. On a phone a new decision stays visible even with the controls hidden.', 'nine', { pots: [{ id: 1, pocket: 2 }] }),
   referee('ref-pass', 'Miss · change turns', 'Legal contact and a rail avoid a foul. Player 2 plays from here.', 'nine', {}),
@@ -235,6 +259,13 @@ export const matchStates = [
     race === 1 ? 'Prepared 14.1 finish. The two large figures compare points.' : 'Prepared 14.1 finish. In a race, the card counts games won. Next game preserves the match.',
     (c, ctx) => finish(c, ctx, race, 'straight'))),
   result('result-drill', 'Drill complete', 'Prepared set. The score counts successful shots. Check the best streak, then select Repeat drill or Play 9-ball.', (c, ctx) => drill(c, 'stop', ctx)),
+  result('result-daily', 'Table of the day cleared', 'Prepared last ball. The visits are the score. Share result is the main action, because only the first clear counts.', daily),
+  result('result-daily-copy', 'Table of the day · copy by hand', 'Prepared last ball. The browser refuses the copy, so the result waits in a selected field.', async (c, ctx) => {
+    await daily(c, ctx);
+    refuseShare(ctx);
+    ctx.click('#endshare');
+    await ctx.wait('#endsharetext');
+  }),
   result('result-lineup', 'Line-up complete', 'Prepared set. The card totals the balls across three runs and calls out the best run.', (c, ctx) => drill(c, 'lineup', ctx)),
   ...[
     ['undo', 'Undo shot', 'The 9 returns to the table, the score rolls back to 2–2 and Redo becomes available.', 5, '#endundo'],

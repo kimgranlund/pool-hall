@@ -51,6 +51,13 @@ export function pickGame(p, game, lengths = {}) {
   return { ...p, game, length: points ? lengths.points ?? POINTS_DEFAULT : lengths.race ?? RACE_DEFAULT };
 }
 
+const DRILLS = /** @type {const} */ (['stop', 'cut', 'lineup', 'daily']);
+/** The drill a picker's `drill:<key>` names; throws on one the pickers do not offer. @param {string} pick */
+export function drillOf(pick) {
+  const k = DRILLS.find(d => pick === `drill:${d}`); if (!k) throw new Error(`unknown drill ${pick}`);
+  return k;
+}
+
 /** @param {Controller} c @param {InputView} view @param {Shared} sh @param {FlowPorts} flow */
 export function bindOnboarding(c, view, sh, flow) {
   const ob = view.onboarding, game = document.querySelector('.game');
@@ -126,11 +133,8 @@ export function bindOnboarding(c, view, sh, flow) {
     const p = ob.pick();
     sh.lengths = {};
     ob.show(null);
-    if (p.game.startsWith('drill:')) {
-      const k = p.game.slice('drill:'.length);
-      if (k !== 'stop' && k !== 'cut' && k !== 'lineup') throw new Error(`unknown drill ${k}`);
-      c.newGame('drill', undefined, { drill: k });
-    } else {
+    if (p.game.startsWith('drill:')) c.newGame('drill', undefined, { drill: drillOf(p.game) });
+    else {
       const g = /** @type {Exclude<SetupPick['game'], `drill:${string}`>} */ (p.game);
       flow.setOpponent(p.opponent === 'human' ? null : p.opponent);
       // the choices persist as Settings' values: the view syncs the game, race and goal pickers from the model; Player 2 here

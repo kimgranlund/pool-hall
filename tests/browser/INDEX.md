@@ -22,6 +22,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `cue-rack.test.js` covers cue selection, the jump cue angle and rating alignment when a player changes cues.
 - `onboarding.test.js` covers welcome and resume, keyboard and touch hints, lesson progress, recovery and Show me examples, both orders of calling a shot, and the draft settings in Choose a game.
 - `daily.test.js`: a day link opens that table without touching the saved game, the try and its result survive a reload, and a link to a later day does nothing.
+- `daily-page.test.js`: the table of the day from Settings and Choose a game, its held pockets and cloth, the end card, sharing by clipboard, share sheet or hand, practice after the first clear, and links that do not open.
 - `drills.test.js`: a drill played through to the end of its set.
 - `end-of-rack.test.js` checks result actions, match stats, restored rulings after Undo and access to the buttons on a phone.
 - `trays.test.js`: a potted ball rolls into its player's tray; undo takes it out.
