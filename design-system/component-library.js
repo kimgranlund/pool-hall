@@ -143,6 +143,7 @@ export const components = [
     ['On-table controls', '.pod', 'power-pod-spin power-pod-angle power-pod-power'],
     ['Power bar', '#power', 'power-medium power-empty power-soft power-firm power-power power-break', '.powrow'],
     ['Power steps', '#morepower', 'power-medium power-empty power-break', '#stroke-actions', true],
+    ['Pull to shoot', '#pullbtn', 'play-hidden aim-straight', '#pullbtn', true],
     ['Fine pull', '#finepull', 'power-medium power-empty'],
     ['Shoot', '#shoot', 'power-medium power-empty power-break']
   ]],
@@ -197,7 +198,7 @@ export const componentIndex = {
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
     'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
-    'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
+    'Pull to shoot', 'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result'
@@ -360,6 +361,7 @@ for (const [label,text] of Object.entries({
   'Game controls': 'Keep related actions together. In full bleed, eight buttons share the row at 390 px and the aim pair sits above it at 320 px. Turn the phone sideways for a vertical toolbar. More holds the actions that no longer fit.',
   'Game': 'The border counts toward the 18 px label edge. The 30 px caret slot leaves 9 px on each side.',
   'Settings dialog': 'The header and body provide the 24 px inset. At 370 px and below the side insets narrow to 12 px.',
+  'Pull to shoot': 'Phone full bleed only. Drag from it in any direction. It fills and shows the percentage as power loads. Desktop uses the power bar.',
   'Fine pull': 'The toggle stays selected between pulls. The compact phone button reaches 44 px across and keeps its 48 px height.',
   'Table': 'The phone crops the outer rails to give the playing surface more room.',
   'Power bar': 'The desktop bar follows the cue ball centre at 55% of the column width.',

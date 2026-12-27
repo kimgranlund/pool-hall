@@ -309,9 +309,12 @@ assist"), on by default on phones, if Kim wants practice without it.
     The ‹ › nudge buttons (0.05° a tap, repeating when held) show in the toolbar in this layout only. All values unconfirmed.
 4d. **Built.** The shot-controls panel leaves the controls: they bring the score line and toolbar only, the toolbar's spin button
     opens the spin face, and the right column shows only while a replay is open. Step 3 was built after it, in part (below).
+4e. **Built** (Kim, 27 Dec 2026: no way to load power with the cue ball on a cushion). The Pull to shoot button, bottom centre: press it,
+    drag in any direction, let go to shoot. 120 points is full power, the first 10 load nothing, and back at the button calls it off. It
+    fills and shows the percentage as it loads. The pull on the cue stays.
 
 **Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
-cushion (the pull still loads when the drawn cue runs off the table); a long thin cut (the lever reaches within 0.05° of the potting
+cushion (the cue is off screen, so the stroke comes from Pull to shoot); a long thin cut (the lever reaches within 0.05° of the potting
 line); the cue ball by the near end (a pull toward the thumb still loads, and the controls do not cover the cue ball).
 
 ## Order of work (each step one PR)

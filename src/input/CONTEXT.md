@@ -51,6 +51,10 @@
   drag loads power by its distance from the press, in any direction (Kim, 16 Dec 2026: the player drags whichever way
   suits the hand). On a touch screen a press on the drawn cue behind the cue ball pulls it back along the line
   (`onCueStick`, `pullDelta`; docs/mobile-full-bleed.md section 10). A modifier picks another tool for the drag (`toolOf` in `src/input/gestures.js`); Shift makes a step a tenth.
+- Full bleed also has a Pull to shoot button (`pull.js`), because the screen cuts the table at the cushions: with the cue
+  ball on one, the cue is off screen and a finger has nothing to press or no room to pull (Kim, 2026-12-27). It takes a
+  drag in any direction, so it needs no room of its own, and loads nothing in the first `TAP_PX`, so coming back to the
+  button cancels. The edge power bar stays dropped (section 10). Lessons hide it: they teach the pull on the cue.
 - Escape, interruption and releasing the stroke key before the pointer restore the power held at the start of the pull. A touch pull has no stroke key. Use armPx before loading from the bar, the cue or a modifier drag. On the cue, measure only backward travel so sideways drift cannot fire.
 - Only an explicit call or an offered pocket choice takes priority over aiming at a marked pocket. Send table names to view.status because the view rotates them once for display.
 - A compact toolbar becomes inline when the More button loses its size. Close the popover then and keep the focused action. The phone can also hide the bar without resizing it. Dismiss More then so an invisible popover cannot block shot keys. Keep Tab native and resolve enabled rows on each arrow press because replay and rotation change the available actions. Ignore repeats on playback toggles and keep them for seeking.

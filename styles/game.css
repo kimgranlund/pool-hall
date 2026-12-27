@@ -274,6 +274,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .pod[data-jump=true] .side .v{color:var(--accent)}
 .pod .pw{position:relative;width:calc(var(--r)*1.3);height:100%;border-radius:var(--radius-pill);background:var(--face)}
 .pod .pw .v{left:calc(100% + 8px);bottom:0}
+.table[data-rot] .pod[data-flip] .pw .v{left:auto;right:calc(100% + 8px)}   /* the screen cuts the right side */
 .pod .fine{font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
 /* shared drawings for the on-table pod: tip on the ball face, cue angle side view, power fill */
 .lim{position:absolute;inset:25%;border:1px dashed rgba(180,30,30,.7);border-radius:50%}
@@ -820,6 +821,18 @@ html:has(#settings[open]){overflow:hidden}
 .game[data-bleed]:not([data-face=open]) #ctrlbtn[aria-expanded=false]{inset:auto var(--row-pad) var(--action-edge) auto;
  width:max-content;height:var(--control-h);padding-inline:var(--control-pad);--button-rest:var(--glass-legend)}
 .game[data-bleed][data-face=open] #ctrlbtn{display:none}
+/* Pull to shoot sits between the aim actions and Controls, on the same line, clear of the cue ball. */
+#pullbtn{display:none}
+.game[data-bleed]:not([data-controls=shown],[data-face=open]) #pullbtn:not([hidden]){display:inline-flex;position:fixed;z-index:4;
+ bottom:var(--action-edge);left:50%;translate:-50% 0;overflow:hidden;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;--button-rest:var(--glass-legend);border-color:var(--accent)}
+#pullbtn .load{position:absolute;inset:0;background:var(--accent);opacity:.45;transform:scaleX(0);transform-origin:left}
+#pullbtn .label{position:relative;font-variant-numeric:tabular-nums}
+#pullbtn[data-pulling]{min-width:132px}
+.game:has(#pullbtn[data-pulling]) #stroke-actions{display:none!important}   /* the button is the readout */
+@media(max-width:389px){#pullbtn{font-size:var(--text-s);padding-inline:var(--row-pad)}}
+.game[data-bleed]:has(#push:not([hidden])) #pullbtn{bottom:calc(var(--action-edge) + var(--control-h) + var(--caption-gap))}
+.game[data-bleed]:is([data-onboard=welcome],[data-onboard=resume],[data-onboard=lesson],:has(#table[data-placing],#thinking:not([hidden]),#replay[data-active])) #pullbtn:not([hidden]){display:none}
 /* A pending choice or result owns the space until the player hides it. */
 .game[data-bleed]:has(#tablewrap:not(.endmin) #endcard:not([hidden]),#tablewrap:not(.choicemin) #choicecard:not([hidden])) :is(#ctrlbtn,#taphint){display:none}
 .game[data-bleed][data-controls=shown] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -996,3 +996,51 @@ test('ball in hand anywhere: Cancel leaves the far end open for a placement tap'
     }
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('full bleed: with the cue ball on a cushion, Pull to shoot loads power in any direction; back at the button or Escape cancels', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[428, 926], [360, 640]]) {
+      const { ctx, page, errors } = await open(browser, srv.url + '?bleed#play', w, h);
+      const cdp = await ctx.newCDPSession(page);
+      const touch = (/** @type {string} */ type, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+      // a touch move is delivered with the next frame, so read after two
+      const read = () => page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame); const c = window.__pool.controller, m = c.model(); return { mode: m.mode, phi: m.stroke.phi, f: c.power().fraction, tool: document.querySelector('#table').dataset.tool }; });
+      // frozen to the side cushion at the right edge of the screen, aimed across the table: the cue points off screen
+      await page.evaluate(() => { const c = window.__pool.controller, b = c.model().balls.find(b => b.id === 0); b.x = .9; b.y = .0287; c.setAim(1.2); c.setPower(.3); });
+      await page.waitForTimeout(100);
+      const boxes = await page.evaluate(() => ['#placecue', '#pullbtn', '#ctrlbtn'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right, h: r.height }; }));
+      assert.ok(boxes[0].r < boxes[1].l && boxes[1].r < boxes[2].l && boxes[1].h >= 48, `${w}: the three buttons stand apart, ${JSON.stringify(boxes)}`);
+      const p = await centre(page, '#pullbtn');
+      // a tap, or a wobble under the arming distance, neither shoots nor touches the loaded power
+      await touch('touchStart', p.x, p.y); await touch('touchMove', p.x + 6, p.y); await touch('touchEnd');
+      assert.deepEqual(await read(), { mode: 'aim', phi: 1.2, f: .3, tool: 'aim' });
+      // out and back to the button: cancelled, the earlier power back
+      await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 70);
+      assert.equal((await read()).mode, 'pull');
+      await touch('touchMove', p.x, p.y - 4); assert.equal((await read()).f, 0); await touch('touchEnd');
+      let s = await read(); assert.equal(s.mode, 'aim'); assert.ok(Math.abs(s.f - .3) < 1e-9); assert.equal(s.tool, 'aim');
+      // Escape and a cancelled touch call it off too, and the finger's release afterwards does not shoot
+      await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 70); await page.keyboard.press('Escape'); await touch('touchEnd');
+      s = await read(); assert.equal(s.mode, 'aim'); assert.ok(Math.abs(s.f - .3) < 1e-9);
+      await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 70); await cancelTouch(page, cdp);
+      s = await read(); assert.equal(s.mode, 'aim'); assert.ok(Math.abs(s.f - .3) < 1e-9);
+      // the same distance loads the same power whichever way the finger goes
+      for (const [dx, dy] of [[-65, 0], [65, 0], [0, -65], [39, -52]]) {
+        await touch('touchStart', p.x, p.y); await touch('touchMove', p.x + dx, p.y + dy);
+        assert.ok(Math.abs((await read()).f - .5) < .01, `${dx},${dy}: half power at 65 points`);
+        await touch('touchMove', p.x, p.y); await touch('touchEnd');
+      }
+      // 120 points is full power, and letting go shoots along the aim
+      await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 60); await touch('touchMove', p.x, p.y - 121);
+      assert.ok((await read()).f > .999); await touch('touchEnd');
+      s = await read(); assert.equal(s.mode, 'run'); assert.equal(s.phi, 1.2);
+      await page.waitForTimeout(50); assert.equal(await page.locator('#pullbtn').isVisible(), false, 'hidden while the balls run');
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+    const desk = await open(browser, srv.url + '#play', 1280, 800, false);
+    assert.equal(await desk.page.locator('#pullbtn').isVisible(), false, 'only in the full-bleed phone layout');
+    await desk.ctx.close();
+  } finally { await browser.close(); await srv.close(); }
+});
