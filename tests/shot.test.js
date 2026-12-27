@@ -156,24 +156,32 @@ test('worker port: no worker, or a failing one, falls back to this thread', asyn
   } finally { console.warn = warn; }
 });
 
-test('worker port: every frame shows the sample at the substep reached, and simDt is the play covered', () => {
+test('worker port: every frame shows the balls at its exact time, between two samples, and simDt is the play covered', () => {
   const sync = { onmessage: null, onerror: null, postMessage(m) { handle(structuredClone(m), r => sync.onmessage({ data: r })); }, terminate() {} };
   const w0 = scen.break8(), sim = workerSim({ spawn: () => sync });
   // load the resting rack, strike as the controller does, then compare each frame with a reference world
   const rest = scen.break8(); rest.balls[0].vx = rest.balls[0].vy = rest.balls[0].wx = rest.balls[0].wy = rest.balls[0].wz = 0;
   sim.load(w0.params, w0.table, rest.balls);
   sim.strike({ phi: 0.003, theta: 0, a: 0, b: 0.05, V: 8 });
-  const ref = scen.break8(), f = Math.fround;
-  let pos = 0, steps = 0, frames = 0, fr;
+  // the reference: the same shot at every sample, `now` the last one at or before the frame and `next` the one after
+  const ref = scen.break8(), DT = SAMPLE_EVERY*PP.H, state = () => ref.balls.map(b => ({ x: b.x, y: b.y, on: b.on }));
+  let now = state(), next = now, k = -1, pos = 0, time = 0, frames = 0, fr;
   do {
-    fr = sim.advance(1/60, frames % 3 ? 1 : 0.2);
+    const scale = frames % 3 ? 1 : 0.2;
+    fr = sim.advance(1/60, scale); time += scale/60;
     pos += Math.round(fr.simDt/PP.H); frames++;
-    const target = fr.moving ? Math.floor(pos/SAMPLE_EVERY)*SAMPLE_EVERY : pos;
-    while (steps < target) { PP.advance(ref, SAMPLE_EVERY*PP.H); steps += SAMPLE_EVERY; }
-    ref.balls.forEach((b, j) => {
-      const s = fr.balls[j], k = fr.moving ? f : (/** @type {number} */ v) => v;
-      assert.deepEqual([s.x, s.y, s.on], [k(b.x), k(b.y), b.on], `frame ${frames} ball ${b.id} at substep ${pos}`);
+    if (!fr.moving) break;
+    assert.ok(Math.abs(pos*PP.H - time) < PP.H + 1e-9, `frame ${frames}: simDt adds up to the time played`);
+    while (k < Math.floor(time/DT + 1e-9)) { now = next; if (PP.anyMoving(ref)) PP.advance(ref, DT); next = state(); k++; }
+    const f = time/DT - k;
+    now.forEach((b, j) => {
+      const s = fr.balls[j], e = next[j], held = !b.on || !e.on;
+      assert.equal(s.on, b.on, `frame ${frames} ball ${j}`);
+      const x = held ? b.x : b.x + (e.x - b.x)*f, y = held ? b.y : b.y + (e.y - b.y)*f;
+      assert.ok(Math.hypot(s.x - x, s.y - y) < 1e-6, `frame ${frames} ball ${j}: ${s.x}, ${s.y} is not ${x}, ${y}`);
     });
-  } while (fr.moving && frames < 5000);
+  } while (frames < 5000);
   assert.ok(!fr.moving && frames > 100, `${frames} frames`);
+  while (PP.anyMoving(ref)) PP.advance(ref, DT);
+  assert.deepEqual(fr.balls.map(b => [b.x, b.y, b.on]), ref.balls.map(b => [b.x, b.y, b.on]), 'and it ends exactly at rest');
 });

@@ -74,6 +74,10 @@
 
 - Shots run ahead in a worker and are played back on the frame clock (option C), so the break's cluster solves never
   land inside a frame. The in-thread port stays for tests and for a page where no worker starts.
+- A frame shows the balls at its exact time, between two samples (`playback.js`, issue 226). Showing the last sample
+  made a steadily rolling ball's steps uneven: up to 10% out at 60 Hz, 19% at 120 Hz, 67% at quarter speed on 120 Hz;
+  now under 1%. Speeds and spin stay the sample's, and sounds and the cue-ball trace still read whole samples. The
+  in-thread port has no sample ahead to blend with, so it still shows whole samples; only a page with no worker uses it.
 - Sound events are made where the samples are: each `SimPort` and the replay feed their 2 ms intervals to a
   `createSoundTrack` (`sound.js`), and `SimFrame.sounds` carries the frame's (the sound plan, Kim 2026-12-19:
   synthesize first). The physics logs no strength, so how hard a contact was is read from the sample before it

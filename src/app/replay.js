@@ -5,7 +5,8 @@
 
 import { decodeShot, encodeShot, replayShot } from './shotcode.js';
 import { cloneBall, H } from '../physics/index.js';
-import { unpack, SAMPLE_EVERY, STRIDE } from '../physics/shot.js';
+import { SAMPLE_EVERY, STRIDE } from '../physics/shot.js';
+import { showBetween } from './playback.js';
 import { createSoundTrack, eventsUpTo, soundFrame, silence } from './sound.js';
 
 /** @typedef {import('../contracts').BallState} BallState */
@@ -49,7 +50,8 @@ export function createReplay() {
   const draw = () => {
     if (!tape) return;
     if (t >= duration(tape)) { shown = tape.end.balls.map(cloneBall); return; }
-    const [d, i] = at(tape, sampleOf(tape, t)); unpack(d, i, shown);
+    const k = sampleOf(tape, t);
+    showBetween(at(tape, k), k + 1 < samples(tape) ? at(tape, k + 1) : null, t/(SAMPLE_EVERY*H) - k, shown);
   };
 
   // A lesson example holds its setup first. The four stroke lessons then play

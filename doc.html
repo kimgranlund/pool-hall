@@ -837,7 +837,7 @@
 <li><b>Load</b>The resting table goes to the worker.</li>
 <li><b>Strike</b>The stroke is struck on the main thread.</li>
 <li><b>Run</b>The worker runs the whole shot to rest with <code>runShot</code> (the event solver, called every 2 ms) and streams it back in 2 ms samples.</li>
-<li><b>Advance</b>The main thread only plays those samples on the frame clock, and reads the <code>events</code> when the balls stop.</li>
+<li><b>Advance</b>The main thread only plays those samples on the frame clock, showing each ball at the frame's exact time between two samples, and reads the <code>events</code> when the balls stop.</li>
 </ol>
 <p>The end state is bit-identical to the same solver run on the main thread. If no worker can start, the port steps the physics on the frame clock instead.</p>
 <p><b>Replay costs nothing to compute.</b> The last 10 shots are kept as the worker's 2 ms samples, so a replay re-draws what was played rather than simulating it again, and it holds up at any speed down to ¼×. P replays the last shot, [ and ] change the speed, and during a replay Space pauses, ← → scrub a quarter second and Esc returns to the table.</p>
