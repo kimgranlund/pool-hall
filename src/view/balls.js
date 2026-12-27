@@ -138,7 +138,7 @@ function lightBall(v, b, M, LAMPS) {
     // shadow on cloth from this lamp: centre offset, ellipse stretched away from the lamp, soft penumbra
     const rho = Math.hypot(dx, dy), gam = Math.atan2(rho, dz);
     const off = zc/(l.H - zc), semiMin = R*l.H/(l.H - zc), semiMaj = semiMin/Math.cos(gam);
-    const pen = l.S*4*zc/l.H;   // penumbra, widened past the geometric value so the edges read soft; a ball in the air casts softer
+    const pen = l.S*1.5*zc/l.H;   // penumbra, half as wide again as the geometric value so the edges read soft; any wider and the ball seems to float. A ball in the air casts softer
     const cx = b.x - dx*off, cy = b.y - dy*off;
     const sx = (semiMaj + pen/2)/R, sy = (semiMin + pen/2)/R;
     v.sh[i].style.transform = `translate3d(${M.X(cx) - r}px,${M.Y(cy) - r}px,0) rotate(${(-Math.atan2(-dy, -dx))}rad) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
@@ -152,7 +152,7 @@ function lightBall(v, b, M, LAMPS) {
   }
   const hi = spec.join(',');
   if (hi !== v.hi) { v.hi = hi; v.spc.style.background = hi; }
-  v.ao.style.transform = `translate3d(${M.X(b.x) - r}px,${M.Y(b.y) - r}px,0) scale(2.1)`;   // contact shadow: dark at the foot, fading out well past the ball
+  v.ao.style.transform = `translate3d(${M.X(b.x) - r}px,${M.Y(b.y) - r}px,0) scale(3)`;   // contact shadow: .ao's gradient runs out to three ball radii
   const aoO = b.z > 0 ? Math.max(0, 1 - b.z/R).toFixed(2) : '';   // and gone once the ball is a radius up
   if (v.ao.style.opacity !== aoO) v.ao.style.opacity = aoO;
 }

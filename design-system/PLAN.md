@@ -60,7 +60,7 @@ If originals become available, record creator, date, round, source, what was sel
 
 The guide now has [a playable shot](index.html#product), [live UI components](index.html#components) and [material studies](index.html#materials). The shot uses a seeded rack and live controller commands. This lets the referee see the shot, whereas opening a replay code alone would skip that step.
 
-The [light section of the write-up](../doc.html#light) distinguishes geometric and drawn shadows. [Ball lighting](../src/view/balls.js) uses a penumbra of four times the lamp diameter times centre height divided by lamp height. The [game CSS](../styles/game.css) sets the lamp and contact cores to 11.4% and 25%. The study uses the shipped drawing. Other differences include the game log's mono face and the Sound and Pool hall ambience switches.
+The [light section of the write-up](../doc.html#light) distinguishes geometric and drawn shadows. [Ball lighting](../src/view/balls.js) uses a penumbra of 1.5 times the lamp diameter times centre height divided by lamp height. The [game CSS](../styles/game.css) sets the lamp core to 55% and the contact shadow to the share of ambient light the ball blocks, 35% at its edge. The study uses the shipped drawing. Other differences include the game log's mono face and the Sound and Pool hall ambience switches.
 
 ### Components and iconography
 

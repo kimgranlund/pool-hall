@@ -406,7 +406,8 @@
 <thead><tr><th>Claim</th><th>How sure</th><th>Source</th></tr></thead>
 <tbody>
 <tr><td>Shadow centre and size follow from the lamp height H: centred <code>(C − L)·R/(H − R)</code> away, minor semi-axis <code>R·H/(H − R)</code>, penumbra about <code>S·z/(H − z)</code></td><td><span class="tag i">derived</span></td><td>The geometry of a ball lit by a lamp of size S at height H</td></tr>
-<tr><td>The renderer widens the penumbra to <code>4·S·z/H</code> with <i>z</i> at the ball centre. Core opacity peaks at 11.4% per lamp and 25% at contact.</td><td><span class="tag i">inferred</span></td><td>Tuned: the geometric values read too hard on screen, and a full rack's overlapping shadows went muddy</td></tr>
+<tr><td>The renderer widens the penumbra to <code>1.5·S·z/H</code> with <i>z</i> at the ball centre, and each lamp's shadow peaks at 55%.</td><td><span class="tag i">inferred</span></td><td>Tuned by eye: the geometric penumbra reads too hard on screen, and a wider, fainter one makes the balls seem to float</td></tr>
+<tr><td>At <i>d</i> ball radii from its foot, a resting ball blocks <code>(d² + 1)<sup>−3/2</sup></code> of the ambient light: 35% at the edge of the ball, 9% at two radii</td><td><span class="tag i">derived</span></td><td>The view factor of a sphere resting on a plane, under even light from above</td></tr>
 </tbody></table></div>
 
 <h3 id="profile">Profiled at phone size: the paint, not the blends, filled the frame <span class="tag k">known</span></h3>
