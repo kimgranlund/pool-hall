@@ -1,6 +1,6 @@
 // Player 1's record on this device, kept between visits: racks and matches won and lost, best run and break and runs,
-// for each game against each opponent, and the best set of each drill. Every change first reads what is stored, so two
-// tabs add up. Undo takes a shot's part back by its tag, as the profile does (progress.js).
+// for each game against each opponent, and the best set of each drill (not the table of the day). Every change first
+// reads what is stored, so two tabs add up. Undo takes a shot's part back by its tag, as the profile does (progress.js).
 
 import { GAMES, matchOver } from '../rules/index.js';
 import { DRILLS, isLesson } from '../rules/drills.js';
@@ -8,7 +8,7 @@ import { DRILLS, isLesson } from '../rules/drills.js';
 /** @typedef {import('../contracts').MatchState} MatchState */
 /** @typedef {import('../contracts').Seat} Seat */
 /** @typedef {Exclude<import('../contracts').GameKey, 'drill'>} RecordGame */
-/** @typedef {Exclude<import('../contracts').DrillKey, import('../contracts').LessonKey>} RecordDrill */
+/** @typedef {Exclude<import('../contracts').DrillKey, import('../contracts').LessonKey | 'daily'>} RecordDrill  the table of the day is not a set to beat: fewer visits are better */
 /** @typedef {'person' | import('./ai/plan.js').Level} Opponent */
 /** Racks are games in a points game. @typedef {{ won: number, lost: number, matchesWon: number, matchesLost: number, bestRun: number, breakAndRuns: number }} GameLine */
 /** score: the best set's score; best: the longest streak (stop, cut) or run (line-up). @typedef {{ sets: number, score: number, best: number }} DrillLine */
@@ -21,7 +21,7 @@ export const RECORD_VERSION = 1;
 /** @type {readonly Opponent[]} */
 export const OPPONENTS = Object.freeze(['person', 'club', 'strong', 'pro']);
 export const RECORD_GAMES = /** @type {readonly RecordGame[]} */ (Object.freeze(Object.keys(GAMES).filter(g => g !== 'drill')));
-export const RECORD_DRILLS = /** @type {readonly RecordDrill[]} */ (Object.freeze(Object.keys(DRILLS).filter(k => !isLesson(/** @type {any} */ (k)))));
+export const RECORD_DRILLS = /** @type {readonly RecordDrill[]} */ (Object.freeze(Object.keys(DRILLS).filter(k => k !== 'daily' && !isLesson(/** @type {any} */ (k)))));
 
 /** Counts add up over shots; the others keep the highest. */
 const COUNTS = /** @type {const} */ (['won', 'lost', 'matchesWon', 'matchesLost', 'breakAndRuns', 'sets']);
@@ -73,7 +73,7 @@ export function changeOf(before, after, shooter) {
   const ended = before.winner == null && after.winner != null;
   if (after.game === 'drill') {
     const d = after.drill;
-    if (d && ended && !isLesson(d.key)) { c.add.sets = 1; c.high.score = d.score; c.high.best = d.best; }
+    if (d && ended && d.key !== 'daily' && !isLesson(d.key)) { c.add.sets = 1; c.high.score = d.score; c.high.best = d.best; }
     return c;
   }
   const was = before.players[0].stats, now = after.players[0].stats;

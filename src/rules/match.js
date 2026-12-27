@@ -53,8 +53,9 @@ function pocketChoice(st, table) {
 /**
  * A fresh match of `game`, with its rack.
  * @param {GameKey} game @param {RuleCtx} ctx @param {TableInfo} table
- * @param {{ goal?: number, names?: string[], breaker?: Seat, race?: number, drill?: DrillKey }} [opts]
- *   race: racks to win the match (0 open play; default `raceFor(game)`); drill: which drill, when game is 'drill' (default stop shot)
+ * @param {{ goal?: number, names?: string[], breaker?: Seat, race?: number, drill?: DrillKey, day?: string }} [opts]
+ *   race: racks to win the match (0 open play; default `raceFor(game)`); drill: which drill, when game is 'drill' (default stop shot);
+ *   day: which table of the day (YYYY-MM-DD), when the drill is 'daily'. The rules never read the clock
  * @returns {RuleOutcome}
  */
 export function newGame(game, ctx, table, opts = {}) {
@@ -63,7 +64,7 @@ export function newGame(game, ctx, table, opts = {}) {
   const st = {
     game, turn: breaker, breaker, brk: true, inHand: 'kitchen', winner: null, foul: null, msg: '', choice: null, pushAvail: false,
     goal: goalFor(game, opts.goal), race: game === 'drill' ? 0 : opts.race ?? raceFor(game), run: 0, clean: true,
-    drill: game === 'drill' ? newDrill(opts.drill ?? 'stop') : null,
+    drill: game === 'drill' ? newDrill(opts.drill ?? 'stop', opts.day) : null,
     players: [player(opts.names?.[0] || 'Player 1'), player(opts.names?.[1] || 'Player 2')],
   };
   if (!Number.isInteger(st.race) || st.race < 0) throw new Error(`race must be a whole number of racks, 0 for open play: ${opts.race}`);
@@ -82,7 +83,7 @@ export function newGame(game, ctx, table, opts = {}) {
 export function nextRack(prev, ctx, table) {
   const breaker = prev.winner != null ? other(prev.breaker) : 0;
   const names = prev.players.map(p => p.name);
-  const out = newGame(prev.game, ctx, table, { goal: prev.goal, names, breaker, race: prev.race, drill: prev.drill?.key });
+  const out = newGame(prev.game, ctx, table, { goal: prev.goal, names, breaker, race: prev.race, drill: prev.drill?.key, day: prev.drill?.day });
   if (!matchOver(prev)) out.state.players = /** @type {MatchState['players']} */ (prev.players.map(p => ({ ...p, score: 0, fouls: 0, group: null, pocket: null, stats: { ...p.stats } })));
   return out;
 }
@@ -111,7 +112,8 @@ function tally(prev, st, shot, board) {
   if (fouled) me.fouls++;
   if (n) { me.made++; me.pots += n; }
   me.bestRun = Math.max(me.bestRun, run);
-  const stays = !fouled && st.turn === prev.turn && !st.choice;
+  // a new visit can start with the same player shooting: the table of the day has only one
+  const stays = !fouled && st.turn === prev.turn && !st.choice && st.drill?.tries === prev.drill?.tries;
   if (st.winner === prev.turn && !fouled && prev.clean && prev.turn === prev.breaker && st.game !== 'drill') { me.breakAndRuns++; if (!prev.brk) st.msg = `Break and run. ${st.msg}`; }
   st.run = stays && st.winner == null ? run : 0;
   st.clean = prev.clean && stays;

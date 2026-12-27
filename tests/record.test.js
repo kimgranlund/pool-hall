@@ -20,6 +20,7 @@ check('the rack that wins the race wins the match too; a race to 1 is no match',
 check('losing on your own shot is a loss', () => same(changeOf(st(), wonBy(1, 1), 0).add, { lost: 1 }));
 {
   const drill = (/** @type {string} */ key) => ({ key, score: 7, best: 4 });
+  check('a table of the day cleared is not a drill set', () => same(changeOf(st({ game: 'drill', drill: drill('daily') }), st({ game: 'drill', winner: 0, drill: drill('daily') }), 0), { add: {}, high: {} }));
   check('a finished drill set counts; an unfinished one and a lesson do not', () => [
     JSON.stringify(changeOf(st({ game: 'drill', drill: drill('stop') }), st({ game: 'drill', winner: 0, drill: drill('stop') }), 0)) === JSON.stringify({ add: { sets: 1 }, high: { score: 7, best: 4 } })
     && !Object.keys(changeOf(st({ game: 'drill' }), st({ game: 'drill', drill: drill('stop') }), 0).add).length

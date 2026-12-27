@@ -16,6 +16,7 @@ Rules and matches
 - `progress.test.js`: experience points and cue unlocks: each feat, wins and who earns, the saved profile, undo and redo, two tabs, the controller refusing a locked cue, a real jump through the controller.
 - `rules.test.js`: scripted shot records for each game, the foul taxonomy, then real breaks for every game.
 - `match.test.js`: races, match stats, the drills and the first-run lessons, scripted and with real physics.
+- `daily.test.js`: the table of the day: two days pinned to the bit, ten years of fair layouts, each kind of unfair one refused, and the rules for clearing it in visits.
 
 App
 - `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call, lesson feedback, Show me examples and Undo after leaving lessons.

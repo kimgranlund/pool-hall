@@ -11,6 +11,7 @@
   `src/rules/drills.js`) and `cloneBall` (`src/rules/match.js`). The referee reads the event log the physics produced
   and never runs physics itself (`tests/boundaries.test.js` holds the import direction).
 - Randomness comes from the caller's `Rng` (`src/rng.js`), never `Math.random`, so a seeded test replays exactly.
+  The table of the day's layout is the exception: it seeds its own from the date (Decisions).
 - Positions come from the params' table size (`src/rules/layout.js`), so a rack fits any table the physics builds.
 - The call is fixed at the stroke (`buildCall`), from what the cue points at on the resting balls, not from what was
   last drawn. A stale called ball was a real bug (`tests/controller.test.js`, `tests/browser/stale-call.test.js`).
@@ -37,6 +38,18 @@
 - Every foul has one wording, in `FOUL_TEXT`; a game names the `FoulKind`, never its own text.
 - New or rewritten status lines follow the voice in `docs/brand.md`. The foul wording above is not part of that
   rewrite; the rules tests own it.
+
+- The table of the day (`daily`, Kim, 2026-12-26 Pacific) is a drill, not a new game: one player, a set layout, a score. The caller
+  gives the day (`newGame`'s `day`); the rules never read the clock. The layout comes from the date alone, so it needs
+  no server, and `src/rules/daily.js` uses only arithmetic every engine rounds alike (no `Math.hypot`, `sin` or `cos`).
+  Changing that file or `src/rng.js` changes every past and future table; `tests/daily.test.js` pins two days.
+- Its rules, chosen by Claude for a score anyone can read: any ball in any order, nothing called, and every visit starts
+  with ball in hand. Ball in hand after a miss as well as a foul keeps a scratch from being worth more than a miss, and
+  means no visit starts without a shot. What a foul pots is spotted, so it never clears a ball. Shots are not a second
+  score: each visit but the last ends in one shot without a pot, so shots mostly restate the visits.
+- Fair means every ball has a pocket open from the start and none is frozen or hanging (`isFair`). It does not mean every
+  day is as hard as the next. With `tools/ai-daily.js` from 2027-01-01, `strong` took 1 to 4 visits over 10 days (mean
+  2.6) and `club` with twice its stroke error 5 to 19 over 14 days (mean 11.1). No person has played them.
 
 ## Traps
 

@@ -3,7 +3,7 @@
 // put back when the page opens. Undo steps, replays and the game log belong to the visit and are not kept.
 
 import { CLOTHS, DEFAULT_PARAMS, POCKETS } from '../physics/index.js';
-import { GAMES } from '../rules/index.js';
+import { GAMES, isDay } from '../rules/index.js';
 import { DRILLS, isLesson } from '../rules/drills.js';
 import { FOUL_TEXT, IN_HAND_TEXT } from '../rules/outcome.js';
 import { LEVELS } from './ai/plan.js';
@@ -45,8 +45,8 @@ const player = obj(/** @satisfies {Fields<import('../contracts').Player>} */ ({
 /** @type {Is<import('../contracts').DrillState>} */
 const drill = where(obj(/** @satisfies {Fields<import('../contracts').DrillState>} */ ({
   key: keyOf(DRILLS), name: str, tries: num, of: num, score: num, streak: num, best: num, pocket,
-  target: nullable(obj({ x: num, y: num, r: num })), layout: list(tuple(num, num, num)),
-})), d => !isLesson(d.key));
+  target: nullable(obj({ x: num, y: num, r: num })), layout: list(tuple(num, num, num)), day: optional(isDay),
+})), d => !isLesson(d.key) && (d.key === 'daily') === (d.day !== undefined));
 /** @type {Is<import('../contracts').MatchState>} */
 const match = where(obj(/** @satisfies {Fields<import('../contracts').MatchState>} */ ({
   game: keyOf(GAMES), turn: seat, breaker: seat, winner: nullable(seat), brk: bool, pushAvail: bool, clean: bool,
