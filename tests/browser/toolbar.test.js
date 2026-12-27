@@ -75,7 +75,7 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     const broken = await page.locator('.toolbar button.ic:visible').evaluateAll(bs => bs.filter(b => {
       const svg = b.querySelector('svg'), r = svg?.getBoundingClientRect();
       return svg?.ariaHidden !== 'true' || svg.getAttribute('viewBox') !== '0 0 32 32' ||
-        r.width !== 28 || r.height !== 28 || getComputedStyle(svg).strokeWidth !== '2px';
+        r.width !== 24 || r.height !== 24 || getComputedStyle(svg).strokeWidth !== '2px';
     }).map(b => b.id));
     assert.deepEqual(broken, []);
     assert.ok(await page.locator('#replaybtn').evaluate(button => {
@@ -313,6 +313,44 @@ test('score line: potted balls line up with each player\'s text, the same distan
   } finally { await browser.close(); await srv.close(); }
 });
 
+// Kim, 2026-12-27: a 24 px icon in a 40 px round fill in a 44 to 48 px target, and short dividers centred between groups
+// (docs/geometry.md). The fill was the target itself, so a 44 px wide button painted an egg.
+test('toolbar: every fill is a 40 px circle and every divider is 20 px, centred between its groups', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w, h, space, rules] of [[1280, 800, 10, 4], [940, 700, 8, 4], [390, 844, 6, 2], [360, 780, 6, 2], [844, 390, 6, 2], [320, 640, 0, 0]]) {
+      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      await openTable(page, srv.url);
+      const at = `${w}x${h}`;
+      const got = await page.evaluate(() => {
+        const bar = document.querySelector('#gamebar'), down = getComputedStyle(bar).flexDirection === 'column';
+        const shown = [...bar.querySelectorAll('button')].filter(b => b.getClientRects().length);
+        const start = r => down ? r.top : r.left, end = r => down ? r.bottom : r.right;
+        const faces = shown.map(b => {
+          const s = getComputedStyle(b), r = b.getBoundingClientRect();
+          return [r.width - 2*parseFloat(s.paddingLeft), r.height - 2*parseFloat(s.paddingTop), s.borderRadius, s.backgroundClip];
+        });
+        const lines = [...bar.querySelectorAll('.ui-toolbar__group')].filter(g => g.getClientRects().length).flatMap(g => {
+          const s = getComputedStyle(g), r = g.getBoundingClientRect();
+          if (s.backgroundImage === 'none' || s.getPropertyValue('--bar-rule') === 'transparent') return [];
+          // A trailing rule (the aim nudges, inside the More group) sits at the group's far end.
+          const x = s.backgroundPosition.startsWith('100%') ? end(r) - 1 : start(r);
+          const before = Math.max(...shown.map(b => end(b.getBoundingClientRect())).filter(v => v <= x + .5));
+          const after = Math.min(...shown.map(b => start(b.getBoundingClientRect())).filter(v => v >= x + .5));
+          return [{ size: s.backgroundSize, space: after - before, off: Math.abs((before + after)/2 - x - .5) }];
+        });
+        return { down, faces, lines };
+      });
+      for (const [fw, fh, radius, clip] of got.faces)
+        assert.ok(Math.abs(fw - 40) < .1 && Math.abs(fh - 40) < .1 && radius === '50%' && clip === 'content-box', `${at}: fill ${fw}x${fh} ${radius} ${clip}`);
+      assert.equal(got.lines.length, rules, `${at}: dividers`);
+      for (const line of got.lines)
+        assert.ok(line.size === (got.down ? '20px 1px' : '1px 20px') && Math.abs(line.space - space) < .1 && line.off <= .6, `${at}: ${JSON.stringify(line)}`);
+      await page.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});
+
 // Thumb on a phone (docs/geometry.md; Kim, 2026-12-18: an overflow menu): the bar keeps seven buttons of 44 to 48 px and
 // Fine aim, Ask a pro, Keys, Speed, Share and the rack go behind More, a menu of 48 px rows inside the screen. A row closes the menu, but
 // Speed and fine aim step, so they stay open. The wide toolbar shows all actions.
@@ -335,7 +373,7 @@ test('toolbar: the More menu holds seven 48 px rows on a phone; a wide window sh
           css.padding === '4px' && css.borderRadius === '29px' &&
           [...menu.querySelectorAll('button')].every(b => b.matches('.ui-menu__item') && getComputedStyle(b).borderWidth === '0px') &&
           [...menu.querySelectorAll('button')].every(button =>
-            button.scrollWidth <= button.clientWidth && button.querySelector('svg').getBoundingClientRect().width === 28);
+            button.scrollWidth <= button.clientWidth && button.querySelector('svg').getBoundingClientRect().width === 24);
       }), `${w}x${h}: More shows entire labels and keeps the icon slot`);
       const rows = await page.evaluate(ids => ids.map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom, label: getComputedStyle(document.getElementById(id), '::after').content }; }), MORE);
       for (const r of rows) {

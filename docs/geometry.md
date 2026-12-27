@@ -26,7 +26,7 @@ Computed by the ui-geometry calculator (ladder preset): base text n = 17 px, uni
 |---|---|---|---|
 | Control height | in `tokens.json` | `--control-h` (group `size`) | toolbar (landed) |
 | Control inset, text inset | in `tokens.json` | `--control-inset`, `--control-pad` | toolbar (landed: the More menu rows) |
-| Icon | The toolbar uses a 32-unit grid. A 2-unit stroke paints at 1.75 px in the 28 px slot, leaving the speed badge its corner. The small controls have their own sizes in `src/view/icons.js`. | `--icon` | toolbar (landed) |
+| Icon | The toolbar uses a 32-unit grid, painted at half the control height, so a 2-unit stroke is 1.5 px (28 px and 1.75 px until 2026-12-27). The small controls have their own sizes in `src/view/icons.js`. | `--icon` | toolbar (landed) |
 | Toolbar padding, button gap | in `tokens.json` | `--bar-pad`, `--bar-gap` | toolbar (landed) |
 | Control corner | pill | `--radius-pill` (exists) | toolbar |
 | Segmented inner padding | in `tokens.json` (inner buttons 48 − 8 − 2 = 38 px tall, 44 px hit area) | `--seg-pad` | shot panel (landed: the replay speeds) |
@@ -68,6 +68,12 @@ Thumb fits them this way:
   45 px wide on a 390 px phone, never under 44. Under 390 px the nudge pair moves above the bar and the other six are
   48 px. Keys hides there, since the key legend never shows in full bleed. This replaced nine buttons about 39 px wide,
   the width Kim kept on 2026-12-18, when the shared Toolbar landed (#143).
+- Each button nests three sizes: a 24 px icon, a 40 px round fill and a 48 px target. The fill (hover, pressed, focus) is
+  clipped to the button's content box, so it stays a circle when the target narrows to 44 px. Rows in the More menu keep
+  a full-width fill. Kim picked this on 2026-12-27, after the 28 px icons read as big and the fills as uneven.
+- Groups sit 10 px apart, 8 px in the 900 to 980 px window and 6 px on a phone, against 2 px or none between buttons
+  (`--bar-split` is half that space). A 1 px by 20 px divider in `--line` marks the middle. Bars at 355 px or less have
+  no room for either.
 - The bar is 58 px tall (48 + 2 × 4 padding + 2 border); `--bar-h` is computed from the tokens and registered with
   `@property` so it resolves to pixels.
 
