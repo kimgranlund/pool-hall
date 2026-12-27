@@ -11,7 +11,7 @@ import { buildIn, slotFor } from '../cues.js';
 import { previewPaths } from '../preview.js';
 import { pullFor } from './driver.js';
 import { leaveOpts, playOut } from './evaluate.js';
-import { planRun, target } from './geometry.js';
+import { aimPoint, planRun } from './geometry.js';
 import { LEVELS, plan } from './plan.js';
 
 /** @typedef {import('../../contracts').Seat} Seat */
@@ -52,7 +52,7 @@ function nextShots(s, p) {
       const [ux, uy] = l.dir, t = Math.min(ux ? ((ux > 0 ? L - R : R) - o.x)/ux : Infinity, uy ? ((uy > 0 ? W - R : R) - o.y)/uy : Infinity);
       way.push([o.x + ux*t, o.y + uy*t]);
     }
-    way.push(target(s.table.pockets[l.pocket], R));
+    way.push(aimPoint(s.table.pockets[l.pocket], R, o));
     out.push({ ball: l.pot, pocket: l.pocket, from, ghost: l.ghost, way });
   }
   return out;

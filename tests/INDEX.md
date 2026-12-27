@@ -34,6 +34,7 @@ App
 - `advisor.test.js`: Ask a pro (`src/app/ai/advisor.js`): the answer pots the called ball, leaves the stroke alone, and drops when the table changes.
 - `ai.test.js`: the computer player's geometry, search and driver.
 - `ai-shots.test.js`: combinations, two-rail kicks and one-pocket position play, each with a control that turns it off.
+- `ai-hangers.test.js`: a ball hanging in a pocket's jaws: potted when plain, dropped with another ball at every level, in the games where it counts.
 - `ai-safety.test.js`: the computer player plays safe when that is worth more: the zero-sum table value, safeties among the finalists, a hard pot that loses to a safety, leaders judged on fresh strokes and close pot-or-safety calls struck again.
 - `ai-patterns.test.js`: pattern play: where the cue ball can go after a pot, and the shape it leaves on the ball after.
 - `ai-breakouts.test.js`: problem balls in 8-ball: which balls count, the credit for freeing one, and the break-out strokes tried.

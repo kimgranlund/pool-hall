@@ -7,7 +7,7 @@
 // precisely they strike the ball.
 
 import { GAMES, headSpot, placementZone } from '../../rules/index.js';
-import { canReach, clear, comboLines, freshRack, kickAims, opensRack, leave, makeChance, potLines, problemBalls, target } from './geometry.js';
+import { aimPoint, canReach, clear, comboLines, freshRack, hanging, kickAims, opensRack, leave, makeChance, potLines, problemBalls, target } from './geometry.js';
 import { TRI15, slots } from '../../rules/layout.js';
 import { turnValue } from './evaluate.js';
 
@@ -23,20 +23,20 @@ import { turnValue } from './evaluate.js';
 /** @typedef {'club' | 'strong' | 'pro'} Level */
 /**
  * @typedef {{ lines: number, speeds: number[], spins: [number, number][], safeties: number, places: number,
- *   finalists: number, samples: number, deep: boolean, ahead: number, combos: number, kicks2: boolean, moves: number, field: number, breakouts: number,
+ *   finalists: number, samples: number, deep: boolean, ahead: number, combos: number, fans: number, kicks2: boolean, moves: number, field: number, breakouts: number,
  *   sigma: [number, number, number, number] }} LevelDef
  */
 /**
  * What a candidate is, for choosing and for reading the choice back: a pot line's kind (direct, bank, combo), a
  * one-pocket move, a safety (a soft hit, a kick off one or two rails, or the hidden sweep), a break, or the fallback;
- * `p` is the geometric make chance of a pot line.
- * @typedef {{ shot: 'direct' | 'bank' | 'combo' | 'move' | 'safety' | 'kick' | 'kick2' | 'sweep' | 'break' | 'fallback', p?: number, cut?: number, breakout?: boolean }} Tag
+ * `p` is the geometric make chance of a pot line; `fan` names the row of strokes a hanger shot belongs to (`hangerTasks`).
+ * @typedef {{ shot: 'direct' | 'bank' | 'combo' | 'move' | 'safety' | 'kick' | 'kick2' | 'sweep' | 'break' | 'fallback', p?: number, cut?: number, breakout?: boolean, fan?: string }} Tag
  */
 /** @typedef {Task & { tag: Tag }} Cand */
 /** @typedef {Omit<Task, 'noise' | 'refine'> & { value: number, kept: number, kind: string, tag: Tag }} Plan */
 
 /**
- * lines: pot lines tried; combos: two-ball combinations tried; kicks2: two-rail kicks when hidden;
+ * lines: pot lines tried; combos: two-ball combinations tried; fans: legal balls hit all across to drop a ball hanging in a pocket; kicks2: two-rail kicks when hidden;
  * moves: one-pocket shots that send a ball toward your pocket without potting it; field: weight of
  * where the balls lie in one-pocket (see evaluate); ahead: balls planned after the next one, so the pro's 2 is this
  * shot and the three after it. sigma: aim (rad), speed (fraction), tip side
@@ -45,9 +45,9 @@ import { turnValue } from './evaluate.js';
  */
 /** @type {Record<Level, LevelDef>} */
 export const LEVELS = {
-  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, ahead: 1, combos: 0, kicks2: false, moves: 2, field: 12, breakouts: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
-  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, ahead: 1, combos: 2, kicks2: true, moves: 3, field: 12, breakouts: 2, sigma: [0.0016, 0.03, 0.02, 0.02] },
-  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, ahead: 2, combos: 4, kicks2: true, moves: 5, field: 12, breakouts: 3, sigma: [0.0007, 0.02, 0.01, 0.01] },
+  club:   { lines: 4,  speeds: [1],              spins: [[0, 0], [0, 0.35], [0, -0.35]], safeties: 8,  places: 2, finalists: 3, samples: 3, deep: false, ahead: 1, combos: 0, fans: 1, kicks2: false, moves: 2, field: 12, breakouts: 0, sigma: [0.0040, 0.06, 0.04, 0.04] },
+  strong: { lines: 7,  speeds: [0.75, 1.25],     spins: [[0, 0], [0, 0.4], [0, -0.4], [0.3, 0.1], [-0.3, 0.1]], safeties: 24, places: 3, finalists: 6, samples: 6, deep: false, ahead: 1, combos: 2, fans: 2, kicks2: true, moves: 3, field: 12, breakouts: 2, sigma: [0.0016, 0.03, 0.02, 0.02] },
+  pro:    { lines: 10, speeds: [0.65, 1, 1.45],  spins: [[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.15], [-0.3, 0.15], [0.3, -0.3], [-0.3, -0.3]], safeties: 40, places: 4, finalists: 8, samples: 8, deep: false, ahead: 2, combos: 4, fans: 3, kicks2: true, moves: 5, field: 12, breakouts: 3, sigma: [0.0007, 0.02, 0.01, 0.01] },
 };
 const MAX_V = 6, HARD_BREAK = ['eight', 'nine', 'ten', 'bank'];
 /** Safety strokes tried on each reachable legal ball: hit fractions (of a full ball, + to the left) and cue speeds (m/s). */
@@ -91,7 +91,7 @@ function placements(s, L) {
     const o = others.find(b => b.id === id); if (!o) continue;
     for (const pk of s.table.pockets) {
       if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
-      const [tx, ty] = target(pk, R), e = Math.hypot(tx - o.x, ty - o.y);
+      const [tx, ty] = aimPoint(pk, R, o), e = Math.hypot(tx - o.x, ty - o.y);
       if (opt.directs === false || !clear(s.balls, R, o.x, o.y, tx, ty, [0, o.id])) continue;
       const ux = (tx - o.x)/e, uy = (ty - o.y)/e;
       for (const dist of [0.22, 0.45]) for (const ang of [0, 0.25, -0.25]) {
@@ -209,6 +209,48 @@ function moveTasks(s, L, place, balls) {
   return out.slice(0, L.moves).map(c => c.t);
 }
 
+/** Hanger shots: hit fractions of a full ball, side to side, and cue speeds (m/s). */
+const FAN = Array.from({ length: 13 }, (_, i) => (i - 6)*0.15), FAN_SPEEDS = [1.2, 1.8, 2.6];
+/** How far (m) a legal ball may lie from a hanging ball for a shot off it. */
+const FAN_NEAR = 0.6;
+/**
+ * Shots that drop a ball hanging in a pocket's jaws, for that ball in that pocket. Almost any touch drops one, so the ways in are many and
+ * few are straight lines: the first ball off a cushion into it, or the cue ball glancing on into it. So each legal ball near
+ * it, or the hanging ball itself when it is legal, is hit all across at a few speeds, and the physics finds which work.
+ * @param {AiState} s @param {LevelDef} L @param {[number, number] | null} place @param {BallState[]} balls @returns {Cand[]}
+ */
+export function hangerTasks(s, L, place, balls) {
+  const { R } = s.params, g = GAMES[s.match.game], me = s.match.turn, opt = gameOpts(s); if (opt.directs === false) return [];   // bank pool: a hanger dropped straight in does not count
+  const cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), legal = g.legalFirst(s.match, balls);
+  const shared = legal.join() === g.legalFirst({ ...s.match, turn: me === 0 ? 1 : 0 }, balls).join();   // balls belong to nobody: any that drops helps
+  /** @type {{ o: BallState, h: BallState, pocket: number, d: number }[]} */ const pairs = [];
+  for (const h of balls) {
+    if (!h.on || h.id === 0 || !(shared || legal.includes(h.id))) continue;
+    const pk = s.table.pockets.find(p => hanging(p, R, h)); if (!pk || (opt.pockets && !opt.pockets.includes(pk.i))) continue;
+    for (const o of balls) {
+      const d = Math.hypot(o.x - h.x, o.y - h.y);
+      if (o.on && legal.includes(o.id) && d < FAN_NEAR && canReach(s.params, balls, cue.x, cue.y, o)) pairs.push({ o, h, pocket: pk.i, d });
+    }
+  }
+  pairs.sort((a, b) => a.d - b.d);
+  return pairs.slice(0, place ? Math.min(1, L.fans) : L.fans).flatMap(({ o, h, pocket }) => {
+    const l = Math.hypot(o.x - cue.x, o.y - cue.y), base = Math.atan2(o.y - cue.y, o.x - cue.x);
+    return FAN_SPEEDS.flatMap(V => FAN.map(f => /** @type {Cand} */ ({
+      place, phi: base + Math.asin(Math.max(-1, Math.min(1, f*2*R/l))), theta: 0, a: 0, b: 0, V, picks: { ball: h.id, pocket }, refine: null, noise: [], field: L.field,
+      tag: { shot: o === h ? 'direct' : 'combo', fan: `${place} ${o.id} ${h.id} ${V}` },
+    })));
+  });
+}
+
+/**
+ * Rank a hanger shot with the strokes a little fuller and thinner than it (half its own score, a quarter each side), so
+ * the finalists come from the middle of a run of strokes that work, not its edge. @param {Cand[]} tasks @param {TaskResult[]} first @returns {TaskResult[]}
+ */
+export function steadied(tasks, first) {
+  const at = (/** @type {number} */ i, /** @type {number} */ j) => tasks[j]?.tag.fan === tasks[i].tag.fan ? first[j].mean : 0;
+  return first.map((r, i) => tasks[i].tag.fan ? { ...r, mean: Math.min(r.mean, (2*r.mean + at(i, i - 1) + at(i, i + 1))/4) } : r);
+}
+
 /** Safeties: soft hits on legal balls at several fractions, and one-rail kicks. @param {AiState} s @param {LevelDef} L @param {[number, number] | null} place @param {BallState[]} balls */
 function safetyTasks(s, L, place, balls) {
   const { R } = s.params, cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), legal = GAMES[s.match.game].legalFirst(s.match, balls);
@@ -287,7 +329,7 @@ export function onePocketBreak(s, L) {
  * a pot's make rate (before, a move had to beat the best safety by `MARGIN` and almost never did).
  * @param {Cand} t
  */
-export const kindOf = t => t.tag.shot === 'move' ? 'safety' : t.refine ? 'pot' : t.V >= 8 || t.tag.shot === 'break' ? 'break' : 'safety';
+export const kindOf = t => t.tag.shot === 'move' ? 'safety' : t.refine || t.tag.fan ? 'pot' : t.V >= 8 || t.tag.shot === 'break' ? 'break' : 'safety';
 
 /** Cue ball where a task puts it. @param {AiState} s @param {[number, number] | null} place */
 function withCue(s, place) {
@@ -306,7 +348,7 @@ export async function plan(s, level, evalBatch, rng) {
   if (m.brk && HARD_BREAK.includes(m.game)) tasks = breakTasks(s);
   else {
     const places = inHand ? placements(s, L) : [null];
-    tasks = places.flatMap(p => { const b = withCue(s, p); return [...potTasks(s, L, p, b), ...safetyTasks(s, L, p, b)]; });
+    tasks = places.flatMap(p => { const b = withCue(s, p); return [...potTasks(s, L, p, b), ...hangerTasks(s, L, p, b), ...safetyTasks(s, L, p, b)]; });
     if (m.brk) tasks = tasks.filter(t => t.V < 3);
     if (m.brk && m.game === 'onepocket') tasks.push(...onePocketBreak(s, L));   // the soft breaks stay in the running
   }
@@ -315,7 +357,7 @@ export async function plan(s, level, evalBatch, rng) {
     tasks = [{ place: null, phi: Math.atan2(o.y - c.y, o.x - c.x), theta: 0, a: 0, b: 0, V: 2.5, picks: { ball: id ?? null, pocket: null }, refine: null, noise: [], tag: { shot: 'fallback' } }];
   }
   for (const t of tasks) t.ahead = L.ahead;
-  const first = await evalBatch(s, tasks);
+  const first = steadied(tasks, await evalBatch(s, tasks));
   const order = finalists(tasks, first, Math.max(1, L.finalists));
   /** @type {Plan[]} */ let best = [];
   const fin = order.map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(planSigma(L, tasks[i].V), L.samples, rng) }));
@@ -385,7 +427,7 @@ const isPot = (/** @type {Cand} */ t) => t.tag.shot === 'direct' || t.tag.shot =
  */
 export function finalists(tasks, first, n) {
   const order = first.map((r, i) => i).sort((i, j) => first[j].mean - first[i].mean);
-  const line = (/** @type {Cand} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.place}${t.tag.breakout ? ' breakout' : ''}`;   // break-outs keep their own two places
+  const line = (/** @type {Cand} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.place}${t.tag.breakout ? ' breakout' : t.tag.fan ? ' fan' : ''}`;   // break-outs and hanger shots keep their own two places
   /** @type {number[]} */ const out = [], per = /** @type {Map<string, number>} */ (new Map());
   const safes = order.filter(i => !isPot(tasks[i])).slice(0, Math.round(n*SAFE_SHARE));
   for (const i of order) {
@@ -400,7 +442,7 @@ export function finalists(tasks, first, n) {
 }
 
 /** The next shot's search, narrow and exact, used to look one shot ahead. @type {LevelDef} */
-const NEXT = { lines: 3, speeds: [1], spins: [[0, 0], [0, 0.4], [0, -0.4]], safeties: 0, places: 0, finalists: 0, samples: 0, deep: false, ahead: 1, combos: 0, kicks2: false, moves: 0, field: 0, breakouts: 0, sigma: [0, 0, 0, 0] };
+const NEXT = { lines: 3, speeds: [1], spins: [[0, 0], [0, 0.4], [0, -0.4]], safeties: 0, places: 0, finalists: 0, samples: 0, deep: false, ahead: 1, combos: 0, fans: 0, kicks2: false, moves: 0, field: 0, breakouts: 0, sigma: [0, 0, 0, 0] };
 
 /**
  * Look one shot ahead: where a finalist keeps the table, replace the geometric guess at the

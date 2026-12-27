@@ -202,6 +202,20 @@
   20 games: under the planning error the soft breaks scored higher, and it stays in the search for the table to decide. Not handled: the score (a ball near a player who needs one more is valued as at
   0 to 7), and which pocket to choose (always the first).
 
+- A ball hanging in a pocket is dropped however it can be, at every level (`hangerTasks` in `src/app/ai/plan.js`, Kim, 2026-12-27:
+  "the computer player did not take this 9-ball combo"). Two gaps. A hanger can lie past the point a ball is aimed at
+  (`target`, 0.4R inside the mouth), so its pot line pointed back out of the pocket and it was never listed, not even alone;
+  it is aimed at the hole now (`aimPoint`), in the leave too. And on Kim's table the strokes that work send the 7 off the
+  cushion into the 9 or the cue ball off the 7 into it, which no straight line proposes: pro's safeties sank the 9 ten times and
+  `lucky` rightly gave them nothing, since none was played for it. So the nearest legal balls within `FAN_NEAR` are hit all across, called for the hanger, and the
+  physics judges. Neighbouring strokes steady the ranking (`steadied`): struck exactly, the edge of a run of working
+  strokes scores the same as its middle, and Club, with three finalists, took the edge. Measured on random 9-ball tables,
+  old against new, struck with each level's own error: with the 9 hanging and the 7 near it, racks won on the stroke 3%
+  to 74% (club, 30 tables), 12% to 91% (strong, 24), 21% to 98% (pro, 16); with the ball on hanging, turns kept 16% to 92%,
+  10% to 95% and 7% to 100%. On 20 tables with no hanger, strong changed 3 shots and scored the same. It adds 0.3 to
+  0.8 s of thinking on one thread, only with a hanger to play. `FAN`, `FAN_SPEEDS` and `FAN_NEAR` are chosen, not sourced. Not
+  handled: a hanger more than one ball away, spin on these strokes, and a hanger reached off a cushion first.
+
 - Ask a pro (`src/app/ai/advisor.js`, Kim, 2026-12-25) shows a shot and never plays or sets it: the player keeps their own aim,
   spin, power and call, so the shot stays theirs. It is the `pro` level's plan, struck exactly, from the player's own
   cue. After a pot it also gives the next three (`next`, `planRun` in geometry.js; Kim, 2026-12-24 Pacific: "does not consider
