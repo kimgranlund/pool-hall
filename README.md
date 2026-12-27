@@ -48,7 +48,7 @@ npm ci                 TypeScript (type check only) and Playwright (browser test
 npm run check          tsc --checkJs, strict, over src/
 npm test               every tests/*.test.js, headless (no browser)
 npm run test:browser   every tests/browser/*.test.js in Chromium (doc.html, Validation, says what they cover)
-npm run docs           recompute the figures and check counts in doc.html
+npm run docs           recompute the figures in doc.html
 npm run verify         check + test + fail if doc.html, vocabulary.json, the folder indexes or the paths AGENTS.md, rules, skills and folder docs name disagree with the code
 ```
 
