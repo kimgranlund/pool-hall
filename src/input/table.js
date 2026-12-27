@@ -3,7 +3,7 @@
 //   drag: aim (once the pointer has moved DRAG_PX with a mouse, TAP_PX with a finger, the aim turns by as much as the pointer
 //         turns around the cue ball, at most AIM_CAP per pixel; the cue never points at the pointer, and a click on bare cloth leaves the aim alone)
 //         Shift: one tenth. A finger in the full-bleed phone layout drives the lever instead: the same turn, at a rate set
-//         by its distance from the cue ball (leverTurn), finer the farther out
+//         by its distance from the cue ball (leverTurn), finer the farther out, and much faster in a quick swipe
 //         two fingers dragged together: the finest aim, at one rate everywhere (pairTurn), by the point midway between them
 //   Cmd+Shift (Ctrl+Shift) drag: tip offset (english, follow, draw)     V held + drag: cue elevation (Shift: a tenth)
 //   Cmd (Mac) / Ctrl drag: the distance from the press, any direction, loads power; release to shoot (Shift during the drag: a tenth);
@@ -14,14 +14,14 @@
 //   drag the cue ball with ball in hand: place it (it moves once the pointer has really moved, so a tap on it is still a tap)
 
 import { dropCue, markAt, setPlacement } from './controls.js';
-import { CUE_GRAB_PX, ELEV_PX, FINE, SPIN_PX, aimRotate, aimTurn, armPx, leverTurn, pairTurn, modsOf, onCueStick, pullDelta, radialPull, screenToWorldStep } from './gestures.js';
+import { CUE_GRAB_PX, ELEV_PX, FINE, SPIN_PX, aimRotate, aimTurn, armPx, leverTurn, pairTurn, modsOf, onCueStick, pullDelta, radialPull, screenToWorldStep, swipeSpeed } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').InputView} InputView */
 /** @typedef {import('./index.js').Shared} Shared */
 
 /**
- * @typedef {({ kind: 'aim', phi: number, at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, arm: number, lever: boolean, pair?: number }
+ * @typedef {({ kind: 'aim', phi: number, at: [number, number], sx: number, sy: number, px: number, py: number, armed: boolean, arm: number, lever: boolean, speed: number, t: number, pair?: number }
  *   | { kind: 'power', at: [number, number], before: number, r: number, sx: number, sy: number, armed: boolean, line: boolean }
  *   | { kind: 'spin' | 'angle', px: number, py: number }
  *   | { kind: 'place', at: [number, number], sx: number, sy: number, arm: number, moving: boolean }) & { id: number }} Drag   id: the pointer that drives it; `pair` is the second finger of a fine aim, and any other finger is ignored
@@ -40,7 +40,7 @@ export function bindTable(tableEl, c, view, sh) {
     if (!drag || drag.id === e.pointerId || c.model().mode !== 'aim' || !(drag.kind === 'aim' ? drag.pair == null : drag.kind === 'power' ? !drag.armed && drag.line : drag.kind === 'place' && !drag.moving && !tableEl.hasAttribute('data-placing'))) return;
     const mid = midway(drag.id, e.pointerId); if (!mid) return;
     e.preventDefault();
-    drag = { kind: 'aim', phi: drag.kind === 'aim' ? drag.phi : c.model().stroke.phi, at: view.toWorld(mid.x, mid.y), sx: mid.x, sy: mid.y, px: mid.x, py: mid.y, armed: false, arm: armPx(e.pointerType), lever: false, id: drag.id, pair: e.pointerId };
+    drag = { kind: 'aim', phi: drag.kind === 'aim' ? drag.phi : c.model().stroke.phi, at: view.toWorld(mid.x, mid.y), sx: mid.x, sy: mid.y, px: mid.x, py: mid.y, armed: false, arm: armPx(e.pointerType), lever: false, speed: 0, t: 0, id: drag.id, pair: e.pointerId };
   };
   /** @param {PointerEvent} e @returns {[number, number]} */
   const world = e => view.toWorld(e.clientX, e.clientY);
@@ -102,7 +102,7 @@ export function bindTable(tableEl, c, view, sh) {
     // a ball tap instead selects the target in controls.js)
     if (fine) sh.acted();
     const lever = e.pointerType !== 'mouse' && !!tableEl.closest('.game')?.hasAttribute('data-bleed');
-    drag = { kind: 'aim', phi: m.stroke.phi, at: p, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, armed: fine, arm: armPx(e.pointerType), lever, id };
+    drag = { kind: 'aim', phi: m.stroke.phi, at: p, sx: e.clientX, sy: e.clientY, px: e.clientX, py: e.clientY, armed: fine, arm: armPx(e.pointerType), lever, speed: 0, t: e.timeStamp, id };
   });
 
   tableEl.addEventListener('pointermove', e => {
@@ -133,6 +133,7 @@ export function bindTable(tableEl, c, view, sh) {
       case 'aim': {
         const cue = c.cuePos(), p = world(e); if (!cue) break;
         let travel = Math.hypot(e.clientX - drag.px, e.clientY - drag.py); drag.px = e.clientX; drag.py = e.clientY;
+        drag.speed = swipeSpeed(drag.speed, travel, e.timeStamp - drag.t); drag.t = e.timeStamp;
         if (!drag.armed) {
           if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < drag.arm) break;   // still a click
           drag.armed = true; sh.acted();
@@ -140,7 +141,7 @@ export function bindTable(tableEl, c, view, sh) {
         }
         if (drag.lever) {
           const q = view.toWorld(e.clientX + 1, e.clientY), perPx = Math.hypot(q[0] - p[0], q[1] - p[1]);
-          c.nudgeAim(leverTurn(aimTurn(cue, drag.at, p, fine), Math.hypot(p[0] - cue[0], p[1] - cue[1])/perPx));
+          c.nudgeAim(leverTurn(aimTurn(cue, drag.at, p, fine), Math.hypot(p[0] - cue[0], p[1] - cue[1])/perPx, drag.speed));
         } else c.nudgeAim(aimRotate(cue, drag.at, p, travel, fine));
         drag.at = p; break;
       }

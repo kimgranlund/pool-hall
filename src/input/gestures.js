@@ -167,11 +167,23 @@ export const BALL_TAP_PX = 12;
 export const LEVER_MAX = 0.2*Math.PI/180, LEVER_MIN = 0.02*Math.PI/180, LEVER_K = 6*Math.PI/180;
 /** @param {number} distPx the finger's distance from the cue ball, points @returns {number} radians a point */
 export const leverRate = distPx => Math.max(LEVER_MIN, Math.min(LEVER_MAX, LEVER_K/Math.max(distPx, 1)));
+/** A quick swipe turns the aim a long way (Kim, 27 Dec 2026: slow when the angle changes a lot). Up to SWIPE_SLOW points a
+ *  second the lever is untouched; from there the rate climbs to SWIPE_RATE a point at SWIPE_FAST, the same at every distance,
+ *  so a 180 point swipe is a quarter turn. Slowing down brings the lever back. Starting values, to judge on a phone. */
+export const SWIPE_SLOW = 150, SWIPE_FAST = 900, SWIPE_RATE = 0.5*Math.PI/180;
+/** The finger's speed settles over this long, ms, so one uneven move does not jerk the aim. */
+export const SWIPE_SETTLE_MS = 30;
+/** The finger's smoothed speed after a move. @param {number} speed before, points a second @param {number} travelPx @param {number} ms since the last move @returns {number} */
+export const swipeSpeed = (speed, travelPx, ms) => ms > 0 ? speed + (travelPx*1000/ms - speed)*(1 - Math.exp(-ms/SWIPE_SETTLE_MS)) : speed;
 /**
  * The lever's turn for one move: the pointer's turn around the cue ball (aimTurn), as points along its arc, at the lever's
- * rate for that distance. @param {number} turn radians, from aimTurn @param {number} distPx @returns {number} radians
+ * rate for that distance, or faster for a swipe.
+ * @param {number} turn radians, from aimTurn @param {number} distPx @param {number} [speed] points a second @returns {number} radians
  */
-export const leverTurn = (turn, distPx) => turn*distPx*leverRate(distPx);
+export const leverTurn = (turn, distPx, speed = 0) => {
+  const s = Math.max(0, Math.min(1, (speed - SWIPE_SLOW)/(SWIPE_FAST - SWIPE_SLOW))), rate = leverRate(distPx);
+  return turn*distPx*(rate + (SWIPE_RATE - rate)*s*s*(3 - 2*s));
+};
 /** Two fingers dragged together: the finest aim, one rate at every distance (radians a point along the turn around the cue
  *  ball), half the lever's finest. A 100 point drag turns the aim 1°. A starting value, to judge on a phone. */
 export const PAIR_RATE = 0.01*Math.PI/180;
