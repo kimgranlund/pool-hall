@@ -7,9 +7,10 @@ import { CUE_BUILDS, DEFAULT_LOADOUTS, JUMP_ELEVATION, UNLOCK_ORDER, loadoutUnlo
 import { FEATS, GAP_CAP_S, PROFILE_KEY, XP, createProgress, featsOf, newProfile, nextUnlock, noCounts, parseProfile, shotCounts, xpOf } from '../src/app/progress.js';
 import { seeded } from '../src/rng.js';
 import { P, check } from './helpers.js';
-import { shot } from './builders.js';
+import { must, playOut, shot } from './builders.js';
 
-/** @import { ShotRecord } from '../src/contracts' */
+/** @import { MatchState, Seat, ShotRecord } from '../src/contracts' */
+/** @import { Controller } from '../src/app/controller.js' */
 /** @import { ShotFacts } from '../src/app/progress.js' */
 
 /** One shot's facts: a legal hit on the called 3, with the given facts and record fields changed.
@@ -22,10 +23,10 @@ const same = (/** @type {readonly string[]} */ a, /** @type {readonly string[]} 
 // --- the cues' unlock data
 check('unlocks: every cue has a whole, non-negative unlockXp', () => [Object.values(CUE_BUILDS).every(c => Number.isInteger(c.unlockXp) && c.unlockXp >= 0)]);
 check('unlocks: both starting racks are open from the start', () => [DEFAULT_LOADOUTS.every(l => loadoutUnlocked(l, 0))]);
-check('unlocks: each slot has an open cue at 0 XP, and some cues are locked', () => [['break', 'jump', 'game', 'straight'].every(k => Object.values(CUE_BUILDS).some(c => c.slots.includes(k) && c.unlockXp === 0)) && UNLOCK_ORDER.length >= 5, String(UNLOCK_ORDER.length)]);
+check('unlocks: each slot has an open cue at 0 XP, and some cues are locked', () => [/** @type {const} */ (['break', 'jump', 'game', 'straight']).every(k => Object.values(CUE_BUILDS).some(c => c.slots.includes(k) && c.unlockXp === 0)) && UNLOCK_ORDER.length >= 5, String(UNLOCK_ORDER.length)]);
 check('unlocks: the unlock order is by points', () => [UNLOCK_ORDER.every((c, i) => i === 0 || UNLOCK_ORDER[i - 1].unlockXp <= c.unlockXp)]);
 check('unlocks: nextUnlock names the cheapest locked cue, then null past the last', () => {
-  const n0 = nextUnlock(0), last = UNLOCK_ORDER.at(-1).unlockXp;
+  const n0 = nextUnlock(0), last = must(UNLOCK_ORDER.at(-1)).unlockXp;
   return [n0?.at === UNLOCK_ORDER[0].unlockXp && nextUnlock(last) === null, JSON.stringify(n0)];
 });
 
@@ -59,10 +60,10 @@ check('feats: every feat has a weight', () => [FEATS.every(f => XP.feat[f] > 0)]
 
 // --- wins, and who earns
 const ctx = { params: P, rng: seeded(7) }, table = PP.buildTable(P);
-const st = (o = {}) => ({ ...RU.newGame('nine', ctx, table, { race: 3 }).state, brk: false, ...o });
-const won = (seat, o = {}) => { const s = st(o); s.winner = seat; s.players[seat].racks = o.racks ?? 1; return s; };
+const st = (/** @type {Partial<MatchState>} */ o = {}) => ({ ...RU.newGame('nine', ctx, table, { race: 3 }).state, brk: false, ...o });
+const won = (/** @type {Seat} */ seat, racks = 1, /** @type {Partial<MatchState>} */ o = {}) => { const s = st(o); s.winner = seat; s.players[seat].racks = racks; return s; };
 check('wins: a rack won by a player counts', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0) }); return [d.racks === 1 && d.matches === 0]; });
-check('wins: the rack that wins the race counts the match too', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0, { racks: 3 }) }); return [d.racks === 1 && d.matches === 1]; });
+check('wins: the rack that wins the race counts the match too', () => { const d = shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: won(0, 3) }); return [d.racks === 1 && d.matches === 1]; });
 check('wins: a break and run counts on top', () => {
   const a = won(0); a.players[0].stats = { ...a.players[0].stats, breakAndRuns: 1 };
   return [shotCounts({ facts: facts(), shooter: 0, earning: BOTH, before: st(), after: a }).breakAndRuns === 1];
@@ -73,7 +74,7 @@ check('wins: the computer seat earns nothing, its feats included', () => {
   const d = shotCounts({ facts: facts({}, { kick: true }), shooter: 1, earning: P1, before: st(), after: won(1) });
   return [xpOf(d) === 0, JSON.stringify(d)];
 });
-check('drills earn no feats and no wins: a miss is no foul and a layout can be set again (review of PR 57)', () => { const d = shotCounts({ facts: facts({ slot: 'jump', aimHit: 4 }, { kick: true, pots: [{ id: 3, pocket: 2 }], hist: { 3: { cushions: 1, kissed: false } } }), shooter: 0, earning: BOTH, before: st({ game: 'drill' }), after: won(0, { game: 'drill' }) }); return [xpOf(d) === 0, JSON.stringify(d)]; });
+check('drills earn no feats and no wins: a miss is no foul and a layout can be set again (review of PR 57)', () => { const d = shotCounts({ facts: facts({ slot: 'jump', aimHit: 4 }, { kick: true, pots: [{ id: 3, pocket: 2 }], hist: { 3: { cushions: 1, kissed: false } } }), shooter: 0, earning: BOTH, before: st({ game: 'drill' }), after: won(0, 1, { game: 'drill' }) }); return [xpOf(d) === 0, JSON.stringify(d)]; });
 
 // --- the saved profile
 check('profile: a saved profile reads back as it was', () => {
@@ -90,7 +91,7 @@ check('profile: a rack naming a cue that no longer exists is dropped, the counts
 });
 
 /** A Storage stand-in. */
-const memStore = () => { const m = new Map(); return { m, getItem: k => m.get(k) ?? null, setItem: (k, v) => { m.set(k, v); } }; };
+const memStore = () => { const m = new Map(); return { m, getItem: (/** @type {string} */ k) => m.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { m.set(k, v); } }; };
 check('progress: each shot is saved, and a new session reads it back', () => {
   const s = memStore(), p = createProgress({ storage: s, now: () => 0 });
   p.shot(1, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
@@ -99,7 +100,7 @@ check('progress: each shot is saved, and a new session reads it back', () => {
 });
 check('progress: time at the table is the gap between strokes, each gap capped', () => {
   let t = 0; const p = createProgress({ now: () => t });
-  const go = (tag, at) => { t = at; p.shot(tag, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() }); };
+  const go = (/** @type {number} */ tag, /** @type {number} */ at) => { t = at; p.shot(tag, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() }); };
   go(1, 0); go(2, 30_000); go(3, 30_000 + 10*60_000);
   return [p.counts().seconds === 30 + GAP_CAP_S, String(p.counts().seconds)];
 });
@@ -111,7 +112,7 @@ check('progress: undo takes a shot\'s points back, redo gives them again, once',
 });
 check('progress: a shot tag counts once', () => { const p = createProgress(); p.shot(1, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() }); try { p.shot(1, { facts: facts(), shooter: 0, earning: BOTH, before: st(), after: st() }); return [false]; } catch { return [true]; } });
 check('progress: storage that throws keeps the profile in memory and warns', () => {
-  const warned = []; const s = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  /** @type {string[]} */ const warned = []; const s = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
   const p = createProgress({ storage: s, warn: m => warned.push(m) });
   p.shot(1, { facts: facts({}, { kick: true }), shooter: 0, earning: BOTH, before: st(), after: st() });
   return [p.xp() === XP.feat.kick && warned.length === 2, warned.join('; ')];
@@ -125,15 +126,29 @@ check('progress: crossing a threshold names the cue unlocked, once', () => {
 });
 
 // --- the controller with a profile
-const play = c => { let n = 0; while (c.model().mode === 'run' && n++ < 20000) c.tick(1/60); };
+/** A profile that also keeps what the controller told it about each shot. @param {Parameters<typeof createProgress>[0]} [opts] */
+const spied = opts => {
+  const p = createProgress({ now: () => 0, ...opts });
+  /** @type {{ t: number, o: Parameters<typeof p.shot>[1] }[]} */ const seen = [];
+  /** @type {typeof p} */ const spy = { ...p, shot: (t, o) => { seen.push({ t, o }); return p.shot(t, o); } };
+  return { p, seen, spy };
+};
+/** Only the cue ball, the 1 and the 2 on the table, after the break: the cue ball on the long string at `x`, the others
+ * at [x, distance off the string]. @param {Controller} c @param {number} x @param {[number, number]} one @param {[number, number]} two */
+const layThree = (c, x, one, two) => {
+  const s = c.snapshot(), at = [[x, 0], one, two];
+  const balls = s.balls.filter(b => b.id in at);
+  for (const b of balls) Object.assign(b, { on: true, x: at[b.id][0], y: P.W/2 + at[b.id][1], vx: 0, vy: 0, vz: 0, z: 0, wx: 0, wy: 0, wz: 0, pocket: null });
+  c.restore({ ...s, balls, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } });
+};
 check('controller: a locked cue cannot go in the rack, an open one can', () => {
-  const c = createController({ game: 'nine', seed: 2, progress: createProgress() }), locked = UNLOCK_ORDER.find(b => b.slots.includes('game'));
+  const c = createController({ game: 'nine', seed: 2, progress: createProgress() }), locked = must(UNLOCK_ORDER.find(b => b.slots.includes('game')));
   let refused = false; try { c.setCueSlot(0, 'game', locked.id); } catch (e) { refused = /unlocks at/.test(String(e)); }
   c.setCueSlot(0, 'game', 'pl-house');
   return [refused && c.model().loadouts[0].game === 'pl-house' && c.model().xp?.xp === 0, locked.id];
 });
 check('controller: setLoadouts refuses a rack with a locked cue', () => {
-  const c = createController({ game: 'nine', seed: 2, progress: createProgress() }), locked = UNLOCK_ORDER.find(b => b.slots.includes('break'));
+  const c = createController({ game: 'nine', seed: 2, progress: createProgress() }), locked = must(UNLOCK_ORDER.find(b => b.slots.includes('break')));
   try { c.setLoadouts([{ ...DEFAULT_LOADOUTS[0], break: locked.id }, DEFAULT_LOADOUTS[1]]); return [false, 'accepted']; } catch { return [c.model().loadouts[0].break === DEFAULT_LOADOUTS[0].break]; }
 });
 check('controller: a rack set is saved in the profile', () => {
@@ -142,54 +157,53 @@ check('controller: a rack set is saved in the profile', () => {
   return [p.loadouts()?.[1].game === 'pl-house'];
 });
 check('controller: without a profile every cue is open and model.xp is null', () => {
-  const c = createController({ game: 'nine', seed: 2 }); c.setCueSlot(0, 'game', UNLOCK_ORDER.at(-1).id);
+  const c = createController({ game: 'nine', seed: 2 }); c.setCueSlot(0, 'game', must(UNLOCK_ORDER.at(-1)).id);
   return [c.model().xp === null];
 });
 { // a real shot through the controller: counted at rest, taken back by undo, given again by redo
-  const seen = [];
-  const p = createProgress({ now: () => 0 }), spy = { ...p, shot: (t, o) => { seen.push({ t, o }); return p.shot(t, o); } };
+  const { seen, spy } = spied();
   const c = createController({ game: 'nine', seed: 5, progress: spy });
-  c.setAim(0); c.setTip(0.3, 0); c.setPower(0.6); c.fire(); play(c);
+  c.setAim(0); c.setTip(0.3, 0); c.setPower(0.6); c.fire(); playOut(c);
   const at = seen[0];
   check('controller: the profile gets the shot at rest, with its tag, record, the spin as played and both states', () => [seen.length === 1 && at.t === 1 && at.o.facts.a === 0.3 && at.o.facts.slot === 'break' && at.o.before.brk && !at.o.after.brk && at.o.facts.record.brk, JSON.stringify({ n: seen.length, a: at?.o.facts.a, slot: at?.o.facts.slot })]);
   // make the shot count for something, then check undo and redo move it
   const p2 = createProgress({ now: () => 0 }), c2 = createController({ game: 'nine', seed: 5, progress: { ...p2, shot: (t, o) => p2.shot(t, { ...o, after: won(0) }) } });
-  c2.setAim(0); c2.setPower(0.6); c2.fire(); play(c2);
+  c2.setAim(0); c2.setPower(0.6); c2.fire(); playOut(c2);
   const x1 = p2.xp(); c2.undo(); const x0 = p2.xp(); c2.redo(); const x2 = p2.xp(); c2.undo(); c2.undo();
   check('controller: undo takes the shot\'s points back and redo gives them again', () => [x1 === XP.rack && x0 === 0 && x2 === x1 && p2.xp() === 0, `${x1} ${x0} ${x2} ${p2.xp()}`]);
 }
 
 // --- review of PR 57
 { // who earns is taken at the stroke: switching Player 2 while the balls roll moves nothing
-  let p2human = false; const seen = [];
-  const p = createProgress({ now: () => 0, earns: s => s === 0 || p2human });
-  const c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => { seen.push(o.earning); return p.shot(t, o); } } });
-  c.setAim(0); c.setPower(0.6); c.fire(); p2human = true; play(c);
-  check('earning: fixed when the stroke is played, not when the balls stop', () => [JSON.stringify(seen[0]) === '[true,false]', JSON.stringify(seen[0])]);
+  let p2human = false;
+  const { seen, spy } = spied({ earns: s => s === 0 || p2human });
+  const c = createController({ game: 'nine', seed: 5, progress: spy });
+  c.setAim(0); c.setPower(0.6); c.fire(); p2human = true; playOut(c);
+  check('earning: fixed when the stroke is played, not when the balls stop', () => [JSON.stringify(seen[0].o.earning) === '[true,false]', JSON.stringify(seen[0].o.earning)]);
 }
 { // a cue unlocked by a shot leaves the rack when undo takes those points back, and a saved rack is checked on load
   const first = UNLOCK_ORDER[0], slot = first.slots[0];
   const p = createProgress({ now: () => 0 });
   const c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => p.shot(t, { ...o, after: won(0) }) } });
-  for (let i = 0; i < Math.ceil(first.unlockXp/XP.rack); i++) { c.setAim(0); c.setPower(0.6); c.fire(); play(c); c.nextRack(); }
+  for (let i = 0; i < Math.ceil(first.unlockXp/XP.rack); i++) { c.setAim(0); c.setPower(0.6); c.fire(); playOut(c); c.nextRack(); }
   const at = p.xp(); c.setCueSlot(0, slot, first.id);
   c.undo(); c.undo();   // the next rack, then the shot that crossed the threshold
   check('undo: a cue whose points are taken back goes back to the seat\'s starting cue, and the rack is saved so', () => [at >= first.unlockXp && p.xp() < first.unlockXp && c.model().loadouts[0][slot] === DEFAULT_LOADOUTS[0][slot] && p.loadouts()?.[0][slot] === DEFAULT_LOADOUTS[0][slot], `${at} -> ${p.xp()}, ${c.model().loadouts[0][slot]}`]);
   const s = memStore(), q = createProgress({ storage: s }); q.saveLoadouts([{ ...DEFAULT_LOADOUTS[0], [slot]: first.id }, DEFAULT_LOADOUTS[1]]);
-  const c2 = createController({ game: 'nine', seed: 5, progress: createProgress({ storage: s }), loadouts: createProgress({ storage: s }).loadouts() });
+  const c2 = createController({ game: 'nine', seed: 5, progress: createProgress({ storage: s }), loadouts: createProgress({ storage: s }).loadouts() ?? undefined });
   check('load: a saved rack holding a cue still locked starts with the seat\'s starting cue there', () => [c2.model().loadouts[0][slot] === DEFAULT_LOADOUTS[0][slot]]);
 }
 check('massé at exactly the top of the zone: the controller\'s rounded angle reaches the profile (59.999... would miss it)', () => {
-  const seen = []; const p = createProgress({ now: () => 0 });
-  const c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => { seen.push(o.facts); return p.shot(t, o); } } });
-  c.setElevation(JUMP_ELEVATION[1]); c.setAim(0); c.setPower(0.3); c.fire(); play(c);
-  return [seen[0].elevationDeg === JUMP_ELEVATION[1] && seen[0].slot === 'break', String(seen[0].elevationDeg)];
+  const { seen, spy } = spied(), c = createController({ game: 'nine', seed: 5, progress: spy });
+  c.setElevation(JUMP_ELEVATION[1]); c.setAim(0); c.setPower(0.3); c.fire(); playOut(c);
+  const at = seen[0].o.facts;
+  return [at.elevationDeg === JUMP_ELEVATION[1] && at.slot === 'break', String(at.elevationDeg)];
 });
 check('rack points: counted from the start of each rack, match or drill set', () => {
   const p = createProgress({ now: () => 0 }), c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => p.shot(t, { ...o, after: won(0) }) } });
-  c.setAim(0); c.setPower(0.6); c.fire(); play(c);
-  const r1 = c.model().xp.rack; c.newGame('drill', undefined, { drill: 'stop' });
-  return [r1 === XP.rack && c.model().xp.rack === 0, `${r1} ${c.model().xp.rack}`];
+  c.setAim(0); c.setPower(0.6); c.fire(); playOut(c);
+  const r1 = must(c.model().xp).rack; c.newGame('drill', undefined, { drill: 'stop' });
+  return [r1 === XP.rack && must(c.model().xp).rack === 0, `${r1} ${must(c.model().xp).rack}`];
 });
 check('two tabs: each save adds its own change to what the other saved', () => {
   const s = memStore(), a = createProgress({ storage: s, now: () => 0 }), b = createProgress({ storage: s, now: () => 0 });
@@ -220,17 +234,10 @@ check('unlock notice: time at the table that crosses a threshold names the cue, 
 
 { // a real jump through the controller: a ball squarely in the way, cleared by a firm jump-cue stroke, earns the feat;
   // the same layout with side on the cue ball, or a level stroke into the ball in the way, does not
-  const P0 = PP.DEFAULT_PARAMS, y = P0.W/2;
-  const layout = c => { const s = c.snapshot(); const keep = s.balls.filter(b => b.id === 0 || b.id === 1 || b.id === 2);
-    for (const b of keep) { Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, z: 0, wx: 0, wy: 0, wz: 0, pocket: null }); }
-    const [cb, b1, b2] = [0, 1, 2].map(id => keep.find(b => b.id === id));
-    Object.assign(cb, { x: 1.0, y }); Object.assign(b2, { x: 1.25, y }); Object.assign(b1, { x: 1.9, y: y + 0.004 });
-    c.restore({ ...s, balls: keep, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } }); };
-  const tryShot = (deg, side, power) => {
-    const seen = []; const p = createProgress({ now: () => 0 });
-    const c = createController({ game: 'eight', seed: 9, progress: { ...p, shot: (t, o) => { seen.push(o); return p.shot(t, o); } } });
-    layout(c); c.setAim(0); c.setElevation(deg); c.setTip(side, 0); c.setPower(power); c.fire(); play(c);
-    const o = seen[0]; return { first: o?.facts.record.first, aimHit: o?.facts.aimHit, aimFull: o?.facts.aimFull, over: o?.facts.over, slot: o?.facts.slot, jump: p.counts().feats.jump };
+  const tryShot = (/** @type {number} */ deg, /** @type {number} */ side, /** @type {number} */ power) => {
+    const { p, seen, spy } = spied(), c = createController({ game: 'eight', seed: 9, progress: spy });
+    layThree(c, 1.0, [1.9, 0.004], [1.25, 0]); c.setAim(0); c.setElevation(deg); c.setTip(side, 0); c.setPower(power); c.fire(); playOut(c);
+    const o = seen[0]?.o; return { first: o?.facts.record.first, aimHit: o?.facts.aimHit, aimFull: o?.facts.aimFull, over: o?.facts.over, slot: o?.facts.slot, jump: p.counts().feats.jump };
   };
   const jumped = tryShot(45, 0, 0.9), level = tryShot(0, 0, 0.75);
   check('controller: a jump-cue stroke over a ball squarely in the way earns the jump feat, with the aim line\'s ball as the controller saw it', () => [jumped.slot === 'jump' && jumped.aimHit === 2 && jumped.over && jumped.first === 1 && jumped.jump === 1, JSON.stringify(jumped)]);
@@ -250,20 +257,15 @@ check('two tabs: points another tab earned are not announced as this shot\'s unl
 });
 check('rack points: undo of a new rack brings the finished rack\'s points back, and redo clears them again', () => {
   const p = createProgress({ now: () => 0 }), c = createController({ game: 'nine', seed: 5, progress: { ...p, shot: (t, o) => p.shot(t, { ...o, after: won(0) }) } });
-  c.setAim(0); c.setPower(0.6); c.fire(); play(c);
-  c.newGame('nine'); const fresh = c.model().xp.rack; c.undo(); const back = c.model().xp.rack; c.redo(); const again = c.model().xp.rack;
+  c.setAim(0); c.setPower(0.6); c.fire(); playOut(c);
+  c.newGame('nine'); const fresh = must(c.model().xp).rack; c.undo(); const back = must(c.model().xp).rack; c.redo(); const again = must(c.model().xp).rack;
   return [fresh === 0 && back === XP.rack && again === 0, `${fresh} ${back} ${again}`];
 });
 { // fifth review: a cue ball that clips a nearer ball, lands and then hops into the aim-line ball is no jump
-  const P0 = PP.DEFAULT_PARAMS, y = P0.W/2, R = P0.R, seen = []; const p = createProgress({ now: () => 0 });
-  const c = createController({ game: 'eight', seed: 9, progress: { ...p, shot: (t, o) => { seen.push(o); return p.shot(t, o); } } });
-  const s = c.snapshot(), keep = s.balls.filter(b => b.id === 0 || b.id === 1 || b.id === 2);
-  for (const b of keep) Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, z: 0, wx: 0, wy: 0, wz: 0, pocket: null });
-  const [cb, b1, b2] = [0, 1, 2].map(id => keep.find(b => b.id === id));
-  Object.assign(cb, { x: 1.0, y }); Object.assign(b1, { x: 1.15, y: y + 2.02*R }); Object.assign(b2, { x: 1.6, y });
-  c.restore({ ...s, balls: keep, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } });
-  c.setAim(0); c.setElevation(40); c.setTip(-0.4, 0); c.setPower(0.9); c.fire(); play(c);   // set so that without the watch's stop (p.done in watchOver) `over` comes out true
-  const o = seen[0];
+  const { p, seen, spy } = spied(), c = createController({ game: 'eight', seed: 9, progress: spy });
+  layThree(c, 1.0, [1.15, 2.02*P.R], [1.6, 0]);
+  c.setAim(0); c.setElevation(40); c.setTip(-0.4, 0); c.setPower(0.9); c.fire(); playOut(c);   // set so that without the watch's stop (p.done in watchOver) `over` comes out true
+  const { o } = seen[0];
   check('controller: a clip of a nearer ball first stops the watch, so no jump is counted', () => [o.facts.record.first === 1 && o.facts.aimHit === 2 && !o.facts.over && p.counts().feats.jump === 0, JSON.stringify({ first: o.facts.record.first, aimHit: o.facts.aimHit, over: o.facts.over })]);
 }
 check('two tabs: a failed write after a merge does not add the other tab\'s counts again', () => {
@@ -283,15 +285,10 @@ check('two tabs: a rack change whose save failed is still written on the next go
   return [JSON.parse(s.m.get(PROFILE_KEY)).loadouts[0].game === 'pl-meucci-maple'];
 });
 check('controller: a jump landing on a ball close behind the one it cleared counts at 20 frames a second as at 60 (sixth review)', () => {
-  const P0 = PP.DEFAULT_PARAMS, y = P0.W/2, R = P0.R, rows = [];
-  const run = (gap, dt) => {
-    const seen = []; const p = createProgress({ now: () => 0 });
-    const c = createController({ game: 'eight', seed: 9, progress: { ...p, shot: (t, o) => { seen.push(o); return p.shot(t, o); } } });
-    const s = c.snapshot(), keep = s.balls.filter(b => b.id === 0 || b.id === 1 || b.id === 2);
-    for (const b of keep) Object.assign(b, { on: true, vx: 0, vy: 0, vz: 0, z: 0, wx: 0, wy: 0, wz: 0, pocket: null });
-    const [cb, b1, b2] = [0, 1, 2].map(id => keep.find(b => b.id === id));
-    Object.assign(cb, { x: 0.5, y }); Object.assign(b2, { x: 0.5 + gap, y }); Object.assign(b1, { x: 0.5 + gap + 2*R + 1e-4, y });
-    c.restore({ ...s, balls: keep, match: { ...s.match, brk: false, turn: 0, inHand: 'none' } });
+  /** @type {[string, number, number][]} */ const rows = [];
+  const run = (/** @type {number} */ gap, /** @type {number} */ dt) => {
+    const { p, seen, spy } = spied(), c = createController({ game: 'eight', seed: 9, progress: spy });
+    layThree(c, 0.5, [0.5 + gap + 2*P.R + 1e-4, 0], [0.5 + gap, 0]);
     c.setAim(0); c.setElevation(50); c.setPower(0.9); c.fire(); let n = 0; while (c.model().mode === 'run' && n++ < 4000) c.tick(dt);
     return seen[0] ? p.counts().feats.jump : -1;
   };

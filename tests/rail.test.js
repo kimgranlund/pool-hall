@@ -2,6 +2,7 @@
 // (one matrix takes about 4 s) runs beside the rest. Each finding has a control that turns the modelled effect off.
 import * as PP from '../src/physics/index.js';
 import { matrix } from '../tools/rail-matrix.js';
+import { must } from './builders.js';
 import { P, check } from './helpers.js';
 
 // issue #15: OpenBilliards' angled-rail matrix, read as its footage was read (a quadratic fit to 0.05-0.7 s of the track
@@ -18,7 +19,7 @@ check('rail matrix (control): with the grip starting at slip ratio 2 it does not
 // issue #48: running english keeps its speed off the rail within 2 sd of every running cell, while a ball with no
 // sidespin (stun, draw, follow, rolling) or with reverse english does not depend on cushRunLoss (the golden runs hold the
 // rest of the rail model)
-const runCells = (/** @type {any} */ Pm) => matrix(Pm).filter(r => r.eng === 'run').map(r => (r.r.fit.ratio - r.m[4])/r.m[5]);
+const runCells = (/** @type {any} */ Pm) => matrix(Pm).filter(r => r.eng === 'run').map(r => (must(r.r).fit.ratio - r.m[4])/r.m[5]);
 const runNow = runCells(P), runFull = runCells({ ...P, cushRunLoss: 1 });
 check('rail matrix: running english keeps its speed within 2 sd in all four running cells', () => [runNow.every(z => Math.abs(z) <= 2), runNow.map(z => z.toFixed(1)).join(', ')]);
 check('rail matrix (control): with the full oblique loss on running english a cell misses by over 2 sd', () => [runFull.some(z => Math.abs(z) > 2), runFull.map(z => z.toFixed(1)).join(', ')]);

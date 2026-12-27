@@ -22,6 +22,8 @@ export const off = (g, ids) => { for (const id of ids) ball(g, id).on = false; }
 export const pot = (g, id, pocket) => { Object.assign(ball(g, id), { on: false, pocket }); return { id, pocket }; };
 /** A value the test knows is there; fails where it is missing, not three lines later. @template T @param {T} v */
 export const must = v => { if (v == null) throw new Error(`expected a value, got ${v}`); return /** @type {NonNullable<T>} */ (v); };
+/** Tick a controller until its shot is at rest. @param {import('../src/app/controller.js').Controller} c */
+export const playOut = c => { let n = 0; while (c.model().mode === 'run') { if (n++ > 20000) throw new Error('the shot never came to rest'); c.tick(1/60); } };
 /** An object's keys, typed. @template {object} T @param {T} o */
 export const keysOf = o => /** @type {(keyof T)[]} */ (Object.keys(o));
 /** @param {RuleOutcome} o @returns {Game} */
