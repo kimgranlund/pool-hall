@@ -19,6 +19,7 @@ Rules and matches
 - `daily.test.js`: the table of the day: two days pinned to the bit, ten years of fair layouts, each kind of unfair one refused, and the rules for clearing it in visits.
 
 App
+- `daily-app.test.js`: the table of the day in the app: the first try cannot be undone, restarted or started afresh, the first result stays, the same pockets and cloth for everyone, the day link and the text to share.
 - `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call, lesson feedback, Show me examples and Undo after leaving lessons.
 - `record.test.js`: Player 1's record: what a shot adds, by opponent, undo and redo, two tabs, unreadable saves.
 - `savedgame.test.js`: the game kept between visits: what is saved and when, every game back exactly, and bad saves refused.

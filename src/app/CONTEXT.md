@@ -48,6 +48,16 @@
   seats for the cue unlocks, and a new field there would make every saved profile another version. A result goes to the
   opponent at the table when the shot settles. It starts empty: the profile's older wins do not say which game or who
   against. `main.js` hands the controller the profile with the record behind it, so both follow the same shot tags.
+- The table of the day (issue 219, Kim, 2026-12-26 Pacific) keeps its own record, `poolhall.daily` (`daily.js`). The first time a day's
+  table is cleared counts; later tries are practice. So the first try has no undo or restart, and one left for another
+  game, or for another day, is taken up where it was: starting afresh would be an undo. The controller asks "is there a
+  result yet?" (`counting`) rather than keep a flag, so a reload or an Undo back to the table cannot lose it. Closing
+  the page while the balls roll still takes the stroke back, as for any saved game; nothing here proves a result honest.
+- It is always played on `HOUSE`, the regulation pockets and default cloth. The player's own wait in `Snapshot.own`, inside
+  the snapshot so that a reload or an Undo in between still puts them back. A change made meanwhile goes to `own`.
+- The day is the player's own calendar date, read when the table opens, so a try begun before midnight stays on its
+  day. A day link opens past days and, for a friend further east, tomorrow; later ones are refused, so nobody practises
+  ahead. The page drops the link from the address once read, or a reload would open it over a newer game.
 - The aim and cue angle lessons pass in the controller, before any stroke (`lessonTick`), since the rules never see
   the aim or the cue angle. Aim passes when the guide's object-ball direction (throw included, `contact`) carries the
   whole ball through the marked pocket's mouth (`sendsInto`) for `AIM_HOLD` seconds. The aim preview the spec names
