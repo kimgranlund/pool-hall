@@ -122,6 +122,16 @@ export function onCueStick(cue, dir, p, tol) {
 /** Pull length per metre of pointer travel along the cue: 2, so full power takes half the drag it took at 1 (Kim, 2026-12-15). */
 export const PULL_GAIN = 2;
 
+/** Finger travel for full power on the Pull to shoot button, points: Kim's 120 for the phone stroke (docs/mobile-full-bleed.md,
+ *  section 10). */
+export const PAD_FULL_PX = 120;
+/**
+ * The load a drag from the Pull to shoot button gives, 0..1, from its distance to the press in any direction. The first
+ * TAP_PX load nothing, so a wobble never strokes and coming back to the button calls the stroke off.
+ * @param {number} distPx @returns {number}
+ */
+export const padPull = distPx => Math.max(0, Math.min(1, (distPx - TAP_PX)/(PAD_FULL_PX - TAP_PX)));
+
 /** Replay rates, slowest first; [ and ] step through them. */
 export const REPLAY_RATES = Object.freeze([0.25, 0.5, 1]);
 /** Seconds a Left/Right press scrubs a replay. */

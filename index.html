@@ -36,6 +36,8 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <main class="game">
 <!-- full bleed only: the keyboard and screen-reader way to show the score line and toolbar (a tap on the table does the same) -->
 <button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar" class="ui-button" data-variant="secondary">Controls</button>
+<!-- full bleed only: a stroke that needs no room behind the cue ball (src/input/pull.js) -->
+<button id="pullbtn" hidden class="ui-button" data-variant="secondary"><i class="load" aria-hidden="true"></i><span class="label">Pull to shoot</span></button>
 <p id="taphint" class="ui-callout" data-variant="tip" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
 <aside class="left" aria-label="About">
@@ -341,6 +343,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
     <dt>◀ ▶</dt><dd>Adjust aim by 0.05°. Hold to repeat.</dd>
     <dt>Tap the cue ball</dt><dd>With Phone layout on, open the spin control. Stop centres the tip. Tap Draw, Follow, Left or Right again to switch strength. With Phone layout off, use the panel below the table. If hidden, select Show spin, cue angle and power on the toolbar.</dd>
     <dt>Pull back on the cue</dt><dd>Pull farther for more power. Release to shoot. Slide back to the start to cancel.</dd>
+    <dt>Pull to shoot</dt><dd>With Phone layout on, press the button and drag in any direction. Use it when the cue ball is on a cushion and the cue is off the screen. Release to shoot. Slide back to the button to cancel.</dd>
     <dt>Drag the cue ball</dt><dd>Place the cue ball when you have ball in hand.</dd>
    </dl>
    <div id="keyhelp"><!-- generated from src/input/bindings.js --></div>
@@ -412,7 +415,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
    <svg viewBox="0 0 240 140" aria-hidden="true">
     <line x1="10" y1="70" x2="138" y2="70" class="stick"/><circle cx="186" cy="70" r="13" class="ball"/>
     <line x1="138" y1="102" x2="40" y2="102" class="ln acc" marker-end="url(#page-arrow)"/><line x1="138" y1="94" x2="138" y2="110" class="ln acc"/></svg>
-   <figcaption><h3>Power</h3><p data-for="desk">Hold <kbd class="ui-keycap" data-cap="stroke"></kbd> and drag. The farther you drag, the harder the shot. Let go to shoot.</p><p data-for="touch">Press the cue and pull it back. The farther you pull, the harder the shot. Let go to shoot.</p></figcaption>
+   <figcaption><h3>Power</h3><p data-for="desk">Hold <kbd class="ui-keycap" data-cap="stroke"></kbd> and drag. The farther you drag, the harder the shot. Let go to shoot.</p><p data-for="touch">Press the cue and pull it back, or drag from Pull to shoot. The farther you pull, the harder the shot. Let go to shoot.</p></figcaption>
   </figure>
   <figure class="fig">
    <svg viewBox="0 0 240 140" aria-hidden="true">

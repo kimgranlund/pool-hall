@@ -6,6 +6,7 @@ import { isMac, toolOf } from './gestures.js';
 import { bindTable } from './table.js';
 import { bindKeys } from './keys.js';
 import { bindPanel } from './panel.js';
+import { bindPull } from './pull.js';
 import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
@@ -123,6 +124,7 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   const updateAim = bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
   bindPanel(c, view, sh);
+  const updatePull = bindPull(c, view, sh);
   bindDaily(c, view);
   bindFinish(view);
   bindPlayer(view);
@@ -133,6 +135,7 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   const updateAdvice = bindAdvice(view, sh, advice);
   return (/** @type {ReturnType<Controller['model']>} */ model) => {
     updateAim(model);
+    updatePull(model);
     updateReplay?.(model.mode === 'aim');
     updateAdvice(model);
     page?.update(model);

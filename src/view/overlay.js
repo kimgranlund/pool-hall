@@ -267,5 +267,7 @@ export function renderPod(o, M, m, t, power, table) {
     const jump = m.cueSlot === 'jump'; if (pod.box.dataset.jump !== String(jump)) pod.box.dataset.jump = String(jump);
     pod.sideV.textContent = deg.toFixed(deg < 10 && deg % 1 ? 1 : 0) + '°';   // no word here: the side box is 7 radii wide and " jump" spills off a phone's pod; the colour and the rim band say it
   }
+  // on the turned table y = 0 is the right edge of the screen: near it the speed goes on the other side of the bar
+  const flip = t.tool === 'power' && c.y < 0.4; if (pod.box.hasAttribute('data-flip') !== flip) pod.box.toggleAttribute('data-flip', flip);
   if (t.tool === 'power') { pod.pw.style.setProperty('--f', String(Math.min(1, power.fraction))); pod.pwV.textContent = powerText(power); }
 }
