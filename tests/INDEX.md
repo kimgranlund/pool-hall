@@ -25,6 +25,7 @@ App
 - `savedgame.test.js`: the game kept between visits: what is saved and when, every game back exactly, and bad saves refused.
 - `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
 - `preview.test.js`: the aim preview ends where the shot ends.
+- `playback.test.js`: a frame shows the balls between two samples, so a rolling ball moves evenly at 60 and 120 Hz and in slow motion.
 - `replay.test.js`: a replay shows what live play showed, at any rate.
 - `audio.test.js`: the audio layer against a recording fake context: nothing before the first gesture, each sound at its time inside the frame, the voice cap, off and hidden, the pulse spectrum, replay repeatability, attack levels, pocket decay, and where contacts and rolling sit from left to right.
 - `sound-tools.test.js`: the sound tools: a rendered voice reads back through the analyser with its modes and decays, and the voice sheet and the break render.

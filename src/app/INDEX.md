@@ -7,6 +7,7 @@ folder disagree.
 - `sim-port.js`: the in-thread `SimPort`: runs the shot on the frame clock in 2 ms samples.
 - `worker-sim.js`: the worker `SimPort`: strikes here, lets `sim-worker.js` run the shot to rest, and plays the samples back.
 - `sim-worker.js`: the shot worker's entry; `handle` is exported so tests drive it without a worker.
+- `playback.js`: the balls at a frame's exact time, between two of a shot's 2 ms samples; the worker port and the replay draw through it.
 - `sound.js`: sound events from a shot: how hard each contact was (read from the sample before it), landings, merging and the per-frame cap, and the frame's rolling balls; the ports and the replay feed it.
 - `preview.js`: the aim preview: the predicted cue-ball and object-ball paths, from a real simulation of the stroke.
 - `preview-worker.js`: the preview worker's entry.

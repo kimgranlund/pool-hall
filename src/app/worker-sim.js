@@ -8,7 +8,8 @@
 // by the same `runShot` on this thread.
 
 import { cloneBall, createWorld, strike, H } from '../physics/index.js';
-import { runShot, unpack, SAMPLE_EVERY, STRIDE } from '../physics/shot.js';
+import { runShot, SAMPLE_EVERY, STRIDE } from '../physics/shot.js';
+import { showBetween } from './playback.js';
 import { inThreadSim } from './sim-port.js';
 import { createSoundTrack, eventsUpTo, DT } from './sound.js';
 
@@ -127,7 +128,8 @@ export function workerSim(opts = {}) {
         cuePath.push({ x: s[0][o], y: s[0][o+1] });
       }
       const s = k >= 0 ? sample(k) : null;
-      if (s) unpack(s[0], s[1], shown);
+      // the frame's exact time, `acc` included (0 while waiting on the worker), falls between samples k and k + 1
+      if (s) showBetween(s, sample(k + 1), (pos + acc/H)/SAMPLE_EVERY - k, shown);
       hear(k);
       return { balls: shown, moving: true, simDt: n*H, cuePath, sounds: take() };
     },

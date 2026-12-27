@@ -21,14 +21,20 @@ const xy = (/** @type {readonly import('../src/contracts').BallState[]} */ balls
 test('replay: at 1x it shows the same frames live play showed', () => {
   const { c, replay } = setup();
   c.setAim(0.002); c.beginPull(); c.setPull(0.4); c.endPull();
-  const live = [];
+  /** @type {ReturnType<typeof xy>[]} */ const live = [];
   while (c.model().mode === 'run') { c.tick(1/60); live.push(xy(c.model().balls)); }
   assert.equal(replay.count(), 1);
   assert.ok(replay.play(0, 1));
   const m = c.model(), shown = [];
   for (let i = 0; i < live.length; i++) shown.push(xy(must(replay.frame(m, 1/60)).balls));
   // the last live frame is the exact rest state, which replay shows from the end too
-  assert.deepEqual(shown, live);
+  assert.deepEqual(shown.at(-1), live.at(-1));
+  // before it, between two samples: live and replay add their frame times up in a different order, so the last bit may differ
+  shown.forEach((f, i) => f.forEach(([id, x, y, on], j) => {
+    const [lid, lx, ly, lon] = live[i][j];
+    assert.deepEqual([id, on], [lid, lon], `frame ${i}`);
+    assert.ok(Math.hypot(Number(x) - Number(lx), Number(y) - Number(ly)) < 1e-6, `frame ${i} ball ${id}`);
+  }));
 });
 
 test('replay: quarter speed takes four times the frames, and the end matches the table at rest', () => {
