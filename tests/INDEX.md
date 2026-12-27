@@ -42,6 +42,7 @@ Input
 - `input.test.js`: which tool the held keys select, the fine factor, the power drag gain.
 - `bindings.test.js`: the bindings table is the one source of keys.
 - `lessons.test.js`: the first-run lessons' hints come from the bindings table (every key named is bound to what it teaches, none on a touch screen, the strip lit in the right lessons), and the setup stepper's lengths.
+- `lint.test.js`: each fault the linter (`.oxlintrc.json`) is there for, planted, the type-aware ones included.
 
 The repo's own checks
 - `boundaries.test.js`: which layer may import which.

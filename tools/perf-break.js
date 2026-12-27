@@ -76,7 +76,6 @@ for (const name of names) {
     for (const e of events) if (e.ph === 'M' && e.name === 'thread_name') threads[e.pid + ':' + e.tid] = e.args.name;
     const tot = {};
     const add = (k, v) => tot[k] = (tot[k] || 0) + v;
-    const t0 = frames[0] * 1000, t1 = frames.at(-1) * 1000;   // not same clock; use whole trace instead
     for (const e of events) {
       if (e.ph !== 'X' || !e.dur) continue;
       const th = threads[e.pid + ':' + e.tid] || '?';

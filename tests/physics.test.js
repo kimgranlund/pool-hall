@@ -134,10 +134,10 @@ function cut(rolling, speed, cutDeg = 30) {
   check('jump: a level stroke hits the ball in the way', () => [level.hit && level.zMax === 0, `${level.hit}`]);
   check('jump: a firm 45° stroke clears it (bottom above 2R over the blocker)', () => [!jump.hit && jump.zMax > 2*P.R, `top of flight ${(jump.zMax*1000).toFixed(0)} mm`]);
   check('jump (control): with a dead slate the same stroke hits it', () => [dead.hit, `top of flight ${(dead.zMax*1000).toFixed(0)} mm`]);
-  const b = PP.makeBall(0, 1, 0.6), w = PP.createWorld({ balls: [b] }); b.vz = 1; b.vx = 0.5; let bounces = 0, up = true;
+  const b = PP.makeBall(0, 1, 0.6), w = PP.createWorld({ balls: [b] }); b.vz = 1; b.vx = 0.5; let bounces = 0;
   for (let n = 0; n < 20000 && PP.isAirborne(b); n++) { const was = b.vz; PP.step(w); if (was < 0 && b.vz > 0) bounces++; }
   check('jump: landings bounce at eSlate and settle onto the cloth', () => [!PP.isAirborne(b) && bounces >= 2 && b.z === 0, `${bounces} bounces`]);
-  const E0 = PP.keOf(P, b), b2 = PP.makeBall(0, 1, 0.6); b2.vz = -2; b2.vx = 1; b2.wy = -30; const e0 = PP.keOf(P, b2); PP.slateBounce(P, b2, 2); b2.vz = b2.vz;
+  const b2 = PP.makeBall(0, 1, 0.6); b2.vz = -2; b2.vx = 1; b2.wy = -30; const e0 = PP.keOf(P, b2); PP.slateBounce(P, b2, 2);
   { const b = PP.makeBall(0, 1, 0.6), w = PP.createWorld({ balls: [b] }); b.z = 1e-6; b.vz = -0.01; b.vx = 2; PP.step(w);   // lands at once, slip 2 m/s
     check('jump: a ball that lands sliding is still sliding after that step (it was snapped to rolling)', () => [PP.motionState(P, b) === 'sliding', PP.motionState(P, b)]); }
   check('jump: a slate bounce never adds energy', () => [PP.keOf(P, b2) <= e0 + 1e-12, `${PP.keOf(P, b2).toFixed(4)} <= ${e0.toFixed(4)} J`]); }

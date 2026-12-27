@@ -207,7 +207,7 @@ import { simplifyPath } from '../src/view/overlay.js';
 
 { // potted-ball trays: one per player, in the order the balls dropped, and only while the ball is off the table
   const c = createController({ game: 'nine', seed: 5 });
-  const s0 = c.snapshot(), m = c.model(), T = m.table, P = m.params;
+  const s0 = c.snapshot(), m = c.model(), T = m.table;
   const pk = T.pockets[0], ux = pk.ax, uy = pk.ay;
   // player 2 to shoot, with the 1 a hand's width from a corner pocket on its axis and the cue ball straight behind it
   // (along the line from the table centre the 1 met the jaw first, and went in only while the rail was livelier)

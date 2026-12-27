@@ -152,7 +152,7 @@ export const OZ = 0.0283495;
  * @param {Params} params @param {number} oz @returns {Params}
  */
 export function withCueWeight(params, oz) {
-  if (!CUE_WEIGHTS.includes(/** @type {any} */ (oz))) throw new Error(`cue weight ${oz} oz is not one of ${CUE_WEIGHTS.join(', ')}`);
+  if (!(/** @type {readonly number[]} */ (CUE_WEIGHTS)).includes(oz)) throw new Error(`cue weight ${oz} oz is not one of ${CUE_WEIGHTS.join(', ')}`);
   return Object.freeze({ ...params, cueM: oz*OZ, cueOz: oz });
 }
 

@@ -29,7 +29,7 @@ const drv = [seatA.createDriver(c, { evalBatch: seatA.pool.evalBatch, seat: 0, s
 drv[0].setLevel(A); drv[1].setLevel(B);
 const stats = [0, 1].map(() => ({ shots: 0, kept: 0, fouls: 0, racks: 0, think: 0, runs: 0, safeties: 0, luck: 0 }));
 /** @type {object[]} */ const dump = [];
-let racks = 0, inning = [0, 0], shots = 0;
+let racks = 0, shots = 0;
 while (racks < Number(racksArg) && shots < Number(process.env.MAX_SHOTS ?? 400)) {
   const m = c.model();
   if (m.match.winner != null) { stats[m.match.winner].racks++; racks++; console.log(`rack ${racks}: ${m.match.msg}`); c.nextRack(); continue; }

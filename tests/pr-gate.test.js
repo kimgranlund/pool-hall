@@ -78,7 +78,7 @@ test('deep paths raise the lane and wait for the reviewed label', () => {
 test('every Kim path, and the needs Kim label, hold for Kim, reviewed or not', () => {
   for (const f of KIM_PATHS) assert.equal(decide(pr({ body: 'Lane: deep', labels: ['reviewed'] }), ['src/view/hud.js', f], true).verdict, 'kim', f);
   for (const f of ['.github/workflows/ci.yml', '.github/rulesets/main.json', '.claude/rules/physics.md', 'CLAUDE.md', 'package.json',
-    'tests/fixtures/physics-golden.json', 'tests/shotcode.test.js', 'tsconfig.json'])
+    'tests/fixtures/physics-golden.json', 'tests/shotcode.test.js', 'tsconfig.json', '.oxlintrc.json'])
     assert.equal(decide(pr(), [f], true).verdict, 'kim', f);
   const renamed = decideOn({ ...pr(), changed_files: 1 }, [['src/view/gate.js', 'tools/pr-gate.js']], true, 'main');
   assert.equal(renamed.verdict, 'kim', 'a file renamed away from a Kim path is still held');

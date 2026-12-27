@@ -229,7 +229,7 @@ export function bindLog(get) {
     prepared = { text: log.text(), count: log.shots().length };
     void deliver();
   });
-  retry.addEventListener('click', deliver);
+  retry.addEventListener('click', () => void deliver());
   dialog.addEventListener('close', clear);
 }
 
