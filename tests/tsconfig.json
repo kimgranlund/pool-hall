@@ -9,7 +9,6 @@
     "ai-realism.test.js",
     "ai.test.js",
     "audio.test.js",
-    "boundaries.test.js",
     "charts.test.js",
     "controller.test.js",
     "css-architecture.test.js",
@@ -27,7 +26,6 @@
     "shotcode.test.js",
     "sound-tools.test.js",
     "sound.test.js",
-    "test-counts.test.js",
     "tokens.test.js"
   ]
 }
