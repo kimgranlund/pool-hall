@@ -977,7 +977,7 @@ async function layoutChecks(page) {
   assert.equal(await phone.locator('body').evaluate(el => el.ownerDocument.defaultView.innerWidth),320);
   assert.ok(await phone.locator('#status').evaluate(el => el.offsetWidth > 1 && el.textContent.includes('stop')));
   for (const [path,width,selector] of [
-    ['aim-place/table/controls',320,'#ctrlbtn'],
+    ['aim-place/table/controls',320,'.ball[data-id="0"]'],
     ['spin-angle-jump/table/rail',390,'.game:not([data-face=open]) .cue-raised'],
     ['lesson-draw/lesson-callout/spin',320,'.game[data-face=open] #pad'],
     ['lesson-angle/lesson-callout/spin',320,'.game[data-face=open] #pad'],

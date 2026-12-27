@@ -209,8 +209,8 @@ test('copy refused after a legal break: Push out clears the entire manual-copy p
           for (let i=0; i<64 && c.model().mode === 'run'; i++) c.tick(.1);
         }
       });
-      await page.waitForSelector('#push');
-      await page.tap('#ctrlbtn');
+      await page.waitForSelector('#push:not([hidden])', { state: 'attached' });
+      await page.keyboard.press('h');
       await page.tap('#morebtn');
       await page.tap('#sharebtn');
       await page.waitForSelector('#sharelink');

@@ -236,7 +236,7 @@ test('full bleed: the spin face opens independently and clears the cue ball, cue
       assert.ok(await page.evaluate(() => window.__pool.model().stroke.b > 0), 'Follow sets the tip');
       await page.keyboard.press('Escape');
       await page.waitForSelector('.right', { state:'hidden', timeout:2000 });
-      await checkPhoneLayout(page, ['.ball[data-id="0"]', '.cue-raised', '#status', '#taphint', '#ctrlbtn']);
+      await checkPhoneLayout(page, ['.ball[data-id="0"]', '.cue-raised', '#status', '#taphint']);
       assert.deepEqual(errors, []);
       await ctx.close();
     }
@@ -452,7 +452,7 @@ test('full bleed: hidden controls take no presses and no focus, leaving Push out
     assert.equal(await page.locator('#ctrlbtn').isVisible(), false);
     await ctx.close();
 
-    // A legal 9-ball break offers Push out alongside First contact and the Controls button.
+    // A legal 9-ball break offers Push out, which comes with the controls ring.
     const phone = await open(browser, srv.url + '#play', 320, 640);
     await phone.page.evaluate(async () => {
       const { createController } = await import('/src/app/controller.js');
@@ -464,12 +464,23 @@ test('full bleed: hidden controls take no presses and no focus, leaving Push out
         for (let i = 0; i < 64 && c.model().mode === 'run'; i++) c.tick(.1);
       }
     });
+    await phone.page.waitForSelector('#push:not([hidden])', { state: 'attached' });
+    assert.equal(await phone.page.locator('#push').isVisible(), false, 'nothing over the table until a tap');
+    await phone.page.keyboard.press('h'); await phone.page.waitForTimeout(250);
+    await checkPhoneLayout(phone.page, ['#push', '#gamebar']);
+    await phone.page.keyboard.press('h'); await phone.page.waitForTimeout(250);
+    // low on the screen, on cloth no ball stopped on
+    const cloth = await phone.page.evaluate(() => {
+      const balls = [...document.querySelectorAll('#table .ball')].map(b => b.getBoundingClientRect());
+      for (let y = 560; y > 200; y -= 10) for (let x = 60; x < 260; x += 10) if (balls.every(b => Math.hypot(b.x + b.width/2 - x, b.y + b.height/2 - y) > 45)) return { x, y };
+    });
+    await phone.page.touchscreen.tap(cloth.x, cloth.y);
+    await phone.page.waitForSelector('.game[data-ring][data-controls=shown]'); await phone.page.waitForTimeout(250);
     for (const pressed of ['false', 'true']) {
       await phone.page.waitForSelector(`#push[aria-pressed="${pressed}"]`);
-      await checkPhoneLayout(phone.page, ['#firstcontact', '#ctrlbtn[aria-expanded=false]', '#push']);
+      await checkPhoneLayout(phone.page, ['#push', '#gamebar']);
       await phone.page.tap('#push');
     }
-    await phone.page.tap('#ctrlbtn');
     await phone.page.evaluate(() => { const r = window.__pool.replay; r.play(undefined, .5); r.pause(); });
     await phone.page.waitForSelector('#replay[data-active]');
     await checkPhoneLayout(phone.page, ['.right'], '#replay');
@@ -562,11 +573,11 @@ test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap l
     assert.deepEqual(errors, []);
     await ctx.close();
 
-    // A legal placement can end exactly where Controls sits. Use the same point
-    // for the next tap, without Playwright moving the target into view.
+    // A placement can end low on the screen, where the controls sit when shown. Use the same
+    // point for the next tap, without Playwright moving the target into view.
     for (const [w, h] of [[320,640],[390,844]]) {
       const phone = await open(browser, srv.url + '#play', w, h);
-      const start = await centre(phone.page, '.ball[data-id="0"]'), end = await centre(phone.page, '#ctrlbtn');
+      const start = await centre(phone.page, '.ball[data-id="0"]'), end = { x: w - 60, y: h - 90 };
       await fingerDrag(phone.page, start.x, start.y, end.x - start.x, end.y - start.y);
       await phone.page.waitForFunction(({x,y}) => {
         const r = document.querySelector('.ball[data-id="0"]').getBoundingClientRect();
@@ -574,7 +585,6 @@ test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap l
       }, end, { timeout:2000 });
       // The drag preview already shows the endpoint. Wait for the committed position to render.
       await phone.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      await checkPhoneLayout(phone.page, ['.ball[data-id="0"]', '#ctrlbtn[aria-expanded=false]', '#placecue']);
       await phone.page.touchscreen.tap(end.x, end.y);
       await phone.page.waitForSelector('.game[data-face=open] #pad', { timeout:2000 });
       // A straight pool break can show both Place and Call under First contact.
@@ -589,8 +599,18 @@ test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap l
         c.endPlace();
         c.setAim(Math.atan2(-.3*W, .545*L));
       });
-      await phone.page.waitForSelector('#callball', {timeout:2000});
-      await checkPhoneLayout(phone.page, ['.ball[data-id="0"]', '#placecue', '#callball', '#firstcontact']);
+      await phone.page.waitForSelector('#callball:not([hidden])', { state:'attached', timeout:2000 });
+      for (const open of ['ring', 'bar']) {
+        assert.deepEqual(await phone.page.locator('#placecue, #callball').evaluateAll(bs => bs.map(b => b.getClientRects().length)), [0, 0], 'clear until asked');
+        if (open === 'ring') await phone.page.touchscreen.tap(w/2, Math.round(h*.55)); else await phone.page.keyboard.press('h');
+        await phone.page.waitForTimeout(250);
+        await checkPhoneLayout(phone.page, ['#gamebar', '#stroke-actions', '#placecue', '#callball']);
+        if (open === 'ring') { await phone.page.keyboard.press('h'); await phone.page.waitForTimeout(250); }
+      }
+      // Place cue ball clears the table for the next tap, and leaves its own Cancel
+      await phone.page.tap('#placecue'); await phone.page.waitForTimeout(250);
+      assert.equal(await phone.page.locator('#gamebar').isVisible(), false);
+      assert.equal(await phone.page.textContent('#placecue'), 'Cancel placement'); assert.ok(await phone.page.locator('#placecue').isVisible());
       assert.deepEqual(phone.errors, []);
       await phone.ctx.close();
     }
@@ -776,7 +796,7 @@ test('Call placement: drag the cue, explain other drags and leave placement on e
         if (modifier) await page.keyboard.up(key);
       };
       // During a break the same drag stops at the cushion, even beyond the table.
-      if (phone) await page.tap('#placecue'); else await page.click('#placecue');
+      if (phone) { await page.keyboard.press('h'); await page.tap('#placecue'); } else await page.click('#placecue');
       const start = await cueBall();
       await drag(start.x, start.y, 1 - start.x);
       const { R, W } = await page.evaluate(() => window.__pool.model().params);
@@ -859,11 +879,13 @@ test('two presses aim, call and place on desktop and phone without a drag', asyn
       const tap = (x,y) => phone ? page.touchscreen.tap(x,y) : page.mouse.click(x,y);
       const hit = async sel => { const r = await centre(page,sel); await tap(r.x,r.y); };
       const pos = () => page.evaluate(() => window.__pool.controller.cuePos());
+      // on the phone these buttons come with the controls
+      const show = async () => { if (phone && await page.evaluate(() => document.querySelector('.game').dataset.controls !== 'shown')) await page.keyboard.press('h'); await page.waitForTimeout(200); };
       const before = await pos();
-      await hit('#placecue');
+      await show(); await hit('#placecue');
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#placecue').getAttribute('aria-pressed'), 'false');
-      await hit('#placecue');
+      await show(); await hit('#placecue');
       const cue = await centre(page, '.ball[data-id="0"]');
       const spot = d => tap(cue.x + (phone ? 0 : d), cue.y + (phone ? -d : 0));
       await spot(48);
@@ -906,12 +928,13 @@ test('two presses aim, call and place on desktop and phone without a drag', asyn
       assert.equal(await page.textContent('#status'), 'Aiming the 1 at the ' + corner + '.');
       assert.notEqual(await page.evaluate(() => window.__pool.model().stroke.phi),full);
       await page.evaluate(() => window.__pool.controller.newGame('straight'));
-      await page.waitForSelector('#callball', {timeout:3000});
+      await page.waitForSelector('#callball:not([hidden])', {state:'attached', timeout:3000});
       await hit(mark);
       assert.equal(await page.textContent('#status'), 'Called the ' + corner + '.');
       await hit(mark);
       assert.equal(await page.textContent('#status'), 'Released the ' + corner + '. Pocket follows your aim.');
       await hit('.ball[data-id="1"]');
+      await show();
       await page.getByRole('button',{name:'Call 1', exact:true}).waitFor({timeout:2000});
       await hit('#callball');
       await page.keyboard.press('ArrowLeft');
@@ -974,6 +997,7 @@ test('ball in hand anywhere: Cancel leaves the far end open for a placement tap'
         assert.equal((await state(page)).bleed,full);
         const button = page.locator('#placecue');
         const begin = async () => {
+          if (full) await page.keyboard.press('h');
           await button.tap();
           await page.waitForSelector('#table[data-placing=anywhere]');
           await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -1009,29 +1033,38 @@ test('full bleed: with the cue ball on a cushion, Pull to shoot loads power in a
       // frozen to the side cushion at the right edge of the screen, aimed across the table: the cue points off screen
       await page.evaluate(() => { const c = window.__pool.controller, b = c.model().balls.find(b => b.id === 0); b.x = .9; b.y = .0287; c.setAim(1.2); c.setPower(.3); });
       await page.waitForTimeout(100);
-      const boxes = await page.evaluate(() => ['#placecue', '#pullbtn', '#ctrlbtn'].map(s => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right, h: r.height }; }));
-      assert.ok(boxes[0].r < boxes[1].l && boxes[1].r < boxes[2].l && boxes[1].h >= 48, `${w}: the three buttons stand apart, ${JSON.stringify(boxes)}`);
-      const p = await centre(page, '#pullbtn');
+      // nothing over the table while aiming (Kim, 27 Dec 2026): no button takes a press or paints, and the label is only spoken
+      const over = () => page.evaluate(() => [...document.querySelectorAll('.game button, #firstcontact')].filter(b => { const r = b.getBoundingClientRect(); return r.width > 1 && getComputedStyle(b).visibility === 'visible'; }).map(b => b.id));
+      assert.deepEqual(await over(), [], `${w}: the table is clear`);
+      // a tap on bare cloth brings Pull to shoot
+      const ring = async () => { await page.touchscreen.tap(w/2, Math.round(h*.5)); await page.waitForSelector('.game[data-ring][data-controls=shown]'); await page.waitForTimeout(200); return centre(page, '#pullbtn'); };
+      let p = await ring();
       // a tap, or a wobble under the arming distance, neither shoots nor touches the loaded power
       await touch('touchStart', p.x, p.y); await touch('touchMove', p.x + 6, p.y); await touch('touchEnd');
       assert.deepEqual(await read(), { mode: 'aim', phi: 1.2, f: .3, tool: 'aim' });
       // out and back to the button: cancelled, the earlier power back
+      p = await ring();
       await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 70);
       assert.equal((await read()).mode, 'pull');
       await touch('touchMove', p.x, p.y - 4); assert.equal((await read()).f, 0); await touch('touchEnd');
       let s = await read(); assert.equal(s.mode, 'aim'); assert.ok(Math.abs(s.f - .3) < 1e-9); assert.equal(s.tool, 'aim');
+      assert.deepEqual(await over(), [], 'and the table is clear again');
       // Escape and a cancelled touch call it off too, and the finger's release afterwards does not shoot
+      p = await ring();
       await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 70); await page.keyboard.press('Escape'); await touch('touchEnd');
       s = await read(); assert.equal(s.mode, 'aim'); assert.ok(Math.abs(s.f - .3) < 1e-9);
+      p = await ring();
       await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 70); await cancelTouch(page, cdp);
       s = await read(); assert.equal(s.mode, 'aim'); assert.ok(Math.abs(s.f - .3) < 1e-9);
       // the same distance loads the same power whichever way the finger goes
       for (const [dx, dy] of [[-65, 0], [65, 0], [0, -65], [39, -52]]) {
+        p = await ring();
         await touch('touchStart', p.x, p.y); await touch('touchMove', p.x + dx, p.y + dy);
         assert.ok(Math.abs((await read()).f - .5) < .01, `${dx},${dy}: half power at 65 points`);
         await touch('touchMove', p.x, p.y); await touch('touchEnd');
       }
       // 120 points is full power, and letting go shoots along the aim
+      p = await ring();
       await touch('touchStart', p.x, p.y); await touch('touchMove', p.x, p.y - 60); await touch('touchMove', p.x, p.y - 121);
       assert.ok((await read()).f > .999); await touch('touchEnd');
       s = await read(); assert.equal(s.mode, 'run'); assert.equal(s.phi, 1.2);
@@ -1078,8 +1111,8 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
         await tap(pull.x, pull.y);
         assert.equal((await look()).shown, false, 'a second tap closes it'); assert.equal((await look()).mode, 'aim', 'and does not shoot');
       }
-      // the Controls button opens the bar at the bottom, not a ring
-      await page.tap('#ctrlbtn'); await page.waitForTimeout(250);
+      // H opens the bar at the bottom, not a ring
+      await page.keyboard.press('h'); await page.waitForTimeout(250);
       { const s = await look(); assert.ok(s.shown && !s.ring); const bar = await page.locator('#gamebar').boundingBox(); assert.ok(bar.height < 80 && bar.y > h/2); }
       await page.keyboard.press('h'); await page.waitForTimeout(250);
 
@@ -1099,6 +1132,7 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
       await touch('touchMove', [{ x: 80, y: y - 40, id: 2 }]); await touch('touchEnd', []);
       { const s = await look(); assert.equal(s.phi, two.phi); assert.equal(s.shown, false); }
       // a second finger during a pull changes nothing
+      await tap(w/2, Math.round(h*.52));
       const p = await centre(page, '#pullbtn');
       await touch('touchStart', [{ ...p, id: 1 }]); await touch('touchMove', [{ x: p.x, y: p.y - 60, id: 1 }]);
       await touch('touchStart', [{ x: p.x, y: p.y - 60, id: 1 }, { x: 60, y: 300, id: 2 }]);

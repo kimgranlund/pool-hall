@@ -107,8 +107,8 @@ export const components = [
     ['Cue metrics', '#cuecard tr.hand', 'rack-break rack-game rack-jump rack-straight', '#cuecard']
   ]],
   ['Toolbar', [
-    ['Game controls', '#gamebar', 'toolbar play-standard play-more play-hidden play-running play-speed-05 replay-seek-500 replay-stopped'],
-    ['Controls button', '#ctrlbtn', 'play-hint play-hidden', '#ctrlbtn', true],
+    ['Game controls', '#gamebar', 'toolbar play-ring play-standard play-more play-hidden play-running play-speed-05 replay-seek-500 replay-stopped'],
+    ['Controls button', '#ctrlbtn', 'choice-hidden', '#ctrlbtn', true],
     ['Tap hint', '#taphint', 'play-hint', '#taphint', true],
     ['Full screen', '#fullbtn', 'play-more toolbar play-standard'],
     ['More', '#morebtn', 'toolbar play-more', '#morebtn', true],
@@ -143,7 +143,7 @@ export const components = [
     ['On-table controls', '.pod', 'power-pod-spin power-pod-angle power-pod-power'],
     ['Power bar', '#power', 'power-medium power-empty power-soft power-firm power-power power-break', '.powrow'],
     ['Power steps', '#morepower', 'power-medium power-empty power-break', '#stroke-actions', true],
-    ['Pull to shoot', '#pullbtn', 'play-hidden aim-straight', '#pullbtn', true],
+    ['Pull to shoot', '#pullbtn', 'play-ring', '#pullbtn', true],
     ['Fine pull', '#finepull', 'power-medium power-empty'],
     ['Shoot', '#shoot', 'power-medium power-empty power-break']
   ]],

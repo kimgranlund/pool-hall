@@ -220,9 +220,13 @@ export const matchStates = [
   }, '#choice button'),
   choice('choice-rerack', 'Shoot or rerack', 'Prepared 8-ball breaking violation. Player 2 can shoot from here or rerack for Player 1 to break.', c => rule(c, rack(c, 'eight'), { railBalls: [1, 2] })),
   choice('choice-straight', '14.1 · breaking violation', 'Prepared violation. Player 1 loses two points. Player 2 can shoot from here or rerack for Player 1 to break.', c => rule(c, rack(c, 'straight'), { railBalls: [1] })),
-  choice('push-available', 'Push out available', 'Prepared legal 9-ball break. The player has one shot to declare a push out.', push, '#push'),
+  choice('push-available', 'Push out available', 'Prepared legal 9-ball break. The player has one shot to declare a push out. On the phone the button comes with the controls.', async (c, ctx) => {
+    push(c);
+    await showScore(ctx);
+  }, '#push'),
   choice('push-armed', 'Push out armed', 'Prepared break. Push out is on for this shot. Press again to cancel. After a legal push out the opponent decides who shoots.', async (c, ctx) => {
     push(c);
+    await showScore(ctx);
     await ctx.wait('#push');
     ctx.click('#push');
   }, '#push[aria-pressed=true]'),

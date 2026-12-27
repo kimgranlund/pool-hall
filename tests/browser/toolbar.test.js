@@ -187,8 +187,11 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     await phone.waitForSelector('.game[data-bleed]');
     const spin = phone.locator('#spinbtn');
     const handle = phone.getByRole('button', { name:'Controls', exact:true });
+    // the table stays clear while playing: the button is there for a screen reader, and shows when a keyboard reaches it
+    assert.ok((await handle.boundingBox()).height <= 1);
+    await phone.keyboard.press('Tab'); await handle.focus();
     assert.ok((await handle.boundingBox()).height >= 44);
-    await handle.tap();
+    await phone.keyboard.press('Enter');
     await phone.waitForSelector('#settingsbtn:focus');
     const targets = await phone.locator('#gamebar button:visible').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()));
     assert.equal(targets.length, 8);

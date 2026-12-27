@@ -1,5 +1,5 @@
-// The controls in the full-bleed layout (docs/mobile-full-bleed.md): the score line and the toolbar are hidden until a tap
-// on the table, the H key or the Score and toolbar button shows them, and they get out of the way when a press on the table does
+// The controls in the full-bleed layout (docs/mobile-full-bleed.md): the score line, the toolbar and every other button are
+// hidden until a tap on the table, the H key or the Controls button (for a keyboard or a screen reader) shows them, and they get out of the way when a press on the table does
 // something (aims, places the cue ball, begins a stroke, calls). The state is data-controls="shown" on .game; styles/game.css's
 // [data-bleed] rules do the showing. Ball and pocket taps also work with a mouse in the standard layout.
 // A tap on the cue ball opens the spin face instead (step 4b): the spin control, beside the ball, with the named spins;
@@ -135,9 +135,11 @@ export function bindControls(tableEl, c, sh, view) {
   const ringAt = (x, y) => {
     const m = c.model();
     if (m.mode !== 'aim' || m.match.choice || m.match.winner != null || sh.replaying() || game.dataset.onboard) return null;
-    const score = document.getElementById('scoreline')?.getBoundingClientRect(), push = document.getElementById('push')?.getBoundingClientRect();
+    const score = document.getElementById('scoreline')?.getBoundingClientRect();
+    // Push out, Place cue ball and Call sit along the bottom edge, one 48 px row. A nudge can bring Call up later
+    const row = m.callType === 'ball' || document.querySelector('#push:not([hidden]), #placecue:not([hidden])') ? 60 : 0;
     const say = document.getElementById('status')?.offsetHeight ?? 0;
-    return ringPlace({ x, y }, { w: innerWidth, top: (score?.bottom ?? 0) + say + 16, bottom: innerHeight - 12 - (push?.height ? push.height + 12 : 0) });
+    return ringPlace({ x, y }, { w: innerWidth, top: (score?.bottom ?? 0) + say + 16, bottom: innerHeight - 12 - row });
   };
   const faceOpen = () => game.dataset.face === 'open';
   const right = /** @type {HTMLElement | null} */ (document.querySelector('.right'));
@@ -238,6 +240,7 @@ export function bindControls(tableEl, c, sh, view) {
     if (placing() && e.target.closest('#obcall :is([data-ob=ball],[data-ob=pocket])')) arm(false);
     if (!e.target.closest('#placecue, #obcall [data-ob=place]')) return;
     arm(!placing());
+    if (placing() && bleeding()) set(false);   // the whole table is a target now
     target = null;
     const where = kitchen(c.model()) ? 'behind the head string' : 'on the cloth';
     view.status(placing() ? 'Choose a clear spot ' + where + '.' : 'Placement cancelled.');

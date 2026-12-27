@@ -315,6 +315,9 @@ assist"), on by default on phones, if Kim wants practice without it.
 4f. **Built** (Kim, 27 Dec 2026: the controls appear around the tap, and two fingers are the fine adjust). A tap on bare cloth opens the
     toolbar as a ring round the finger, kept on screen, with Pull to shoot in its middle and the power steps beside it. The Controls
     button and H still open the bar. Two fingers dragged together turn the aim 0.01° a point (unconfirmed), at any distance.
+4g. **Built** (Kim, 27 Dec 2026: hide the controls while I play). Nothing sits on the table during play. Pull to shoot, Push out,
+    Place cue ball and Call come with the controls; the Controls button stays for a keyboard and a screen reader, and shows beside
+    a replay or a hidden result or choice. The First contact label is spoken only: the ghost ball is red and dashed over a wrong ball.
 
 **Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
 cushion (the cue is off screen, so the stroke comes from Pull to shoot); a long thin cut (the lever reaches within 0.05° of the potting

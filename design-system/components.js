@@ -36,6 +36,8 @@ async function startPlacement(ctx) {
   // The opening rack can already show Place. Let updateAim see the new
   // match before arming placement, since a match change cancels it.
   await new Promise(resolve => ctx.doc.defaultView.requestAnimationFrame(resolve));
+  // On the edge-to-edge phone the button comes with the controls.
+  if (ctx.doc.querySelector('.game[data-bleed]:not([data-controls=shown])')) ctx.click('#ctrlbtn');
   await ctx.wait('#placecue');
   ctx.click('#placecue');
   await ctx.wait('#table[data-placing=anywhere]');
@@ -329,8 +331,8 @@ const extraStates = new Map([
   ]],
   ['#shot',[narrow('spin-angle-jump','At 35° the jump cue is active. Check that you can read the stop shot instructions and see the cue ball with the spin panel open.')]],
   ['#push',[
-    {...narrow('push-available','On the phone, first contact appears above Push out. Tap Push out to declare it.'),label:'Available · 320 px'},
-    {...narrow('push-armed','Check the first contact readout with Push out on. Tap again to cancel.'),label:'Armed · 320 px'}
+    {...narrow('push-available','On the phone, Push out sits above the toolbar while the controls show. Tap Push out to declare it.'),label:'Available · 320 px'},
+    {...narrow('push-armed','Check the toolbar and Push out stay apart with the button on. Tap again to cancel.'),label:'Armed · 320 px'}
   ]],
   ['#replay',[narrow('replay-seek-500','Replay is paused halfway through a break. Compare the space on each side of the replay controls. Resize the phone to check both widths.')]],
   ['#scoreline',[narrow('score-trays','Seven balls sit under each player. The phone uses dots to fit both groups below the names.')]],
@@ -359,8 +361,8 @@ const extraStates = new Map([
   ['#angle',[keyboard('spin-angle-jump','#angle','The focus arc follows the dial. The jump band stays visible.')]],
   ['#table',[
     keyboard('aim-straight','#table','The table takes keyboard focus. Use the arrow keys to aim and load power.'),
-    {...narrow('aim-place','The cue ball starts near the usual position of Controls. Tap the ball on the phone to open Spin.'),
-      target:'#table', variant:'controls', label:'Break · cue ball near Controls',
+    {...narrow('aim-place','The cue ball sits low on the phone, with no button over the table. Tap the ball to open Spin.'),
+      target:'#table', variant:'controls', label:'Break · cue ball low on the phone',
       run({p:{controller:c}}) {
         const {L,W} = c.model().params;
         c.beginPlace(...c.cuePos());
