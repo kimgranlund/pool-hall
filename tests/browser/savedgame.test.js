@@ -13,6 +13,11 @@ test('saved game: a match comes back after a reload with its opponent and table,
     const table = () => page.evaluate(() => JSON.stringify(window.__pool.controller.snapshot()));
     const saved = () => page.evaluate(() => localStorage.getItem('poolhall.game'));
     const settled = () => page.waitForFunction(() => window.__pool.controller.model().mode === 'aim');
+    // The game saves on its next drawn frame, which a busy machine can hold back well past any fixed wait.
+    const written = () => page.waitForFunction(() => {
+      const kept = JSON.parse(localStorage.getItem('poolhall.game') ?? 'null'), p = window.__pool;
+      return kept?.level === p.ai.level() && JSON.stringify(kept.snap) === JSON.stringify(p.controller.snapshot());
+    });
     const reload = async () => { await page.reload(); await page.waitForFunction(() => window.__pool); await page.waitForSelector('.ball[data-id="0"]'); };
     await openTable(page, srv.url);
     await page.click('#settingsbtn');
@@ -20,7 +25,7 @@ test('saved game: a match comes back after a reload with its opponent and table,
     for (const [id, v] of [['pockets', 'tv'], ['cloth', 'worn']]) { await settingTab(page, '#' + id); await page.selectOption('#' + id, v); }
     await page.click('#closesettings');
     await page.evaluate(() => { const c = window.__pool.controller; c.setPower(0.9); c.fire(); });
-    await page.waitForFunction(() => window.__pool.replay.count() === 1); await settled(); await page.waitForTimeout(100);
+    await page.waitForFunction(() => window.__pool.replay.count() === 1); await settled(); await written();
     const before = await table(), link = await page.evaluate(() => window.__pool.replay.code());
     assert.equal(JSON.parse(before).match.brk, false, 'the break was played');
     await reload();
@@ -30,7 +35,7 @@ test('saved game: a match comes back after a reload with its opponent and table,
     assert.deepEqual(await page.evaluate(() => ['game', 'pockets', 'cloth', 'p2'].map(id => document.getElementById(id).value)), ['eight', 'tv', 'worn', ''], 'Settings shows what came back');
     await page.click('#closesettings');
     // a computer comes back too (saved on the shooter's turn or not, the level is the same)
-    await page.evaluate(() => { window.__pool.controller.restart(); window.__pool.ai.setLevel('club'); }); await page.waitForTimeout(100);
+    await page.evaluate(() => { window.__pool.controller.restart(); window.__pool.ai.setLevel('club'); }); await written();
     await reload();
     assert.equal(await page.evaluate(() => window.__pool.ai.level()), 'club', 'the computer keeps its level');
     // a shot link plays over the saved game without replacing it
