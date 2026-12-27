@@ -2,9 +2,11 @@
 // the others (GameKey 'drill'); which drill is `st.drill.key`. After each attempt the balls stay where they
 // stopped and the player picks New layout or Repeat layout (applyChoice in match.js calls `drillNext`).
 // The first-run lessons are drills too: one fixed layout, one attempt, a pass test (`judge`); a miss offers Try again.
+// So is the table of the day: one layout from its date, cleared in as many visits as it takes.
 
 import { makeBall, randomOrientation } from '../physics/ball.js';
-import { cueOf, objOn } from './layout.js';
+import { DAILY_BALLS, dailyLayout } from './daily.js';
+import { cueOf, objOn, spotAll } from './layout.js';
 import { choose, keep, note } from './outcome.js';
 
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -21,7 +23,7 @@ import { choose, keep, note } from './outcome.js';
 /** @typedef {{ layout: [number, number, number][], target: DrillState['target'], pocket: number | null }} Setup */
 /** @typedef {{ ok: boolean, msg: string }} Verdict */
 /**
- * @typedef {{ name: string, of: number, goal: string, inHand: 'none' | 'anywhere', setup(ctx: RuleCtx): Setup,
+ * @typedef {{ name: string, of: number, goal: string, inHand: 'none' | 'anywhere', setup(ctx: RuleCtx, d: DrillState): Setup,
  *   call?: CallType, judge?: (d: DrillState, board: Board, shot: ShotRecord, P: Params) => Verdict }} DrillDef
  * A lesson sets `judge` (its pass test, read after every stroke) and `call` when it asks for a called shot.
  */
@@ -124,6 +126,11 @@ export const DRILLS = {
       return { layout, pocket: null, target: null };
     },
   },
+  daily: {
+    name: 'Table of the day', of: 0, inHand: 'anywhere',
+    goal: `Clear all ${DAILY_BALLS} balls in any order, in as few visits as you can.`,
+    setup: (ctx, d) => ({ layout: dailyLayout(d.day ?? '', ctx.params), pocket: null, target: null }),
+  },
   'lesson-aim': {
     name: 'Aim', of: 1, inHand: 'none', judge: judgePot,
     goal: 'Follow the line from the 1. No shot needed.',
@@ -188,10 +195,12 @@ export const LESSONS = Object.freeze(['lesson-aim', 'lesson-shoot', 'lesson-powe
 /** @param {DrillKey} key @returns {key is LessonKey} */
 export const isLesson = key => key.startsWith('lesson-');
 
-/** A fresh drill record. @param {DrillKey} key @returns {DrillState} */
-export function newDrill(key) {
+/** A fresh drill record. @param {DrillKey} key @param {string} [day] which table of the day, YYYY-MM-DD @returns {DrillState} */
+export function newDrill(key, day) {
   const d = DRILLS[key]; if (!d) throw new Error(`unknown drill ${key}`);
-  return { key, name: d.name, tries: 0, of: d.of, score: 0, streak: 0, best: 0, target: null, pocket: null, layout: [] };
+  /** @type {DrillState} */ const st = { key, name: d.name, tries: 0, of: d.of, score: 0, streak: 0, best: 0, target: null, pocket: null, layout: [] };
+  if (key === 'daily') st.day = day;
+  return st;
 }
 
 /** The cut angle of a stop or cut layout, degrees: between the cue ball's path into the ghost ball and the object ball's path to the pocket. @param {DrillState} d @param {Params} P */
@@ -206,6 +215,7 @@ export function cutAngle(d, P) {
 /** What the player is asked to do on this attempt. @param {DrillState} d @param {Params} P */
 function prompt(d, P) {
   if (isLesson(d.key)) return DRILLS[d.key].goal;
+  if (d.key === 'daily') return `Ball in hand. ${DRILLS.daily.goal}`;
   if (d.key === 'lineup') return `Run ${d.tries + 1} of ${d.of}: ball in hand. Pocket all ${LINEUP_BALLS}.`;
   const where = d.pocket == null ? '' : ` in the ${CORNER_NAMES[d.pocket]} corner`;
   if (d.key === 'cut') return `Shot ${d.tries + 1} of ${d.of}: a ${Math.round(cutAngle(d, P))}° cut${where}.`;
@@ -219,7 +229,7 @@ function prompt(d, P) {
 export function drillNext(st, board, ctx, fresh) {
   const d = st.drill; if (!d) throw new Error('no drill in progress');
   const def = DRILLS[d.key];
-  if (fresh || !d.layout.length) { const s = def.setup(ctx); d.layout = s.layout; d.target = s.target; d.pocket = s.pocket; }
+  if (fresh || !d.layout.length) { const s = def.setup(ctx, d); d.layout = s.layout; d.target = s.target; d.pocket = s.pocket; }
   board.balls = d.layout.map(([id, x, y]) => { const b = makeBall(id, x, y); if (id) randomOrientation(b, ctx.rng); return b; });
   st.turn = 0; st.brk = false; st.pushAvail = false; st.choice = null; st.inHand = def.inHand;
   if (d.key === 'lineup') d.streak = 0;
@@ -268,19 +278,46 @@ function judgeShot(st, d, board, shot, ctx) {
   choose(st, 0, msg, SHOT_NEXT);
 }
 
+/** A shot in a run or a visit lost the cue ball or knocked a ball off the table. @param {ShotRecord} shot */
+const lostBall = shot => shot.scratch || shot.jumped.length > 0;
+/** Why a run or a visit ended. @param {ShotRecord} shot */
+const whyOver = shot => shot.scratch ? 'Scratch.' : shot.jumped.length ? 'A ball left the table.' : shot.first == null ? 'No ball hit.' : 'No ball went in.';
+/** @param {number} n @param {string} one */
+const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
 /** Line-up: a pot without a foul keeps the run going; anything else ends it. @param {MatchState} st @param {DrillState} d @param {Board} board @param {ShotRecord} shot */
 function judgeRun(st, d, board, shot) {
-  const fouled = shot.scratch || shot.jumped.length > 0 || shot.first == null;
+  const fouled = lostBall(shot) || shot.first == null;
   if (!fouled && shot.pots.length) {
     d.streak += shot.pots.length; d.best = Math.max(d.best, d.streak);
     if (objOn(board.balls).length) { keep(st, `${d.streak} in a row.`); return; }
   }
   const cleared = !fouled && objOn(board.balls).length === 0;
-  const reason = shot.scratch ? 'Scratch.' : shot.jumped.length ? 'A ball left the table.' : shot.first == null ? 'No ball hit.' : 'No ball went in.';
-  const msg = cleared ? `Cleared all ${LINEUP_BALLS} balls.` : `${reason} Run ended with ${d.streak} ${d.streak === 1 ? 'ball' : 'balls'}.`;
+  const msg = cleared ? `Cleared all ${LINEUP_BALLS} balls.` : `${whyOver(shot)} Run ended with ${count(d.streak, 'ball')}.`;
   d.tries++; d.score += d.streak; st.players[0].score = d.score;
   if (d.tries >= d.of) return finish(st, msg);
   choose(st, 0, msg, RUN_NEXT);
+}
+
+/**
+ * The table of the day: a pot keeps the visit going, anything else ends it, and the next one starts with ball in hand
+ * on the balls as they lie. A scratch or a ball off the table ends the visit too, and what it potted is spotted, so a
+ * foul never clears a ball. `tries` counts the visits finished, the clearing one included.
+ * @param {MatchState} st @param {DrillState} d @param {Board} board @param {ShotRecord} shot @param {RuleCtx} ctx
+ */
+function judgeVisit(st, d, board, shot, ctx) {
+  const lost = lostBall(shot);
+  if (lost && shot.pots.length) { spotAll(board, shot.pots, ctx.params); (st.returned ??= []).push(...shot.pots.map(p => p.id)); }
+  const left = objOn(board.balls).length;
+  d.score = st.players[0].score = DAILY_BALLS - left;
+  if (!lost && shot.pots.length) {
+    d.streak += shot.pots.length; d.best = Math.max(d.best, d.streak);
+    if (left) { keep(st, `${count(left, 'ball')} left.`); return; }
+    d.tries++;
+    return finish(st, `Table cleared in ${count(d.tries, 'visit')}.`);
+  }
+  d.tries++; d.streak = 0; st.inHand = 'anywhere';
+  note(st, `${whyOver(shot)} Visit ${d.tries + 1}: ball in hand, ${count(left, 'ball')} left.`);
 }
 
 /** @type {GameDef} */
@@ -293,6 +330,7 @@ export const drill = {
   points: p => p.score,
   scoreLine: (_p, st) => {
     const d = st.drill; if (!d || isLesson(d.key)) return '';
+    if (d.key === 'daily') return `visit ${st.winner == null ? d.tries + 1 : d.tries} · ${count(DAILY_BALLS - d.score, 'ball')} left`;
     return d.key === 'lineup' ? `run ${Math.min(d.tries + 1, d.of)} of ${d.of} · best ${d.best}` : `${d.tries} of ${d.of} · best streak ${d.best}`;
   },
   hint: st => (st.drill?.target ? 'The ring marks where the cue ball should stop.' : ''),
@@ -301,6 +339,7 @@ export const drill = {
     st.brk = false; st.pushAvail = false;
     if (isLesson(d.key)) judgeLesson(st, d, board, shot, ctx);
     else if (d.key === 'lineup') judgeRun(st, d, board, shot);
+    else if (d.key === 'daily') judgeVisit(st, d, board, shot, ctx);
     else judgeShot(st, d, board, shot, ctx);
   },
 };

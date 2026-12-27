@@ -351,6 +351,24 @@
       "evidence": ["src/contracts.d.ts#LessonKey", "src/rules/drills.js#LESSONS", "src/rules/drills.js#judgeLesson"]
     },
     {
+      "id": "table-of-the-day",
+      "prefLabel": "table of the day",
+      "definition": "One layout of nine balls worked out from the date, the same for everyone that day, which one player clears in as few visits as possible.",
+      "scopeNote": "Code plays it as the drill 'daily', with its date in DrillState.day. Do not call it a drill in UI text.",
+      "related": ["drill", "visit"],
+      "scheme": "pool",
+      "evidence": ["src/rules/daily.js#dailyLayout", "src/rules/drills.js#judgeVisit", "src/contracts.d.ts#day"]
+    },
+    {
+      "id": "visit",
+      "prefLabel": "visit",
+      "definition": "A player's time at the table, from taking it until a miss, a foul or the end of the rack. In the table of the day the same player starts the next visit, with ball in hand.",
+      "scopeNote": "The balls pocketed in a visit are its run. A person opening the page again is also called a visit in the docs; UI text about the table of the day means this one.",
+      "related": ["run", "table-of-the-day"],
+      "scheme": "pool",
+      "evidence": ["src/rules/drills.js#judgeVisit", "src/contracts.d.ts#tries"]
+    },
+    {
       "id": "experience-points",
       "prefLabel": "experience points",
       "altLabel": ["XP"],

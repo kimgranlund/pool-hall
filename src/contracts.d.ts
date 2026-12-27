@@ -173,10 +173,11 @@ export interface ContactPrediction {
 /** The six games, and `drill`: one player practising a set shot (which one is `MatchState.drill.key`). */
 export type GameKey = 'eight' | 'nine' | 'ten' | 'straight' | 'onepocket' | 'bank' | 'drill';
 /**
- * Practice drills (rules/drills.js): a stop shot, a cut into a corner, and a line of balls to run; and the first-run
- * lessons (`LessonKey`), each one fixed layout with a pass test, played as a drill of one attempt.
+ * Practice drills (rules/drills.js): a stop shot, a cut into a corner, and a line of balls to run; the table of the day
+ * (`daily`), one layout from its date to clear in as few visits as possible; and the first-run lessons (`LessonKey`),
+ * each one fixed layout with a pass test, played as a drill of one attempt.
  */
-export type DrillKey = 'stop' | 'cut' | 'lineup' | LessonKey;
+export type DrillKey = 'stop' | 'cut' | 'lineup' | 'daily' | LessonKey;
 /**
  * The first-run lessons, in the order the onboarding plays them (rules/drills.js `LESSONS`). Aim and cue angle pass on
  * the aim or the cue angle (into the jump zone) before any stroke, which the controller judges; a stroke in aim is judged
@@ -299,12 +300,13 @@ export interface DrillState {
   key: DrillKey;
   /** the drill's name, for the score line */
   name: string;
-  /** attempts finished (a shot in stop and cut, a run in line-up) and how many make the set */
+  /** attempts finished (a shot in stop and cut, a run in line-up, a visit in the table of the day) and how many make the
+   *  set: 0 for the table of the day, which takes as many as it takes */
   tries: number;
   of: number;
-  /** successful attempts (stop, cut), or balls pocketed over all runs (line-up) */
+  /** successful attempts (stop, cut), balls pocketed over all runs (line-up), or balls down (the table of the day) */
   score: number;
-  /** successes in a row (stop, cut), or balls in the run so far (line-up) */
+  /** successes in a row (stop, cut), or balls in the run so far (line-up, the table of the day) */
   streak: number;
   /** longest streak or run in the set */
   best: number;
@@ -314,6 +316,8 @@ export interface DrillState {
   pocket: number | null;
   /** the attempt's starting layout as [id, x, y], kept so the same shot can be set up again */
   layout: [number, number, number][];
+  /** which table of the day, YYYY-MM-DD; set for `daily` only */
+  day?: string;
 }
 
 /** A pending choice. Options are data; `applyChoice` resolves the picked id. */

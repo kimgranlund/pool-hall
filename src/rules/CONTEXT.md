@@ -38,6 +38,18 @@
 - New or rewritten status lines follow the voice in `docs/brand.md`. The foul wording above is not part of that
   rewrite; the rules tests own it.
 
+- The table of the day (`daily`, Kim, 2026-12-26 Pacific) is a drill, not a new game: one player, a set layout, a score. The caller
+  gives the day (`newGame`'s `day`); the rules never read the clock. The layout comes from the date alone, so it needs
+  no server, and `src/rules/daily.js` uses only arithmetic every engine rounds alike (no `Math.hypot`, `sin` or `cos`).
+  Changing that file or `src/rng.js` changes every past and future table; `tests/daily.test.js` pins two days.
+- Its rules, chosen by Claude for a score anyone can read: any ball in any order, nothing called, and every visit starts
+  with ball in hand. Ball in hand after a miss as well as a foul keeps a scratch from being worth more than a miss, and
+  means no visit starts without a shot. What a foul pots is spotted, so it never clears a ball. Shots are not a second
+  score: each visit but the last ends in one shot without a pot, so shots mostly restate the visits.
+- Fair means every ball has a pocket open from the start and none is frozen or hanging (`isFair`). It does not mean every
+  day is as hard as the next. With `tools/ai-daily.js` from 2027-01-01, `strong` took 1 to 4 visits over 10 days (mean
+  2.4) and `club` with twice its stroke error 5 to 17 over 14 days (mean 11.2). No person has played them.
+
 ## Traps
 
 - `keep()` and `pass()` reset `st.inHand` and `st.msg`, so a helper that sets either before them is silently
