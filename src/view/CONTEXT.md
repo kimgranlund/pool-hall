@@ -55,7 +55,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   Kim's request for softer edges (23 Dec 2026). It still has to be darker than the lit top's edge, or the nose and jaws
   stop reading.
 - Use the same [lamps](scene.js) for the light map, ball shading, highlights and casts. [Ball lighting](balls.js)
-  supplies the diffuse loss as `--dim`. Keep the table's resin finish separate from the tray's fixed lighting.
+  supplies the diffuse loss as `--dim`. Keep the casts and the contact shadow dark at the ball's outline: wide, faint
+  ones (a penumbra of 4 times the geometric width, 11% per lamp) made the balls look as if they floated (Kim, 27 Dec 2026). Keep the table's resin finish separate from the tray's fixed lighting.
 - Both sets use the same plain number tile so the numeral has room at playing size.
   Keep the 6 and 9 underlines. Cue ball dots and high-speed trails are independent of the number tile.
 - Keep the cue ball dots in 3D until the globe clips them. Their local Y axis must flip once to agree with
