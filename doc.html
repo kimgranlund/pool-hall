@@ -1,9 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Pool Hall works</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="description" content="How Pool Hall works: the physics, the rules, the computer opponent and the drawing, with the sources and how sure we are of each claim.">
+<meta name="claude:search" content="The technical write-up behind Pool Hall, a browser pool game: ball, cushion and cue physics, table drawing in CSS, the rules of six games, the computer opponent, sound, tests against measured tables, and sources. Long illustrated article with charts, tables and section tabs, and a link back to the game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/shared.css">
+<link rel="stylesheet" href="styles/game.css">
+</head>
+<body>
+<main>
 <section class="band" style="background:var(--bg2);border-top:1px solid var(--line)"><div class="doc">
 <p class="lockup"><svg viewBox="0 0 2.695 2.339" aria-hidden="true"><circle class="yellow" cx="1.695" cy="1" r=".97"/><circle class="white" cx="1" cy="1.339" r=".97"/></svg><span class="wordmark">Pool Hall</span></p>
-<h2 id="overview" style="margin-top:0">How Pool Hall works</h2>
+<h1 id="overview">How Pool Hall works</h1>
 <p class="verdict">Every pixel of the table is HTML and CSS. A small JavaScript engine does the physics, because CSS can't: it has no state that changes when two things collide. Each frame, the engine writes positions and rotations into CSS transforms and custom properties, and CSS does the drawing.</p>
 <p>Two choices carry most of the realism. The balls are real 3D-transformed elements, so the numbers and dots roll with true foreshortening. And the light is a light map built from CSS blend modes, so the shadows from three lamps overlap the way real shadows do.</p>
-<nav class="toc" aria-label="Sections"><a href="#overview">Overview</a><a href="#phys">Physics</a><a href="#params">Numbers</a><a href="#render">Rendering</a><a href="#protable">Table and rules</a><a href="#ai">Computer opponent</a><a href="#tests">Validation</a><a href="#sound">Sound</a><a href="#arch">Architecture</a><a href="#next">Next steps</a><a href="#src">Sources</a></nav>
+<nav class="toc" aria-label="Sections"><a href="./">← Back to the game</a><a href="#overview">Overview</a><a href="#phys">Physics</a><a href="#params">Numbers</a><a href="#render">Rendering</a><a href="#protable">Table and rules</a><a href="#ai">Computer opponent</a><a href="#tests">Validation</a><a href="#sound">Sound</a><a href="#arch">Architecture</a><a href="#next">Next steps</a><a href="#src">Sources</a></nav>
 
 <figure class="fig">
 <svg viewBox="0 0 960 236" role="img" aria-label="One shot: input becomes controller commands, the stroke goes to a worker that runs the shot to rest, the view plays its samples back, and the rules turn the event log into the next table.">
@@ -916,3 +932,6 @@
 </ul>
 <footer>ES modules under <code>src/</code>, no runtime libraries. Every engine number on this page is filled in by <code>npm run docs</code> and checked by <code>npm run verify</code>, and the rail diagram is drawn from those same numbers.</footer>
 </div></section>
+</main>
+<script type="module" src="src/writeup.js"></script>
+</body></html>

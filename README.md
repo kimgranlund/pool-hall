@@ -7,7 +7,7 @@ short lessons). **How it works:** https://kimgranlund.github.io/pool-hall/doc.ht
 rules, the computer opponent and how sure we are of each claim. The page is published from `main` after CI passes
 (`docs/merging.md`, The public page).
 
-The write-up is `doc.html` (the page loads it under the table); the rest of this file says how to work on the code.
+The write-up is `doc.html` (a page of its own; under the table, `index.html` has a short page for players); the rest of this file says how to work on the code.
 AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses. `icon.svg` is the favicon, the two-disc mark on an ink tile, and `social-preview.png` the link preview (`docs/brand.md`).
 
 ## Layout
@@ -49,8 +49,8 @@ npm run check          tsc --checkJs, strict, over src/ and the headless tests t
 npm run lint           oxlint, the short rule list in .oxlintrc.json, over src/, tests/ and tools/
 npm test               every tests/*.test.js, headless (no browser)
 npm run test:browser   every tests/browser/*.test.js in Chromium (doc.html, Validation, says what they cover)
-npm run docs           recompute the figures in doc.html
-npm run verify         check + lint + test + fail if doc.html, vocabulary.json, the folder indexes or the paths AGENTS.md, rules, skills and folder docs name disagree with the code
+npm run docs           recompute the figures in doc.html and index.html
+npm run verify         check + lint + test + fail if doc.html, index.html, vocabulary.json, the folder indexes or the paths AGENTS.md, rules, skills and folder docs name disagree with the code
 ```
 
 Serve the folder over HTTP to play (ES modules do not load from `file://`), for example `npx serve .`.

@@ -23,6 +23,11 @@
   Section order follows the reader: what the game does (physics, numbers, rendering, table and rules, the computer
   opponent), then how we know (validation), then how the code is built (architecture), because a player reads from the
   top and the architecture is for contributors (Kim, 2026-12-18, option A).
+- Below the game is a short page for players (`#writeup` in `index.html`), and the write-up is a page of its own,
+  `doc.html` (Kim, 2026-12-27): most visitors want to play, and the write-up is for the curious. The short page keeps
+  to about 600 words in this order: today's table, the games, how to shoot, why it feels real, how we know, the link. Its engine
+  numbers are checked like the write-up's, its real-table numbers must be the write-up's (`tests/page.test.js`), and
+  old links to a write-up section on the game's address go on to `doc.html`.
 - Settled decisions go into the repo with their reason (here, `AGENTS.md` or a folder's `CONTEXT.md`), because the
   project keeps no memory between threads.
 

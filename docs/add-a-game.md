@@ -19,4 +19,4 @@ there are seven `GameKey`s and six games. Each step below names the file and the
 | The first-run setup shelf | In `index.html`, give the new `data-game` tile in `#obsetup` a name and an empty `.rack` span. Add the icon under the game key in `src/view/icons.js`. | `tests/browser/onboarding.test.js` checks every game on the shelf against `GAMES`. |
 | HUD fields only one game shows (points goal) | `renderBoard` in `src/view/hud.js` | browser tests |
 | New pool terms | `vocabulary.json`, with evidence | `node tools/check-context.js` |
-| The write-up: the games table, its rules source, and every "six games" | `doc.html` (`#games`), the opening sentence of `README.md`, the `claude:search` meta text in `index.html` | review |
+| The write-up: the games table, its rules source, and every "six games" | `doc.html` (`#games`), the opening sentence of `README.md`, the `claude:search` meta text in `index.html` and `doc.html` (the tiles under the game copy the setup shelf) | review |

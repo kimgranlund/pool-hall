@@ -218,7 +218,7 @@ async function start(host) {
     if (signal.aborted) return;
     for (const a of doc.getAnimations()) if (a.effect.getComputedTiming().endTime < Infinity) a.finish();
     reveal(initial);
-    if (label === 'How it works') {
+    if (label === 'How to play') {
       initial.href = '../#writeup';
       initial.target = '_blank';
       initial.rel = 'noopener';

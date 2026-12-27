@@ -269,7 +269,7 @@ function copyStates(id, selector) {
   ];
 }
 const articleLink = {
-  ...byId.get('play-standard'),run:articleExample.run,phoneNotice:absent['How it works'],
+  ...byId.get('play-standard'),run:articleExample.run,phoneNotice:absent['How to play'],
   note:'Follow the link at the foot of the desktop column to read the write-up below the game.'
 };
 const linkPreview = previewFor(articleLink);
@@ -346,7 +346,7 @@ const extraStates = new Map([
   ['.writeup-link', [
     linkPreview('hover','Hover','.writeup-link','hover','Hover thickens the underline on desktop.'),
     keyboard(articleLink,'.writeup-link','An amber underline marks keyboard focus on desktop.'),
-    linkPreview('press','Pressed','.writeup-link','active','The text turns amber before the link opens the write-up on desktop.')
+    linkPreview('press','Pressed','.writeup-link','active','The text turns amber before the link moves to the page below the game on desktop.')
   ]],
   ['#sharelink',copyStates('replay-refused','#sharelink')],
   ['#logtext',copyStates('log-manual','#logtext')],

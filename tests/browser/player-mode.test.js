@@ -61,7 +61,7 @@ test('player mode: button, backslash and #play; Keys shows the legend', async ()
     assert.equal(await on(), false);
     await page.click('#fullbtn');
     assert.equal(await on(), true);
-    assert.equal(await page.locator('#writeup').isVisible(), false, 'write-up hidden');
+    assert.equal(await page.locator('#writeup').isVisible(), false, 'the page below is hidden');
     assert.equal(await page.locator('#fullbtn').getAttribute('aria-pressed'), 'true');
     await page.click('#fullbtn');
     assert.equal(await on(), false);

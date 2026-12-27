@@ -26,6 +26,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `drills.test.js`: a drill played through to the end of its set.
 - `end-of-rack.test.js` checks result actions, match stats, restored rulings after Undo and access to the buttons on a phone.
 - `trays.test.js`: a potted ball rolls into its player's tray; undo takes it out.
+- `page.test.js`: the page below the game starts games without losing a match, its tips fit the device, and the write-up works as its own page.
 - `preview.test.js`: preview paths come from the preview worker and follow the aim.
 - `preview-draw.test.js`: the drawn preview follows the predicted paths and hides when off.
 - `preview-accuracy.test.js`: the full preview ends where the balls really stop.

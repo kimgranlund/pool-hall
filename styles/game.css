@@ -866,11 +866,31 @@ html:has(#settings[open]){overflow:hidden}
 /* player mode: the game alone, nothing below it */
 [data-player] body{overflow:hidden}
 [data-player] #writeup,[data-player] .writeup-link{display:none}
-/* write-up */
+/* the page below the game (index.html, #writeup): short sections for players */
+.page{background:var(--bg2);border-top:1px solid var(--line)}
+.page .doc>section+section{margin-top:clamp(40px,5vw,64px)}
+.page h2{margin-top:0}
+.page figure{margin:0}
+.page .today{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--row-pad) var(--panel-pad)}
+.today>div{flex:1 1 320px}.today h2,.today p{margin-bottom:0}.today button{min-width:140px}.today .pagenote{flex-basis:100%;margin:0}
+.page .shelf{margin-top:var(--group-gap)}
+.shoot,.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:var(--panel-pad)}
+.page .cols{gap:var(--panel-pad) 40px;margin:var(--panel-pad) 0}
+.shoot svg{background:var(--bg);border-radius:var(--radius-s)}
+.page figcaption{margin-top:var(--row-pad)}
+.page :is(.shoot,.cols,.why) h3{margin:0 0 .3em;color:var(--ink)}
+.page :is(.shoot,.cols,.why) p{margin:0 0 .4em;font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
+.fig .stick{stroke:var(--maple);stroke-width:6;stroke-linecap:round}
+.fig .tipring{fill:none;stroke:var(--edge);stroke-dasharray:4 4}.fig .tip{fill:var(--chalk)}.fig text.onball{fill:var(--inverse);font-size:var(--text-m)}
+#writeup:not([data-device=touch]) [data-for=touch],#writeup[data-device=touch] [data-for=desk]{display:none}
+/* these two diagrams shrink to a phone's width, so their labels start larger (.fig text.s sets the write-up's) */
+.page .cols text.s{font-size:var(--text-l)}
+.proof{max-width:760px;margin:var(--group-gap) 0}
+/* write-up (doc.html) */
 .doc{max-width:1240px;margin:0 auto}
 .doc p,.doc li{max-width:72ch}
 .doc :is(b,strong){font-weight:600}
-/* section tabs: stick to the top while the write-up scrolls; the loader marks the section in view */
+/* section tabs: stick to the top while the write-up scrolls; src/writeup.js marks the section in view */
 .toc{position:sticky;top:0;z-index:20;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 0;margin:18px 0 10px;
   background:color-mix(in srgb,var(--bg2) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);font-size:var(--text-m);line-height:var(--control-line);white-space:nowrap}
 .toc::-webkit-scrollbar{display:none}
@@ -1101,8 +1121,8 @@ html:has(#obsetup[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.surface,.jz,.marks{transition:none}#obwelcome,.obpanel{animation:none}#obcall,#obstrip .cap{transition:none}#obcall[data-run]{transform:none}}
 @media(prefers-reduced-motion:reduce){.ball.sink{transition:none}}
-/* the write-up is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
-#writeup{content-visibility:auto;contain-intrinsic-size:auto 20000px}
+/* the page below the game is skipped (no style, layout or paint) while it is off screen: otherwise every frame of play repaints it */
+#writeup{content-visibility:auto;contain-intrinsic-size:auto 2600px}
 /* potted-ball trays: a plain row per player under the table, with no tray drawn (flat or turned), balls rolling in from the middle */
 #trays{position:absolute;inset:0;pointer-events:none}   /* a layer over the table's box; the view places each tray */
 .tray{position:absolute;display:grid;gap:3px;justify-items:start}.tray[data-seat="1"]{justify-items:end}

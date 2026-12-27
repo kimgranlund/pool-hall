@@ -16,15 +16,19 @@ export const dayLine = t => t.counted ? dayName(t.day) : `${dayName(t.day)} · p
 
 const UNSAVED = ' This browser does not allow saving, so the result lasts until you close the page.';
 
-/** The row on Settings' Play tab: today's table, and the result once there is one. @param {Model} m */
+/** The row on Settings' Play tab and the section below the game: today's table, and the result once there is one. @param {Model} m */
 export function renderDayRow(m) {
   const d = m.daily, row = $('#dailyrow');
   row.hidden = !d; if (!d) return;
   const on = d.table?.day === d.today && m.match.winner == null;
-  $('#dailyhint').textContent = d.done ? `You cleared today's table in ${count(d.done.visits, 'visit')}. Playing it again is practice.`
+  const hint = d.done ? `You cleared today's table in ${count(d.done.visits, 'visit')}. Playing it again is practice.`
     : on ? `Your first try is on the table, visit ${(m.match.drill?.tries ?? 0) + 1}.`
     : 'Nine balls, the same for everyone today. Clear them in as few visits as you can. Your first clear counts.';
-  $('#dailybtn').textContent = on ? 'Continue' : d.done ? 'Play again' : 'Play';
+  const go = on ? 'Continue' : d.done ? 'Play again' : 'Play';
+  // Settings' row, and the section below the game, which the design guide's frames leave out
+  for (const [sel, text] of [['#dailyhint', hint], ['#dailybtn', go], ['#pagedayhint', hint], ['#pagedaybtn', go]]) {
+    const e = document.querySelector(sel); if (e) e.textContent = text;
+  }
   $('#dailyshare').hidden = !d.done;
 }
 

@@ -35,7 +35,7 @@
 <p id="taphint" class="ui-callout" data-variant="tip" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
 <aside class="left" aria-label="About">
- <a class="writeup-link ui-link" data-variant="block" href="#writeup">How it works ↓</a>
+ <a class="writeup-link ui-link" data-variant="block" href="#writeup">How to play ↓</a>
 </aside>
 <section class="center" aria-label="Table">
   <section id="obcall" class="ui-callout" data-variant="lesson" role="status" aria-live="polite" aria-label="Lesson" hidden>
@@ -374,39 +374,109 @@
   <p id="recordnote" class="xpline"></p>
  </div>
 </dialog>
-<!-- The write-up lives in doc.html only; it is loaded here so the page reads as one. -->
-<div id="writeup"><p class="band in" style="color:var(--mute)">Loading the write-up…</p></div>
-<script type="module" src="src/main.js"></script>
-<script type="module">
-const host = document.getElementById('writeup');
-/** Diagrams drawn from the checked figures: a [data-ray] group points its line (and moves its label) to the angle
- *  the page's span[data-fig] holds, measured from straight out of the rail; [data-fig-text] repeats the number. */
-function drawFromFigures(root) {
-  const fig = k => { const t = root.querySelector(`span[data-fig="${k}"]`)?.textContent; const v = parseFloat(t ?? ''); if (!Number.isFinite(v)) throw new Error(`write-up figure ${k} missing`); return v; };
-  for (const t of root.querySelectorAll('[data-fig-text]')) t.textContent = fig(t.dataset.figText).toFixed(1);
-  for (const g of root.querySelectorAll('[data-ray]')) {
-    const a = fig(g.dataset.ray)*Math.PI/180, len = +g.dataset.len, l = g.querySelector('line'), tx = g.querySelector('text');
-    const x = +l.getAttribute('x1') + len*Math.sin(a), y = +l.getAttribute('y1') + len*Math.cos(a);
-    l.setAttribute('x2', x.toFixed(1)); l.setAttribute('y2', y.toFixed(1)); tx.setAttribute('x', (x + 8).toFixed(1)); tx.setAttribute('y', (y + 6).toFixed(1));
-  }
-}
-/** Mark the tab of the section being read: the last section whose heading has passed under the sticky tabs. */
-function spyTabs(root) {
-  const nav = root.querySelector('.toc'); if (!nav) return;
-  const links = [...nav.querySelectorAll('a')], heads = links.map(a => root.querySelector(a.getAttribute('href')));
-  let cur = null;
-  const update = () => {
-    const line = nav.getBoundingClientRect().bottom + 40;   // below the scroll-margin a tab click lands a heading at
-    let i = 0; heads.forEach((h, j) => { if (h && h.getBoundingClientRect().top <= line) i = j; });
-    if (heads[0] && heads[0].getBoundingClientRect().top > innerHeight) i = -1;   // still on the game
-    if (i === cur) return; cur = i;
-    links.forEach((a, j) => j === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
-    const a = links[i]; if (a) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth/2 + a.offsetWidth/2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  };
-  addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
-}
-fetch('doc.html').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
-  .then(html => { host.innerHTML = html; drawFromFigures(host); spyTabs(host); if (location.hash) document.querySelector(location.hash)?.scrollIntoView(); })
-  .catch(() => { host.innerHTML = '<p class="band in"><a href="doc.html">Read the write-up</a></p>'; });
+<!-- The page below the game, for players (docs/CONTEXT.md). The full write-up is doc.html. Its numbers are checked like the write-up's (tools/doc-figures.js);
+     src/input/page.js copies the game tiles from the setup shelf, names the keys and wires the buttons. -->
+<div id="writeup"><section class="band page"><div class="doc">
+<section class="today" aria-labelledby="page-today">
+ <div><h2 id="page-today">Today’s table</h2>
+ <p id="pagedayhint">Nine balls, the same for everyone today. Clear them in as few visits as you can. Your first clear counts.</p></div>
+ <button type="button" id="pagedaybtn" class="ui-button" data-variant="primary" aria-describedby="page-today pagedayhint">Play</button>
+ <p class="pagenote ui-status-message" role="status" hidden></p>
+</section>
+
+<section aria-labelledby="page-games">
+ <h2 id="page-games">Pick a game</h2>
+ <p>Choose one, then set the opponent and the match length. The match on the table stays until you start the new one.</p>
+ <p class="pagenote ui-status-message" role="status" hidden></p>
+ <div class="shelf" data-shelf="Games" role="group" aria-labelledby="page-games"></div>
+ <h3 id="page-drills">Practice alone</h3>
+ <div class="shelf" data-shelf="Drills" role="group" aria-labelledby="page-drills"></div>
+</section>
+
+<section aria-labelledby="page-shoot">
+ <h2 id="page-shoot">How to shoot</h2>
+ <div class="shoot">
+  <figure class="fig">
+   <svg viewBox="0 0 240 140" aria-hidden="true"><defs><marker id="page-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <path d="M240 0h-34a34 34 0 0 0 34 34z" class="shadow"/><line x1="58" y1="112" x2="134" y2="74" class="ln dash m"/><line x1="160" y1="58" x2="212" y2="22" class="ln acc" marker-end="url(#page-arrow)"/>
+    <circle cx="46" cy="118" r="13" class="ball"/><circle cx="134" cy="74" r="13" class="ln dash m"/><circle cx="156" cy="60" r="13" class="ln"/></svg>
+   <figcaption><h3>Aim</h3><p data-for="desk">Click a ball, then a pocket. Drag on the table to turn the cue.</p><p data-for="touch">Tap a ball, then a pocket. Drag on the cloth to fine-tune.</p></figcaption>
+  </figure>
+  <figure class="fig">
+   <svg viewBox="0 0 240 140" aria-hidden="true">
+    <line x1="10" y1="70" x2="138" y2="70" class="stick"/><circle cx="186" cy="70" r="13" class="ball"/>
+    <line x1="138" y1="102" x2="40" y2="102" class="ln acc" marker-end="url(#page-arrow)"/><line x1="138" y1="94" x2="138" y2="110" class="ln acc"/></svg>
+   <figcaption><h3>Power</h3><p data-for="desk">Hold <kbd class="ui-keycap" data-key="stroke"></kbd> and drag. The farther you drag, the harder the shot. Let go to shoot.</p><p data-for="touch">Press the cue and pull it back. The farther you pull, the harder the shot. Let go to shoot.</p></figcaption>
+  </figure>
+  <figure class="fig">
+   <svg viewBox="0 0 240 140" aria-hidden="true">
+    <circle cx="120" cy="70" r="56" class="ball"/><circle cx="120" cy="70" r="28" class="tipring"/><circle cx="120" cy="92" r="7" class="tip"/>
+    <text x="120" y="32" class="onball" text-anchor="middle">follow</text><text x="120" y="118" class="onball" text-anchor="middle">draw</text></svg>
+   <figcaption><h3>Spin</h3><p data-for="desk">Hold <kbd class="ui-keycap" data-key="stroke"></kbd> and <kbd class="ui-keycap" data-key="shift"></kbd> and drag to move the tip.</p><p data-for="touch">Tap the cue ball, then move the tip.</p><p>High follows, low draws back, and the sides change the angle off a rail.</p></figcaption>
+  </figure>
+  <figure class="fig">
+   <svg viewBox="0 0 240 140" aria-hidden="true">
+    <line x1="10" y1="122" x2="232" y2="122" class="ln m"/><line x1="8" y1="46" x2="60" y2="95" class="stick"/><circle cx="74" cy="109" r="13" class="ball"/><circle cx="136" cy="109" r="13" class="ln"/>
+    <path d="M86 96Q136 14 192 104" class="ln acc" marker-end="url(#page-arrow)"/></svg>
+   <figcaption><h3>Jump</h3><p data-for="desk">Hold <kbd class="ui-keycap" data-key="hold:angle"></kbd> and drag up to raise the cue.</p><p data-for="touch">Tap the cue ball, then drag the knob on the rim to raise the cue.</p><p>From <span data-fig="jump-zone-lo">25</span>° to <span data-fig="jump-zone-hi">60</span>° you get the jump cue.</p></figcaption>
+  </figure>
+ </div>
+</section>
+
+<section aria-labelledby="page-real">
+ <h2 id="page-real">Why it feels real</h2>
+ <p>No shot is scripted. A physics engine works out every one.</p>
+ <div class="cols">
+  <figure class="fig"><svg viewBox="60 0 540 270" role="img" aria-label="Top view of a rolling ball hitting a rail at 45 degrees: running english comes off widest, no spin in the middle, reverse english narrowest.">
+<defs><marker id="page-ray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="60" y="16" width="540" height="24" class="cush"/><text x="70" y="34" class="s">rail</text>
+<line x1="300" y1="40" x2="300" y2="256" class="ln dash m"/><text x="306" y="256" class="s">straight out</text>
+<line x1="140" y1="200" x2="298" y2="42" class="ln" marker-end="url(#page-ray)"/><text x="80" y="220" class="s">in at 45°</text>
+<g data-ray="run-45" data-len="160"><line x1="300" y1="40" x2="434.5" y2="126.7" class="ln m" marker-end="url(#page-ray)"/><text x="459" y="160" class="s">running <tspan data-fig-text="run-45">57.2</tspan>°</text></g>
+<g data-ray="none-45" data-len="195"><line x1="300" y1="40" x2="443.5" y2="172.0" class="ln" marker-end="url(#page-ray)"/><text x="437" y="184" class="s">no spin <tspan data-fig-text="none-45">47.4</tspan>°</text></g>
+<g data-ray="rev-45" data-len="230"><line x1="300" y1="40" x2="436.5" y2="225.1" class="ln acc" marker-end="url(#page-ray)"/><text x="423" y="203" class="s acc">reverse <tspan data-fig-text="rev-45">36.4</tspan>°</text></g>
+</svg>
+   <figcaption><h3>Rails grip the ball</h3><p>Spin changes how a ball leaves a cushion. Rolling in at 45°, it comes off at <span data-fig="none-45">47.4</span>° with no side spin, <span data-fig="run-45">57.2</span>° with running english and <span data-fig="rev-45">36.4</span>° with reverse.</p></figcaption>
+  </figure>
+  <figure class="fig"><svg viewBox="60 0 600 290" role="img" aria-label="Side view of a lamp, a ball on the cloth and its shadow: sharp at the contact point, with a soft penumbra at the tail set by the lamp's size.">
+<line x1="60" y1="250" x2="660" y2="250" class="ln"/><text x="64" y="276" class="s">cloth</text>
+<rect x="90" y="24" width="60" height="8" rx="4" class="lamp"/><text x="164" y="34" class="s">lamp</text>
+<line x1="90" y1="30" x2="621" y2="250" class="ln m"/><line x1="150" y1="30" x2="589" y2="250" class="ln m"/>
+<rect x="420" y="244" width="169" height="12" class="shadow"/><rect x="589" y="244" width="32" height="12" class="pen"/>
+<circle cx="420" cy="210" r="40" class="ball"/>
+<text x="380" y="280" class="s">sharp here</text><text x="560" y="280" class="s">soft tail</text>
+</svg>
+   <figcaption><h3>Three lamps, three shadows</h3><p>Every ball casts a shadow from each lamp, sharp where it meets the cloth and soft at the tail. Where two overlap, the third lamp still lights the cloth.</p></figcaption>
+  </figure>
+ </div>
+ <div class="why">
+  <div><h3>Balls throw each other</h3><p>Balls rub as they touch, so a cut drifts off its line. A soft half-ball stun shot is thrown <span data-fig="throw-slow">4.9</span>°, a firm one <span data-fig="throw-fast">2.2</span>°. The aim guide shows it.</p></div>
+  <div><h3>The rack breaks as one</h3><p>Racked balls press on each other, so the break runs through all of them at once. Break from the side and the 1 heads for the far side pocket, as it does on a real table.</p></div>
+  <div><h3>Sound comes from the shot</h3><p>There are no recordings. Each click and thud is made from the contact that caused it, so a harder hit is louder and brighter.</p></div>
+ </div>
+</section>
+
+<section aria-labelledby="page-know">
+ <h2 id="page-know">How we know</h2>
+ <p>We play known shots in the engine and compare them with published figures and shots measured on a real 9 ft table.</p>
+ <table class="proof">
+  <thead><tr><th>Shot</th><th>Pool Hall</th><th>Real tables</th></tr></thead>
+  <tbody>
+   <tr><td>Throw on a slow half-ball stun shot</td><td class="n"><span data-fig="ob-throw">4.92</span>°</td><td class="n">4–6°</td></tr>
+   <tr><td>A firm lag, in table lengths</td><td class="n"><span data-fig="ob-lag">4.28</span></td><td class="n">4–4.5</td></tr>
+   <tr><td>Speed a slow rolling ball keeps off a rail (tuned to match)</td><td class="n"><span data-fig="ob-rail-roll">0.64–0.65</span></td><td class="n">0.645 ± 0.03</td></tr>
+   <tr><td>Speed a sliding ball keeps off a rail (a little dead)</td><td class="n"><span data-fig="ob-rail-slide">0.79–0.80</span></td><td class="n">0.84–0.94</td></tr>
+  </tbody>
+ </table>
+ <p>Still a guess: how high a playing cue jumps the ball. We found no measurement, so we tuned it.</p>
+ <p>The full write-up covers the physics, the rules, the computer opponent and the sources, and marks each claim known, inferred or open.</p>
+ <p><a class="ui-link" data-variant="inline" id="fullwriteup" href="doc.html">Read the full write-up</a></p>
+</section>
+</div></section></div>
+<script>
+// The write-up used to sit on this page, so a link to one of its sections goes on to doc.html.
+if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowrail|rollout|railgrip|strike|jump|offtable|inair|squirt|cues|unlocks|ball|light|profile|tablespec|pocket-mouths|potted-trays|games|simpler|planner|matches|drills|daily|lessons|suite|textbook|ob|railmatrix|input|loop|stepper|events|where|chatter)$/.test(location.hash)) location.replace('doc.html' + location.hash);
 </script>
+<script type="module" src="src/main.js"></script>
+<script type="module" src="src/writeup.js"></script>
 </body></html>

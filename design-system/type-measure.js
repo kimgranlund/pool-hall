@@ -2,7 +2,7 @@ import { gameFrame, states, runState } from './moments.js';
 import { setupType } from './type-setup.js';
 import { playType } from './type-play.js';
 
-// The write-up normally loads below the game, outside the isolated play frame.
+// The write-up is a page of its own (doc.html). Show it below the isolated play frame.
 const recipes = new Map(states.map(s => [s.id, s]));
 recipes.set('article', {
   id: 'article', label: 'How Pool Hall works', target: '#overview',
@@ -12,7 +12,7 @@ recipes.set('article', {
     if (!response.ok) throw new Error('Missing write-up');
     const host = ctx.doc.createElement('div');
     host.id = 'writeup';
-    host.innerHTML = await response.text();
+    host.append(...new DOMParser().parseFromString(await response.text(), 'text/html').querySelectorAll('main > *'));
     ctx.doc.body.append(host);
     for (const details of host.querySelectorAll('details')) details.open = true;
   }
