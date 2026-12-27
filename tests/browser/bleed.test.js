@@ -1044,3 +1044,77 @@ test('full bleed: with the cue ball on a cushion, Pull to shoot loads power in a
     await desk.ctx.close();
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('full bleed: a tap on bare cloth opens the controls around it, with Pull to shoot in the middle; a drag only aims, two fingers finely', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    for (const [w, h] of [[428, 926], [360, 640]]) {
+      const { ctx, page, errors } = await open(browser, srv.url + '?bleed#play', w, h);
+      const cdp = await ctx.newCDPSession(page);
+      const touch = (/** @type {string} */ type, /** @type {{ x: number, y: number, id: number }[]} */ touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      const look = () => page.evaluate(async () => {
+        for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+        const g = document.querySelector('.game'), m = window.__pool.model();
+        return { shown: g.dataset.controls === 'shown', ring: g.dataset.ring ?? null, mode: m.mode, phi: m.stroke.phi };
+      });
+      const tap = async (/** @type {number} */ x, /** @type {number} */ y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(250); };
+      for (const [x, y] of [[w/2, Math.round(h*.52)], [16, Math.round(h*.6)], [w - 20, Math.round(h*.4)]]) {
+        await tap(x, y);
+        const s = await look(); assert.ok(s.shown && s.ring, `${w}: the ring opens at ${x},${y}`);
+        // every button is whole, on screen, reachable, apart from the others, and round the middle
+        const seen = await page.evaluate(() => {
+          const all = [...document.querySelectorAll('#gamebar .ic, #pullbtn, #stroke-actions button')].filter(b => b.getClientRects().length);
+          return all.map(b => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); return { id: b.id, l: r.left, t: r.top, r: r.right, b: r.bottom, hit: hit?.closest('button')?.id }; });
+        });
+        assert.equal(seen.length, 13, 'eight round the ring, the pull, and four power steps: ' + seen.map(b => b.id));
+        for (const b of seen) {
+          assert.ok(b.l >= 0 && b.t >= 0 && b.r <= w && b.b <= h && b.b - b.t >= 44, `${w}: ${b.id} on screen`);
+          assert.equal(b.hit, b.id, `${w}: nothing covers ${b.id}`);
+          for (const o of seen) if (o !== b) assert.ok(b.r <= o.l + 1 || o.r <= b.l + 1 || b.b <= o.t + 1 || o.b <= b.t + 1, `${w}: ${b.id} clear of ${o.id}`);
+        }
+        const pull = await centre(page, '#pullbtn');
+        assert.ok(Math.abs(pull.x - Math.max(122, Math.min(w - 122, x))) < 1, `${w}: centred on the tap across`);
+        // the same spot again closes it: that tap lands on Pull to shoot
+        await tap(pull.x, pull.y);
+        assert.equal((await look()).shown, false, 'a second tap closes it'); assert.equal((await look()).mode, 'aim', 'and does not shoot');
+      }
+      // the Controls button opens the bar at the bottom, not a ring
+      await page.tap('#ctrlbtn'); await page.waitForTimeout(250);
+      { const s = await look(); assert.ok(s.shown && !s.ring); const bar = await page.locator('#gamebar').boundingBox(); assert.ok(bar.height < 80 && bar.y > h/2); }
+      await page.keyboard.press('h'); await page.waitForTimeout(250);
+
+      // one finger dragged aims and opens nothing
+      const before = await look(), y = Math.round(h*.45);
+      await fingerDrag(page, 60, y, 0, 60);
+      const one = await look(); assert.ok(!one.shown && one.phi !== before.phi);
+      // two fingers dragged the same way turn the same way, less: 0.01° for each point along the turn
+      await touch('touchStart', [{ x: 40, y, id: 1 }]); await touch('touchStart', [{ x: 40, y, id: 1 }, { x: 80, y, id: 2 }]);
+      for (let i = 1; i <= 6; i++) await touch('touchMove', [{ x: 40, y: y + 10*i, id: 1 }, { x: 80, y: y + 10*i, id: 2 }]);
+      const two = await look(), fine = two.phi - one.phi, coarse = one.phi - before.phi;
+      assert.ok(fine*coarse > 0 && Math.abs(fine) < Math.abs(coarse)/2, `${w}: finer, ${fine} against ${coarse}`);
+      assert.ok(Math.abs(fine) > .1*Math.PI/180 && Math.abs(fine) <= .61*Math.PI/180, `${w}: ${fine*180/Math.PI} degrees for 60 points`);
+      assert.equal(two.shown, false, 'and it opens nothing');
+      // one lifted: the finger left does nothing more
+      await touch('touchEnd', [{ x: 80, y: y + 60, id: 2 }]);
+      await touch('touchMove', [{ x: 80, y: y - 40, id: 2 }]); await touch('touchEnd', []);
+      { const s = await look(); assert.equal(s.phi, two.phi); assert.equal(s.shown, false); }
+      // a second finger during a pull changes nothing
+      const p = await centre(page, '#pullbtn');
+      await touch('touchStart', [{ ...p, id: 1 }]); await touch('touchMove', [{ x: p.x, y: p.y - 60, id: 1 }]);
+      await touch('touchStart', [{ x: p.x, y: p.y - 60, id: 1 }, { x: 60, y: 300, id: 2 }]);
+      await touch('touchMove', [{ x: p.x, y: p.y - 60, id: 1 }, { x: 60, y: 360, id: 2 }]);
+      { const s = await look(); assert.equal(s.mode, 'pull'); assert.equal(s.phi, two.phi); }
+      await cancelTouch(page, cdp); assert.equal((await look()).mode, 'aim');
+
+      // pulled from the ring: the ring closes, the button stays under the hand, and letting go shoots
+      await tap(w/2, Math.round(h*.52));
+      const q = await centre(page, '#pullbtn');
+      await touch('touchStart', [{ ...q, id: 1 }]); await touch('touchMove', [{ x: q.x + 40, y: q.y - 50, id: 1 }]);
+      { const s = await look(), now = await centre(page, '#pullbtn'); assert.equal(s.mode, 'pull'); assert.equal(s.shown, false); assert.ok(Math.hypot(now.x - q.x, now.y - q.y) < 1, 'the button stays put'); }
+      await touch('touchEnd', []);
+      assert.equal((await look()).mode, 'run');
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  } finally { await browser.close(); await srv.close(); }
+});

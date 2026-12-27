@@ -172,6 +172,27 @@ export const leverRate = distPx => Math.max(LEVER_MIN, Math.min(LEVER_MAX, LEVER
  * rate for that distance. @param {number} turn radians, from aimTurn @param {number} distPx @returns {number} radians
  */
 export const leverTurn = (turn, distPx) => turn*distPx*leverRate(distPx);
+/** Two fingers dragged together: the finest aim, one rate at every distance (radians a point along the turn around the cue
+ *  ball), half the lever's finest. A 100 point drag turns the aim 1°. A starting value, to judge on a phone. */
+export const PAIR_RATE = 0.01*Math.PI/180;
+/** The turn for one move of the point midway between two fingers. @param {number} turn radians, from aimTurn @param {number} distPx its distance from the cue ball @returns {number} radians */
+export const pairTurn = (turn, distPx) => turn*distPx*PAIR_RATE;
+
+/** The controls ring: its radius, and the row of power steps with it (styles/game.css draws both), points. */
+export const RING_R = 118, RING_STEPS = 64;
+/**
+ * Where the controls open for a tap: a ring centred on the tap, moved only as far as it must to stay on screen, with the
+ * power steps under it, or over it where that keeps the ring nearer the tap. Pure, so it is tested without a page.
+ * @param {{ x: number, y: number }} tap @param {{ w: number, top: number, bottom: number }} room  the screen's width, and the free height
+ * @returns {{ x: number, y: number, steps: 'below' | 'above' }} the ring's centre
+ */
+export function ringPlace(tap, room) {
+  const clamp = (/** @type {number} */ v, /** @type {number} */ lo, /** @type {number} */ hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
+  const x = clamp(tap.x, RING_R + 4, room.w - RING_R - 4);
+  const below = clamp(tap.y, room.top + RING_R, room.bottom - RING_R - RING_STEPS), above = clamp(tap.y, room.top + RING_R + RING_STEPS, room.bottom - RING_R);
+  return Math.abs(above - tap.y) < Math.abs(below - tap.y) ? { x, y: above, steps: 'above' } : { x, y: below, steps: 'below' };
+}
+
 /** The nudge buttons' step, and how a held button repeats: after NUDGE_HOLD ms, every NUDGE_EVERY ms, four steps a time
  *  after NUDGE_FAST repeats (the round 1 mock's values, unconfirmed). */
 export const NUDGE = 0.05*Math.PI/180, NUDGE_HOLD = 400, NUDGE_EVERY = 90, NUDGE_FAST = 8;

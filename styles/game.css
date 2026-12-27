@@ -822,10 +822,10 @@ html:has(#settings[open]){overflow:hidden}
  width:max-content;height:var(--control-h);padding-inline:var(--control-pad);--button-rest:var(--glass-legend)}
 .game[data-bleed][data-face=open] #ctrlbtn{display:none}
 /* Pull to shoot sits between the aim actions and Controls, on the same line, clear of the cue ball. */
-#pullbtn{display:none}
+#pullbtn{display:none;overflow:hidden;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ --button-rest:var(--glass-legend);border-color:var(--accent)}
 .game[data-bleed]:not([data-controls=shown],[data-face=open]) #pullbtn:not([hidden]){display:inline-flex;position:fixed;z-index:4;
- bottom:var(--action-edge);left:50%;translate:-50% 0;overflow:hidden;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;
- -webkit-touch-callout:none;--button-rest:var(--glass-legend);border-color:var(--accent)}
+ bottom:var(--action-edge);left:50%;translate:-50% 0}
 #pullbtn .load{position:absolute;inset:0;background:var(--accent);opacity:.45;transform:scaleX(0);transform-origin:left}
 #pullbtn .label{position:relative;font-variant-numeric:tabular-nums}
 #pullbtn[data-pulling]{min-width:132px}
@@ -833,6 +833,18 @@ html:has(#settings[open]){overflow:hidden}
 @media(max-width:389px){#pullbtn{font-size:var(--text-s);padding-inline:var(--row-pad)}}
 .game[data-bleed]:has(#push:not([hidden])) #pullbtn{bottom:calc(var(--action-edge) + var(--control-h) + var(--caption-gap))}
 .game[data-bleed]:is([data-onboard=welcome],[data-onboard=resume],[data-onboard=lesson],:has(#table[data-placing],#thinking:not([hidden]),#replay[data-active])) #pullbtn:not([hidden]){display:none}
+/* The controls ring: a tap on bare cloth opens the toolbar around it (src/input/controls.js writes --ring-x and --ring-y), with
+   Pull to shoot in the middle and the power steps under or over it. The gaps let a tap through to the table. */
+.game[data-bleed][data-ring] .toolbar{inset:auto;left:calc(var(--ring-x) - 118px);top:calc(var(--ring-y) - 118px);width:236px;margin:0;transform:scale(.92);pointer-events:none}
+.game[data-bleed][data-ring][data-controls=shown] .toolbar{transform:none}
+.game[data-bleed][data-ring] .toolbar button{pointer-events:auto}
+#spinbtn{--at:0}#replaybtn{--at:1}#nudger{--at:2}#redo{--at:3}#morebtn{--at:4}#undo{--at:5}#nudgel{--at:6}#settingsbtn{--at:7}
+.game[data-bleed][data-ring][data-controls=shown] #pullbtn:not([hidden]),.game[data-bleed] #pullbtn[data-at=ring]:not([hidden]){display:inline-flex;position:fixed;z-index:4;
+ left:var(--ring-x);top:var(--ring-y);bottom:auto;translate:-50% -50%;min-width:0;width:116px;padding:0}
+.game[data-bleed][data-ring][data-controls=shown] #stroke-actions{inset:calc(var(--ring-y) + 122px) auto auto clamp(139px,var(--ring-x),100vw - 139px);translate:-50% 0;display:flex;justify-content:center;width:max-content;margin:0;border-radius:var(--radius-pill)}
+.game[data-bleed][data-ring=above][data-controls=shown] #stroke-actions{top:calc(var(--ring-y) - 180px)}
+.game[data-bleed][data-ring][data-controls=shown] .info{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.game[data-bleed][data-ring] #moremenu:popover-open{position-area:none;inset:0;margin:auto;height:max-content}
 /* A pending choice or result owns the space until the player hides it. */
 .game[data-bleed]:has(#tablewrap:not(.endmin) #endcard:not([hidden]),#tablewrap:not(.choicemin) #choicecard:not([hidden])) :is(#ctrlbtn,#taphint){display:none}
 .game[data-bleed][data-controls=shown] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

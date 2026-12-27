@@ -27,17 +27,22 @@ export function bindPull(c, view, sh) {
     const text = !pulling ? LABEL : V ? `Release · ${Math.round(fraction*100)}%` : 'Cancel';
     if (label.textContent !== text) label.textContent = text;
   };
+  const game = btn.closest('.game');
+  /** In the middle of the controls ring, where a tap opened it. */
+  const ringed = () => !!game?.matches('[data-ring][data-controls=shown]');
   /** @param {boolean} shoot */
   const end = shoot => {
     const d = drag; drag = null; if (!d) return;
     if (btn.hasPointerCapture(d.id)) btn.releasePointerCapture(d.id);
     if (d.armed) { sh.lock(null); sh.setMods(idle); }
-    if (!d.armed) { if (shoot) view.status('Press and drag any way to load power. Release to shoot.'); }
+    if (!d.armed) { if (shoot && !ringed()) view.status('Press and drag any way to load power. Release to shoot.'); }
     else if (!shoot || !c.endPull()) {
       c.cancelPull(); c.setPull(d.before);
       view.status('Stroke cancelled. Power restored to ' + Math.round(c.power().fraction*1000)/10 + '%.');
     }
     show(false);
+    delete btn.dataset.at;
+    if (!d.armed && shoot && ringed()) sh.acted();   // a second tap on the same spot closes the ring
   };
 
   btn.addEventListener('pointerdown', e => {
@@ -45,6 +50,7 @@ export function bindPull(c, view, sh) {
     e.preventDefault();
     table.focus({ preventScroll: true });
     btn.setPointerCapture(e.pointerId);
+    if (ringed()) btn.dataset.at = 'ring';   // the ring closes as the pull begins, and the button stays under the hand
     drag = { id: e.pointerId, x: e.clientX, y: e.clientY, r: 0, armed: false, before: c.pull() };
   });
   btn.addEventListener('pointermove', e => {

@@ -55,6 +55,13 @@
   ball on one, the cue is off screen and a finger has nothing to press or no room to pull (Kim, 2026-12-27). It takes a
   drag in any direction, so it needs no room of its own, and loads nothing in the first `TAP_PX`, so coming back to the
   button cancels. The edge power bar stays dropped (section 10). Lessons hide it: they teach the pull on the cue.
+- In full bleed a tap on bare cloth opens the toolbar as a ring round the finger, with Pull to shoot in the middle and the power
+  steps under or over it (`ringPlace`; Kim, 2026-12-27: "wherever we tap on the table, the controls should appear around it").
+  A tap on a ball, a pocket or the cue ball keeps its own meaning, and a drag only aims. The Controls button and H open
+  the bar at the bottom, as do a replay, a choice, a result, a lesson and moving balls, whose cards are laid out round it. A second
+  tap on the same spot lands on Pull to shoot, so an undragged press there closes the ring.
+- Two fingers dragged together are the finest aim (`pairTurn`), by the point midway between them and at one rate at every distance.
+  Lifting either ends it, so the finger left cannot turn the aim at the coarse rate. A stroke already loading ignores a second finger.
 - Escape, interruption and releasing the stroke key before the pointer restore the power held at the start of the pull. A touch pull has no stroke key. Use armPx before loading from the bar, the cue or a modifier drag. On the cue, measure only backward travel so sideways drift cannot fire.
 - Only an explicit call or an offered pocket choice takes priority over aiming at a marked pocket. Send table names to view.status because the view rotates them once for display.
 - A compact toolbar becomes inline when the More button loses its size. Close the popover then and keep the focused action. The phone can also hide the bar without resizing it. Dismiss More then so an invisible popover cannot block shot keys. Keep Tab native and resolve enabled rows on each arrow press because replay and rotation change the available actions. Ignore repeats on playback toggles and keep them for seeking.
@@ -125,5 +132,5 @@
 - Browser tests cover this folder (`npm run test:browser`); `tests/input.test.js` covers only the pure rules.
 - A touch screen may retarget a finger on a side pocket's cut mark to the cushion under it, so find pocket marks with
   `markAt` in `src/input/controls.js` by position. Slide its minimum target onto the visible table independently of the
-  drawn ring and keep the extra reach off nearby balls. A drag follows one pointer id; a second finger
-  neither moves it nor ends it.
+  drawn ring and keep the extra reach off nearby balls. A drag follows one pointer id, except the two-finger fine aim; elsewhere a
+  second finger neither moves it nor ends it.

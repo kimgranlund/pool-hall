@@ -115,3 +115,19 @@ import { LEVER_MAX, LEVER_MIN, cutAim, fullAim, leverRate, leverTurn } from '../
     const off = Math.abs((g[0] - cue[0])*Math.sin(a) - (g[1] - cue[1])*Math.cos(a));
     return [off < 1e-12, String(off)]; });
 }
+
+// ---- the controls ring and the two-finger aim (section 10, step 4f)
+import { PAIR_RATE, RING_R, RING_STEPS, pairTurn, ringPlace } from '../src/input/gestures.js';
+{
+  const room = { w: 428, top: 140, bottom: 914 }, open = ringPlace({ x: 214, y: 500 }, room), low = ringPlace({ x: 214, y: 900 }, room);
+  check('the controls ring centres on the tap, with the power steps under it, or over it low on the screen', () =>
+    [open.x === 214 && open.y === 500 && open.steps === 'below' && low.steps === 'above', JSON.stringify([open, low])]);
+  /** @type {string[]} */ const off = [];
+  for (const w of [360, 428]) for (const bottom of [628, 914]) for (let x = 0; x <= w; x += 20) for (let y = 0; y <= bottom; y += 20) {
+    const p = ringPlace({ x, y }, { w, top: 140, bottom }), up = p.steps === 'above' ? RING_STEPS : 0, down = RING_STEPS - up;
+    if (p.x < RING_R || p.x + RING_R > w || p.y - RING_R - up < 140 || p.y + RING_R + down > bottom) off.push(`${w}x${bottom} at ${x},${y}`);
+  }
+  check('the controls ring and its steps stay on screen wherever the tap is', () => [off.length === 0, off.join(' ') || 'none off']);
+  check('two fingers turn the aim at one rate at every distance, finer than the lever anywhere', () =>
+    [[30, 100, 400].every(d => Math.abs(pairTurn(100/d, d) - 100*PAIR_RATE) < 1e-12) && PAIR_RATE < LEVER_MIN, `${PAIR_RATE*180/Math.PI}`]);
+}

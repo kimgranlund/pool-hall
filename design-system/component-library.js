@@ -358,7 +358,7 @@ for (const [label,text] of Object.entries({
   'Device hints': 'The inline Change hints action keeps a 44 px target inside the hint.',
   'Speed segments': 'Switch between 1×, ½× and ¼× without moving the playhead. A 1 px border and 4 px inset leave 38 px faces and 44 px tall targets.',
   'Sound': 'A 30 px switch track is centred in a 48 px target.',
-  'Game controls': 'Keep related actions together. In full bleed, eight buttons share the row at 390 px and the aim pair sits above it at 320 px. Turn the phone sideways for a vertical toolbar. More holds the actions that no longer fit.',
+  'Game controls': 'Keep related actions together. On the edge-to-edge phone table a tap on bare cloth opens the same eight as a ring around the finger, with Pull to shoot in the middle. In full bleed, eight buttons share the row at 390 px and the aim pair sits above it at 320 px. Turn the phone sideways for a vertical toolbar. More holds the actions that no longer fit.',
   'Game': 'The border counts toward the 18 px label edge. The 30 px caret slot leaves 9 px on each side.',
   'Settings dialog': 'The header and body provide the 24 px inset. At 370 px and below the side insets narrow to 12 px.',
   'Pull to shoot': 'Phone full bleed only. Drag from it in any direction. It fills and shows the percentage as power loads. Desktop uses the power bar.',
