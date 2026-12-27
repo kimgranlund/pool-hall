@@ -172,7 +172,7 @@ test('a refused stroke brings back the choice and accepting it returns focus to 
         return [players[0].racks, players[1].racks, players[0].stats.shots, breaker];
       });
       assert.equal(await page.locator('#restart').getAttribute('aria-label'), 'Restart match at 0–0');
-      if (touch) await press('#ctrlbtn');
+      if (touch) await page.keyboard.press('h');
       if (await page.locator('#restart').isHidden()) await press('#morebtn');
       await press('#restart');
       assert.deepEqual(await counts(), [0,0,0,0]);
@@ -184,10 +184,12 @@ test('a refused stroke brings back the choice and accepting it returns focus to 
         s.match.pushAvail = true;
         c.restore(s);
       });
+      if (touch) await page.keyboard.press('h');   // Push out comes with the controls
       await press('#push');
       assert.equal(await page.locator('#status').innerText(), 'Push out is on for this shot. If legal, Player 2 chooses who shoots.');
       await press('#push');
       assert.equal(await page.locator('#status').innerText(), 'Push out cancelled.');
+      if (touch) await page.keyboard.press('h');
       await page.evaluate(() => {
         const c = window.__pool.controller, s = c.snapshot();
         s.match.pushAvail = false;

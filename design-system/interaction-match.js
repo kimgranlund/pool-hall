@@ -77,7 +77,7 @@ export const matchInteractions = [
     'Player 1 breaks again. The two-point penalty in 14.1 survives the rerack.',
     'Check who breaks before you choose to rerack.', 'testing.hit-test testing.live-observer'],
   ['Choices', 'Declare or cancel a push out', 'push-available push-armed',
-    'Click Push out to declare it, then click it again to cancel. With a keyboard, Tab to Push out and press Enter twice.', 'Tap Push out twice. Read the ruling after each tap.',
+    'Click Push out to declare it, then click it again to cancel. With a keyboard, Tab to Push out and press Enter twice.', 'Tap bare cloth, then Push out twice. Read the ruling after each tap.',
     'The button shows the active declaration. The status line confirms both the push out and its cancellation.',
     'Push out applies to this shot only. After a legal push out, the opponent decides who shoots.', 'target.minimum announce.on-change testing.coarse-pointer'],
   ['Choices', 'Shoot from here', 'choice-push choice-call',

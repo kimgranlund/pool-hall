@@ -21,6 +21,20 @@ async function reveal({ phone, click, wait }) {
   toolbar.querySelector('#settingsbtn:focus')?.blur();
 }
 
+// A tap on bare cloth opens the controls around it. A scripted press has no real pointer to capture.
+async function tapCloth({ phone, doc, wait }) {
+  if (!phone) return;
+  await wait('.game[data-bleed]');
+  const win = doc.defaultView, table = doc.querySelector('#table');
+  table.setPointerCapture = () => {};
+  for (const type of ['pointerdown', 'pointerup']) table.dispatchEvent(new win.PointerEvent(type, {
+    bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'touch', button: 0,
+    clientX: win.innerWidth*.3, clientY: win.innerHeight*.55
+  }));
+  delete table.setPointerCapture;
+  await wait('.game[data-ring] #pullbtn');
+}
+
 async function more(ctx) {
   await reveal(ctx);
   if (ctx.phone) ctx.click('#morebtn');
@@ -110,7 +124,8 @@ async function openLink(ctx, bad) {
 export const playStates = [
   bar('play-hint', 'First visit', 'Desktop keeps the toolbar in sight. Tap bare cloth on the phone to dismiss the first hint and reveal the controls.', pair('#gamebar', '#taphint')),
   bar('toolbar', 'Controls shown', 'Player mode is active. A fresh rack has no shot to replay or share and no history to undo or redo.', '#gamebar', reveal),
-  bar('play-hidden', 'Controls dismissed', 'Tap Controls or bare cloth to show the score and toolbar again. On desktop press H to focus Settings.', '#table', async ctx => {
+  bar('play-ring', 'Controls around a tap', 'On the edge-to-edge phone table a tap on bare cloth opens the toolbar around the finger, with Pull to shoot in the middle. Desktop keeps the toolbar in sight.', pair('#gamebar', '#pullbtn'), tapCloth),
+  bar('play-hidden', 'Controls dismissed', 'Nothing covers the phone table during play. Tap bare cloth to show the score and toolbar again. On desktop press H to focus Settings.', '#table', async ctx => {
     await reveal(ctx);
     if (ctx.phone) ctx.click('#ctrlbtn');
   }),
@@ -161,7 +176,7 @@ export const playStates = [
 
   aim('aim-straight', 'Straight on', 'The dashed guide stops at the ghost ball. Select an object ball, then a pocket to aim a cut.', '.ghost'),
   aim('aim-cut', 'Cut with throw', 'The faint line shows the line of centres. The stronger line includes throw at the current cue speed.', '.guide.nothrow', ({ p }) => p.controller.setAim(.03)),
-  aim('aim-wrong', 'Wrong first ball', 'The cue ball misses the 1. The warning names the first ball and a dashed red ghost marks the illegal contact.', '.ghost.bad', ({ p }) => p.controller.setAim(.06)),
+  aim('aim-wrong', 'Wrong first ball', 'The cue ball misses the 1. A dashed red ghost marks the illegal contact. Desktop also names the first ball. The phone speaks it to a screen reader.', '.ghost.bad', ({ p }) => p.controller.setAim(.06)),
   aim('aim-rail', 'Cushion first', 'When the line misses every ball, the ghost ends at the cushion and the outgoing object-ball guide disappears.', '.ghost', ({ p }) => p.controller.setAim(.5)),
   aim('aim-clean', 'All guides off', 'The cue stays in place with both Aim guide and Shot prediction off.', '#table', ({ click, change }) => {
     click('#guide');
@@ -177,9 +192,13 @@ export const playStates = [
     if (ctx.phone) { await reveal(ctx); ctx.click('#nudgel'); }
     else hold(ctx, 'Shift');
   }),
-  aim('aim-place', 'Place the cue ball', 'Choose Place cue ball and tap behind the head string, or drag the cue ball there. The shaded side shows the legal area.', '.headline', ({ p }) => p.controller.nudgeCue(-.18, .2)),
-  aim('aim-call', 'Call from aim', 'In straight pool the ring follows the first ball on the line. Choose Call to keep that ball selected when the cue turns.', '#callball', ctx => {
+  aim('aim-place', 'Place the cue ball', 'Choose Place cue ball and tap behind the head string, or drag the cue ball there. The shaded side shows the legal area.', '.headline', async ctx => {
+    ctx.p.controller.nudgeCue(-.18, .2);
+    await reveal(ctx);
+  }),
+  aim('aim-call', 'Call from aim', 'In straight pool the ring follows the first ball on the line. Choose Call to keep that ball selected when the cue turns.', '#callball', async ctx => {
     ctx.p.controller.newGame('straight');
+    await reveal(ctx);
   }),
   aim('aim-called', 'Ball and pocket called', 'The rings hold the explicit call when you turn the cue. Select the marked pocket again to release it.', '.pmark.on', ({ p }) => {
     p.controller.newGame('straight');

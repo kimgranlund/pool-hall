@@ -4,7 +4,7 @@ export const playType = [
   ['Table', 'Ball number', 'score-straight', '#table [data-id="10"] .num'],
   ['Table', 'First tap', 'play-hint', '#taphint'],
   ['Table', 'First contact', 'aim-straight', '#firstcontact'],
-  ['Table', 'Ball in hand', 'aim-straight', '#placecue'],
+  ['Table', 'Ball in hand', 'aim-place', '#placecue'],
   ['Table', 'Fine aim', 'aim-fine', '.pod .fine'],
   ['Table', 'Cue angle beside the ball', 'power-pod-angle', '.pod .side .v'],
   ['Table', 'Power beside the ball', 'power-pod-power', '.pod .pw .v'],
@@ -17,7 +17,7 @@ export const playType = [
   ['Score', 'Open play label', 'score-ten', '#gamerace'],
   ['Score', 'Drill name', 'spin-angle-jump', '#gamename'],
 
-  ['Toolbar', 'Controls handle', 'play-hidden', '#ctrlbtn'],
+  ['Toolbar', 'Controls handle', 'choice-hidden', '#ctrlbtn'],
   ['Toolbar', 'Tooltip and menu label', 'play-speed-05', '#speedbtn', '::after'],
   ['Toolbar', 'Replay speed badge', 'replay-stopped', '#replayrate'],
   ['Toolbar', 'Speed badge', 'play-speed-05', '#speedbtn .badge'],
