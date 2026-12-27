@@ -1,5 +1,5 @@
 // The shot record and the match in progress that the scripted tests build on, held to the types in src/contracts.d.ts,
-// so a field added there fails here once instead of going missing in each test's own copy.
+// so a field added there fails here once instead of going missing in each test's own copy; and a controller's shot played to rest.
 import * as PP from '../src/physics/index.js';
 import * as RU from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';

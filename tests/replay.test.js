@@ -5,13 +5,13 @@ import { handle } from '../src/app/sim-worker.js';
 import { workerSim } from '../src/app/worker-sim.js';
 import { createReplay, KEEP } from '../src/app/replay.js';
 import { createController } from '../src/app/controller.js';
-import { must } from './builders.js';
+import { must, playOut } from './builders.js';
 
 /** A controller on a synchronous stand-in worker, recording into a replay. */
 function setup(seed = 3) {
   const replay = createReplay();
   /** @type {import('../src/app/worker-sim.js').WorkerLike} */
-  const w = { onmessage: null, onerror: null, postMessage(m) { handle(structuredClone(m), r => w.onmessage?.(new MessageEvent('message', { data: structuredClone(r) }))); }, terminate() {} };
+  const w = { onmessage: null, onerror: null, postMessage(m) { handle(structuredClone(m), r => must(w.onmessage)(new MessageEvent('message', { data: structuredClone(r) }))); }, terminate() {} };
   const c = createController({ game: 'nine', seed, sim: workerSim({ spawn: () => w, onShot: t => replay.record(t) }) });
   return { c, replay };
 }
@@ -45,7 +45,7 @@ test('replay: quarter speed takes four times the frames, and the end matches the
 test('replay: pause holds the frame, seek jumps, stop returns to live', () => {
   const { c, replay } = setup(5);
   c.setAim(0.002); c.beginPull(); c.setPull(0.4); c.endPull();
-  while (c.model().mode === 'run') c.tick(1/60);
+  playOut(c);
   replay.play(); replay.frame(c.model(), 0.5);
   replay.pause(); const a = xy(must(replay.frame(c.model(), 0.5)).balls), b = xy(must(replay.frame(c.model(), 0.5)).balls);
   assert.deepEqual(a, b); assert.ok(Math.abs(replay.state().t - 0.5) < 1e-9);

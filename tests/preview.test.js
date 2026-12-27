@@ -9,7 +9,6 @@ import { createController } from '../src/app/controller.js';
 import { inThreadSim } from '../src/app/sim-port.js';
 import { must, playOut } from './builders.js';
 
-
 test('preview: the full path ends within 0.1 mm of where the shot really stops, cue ball and object ball', () => {
   const c = createController({ game: 'nine', seed: 8, sim: inThreadSim() });
   c.setAim(0.002); c.beginPull(); c.setPull(0.4); c.endPull(); playOut(c);   // break

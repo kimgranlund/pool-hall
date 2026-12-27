@@ -16,7 +16,7 @@ import { seeded } from '../src/rng.js';
 /** @import { ShotTape } from '../src/app/replay.js' */
 
 const P = PP.withCue(PP.withCloth(PP.DEFAULT_PARAMS, 't760'), 'ld'), table = PP.buildTable(P, PP.POCKETS.tv);
-/** A 9-ball break, struck and run to rest, as the worker SimPort records it. */
+/** A 9-ball break, struck and run to rest, as the worker SimPort records it. @returns {ShotTape} */
 function breakTape() {
   const balls = newGame('nine', { params: P, rng: seeded(7) }, table).balls;
   const w = PP.createWorld({ params: P, table, balls: balls.map(PP.cloneBall) });
@@ -24,7 +24,7 @@ function breakTape() {
   PP.strike(P, cue, { phi: 0.004, theta: 0, a: 0.1, b: -0.2, V: 9 });
   const struck = w.balls.map(PP.cloneBall), /** @type {ShotChunk[]} */ chunks = [], /** @type {ShotEnd[]} */ ends = [];
   runShot(w, c => { chunks.push(c); if (c.end) ends.push(c.end); });
-  return /** @type {ShotTape} */ ({ params: P, table, balls: struck, chunks, end: must(ends.at(-1)), pockets: 'tv' });
+  return { params: P, table, balls: struck, chunks, end: must(ends.at(-1)), pockets: 'tv' };
 }
 
 test('shot link: a break round-trips exactly, in about half a kilobyte of plain letters and digits', () => {
@@ -58,7 +58,7 @@ test('shot link: a code changed in transit is not taken for the recorded shot, a
 
 test('replay: code() gives the last shot\'s code and open() plays it as the newest shot', () => {
   const r = createReplay(), t = breakTape();
-  r.record(/** @type {any} */ (t));
+  r.record(t);
   const code = /** @type {string} */ (r.code());
   const res = r.open('#' + code, 0.5);
   assert.ok(res.same);
