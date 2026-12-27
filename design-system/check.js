@@ -423,7 +423,7 @@ async function standaloneCheck(page, touch) {
   assert.ok(await menuRows.evaluateAll(rows => rows.every(row => {
     const icon = row.querySelector('svg').getBoundingClientRect(), style = getComputedStyle(row);
     const start = parseFloat(style.paddingInlineStart) + parseFloat(style.gridTemplateColumns) + parseFloat(style.columnGap);
-    return start === 46 && Math.abs(icon.left + icon.width/2 - row.getBoundingClientRect().left - 23) < .1;
+    return start === 42 && Math.abs(icon.left + icon.width/2 - row.getBoundingClientRect().left - 21) < .1;
   })));
   assert.ok(await panels.evaluateAll(nodes => nodes.every(n =>
     getComputedStyle(n).backdropFilter === 'none' && getComputedStyle(n).borderRadius === '29px' &&

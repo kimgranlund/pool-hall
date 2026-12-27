@@ -374,26 +374,26 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
    group folds behind the More button, a popover menu of 48 px rows; on a wide screen it is a group in the bar and More hides. */
 .toolbar{justify-self:center}
 /* Wide screens keep fine aim in the row. A compact toolbar gives it a group inside More. */
-#moremenu .nudge{padding-right:var(--bar-gap);border-right:1px solid var(--edge)}
-#moremenu:popover-open .nudge{flex-direction:column;padding:0;border:none}
+#moremenu:popover-open .nudge{flex-direction:column}
 [data-icon] svg,.tile .rack svg{display:block;pointer-events:none}
 label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-inset)}
 :is(#fullbtn,#obfull) .out,[data-player] :is(#fullbtn,#obfull) .in{display:none}[data-player] :is(#fullbtn,#obfull) .out{display:inline}
 #replaybtn .stop,#replaybtn[aria-pressed=true] .play{display:none}#replaybtn[aria-pressed=true] .stop{display:inline}
-#speedbtn .badge{position:absolute;right:4px;bottom:3px;font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
+#speedbtn .badge{position:absolute;right:4px;bottom:4px;font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
 /* the More group: a plain group in the bar (the popover's own box and hiding undone) until the narrow query folds it */
 #morebtn{display:none;anchor-name:--more}
-#moremenu:not(:popover-open){display:flex;position:static;inset:auto;width:auto;height:auto;margin:0;padding:0 0 0 var(--bar-gap);overflow:visible;border:0;border-left:1px solid var(--edge);background:none;color:inherit}
+#moremenu:not(:popover-open){display:flex;position:static;inset:auto;width:auto;height:auto;margin:0;overflow:visible;color:inherit}
 /* no room for every button (a phone, a narrow window, a phone on its side): keys, speed, share and the rack fold behind
    More, a menu of 48 px rows (icon and name) over the bar's end, anchored to the button; light dismiss closes it, and
    every row except Live speed and the two aim nudges closes it too (popovertargetaction=hide in the markup).
    A wide bar has thirteen buttons, including the two aim nudges. */
 @media(orientation:landscape) and (min-width:900px) and (max-width:980px) and (min-height:521px){
- .toolbar,.toolbar .grp{gap:0}
- .toolbar .grp+.grp,.toolbar #moremenu:not(:popover-open){padding-left:0}
- #moremenu .nudge{padding-right:0}
- .toolbar button.ic{width:44px}
+ .toolbar{--bar-split:4px;--tool-w:44px}
+ .toolbar .grp{gap:0}
+ #moremenu .nudge{margin-right:var(--bar-split)}
 }
+/* a phone's bar shares 352 px among seven or eight buttons */
+@media(orientation:portrait) and (max-width:900px),(max-height:520px) and (orientation:landscape){.toolbar{--bar-split:3px}}
 @media(orientation:landscape) and (max-width:899px),(orientation:portrait) and (max-width:650px),(max-height:520px) and (orientation:landscape){
  #morebtn{display:grid}
  #moremenu:not(:popover-open){display:none}
@@ -437,7 +437,7 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
 /* replay: the scrub bar and speeds under the power bar, shown while a replay runs or a share note is up */
 #replay{width:100%;max-width:240px;min-width:138px;margin:0 auto}
 /* An empty live region must not create a second grid row under the replay icon. */
-#replayrate{position:absolute;bottom:0;right:0}
+#replayrate{position:absolute;bottom:4px;right:1px}
 #replayrate:not(:empty){color:var(--accent);background:var(--bg2);border-radius:var(--radius-xs);
  font:700 var(--text-s)/var(--caption-line) var(--font-ui);padding-inline:2px}
 #replay .replay-time{display:flex;flex-wrap:wrap;justify-content:space-between;margin:0 0 var(--seg-pad);font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -572,8 +572,8 @@ html:has(#settings[open]){overflow:hidden}
  .left,.writeup-link,.endxp{display:none}   /* On a short phone, collapse the stats and leave the XP total in Settings. */
  .game{--info-h:60px;--lift:0px}   /* status and one row of 36 px buttons; a short window gives no room above the table to centre it (the gap under it is the view's: 6 px on a touch phone, 24 px otherwise) */
  .toolbar{align-self:center;justify-self:start}
- /* seven buttons down the side: 48 px tall where the height allows, never under 44 (two dividers, padding and border besides) */
- .toolbar>.grp:not(#moremenu) button.ic{min-height:0;height:clamp(44px,calc((100dvh - 16px - 2*var(--bar-pad) - 2px - 6*var(--bar-gap) - 2*(1px + var(--bar-gap)))/7),var(--control-h))}
+ /* seven buttons down the side: 48 px tall where the height allows, never under 44 (four gaps, two group splits, padding and border besides) */
+ .toolbar{--tool-h:clamp(44px,calc((100dvh - 16px - 2*var(--bar-pad) - 2px - 4*var(--bar-gap) - 4*var(--bar-split))/7),var(--control-h))}
  @supports(anchor-name:--a){#moremenu:popover-open{position-area:right span-top;margin:0 0 0 8px}}
  @supports not (anchor-name:--a){#moremenu:popover-open{right:auto;left:calc(var(--bar-h) + 16px);bottom:8px}}
 
@@ -602,7 +602,7 @@ html:has(#settings[open]){overflow:hidden}
  .game:not([data-bleed]) .powrow{flex-shrink:1;min-width:var(--control-h)}
  .powlab{max-width:100%;flex-wrap:wrap;justify-content:center;gap:0 8px;text-align:center}
  /* seven buttons across: 48 px where the width allows (a 390 px phone), never under 44 (a 360 px one) */
- .toolbar>.grp:not(#moremenu) button.ic{width:clamp(44px,calc((100vw - 16px - 2*var(--bar-pad) - 2px - 6*var(--bar-gap) - 2*(1px + var(--bar-gap)))/7),var(--control-h))}
+ .toolbar{--tool-w:clamp(44px,calc((100vw - 16px - 2*var(--bar-pad) - 2px - 4*var(--bar-gap) - 4*var(--bar-split))/7),var(--control-h))}
  #settings{width:calc(100vw - 16px);max-width:none}   /* a phone: the dialog takes the width less the game's own 8 px margin each side (the browser's limit left 2em) */
 }
 /* The cards share the table's box. Keep a 12 px inner corner on either phone orientation. */
@@ -777,9 +777,9 @@ html:has(#settings[open]){overflow:hidden}
 .game[data-bleed] #keysbtn{display:none}   /* the key legend never shows in full bleed */
 /* A 390 px phone fits eight targets at 44 px. On narrower phones lift
    fine aim above the row rather than squeezing the targets. */
-.game[data-bleed] .toolbar>.grp:not(#moremenu) button.ic{width:clamp(44px,calc((100vw - 2*var(--bar-pad) - 5px - 10*var(--bar-gap))/8),var(--control-h))}
+.game[data-bleed] .toolbar{--tool-w:clamp(44px,calc((100vw - 2*var(--bar-pad) - 2px - 4*var(--bar-gap) - 6*var(--bar-split))/8),var(--control-h))}
 @media(max-width:389px){
- .game[data-bleed] .toolbar>.grp:not(#moremenu) button.ic{width:var(--control-h)}
+ .game[data-bleed] .toolbar{--tool-w:var(--control-h)}
  .game[data-bleed] .toolbar .grp.nudge{position:absolute;bottom:calc(100% + var(--caption-gap));left:0}
  /* A decision or replay takes the raised row. A playable push out still needs fine aim. */
  .game[data-bleed]:has(#replay[data-active],#endcard:not([hidden]),#choicecard:not([hidden])) .toolbar .grp.nudge{display:none}
@@ -809,10 +809,9 @@ html:has(#settings[open]){overflow:hidden}
 }
 .game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
 @media(orientation:portrait) and (max-width:355px),(orientation:landscape) and (max-height:355px){
- .game:not([data-bleed]) .toolbar{gap:0;padding:var(--bar-gap)}
+ .game:not([data-bleed]) .toolbar{--tool-w:44px;--tool-h:44px;--bar-rule:transparent;gap:0;padding:var(--bar-gap)}
  .game:not([data-bleed]) #moremenu:popover-open{gap:0}
- .game:not([data-bleed]) .toolbar>.grp:not(#moremenu){gap:0;border:0;padding:0}
- .game:not([data-bleed]) .toolbar>.grp:not(#moremenu) button.ic{width:44px;height:44px;min-height:44px}
+ .game:not([data-bleed]) .toolbar>.grp:not(#moremenu){gap:0;padding:0}
 }
 #ctrlbtn,#taphint{display:none}
 .game[data-bleed] #ctrlbtn{display:block;position:fixed;left:12px;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));z-index:4}

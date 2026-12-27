@@ -1,6 +1,8 @@
 @layer components {
   /* A toolbar arranges Button instances. Only its outer shell has a border. */
   .ui-toolbar {
+    --bar-split: 5px;
+    --bar-rule: var(--line);
     display: flex;
     align-items: center;
     gap: var(--bar-gap);
@@ -12,25 +14,46 @@
   .ui-toolbar__group {
     display: flex;
     flex-direction: inherit;
-    gap: inherit;
+    gap: var(--bar-gap);
+    padding: 0;
+    border: 0;
+    background: none;
   }
+  /* A short rule sits in the middle of the space between two groups: half of
+     that space is the bar's gap, half is the next group's padding. */
   .ui-toolbar :where(.ui-toolbar__group + .ui-toolbar__group:not(:popover-open)) {
-    border-inline-start: 1px solid var(--edge);
-    padding-inline-start: var(--bar-gap);
+    padding-inline-start: var(--bar-split);
+    background: linear-gradient(var(--bar-rule),var(--bar-rule)) left center/1px 20px no-repeat;
+  }
+  /* A pair that leads another group draws its rule on the far side. */
+  .ui-toolbar :where(.ui-toolbar__group:not(:popover-open,[data-open]) > .ui-toolbar__group:first-child) {
+    padding-inline-end: var(--bar-split);
+    margin-inline-end: calc(var(--bar-split) - var(--bar-gap));
+    background: linear-gradient(var(--bar-rule),var(--bar-rule)) right center/1px 20px no-repeat;
   }
   .ui-toolbar:where([aria-orientation=vertical]) { flex-direction: column; }
   .ui-toolbar:where([aria-orientation=vertical]) :where(.ui-toolbar__group + .ui-toolbar__group:not(:popover-open)) {
-    border-inline-start: 0;
     padding-inline-start: 0;
-    border-top: 1px solid var(--edge);
-    padding-top: var(--bar-gap);
+    padding-top: var(--bar-split);
+    background-position: center top;
+    background-size: 20px 1px;
   }
-  .ui-toolbar:where([data-variant=compact]) { gap: 0; padding: var(--bar-gap); }
-  :where(.ui-toolbar[data-variant=compact]) .ui-toolbar__item {
-    width: 44px;
-    min-height: 44px;
-  }
+  .ui-toolbar:where([data-variant=compact]) { --tool-w: 44px; --tool-h: 44px; gap: 0; padding: var(--bar-gap); }
+  .ui-toolbar:where([data-variant=compact]) :where(.ui-toolbar__group) { gap: 0; }
+  .ui-toolbar:where(:has(> .ui-toolbar__group)) { gap: var(--bar-split); }
   .ui-toolbar__item { border: 0; }
+  /* The target may narrow to 44 px. Its fill stays a 40 px circle, because the
+     padding around it takes the difference. Open menu rows keep a full fill.
+     The extra class outranks the state rules, whose background resets the clip. */
+  .ui-toolbar .ui-toolbar__item:where(:not(:is(:popover-open,[data-open]) *)) {
+    --tool-face: calc(var(--control-h) - 2 * var(--seg-pad));
+    width: var(--tool-w,var(--control-h));
+    height: var(--tool-h,var(--control-h));
+    min-height: 0;
+    padding: calc((var(--tool-h,var(--control-h)) - var(--tool-face))/2) calc((var(--tool-w,var(--control-h)) - var(--tool-face))/2);
+    border-radius: 50%;
+    background-clip: content-box;
+  }
   .ui-toolbar__item:where([aria-pressed=true],[aria-expanded=true]),
   :where(.ui-toolbar:has(.ui-toolbar__panel:popover-open)) .ui-toolbar__overflow {
     background: var(--segment);
@@ -80,10 +103,10 @@
   @media (max-height: 520px) and (orientation: landscape) {
     .ui-toolbar:where([data-responsive]) { flex-direction: column; }
     :where(.ui-toolbar[data-responsive]) .ui-toolbar__group:where(.ui-toolbar__group + :not(:popover-open)) {
-      border-inline-start: 0;
       padding-inline-start: 0;
-      border-top: 1px solid var(--edge);
-      padding-top: var(--bar-gap);
+      padding-top: var(--bar-split);
+      background-position: center top;
+      background-size: 20px 1px;
     }
     :where(.ui-toolbar[data-responsive]) .ui-toolbar__item::after {
       left: calc(100% + 8px);
@@ -117,11 +140,34 @@
   }
 
   @media (forced-colors: active) {
+    /* Forced colours drop gradients, so a border inside the same space divides the groups. */
+    .ui-toolbar :where(.ui-toolbar__group + .ui-toolbar__group:not(:popover-open)) {
+      border-inline-start: 1px solid CanvasText;
+      padding-inline-start: calc(var(--bar-split) - 1px);
+    }
+    .ui-toolbar :where(.ui-toolbar__group:not(:popover-open,[data-open]) > .ui-toolbar__group:first-child) {
+      border-inline-end: 1px solid CanvasText;
+      padding-inline-end: calc(var(--bar-split) - 1px);
+    }
+    .ui-toolbar:where([aria-orientation=vertical]) :where(.ui-toolbar__group + .ui-toolbar__group:not(:popover-open)) {
+      border-inline-start: 0;
+      padding-inline-start: 0;
+      border-top: 1px solid CanvasText;
+      padding-top: calc(var(--bar-split) - 1px);
+    }
     .ui-toolbar__item:where(:enabled:is([aria-pressed=true],[aria-expanded=true],:focus-visible,[data-look=focus],:active,[data-look=active])) {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
     }
     .ui-toolbar__item:where(:disabled) { color: GrayText; background: Canvas; }
+  }
+  @media (forced-colors: active) and (max-height: 520px) and (orientation: landscape) {
+    :where(.ui-toolbar[data-responsive]) .ui-toolbar__group:where(.ui-toolbar__group + :not(:popover-open)) {
+      border-inline-start: 0;
+      padding-inline-start: 0;
+      border-top: 1px solid CanvasText;
+      padding-top: calc(var(--bar-split) - 1px);
+    }
   }
 }
