@@ -10,7 +10,7 @@
 // a pocket once a ball was tapped, bare cloth (docs/mobile-full-bleed.md section 10).
 
 import { BINDINGS, keyAt } from './bindings.js';
-import { BALL_TAP_PX, POCKET_TAP_PX, cutAim, fullAim, isTap } from './gestures.js';
+import { BALL_TAP_PX, POCKET_TAP_PX, cutAim, fullAim, isTap, ringPlace } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('./index.js').Shared} Shared */
@@ -124,6 +124,20 @@ export function bindControls(tableEl, c, sh, view) {
     if (!on && document.activeElement?.closest('#gamebar')) btn?.focus();
     game.dataset.controls = on ? 'shown' : 'hidden';
     btn?.setAttribute('aria-expanded', String(on));
+  };
+  const bar = document.getElementById('gamebar');
+  /** The controls as a ring around a tap, or null for the bar at the bottom. The ring stays where it is as it fades out. @param {{ x: number, y: number, steps: string } | null} at */
+  const ring = at => {
+    if (at) { game.dataset.ring = at.steps; game.style.setProperty('--ring-x', at.x + 'px'); game.style.setProperty('--ring-y', at.y + 'px'); bar?.setAttribute('data-layout', 'ring'); }
+    else if (game.dataset.ring) { delete game.dataset.ring; bar?.removeAttribute('data-layout'); }
+  };
+  /** Where the ring goes for a tap. Only a player about to shoot gets it: a replay, a choice, a result, a lesson and moving balls keep the bar, whose place their own cards allow for. @param {number} x @param {number} y */
+  const ringAt = (x, y) => {
+    const m = c.model();
+    if (m.mode !== 'aim' || m.match.choice || m.match.winner != null || sh.replaying() || game.dataset.onboard) return null;
+    const score = document.getElementById('scoreline')?.getBoundingClientRect(), push = document.getElementById('push')?.getBoundingClientRect();
+    const say = document.getElementById('status')?.offsetHeight ?? 0;
+    return ringPlace({ x, y }, { w: innerWidth, top: (score?.bottom ?? 0) + say + 16, bottom: innerHeight - 12 - (push?.height ? push.height + 12 : 0) });
   };
   const faceOpen = () => game.dataset.face === 'open';
   const right = /** @type {HTMLElement | null} */ (document.querySelector('.right'));
@@ -268,6 +282,7 @@ export function bindControls(tableEl, c, sh, view) {
   /** @param {import('../app/controller.js').Model} m */
   function updateAim(m) {
     const active = m.mode === 'aim' && !m.match.choice && m.match.winner == null && !sh.replaying();
+    if (game?.dataset.ring && shown() && !active) ring(null);
     // Buttons, keys and table taps all replace picks. Report the new pair
     // after the board refresh so an earlier refusal cannot outlive a pick.
     const picks = m.match.drill?.key === 'lesson-call' ? m.picks : null;
@@ -323,15 +338,16 @@ export function bindControls(tableEl, c, sh, view) {
     }
     return false;
   };
-  /** The player asked (a tap, H, the button): toggle, and the first-run hint has done its job. */
-  const toggle = () => {
+  /** The player asked (a tap, H, the button): toggle, and the first-run hint has done its job. A tap opens the ring around itself; H and the button open the bar. @param {{ x: number, y: number }} [tap] */
+  const toggle = tap => {
     if (hint && !hint.hidden) { hint.hidden = true; try { localStorage.setItem(HINT_SEEN, '1'); } catch { /* storage refused: the hint returns next visit */ } }
     closeFace(); cancel();
     delete game.dataset.say;   // the referee's pill (src/view/index.js) has been seen
+    if (!shown()) ring(tap ? ringAt(tap.x, tap.y) : null);
     set(!shown());
   };
   // leaving full bleed forgets the state: the controls start hidden next time, without a fade on entering
-  new MutationObserver(() => { if (!bleeding()) closeFace(); if (!bleeding() && game.dataset.controls) { delete game.dataset.controls; btn?.setAttribute('aria-expanded', 'false'); } })
+  new MutationObserver(() => { if (!bleeding()) { closeFace(); ring(null); } if (!bleeding() && game.dataset.controls) { delete game.dataset.controls; btn?.setAttribute('aria-expanded', 'false'); } })
     .observe(game, { attributes: true, attributeFilter: ['data-bleed'] });
   if (hint) { let seen = false; try { seen = localStorage.getItem(HINT_SEEN) === '1'; } catch { /* no storage: show it */ } hint.hidden = seen; }
 
@@ -381,7 +397,7 @@ export function bindControls(tableEl, c, sh, view) {
       }
     }
     else if (aimTap(e.clientX, e.clientY)) { if (bleeding()) set(false); }
-    else { target = null; if (bleeding()) toggle(); }
+    else { target = null; if (bleeding()) toggle({ x: e.clientX, y: e.clientY }); }
   });
   for (const type of ['pointercancel', 'lostpointercapture']) {
     tableEl.addEventListener(type, e => {

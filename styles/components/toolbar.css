@@ -117,6 +117,28 @@
     }
   }
 
+  /* A ring of eight round a point the host sets. The groups dissolve, each item
+     takes its own place, and the middle stays open for the host's main action.
+     The host orders the items with --at, in eighths clockwise from the top. */
+  .ui-toolbar:where([data-layout=ring]) {
+    --ring: 118px;
+    display: block;
+    box-sizing: border-box;
+    width: calc(2 * var(--ring));
+    height: calc(2 * var(--ring));
+    padding: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle closest-side,transparent 65px,var(--line) 65px 66px,var(--glass-card) 66px);
+  }
+  .ui-toolbar:where([data-layout=ring]) .ui-toolbar__group:where(:not(:popover-open)) { display: contents; }
+  .ui-toolbar:where([data-layout=ring]) .ui-toolbar__item:where(:not(:popover-open *)) {
+    --tool-w: var(--control-h);
+    --tool-h: var(--control-h);
+    position: absolute;
+    left: calc(50% + sin(var(--at) * 45deg) * 91px - var(--control-h)/2);
+    top: calc(50% - cos(var(--at) * 45deg) * 91px - var(--control-h)/2);
+  }
+
   /* A detached pair has its own visible surface on narrow phones. */
   @media (max-width: 389px) {
     .ui-toolbar:where(:has(> .ui-toolbar__pair :is(:focus-visible,[data-look=focus]))) { outline: none; }

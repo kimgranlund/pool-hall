@@ -312,6 +312,9 @@ assist"), on by default on phones, if Kim wants practice without it.
 4e. **Built** (Kim, 27 Dec 2026: no way to load power with the cue ball on a cushion). The Pull to shoot button, bottom centre: press it,
     drag in any direction, let go to shoot. 120 points is full power, the first 10 load nothing, and back at the button calls it off. It
     fills and shows the percentage as it loads. The pull on the cue stays.
+4f. **Built** (Kim, 27 Dec 2026: the controls appear around the tap, and two fingers are the fine adjust). A tap on bare cloth opens the
+    toolbar as a ring round the finger, kept on screen, with Pull to shoot in its middle and the power steps beside it. The Controls
+    button and H still open the bar. Two fingers dragged together turn the aim 0.01° a point (unconfirmed), at any distance.
 
 **Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
 cushion (the cue is off screen, so the stroke comes from Pull to shoot); a long thin cut (the lever reaches within 0.05° of the potting
