@@ -117,7 +117,7 @@ import { LEVER_MAX, LEVER_MIN, cutAim, fullAim, leverRate, leverTurn } from '../
 }
 
 // ---- the controls ring and the two-finger aim (section 10, step 4f)
-import { PAIR_RATE, RING_R, RING_STEPS, pairTurn, ringPlace } from '../src/input/gestures.js';
+import { PAIR_RATE, RING_R, RING_STEPS, SWIPE_FAST, SWIPE_RATE, SWIPE_SLOW, pairTurn, ringPlace, swipeSpeed } from '../src/input/gestures.js';
 {
   const room = { w: 428, top: 140, bottom: 914 }, open = ringPlace({ x: 214, y: 500 }, room), low = ringPlace({ x: 214, y: 900 }, room);
   check('the controls ring centres on the tap, with the power steps under it, or over it low on the screen', () =>
@@ -130,4 +130,16 @@ import { PAIR_RATE, RING_R, RING_STEPS, pairTurn, ringPlace } from '../src/input
   check('the controls ring and its steps stay on screen wherever the tap is', () => [off.length === 0, off.join(' ') || 'none off']);
   check('two fingers turn the aim at one rate at every distance, finer than the lever anywhere', () =>
     [[30, 100, 400].every(d => Math.abs(pairTurn(100/d, d) - 100*PAIR_RATE) < 1e-12) && PAIR_RATE < LEVER_MIN, `${PAIR_RATE*180/Math.PI}`]);
+  const deg = Math.PI/180;
+  /** Degrees for a 180 point drag at one speed, `d` points out, with a move every `ms`. @param {number} v @param {number} d @param {number} ms */
+  const drag = (v, d, ms) => { let speed = 0, turn = 0; for (let x = 0; x < 180; x += v*ms/1000) { speed = swipeSpeed(speed, v*ms/1000, ms); turn += leverTurn(v*ms/1000/d, d, speed); } return turn/deg; };
+  check('a slow drag keeps the lever exactly; the rate climbs with speed and never passes the swipe rate', () => {
+    const rates = [0, SWIPE_SLOW, 300, 500, SWIPE_FAST, 5000].map(v => leverTurn(1/200, 200, v));
+    return [rates[0] === leverTurn(1/200, 200) && rates[1] === rates[0] && rates[2] > rates[1] && rates[3] > rates[2] && Math.abs(rates[4] - SWIPE_RATE) < 1e-12 && rates[5] === rates[4], rates.map(r => r/deg).join(' ')];
+  });
+  check('a quick 180 point swipe is most of a quarter turn at any distance and any touch rate; a slow one is under 4° far out', () => {
+    const quick = [100, 300, 600].flatMap(d => [8, 16].map(ms => drag(SWIPE_FAST, d, ms))), slow = drag(100, 300, 16);
+    return [quick.every(q => q > 70 && q < 95) && slow < 4, quick.map(q => q.toFixed(1)).join(' ') + ' against ' + slow.toFixed(1)];
+  });
+  check('a move with no time between it and the last leaves the speed alone', () => [swipeSpeed(200, 30, 0) === 200, '']);
 }

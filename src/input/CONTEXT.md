@@ -88,7 +88,9 @@
 - In both layouts a tap on an object ball aims at it full, and a tap on a pocket's mouth after that aims the cut
   (`fullAim`, `cutAim`: geometry only, no throw or squirt, so a cut aimed this way can still miss by the throw). A finger
   drag there is the lever (`leverTurn`): the drag's turn around the cue ball at 0.2° to 0.02° a point by its distance,
-  so coarse aim comes from tapping a ball, not from the drag (step 4c).
+  so coarse aim came only from tapping a ball (step 4c). A quarter turn far from the ball then took about 4,500 points of
+  dragging, so a quick swipe now turns up to 0.5° a point (`swipeSpeed`; Kim, 2026-12-27). A slow drag keeps the lever's rate
+  exactly, and two fingers never speed up. A test that measures the lever has to send its moves slowly.
 - Open Lessons from Play in a second native dialog. Back restores focus to Play, and the four tabs still fit on a phone. A chosen lesson continues from that step using the saved record. Pause lesson advancement while Settings is open so a pending pass cannot replace the chosen drill.
 - Settings has four tabs by how often each is opened: Play (game, race, Player 2, the game log), Equipment (table,
   cues, balls, set once), Aim & view (aim aids, dotted cue ball, playback speed, the phone layout) and Controls (touch

@@ -288,6 +288,15 @@ async function fingerDrag(page, x, y, dx, dy, modifiers = 0) {
   await cdp.send('Input.dispatchTouchEvent', { modifiers, type: 'touchEnd', touchPoints: [] });
 }
 
+/** A finger drag at a set speed, points a second: the touches carry their own times, so a loaded machine cannot change it. */
+async function pacedDrag(page, x, y, dx, dy, speed) {
+  const cdp = await page.context().newCDPSession(page), t0 = Date.now()/1000, n = 8, step = Math.hypot(dx, dy)/n/speed;
+  const send = (type, i, at) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: t0 + i*step, touchPoints: at ? [{ x: x + dx*i/n, y: y + dy*i/n }] : [] });
+  await send('touchStart', 0, true);
+  for (let i = 1; i <= n; i++) { await send('touchMove', i, true); await page.evaluate(() => new Promise(requestAnimationFrame)); }
+  await send('touchEnd', n, false);
+}
+
 test('full bleed: a tap shows and hides the controls; aiming, two fingers and pocket marks do not', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
@@ -667,10 +676,10 @@ test('full bleed: tap a ball to aim at it full, then a pocket to cut it in; the 
     // the aim's direction on screen, so the finger starts off to the side of the cue and moves along the aim (across the turn)
     const ahead = await screen(await page.evaluate(() => { const c = window.__pool.controller, p = c.cuePos(), d = c.aimDir(); return [p[0] + d[0]*0.1, p[1] + d[1]*0.1]; }));
     const ux = ahead.x - cueS.x, uy = ahead.y - cueS.y, un = Math.hypot(ux, uy), u = [ux/un, uy/un];
-    const turnBy = async (/** @type {number} */ dist) => {
+    const turnBy = async (/** @type {number} */ dist, speed = 100) => {
       const a0 = await phi(), sg = cueS.x - u[1]*dist >= 10 && cueS.x - u[1]*dist <= 430 && cueS.y + u[0]*dist >= 10 && cueS.y + u[0]*dist <= 946 ? 1 : -1;
       const x = cueS.x - sg*u[1]*dist, y = cueS.y + sg*u[0]*dist;
-      await fingerDrag(page, x, y, u[0]*40, u[1]*40);
+      await pacedDrag(page, x, y, u[0]*40, u[1]*40, speed);
       const d = near(await phi(), a0);
       await page.evaluate(a => window.__pool.controller.setAim(a), a0);
       return d*180/Math.PI;
@@ -678,6 +687,9 @@ test('full bleed: tap a ball to aim at it full, then a pocket to cut it in; the 
     const close = await turnBy(30), far = await turnBy(200);
     assert.ok(close > 3*far, `finer far from the ball: ${close.toFixed(3)}° beside it, ${far.toFixed(3)}° far away`);
     assert.ok(far > 0.8 && far < 1.6, `200 points out, 0.03° a point along the drag: ${far.toFixed(3)}° for 40 points`);
+    // the same drag as a quick swipe turns the cue much farther (Kim, 27 Dec 2026)
+    const swipe = await turnBy(200, 1500);
+    assert.ok(swipe > 8*far && swipe < 21, `a swipe turns ${swipe.toFixed(1)}° against ${far.toFixed(2)}°`);
 
     // a tap on bare cloth still shows the controls, and forgets the tapped ball
     assert.equal(await page.evaluate(() => window.__pool.model().mode), 'aim', 'no drag shot');

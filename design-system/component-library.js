@@ -335,7 +335,7 @@ note(['Replay controls'],
 note(['Link feedback', 'Dismiss'],
   'A single 9 px gap separates the message, manual copy field and Dismiss.');
 note(['Score', 'Referee'],
-  'The message clears the measured score by 6 px. Tap the 8 in the full tray state and reopen Controls to see both rows.');
+  'The message clears the measured score by 6 px. Tap the 8 in the full tray state and tap bare cloth to see both rows.');
 note(['Push out'],
   'Leave 9 px above the copy panel. Open Copy unavailable and try Push out while the link is visible.');
 note(['Show choices', 'Show result'],

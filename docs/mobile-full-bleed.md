@@ -318,6 +318,8 @@ assist"), on by default on phones, if Kim wants practice without it.
 4g. **Built** (Kim, 27 Dec 2026: hide the controls while I play). Nothing sits on the table during play. Pull to shoot, Push out,
     Place cue ball and Call come with the controls; the Controls button stays for a keyboard and a screen reader, and shows beside
     a replay or a hidden result or choice. The First contact label is spoken only: the ghost ball is red and dashed over a wrong ball.
+4h. **Built** (Kim, 27 Dec 2026: slow when the angle changes a lot). The lever turns faster in a quick swipe: unchanged up to 150 points a
+    second, then up to 0.5° a point at 900, at every distance from the cue ball. Slowing down brings the fine rate back. Unconfirmed values.
 
 **Test cases** (the round's fixture, as browser tests at 440 × 956 with a touch screen): an open shot; the cue ball frozen to a side
 cushion (the cue is off screen, so the stroke comes from Pull to shoot); a long thin cut (the lever reaches within 0.05° of the potting
