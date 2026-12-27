@@ -6,7 +6,7 @@
 // relative, so letting go of Shift never makes the value jump.
 
 import { bindSettingsTabs, showTab } from './settings.js';
-import { pickGame } from './onboarding.js';
+import { drillOf, pickGame } from './onboarding.js';
 import { armPx, ELEV_PX, FINE, QUICK_STEPS, NUDGE, NUDGE_EVERY, NUDGE_FAST, NUDGE_HOLD, STEP, SWIPE_LINGER, WHEEL_PX, quickTip } from './gestures.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
@@ -287,10 +287,8 @@ export function bindPanel(c, view, sh) {
   // The game picker holds a game key, or drill:<key> for a drill.
   /** @param {string} v @param {number} [race] */
   const startPicked = (v, race) => {
-    if (v.startsWith('drill:')) {
-      const k = v.slice('drill:'.length); if (k !== 'stop' && k !== 'cut' && k !== 'lineup') throw new Error(`unknown drill ${k}`);
-      c.newGame('drill', undefined, { drill: k });
-    } else c.newGame(/** @type {GameKey} */ (v), +$('#goal').value, { race });
+    if (v.startsWith('drill:')) c.newGame('drill', undefined, { drill: drillOf(v) });
+    else c.newGame(/** @type {GameKey} */ (v), +$('#goal').value, { race });
     view.clearTrace();
   };
   $('#restart').addEventListener('click', () => {
@@ -393,7 +391,8 @@ export function bindPanel(c, view, sh) {
       const unit = ['straight', 'onepocket', 'bank'].includes(st.game) ? 'game' : 'rack';
       const target = id === 'goal' || (id === 'game' && st.game === 'straight') ? `${st.goal} points per game.`
         : st.race ? `First to ${st.race} ${unit}${st.race === 1 ? '' : 's'}.` : 'Open play.';
-      const message = st.drill ? 'New drill.' : 'New match. ' + target;
+      const day = c.model().daily?.table;
+      const message = day ? `Table of the day. ${day.counted ? 'Your first clear counts.' : 'This try is practice.'}` : st.drill ? 'New drill.' : 'New match. ' + target;
       $('#' + id + 'note').textContent = message;
       view.status(message);
     });

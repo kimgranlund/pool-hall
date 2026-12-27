@@ -11,6 +11,7 @@ folder disagree.
 - `panel.js`: the shot controls (spin control and cue-angle dial, power bar), the toolbar's rack and history buttons, the rules text's choices, settings.
 - `advice.js`: Ask a pro: the toolbar button and its key ask for the pro's shot or hide it.
 - `controls.js` — Aim, first contact, placement and calls on desktop and phone, plus the full-bleed toolbar and spin face.
+- `daily.js`: the table of the day's buttons: play or continue it from Settings, and share the result.
 - `sound.js`: the sound controls: the first gesture wakes the audio, the Sound, Volume and pool hall ambience controls, the mute key, the `poolhall.sound` record.
 - `settings.js`: the settings dialog's four tabs (Play, Equipment, Aim & view, Controls): arrow keys between them, the last one kept for the next visit.
 - `record.js`: opens and closes Player 1's record and picks the opponent it shows.

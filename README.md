@@ -1,6 +1,6 @@
 # Pool Hall
 
-A pool table drawn with DOM and CSS only, on a physics engine and a rules engine for six games.
+A pool table drawn with DOM and CSS only, on a physics engine and a rules engine for six games, plus practice drills and a table of the day that is the same for everyone.
 
 **Play it:** https://kimgranlund.github.io/pool-hall/ (a mouse and keyboard or a phone; the first visit starts with
 short lessons). **How it works:** https://kimgranlund.github.io/pool-hall/doc.html, the write-up on the physics, the

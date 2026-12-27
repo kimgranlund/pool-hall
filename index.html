@@ -81,7 +81,10 @@
    </details>
    <p class="endxp" id="endxp" hidden></p>
    <p class="endcap" id="endcap"></p>
+   <p id="endsharenote" class="endcap ui-status-message" role="status" hidden></p>
+   <textarea id="endsharetext" class="logtext ui-text-area" data-variant="copy" readonly hidden aria-label="Your result, to copy by hand"></textarea>
    <div class="endacts">
+    <button id="endshare" aria-describedby="endhow" hidden class="primary ui-button" data-variant="primary">Share result</button>
     <button id="endnext" aria-describedby="endcap" class="primary ui-button" data-variant="primary"></button>
     <button id="endundo" class="ui-button" data-variant="secondary">Undo shot</button>
     <button id="endnew" aria-describedby="endcap" value="nine" class="ui-button" data-variant="secondary">New match</button>
@@ -226,6 +229,10 @@
     <button type="button" class="tile ui-tile" data-game="onepocket" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>One-pocket</b><small>Score 8 balls in your corner pocket.</small></button>
     <button type="button" class="tile ui-tile" data-game="bank" aria-pressed="false"><span class="rack" aria-hidden="true"></span><b>Bank pool</b><small>Score 5 clean banks in called pockets.</small></button>
    </div>
+   <h3 id="obdayl">New every day</h3>
+   <div class="shelf" role="group" aria-labelledby="obdayl">
+    <button type="button" class="tile ui-tile" data-game="drill:daily" aria-pressed="false"><b>Table of the day</b><small>Clear 9 balls in as few visits as you can.</small></button>
+   </div>
    <h3 id="obdrillsl">Practice alone</h3>
    <div class="shelf" role="group" aria-labelledby="obdrillsl">
     <button type="button" class="tile ui-tile" data-game="drill:stop" aria-pressed="false"><b>Stop shot</b><small>Pot the 1. Stop the cue ball in the ring.</small></button>
@@ -249,8 +256,13 @@
  </div>
  <div class="setbody ui-panel" data-variant="body">
   <section role="tabpanel" id="set-play" aria-labelledby="tab-play" data-tab="play">
+   <div class="rows match-now" id="dailyrow">
+   <div class="set"><div class="loginfo"><span id="dailylabel">Table of the day</span><small id="dailyhint"></small></div><div class="dailyacts"><button type="button" id="dailyshare" aria-describedby="dailylabel" hidden class="ui-button" data-variant="secondary">Share result</button><button type="button" id="dailybtn" aria-describedby="dailylabel dailyhint" class="ui-button" data-variant="secondary">Play</button></div>
+    <p id="dailynote" class="xpline ui-status-message" role="status" hidden></p>
+    <textarea id="dailytext" class="logtext ui-text-area" data-variant="copy" readonly hidden aria-label="Your result, to copy by hand"></textarea></div>
+   </div>
    <div class="rows">
-   <div class="set"><label for="game"><span id="gamelabel">Game</span><span id="gamehelp"><small id="gamehint" class="match-now">Changing the game or target restarts play immediately. Your score resets. To reverse the last restart, close Settings and select Undo.</small><small id="gamewait" hidden>Wait for the balls to stop before changing the game, match target or pocket widths.</small><small id="drafthelp" class="match-later">Done keeps your choices. In Choose a game, select <span id="draftstart">Start match</span> to play. Esc discards changes to the game, opponent and target.</small></span></label><span class="ui-select"><select class="ui-select__input" id="game" aria-labelledby="gamelabel" aria-describedby="gamehelp"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></span><small id="gamenote" class="length-note" role="status"></small></div>
+   <div class="set"><label for="game"><span id="gamelabel">Game</span><span id="gamehelp"><small id="gamehint" class="match-now">Changing the game or target restarts play immediately. Your score resets. To reverse the last restart, close Settings and select Undo.</small><small id="gamewait" hidden>Wait for the balls to stop before changing the game, match target or pocket widths.</small><small id="drafthelp" class="match-later">Done keeps your choices. In Choose a game, select <span id="draftstart">Start match</span> to play. Esc discards changes to the game, opponent and target.</small></span></label><span class="ui-select"><select class="ui-select__input" id="game" aria-labelledby="gamelabel" aria-describedby="gamehelp"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><option value="drill:daily">Table of the day</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></span><small id="gamenote" class="length-note" role="status"></small></div>
    <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small id="racehint"></small></label><span class="ui-select"><select class="ui-select__input" id="race" aria-labelledby="racelabel" aria-describedby="racehint"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></span><small id="racenote" class="length-note" role="status"></small></div>
    <div class="set" id="p2wrap"><label for="p2"><span id="p2label">Player 2</span><small id="p2hint">Choose a person or a computer opponent. <span class="match-now">The computer can take its turn while Settings is open.</span></small></label><span class="ui-select"><select class="ui-select__input" id="p2" aria-labelledby="p2label" aria-describedby="p2hint"><option value="">Person</option><option value="club">Club</option><option value="strong">Strong</option><option value="pro">Pro</option></select></span></div>
    <div class="set" id="goalwrap" hidden><label for="goal"><span id="goallabel">Points per game</span><small id="goalhint">Set the target for each game. <span class="match-now">Changing it restarts the match.</span></small></label><span class="ui-select"><select class="ui-select__input" id="goal" aria-labelledby="goallabel" aria-describedby="goalhint"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></span><small id="goalnote" class="length-note" role="status"></small></div>
@@ -265,7 +277,7 @@
   <section role="tabpanel" id="set-gear" aria-labelledby="tab-gear" data-tab="gear" hidden>
    <h3>Table</h3>
    <div class="rows">
-   <div class="set"><label for="pockets"><span id="pocketlabel">Pocket widths</span><span id="pockethelp"><small>Corner first, then side. Measure between the jaws.</small><small id="pocketwait" hidden>Wait for the balls to stop before changing pocket widths.</small></span></label><span class="ui-select"><select class="ui-select__input" id="pockets" aria-labelledby="pocketlabel" aria-describedby="pockethelp"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></span></div>
+   <div class="set"><label for="pockets"><span id="pocketlabel">Pocket widths</span><span id="pockethelp"><small>Corner first, then side. Measure between the jaws.</small><small id="pocketwait" hidden>Wait for the balls to stop before changing pocket widths.</small><small id="pocketday" hidden>Everyone plays the table of the day on regulation pockets. Your own are back in the next game.</small></span></label><span class="ui-select"><select class="ui-select__input" id="pockets" aria-labelledby="pocketlabel" aria-describedby="pockethelp"><option value="regulation">Regulation 4½″ / 5″</option><option value="matchroom">Matchroom 4″ / 4½″</option><option value="tv">TV arena 3⅞″ / 4⅜″</option><option value="protight">Pro tight 3¾″ / 4¼″</option></select></span></div>
    <div class="set"><label for="cloth"><span id="clothlabel">Cloth</span><small id="clothhint" role="status"></small></label><span class="ui-select"><select class="ui-select__input" id="cloth" aria-labelledby="clothlabel" aria-describedby="clothhint"><option value="t860">Simonis 860</option><option value="t760">Simonis 760 (fast)</option><option value="worn">Worn or humid</option></select></span></div>
    <div class="finishes"><div>
    <div class="set"><label for="railfin">Rails</label><span class="ui-select"><select class="ui-select__input" id="railfin"><option value="walnut">Walnut</option><option value="black">Black</option></select></span></div>

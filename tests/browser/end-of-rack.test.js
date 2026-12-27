@@ -217,7 +217,7 @@ test('a refused stroke brings back the choice and accepting it returns focus to 
         assert.ok((await page.locator('#status').boundingBox()).width <= 1, 'the ruling stays live without covering the title');
         assert.ok(await page.locator('#ctrlbtn').isHidden(), 'the controls handle cannot overlap result actions');
       }
-      const targets = await page.locator('#endhide,.endacts button').evaluateAll(es => es.map(e => e.offsetHeight));
+      const targets = await page.locator('#endhide,.endacts button:not([hidden])').evaluateAll(es => es.map(e => e.offsetHeight));
       assert.equal(targets.length, 5);
       assert.ok(targets.every(h => h >= 44), targets.join(', '));
       await press('#endhide');

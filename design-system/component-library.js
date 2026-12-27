@@ -46,7 +46,7 @@ export const components = [
   ]],
   ['Game shelf', [
     ['Game selection dialog', '#obsetup', 'setup setup-eight setup-stop', '.obpanel'],
-    ['Game tiles', '.tile[aria-pressed=true]', 'setup setup-eight setup-ten setup-straight setup-one setup-bank setup-stop setup-cut setup-lineup'],
+    ['Game tiles', '.tile[aria-pressed=true]', 'setup setup-eight setup-ten setup-straight setup-one setup-bank setup-daily setup-stop setup-cut setup-lineup'],
     ['Drill tiles', '.tile[aria-pressed=true]', 'setup-stop setup-cut setup-lineup'],
     ['Setup ambience', '#setup-room', 'setup', '.set:has(#setup-room)', true],
     ['More options', '[data-ob=more]', 'setup'],
@@ -60,6 +60,10 @@ export const components = [
     ['Race to', '#race', 'settings-play play-race play-goal'],
     ['Points', '#goal', 'play-goal'],
     ['Player 2', '#p2', 'settings-play play-computer'],
+    ['Table of the day', '#dailyrow', 'settings-play play-daily'],
+    ['Play the day', '#dailybtn', 'settings-play play-daily'],
+    ['Share from Settings', '#dailyshare', 'play-daily'],
+    ['Day result to copy', '#dailytext', 'play-daily-copy', '#dailytext', true],
     ['Open lessons', '#lessonsbtn', 'settings-play'],
     ['Lessons dialog', '#lessonlist', 'lesson-list'],
     ['Back to Play', '#lessonsback', 'lesson-list'],
@@ -154,7 +158,7 @@ export const components = [
     ['Dismiss', '#dismissshare', 'replay-refused replay-copy replay-invalid']
   ]],
   ['Score and referee', [
-    ['Score', '#scoreline', 'score-nine score-eight score-ten score-straight score-bank score-pocket score-winner score-stop score-cut score-lineup', '#scoreline', true],
+    ['Score', '#scoreline', 'score-nine score-eight score-ten score-straight score-bank score-pocket score-winner score-stop score-cut score-lineup score-daily', '#scoreline', true],
     ['Player and turn dot', '#p0', 'score-nine score-groups score-bank score-pocket score-winner'],
     ['Trays and dots', '.gully', 'score-trays score-groups'],
     ['Potted balls', '#p0 .pot', 'score-trays score-groups', '#p0 .pot', true],
@@ -169,10 +173,12 @@ export const components = [
     ['Attempt count', '#attempt', 'choice-drill'],
     ['Hide choices', '#choicehide', 'choice choice-restored'],
     ['Show choices', '#choiceshow', 'choice-hidden'],
-    ['Result card', '#endcard', 'result result-match result-hidden result-restored result-drill result-lineup result-open result-fouls result-points-1 result-points-3'],
+    ['Result card', '#endcard', 'result result-match result-hidden result-restored result-drill result-lineup result-daily result-open result-fouls result-points-1 result-points-3'],
     ['Final score', '#endscore', 'result result-match result-open'],
     ['Match stats', '#endstats', 'result result-match'],
     ['Experience earned', '#endxp', 'result result-match'],
+    ['Share result', '#endshare', 'result-daily'],
+    ['Result to copy', '#endsharetext', 'result-daily-copy', '#endsharetext', true],
     ['Next action', '#endnext', 'result result-match result-drill result-points-3 after-undo after-next after-new after-rematch after-again after-match'],
     ['Undo shot', '#endundo', 'result result-match'],
     ['New match', '#endnew', 'result result-drill'],
@@ -194,7 +200,7 @@ export const componentIndex = {
     'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
-    'Open your record', 'Back from the record'
+    'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result'
   ],
   Callout: ['Lesson callout', 'Tap hint', 'First contact'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
@@ -209,7 +215,7 @@ export const componentIndex = {
   List: ['Key list', 'Touch help'],
   Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
   Menu: ['More menu'],
-  Panel: ['Settings header', 'Aim key', 'Finish sample', 'Spin panel', 'Replay controls'],
+  Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Spin panel', 'Replay controls'],
   'Play area': ['Table', 'Tip pad'],
   Radio: ['Opponent'],
   Scoreboard: ['Score', 'Final score'],
@@ -222,7 +228,7 @@ export const componentIndex = {
   Switch: switches,
   Table: ['Cue metrics', 'Match stats'],
   Tabs: ['Tab strip'],
-  'Text area': ['Game log'],
+  'Text area': ['Game log', 'Day result to copy', 'Result to copy'],
   Tile: ['Game tiles', 'Drill tiles'],
   Toolbar: ['Input strip', 'Game controls', 'On-table controls', 'Replay controls']
 };
@@ -239,6 +245,8 @@ note(['Start all lessons','Start one lesson'],
   'Start from Aim or choose a lesson by name. Keep progress beside the lesson title.');
 note(['Record dialog','Open your record','Back from the record','Record opponent','Record results'],
   'Open the record from Play and pick an opponent to narrow it. Back returns to the same tab. A table with no results is hidden, and one sentence says so.');
+note(['Table of the day', 'Play the day', 'Share from Settings', 'Share result', 'Day result to copy', 'Result to copy'],
+  'Share is the main action once the table is cleared. Use the phone’s share sheet, then the clipboard, then a selected field to copy by hand.');
 note(['Welcome action','Start'],
   'Use the ivory primary button for the next step. Keep the alternative visible beside it.');
 note(['Choose a game','Back to table'],

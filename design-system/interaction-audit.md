@@ -4,7 +4,7 @@
 
 ## System review
 
-The 140 actions span 17 groups. Each of the 17 previously reported failures passed its original check. The remaining risks appear when one action changes the meaning of another. A finger moving back can still load power, a held key can cross from replay into a live shot, and the lesson screen can fall out of step with the game.
+The 142 actions span 17 groups. Each of the 17 previously reported failures passed its original check. The remaining risks appear when one action changes the meaning of another. A finger moving back can still load power, a held key can cross from replay into a live shot, and the lesson screen can fall out of step with the game.
 
 | Area | Actions | Retested | Result in the original scenarios |
 | --- | ---: | ---: | --- |

@@ -353,6 +353,10 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 @media(max-width:1000px),(max-height:520px) and (orientation:landscape){.pl .nm{font-size:var(--text-m)}.pl .det{font-size:var(--text-s)}#scoreline .pts{font-size:var(--text-l)}#scoreline .gm{font-size:var(--text-m)}}
 #gamename.vh+#gamerace:empty::before{content:"–"}
 #gamerace{font-size:var(--text-m);color:var(--ink)}
+#gamename:not(.vh)+#gamerace{margin-inline-start:6px}
+/* the table of the day: one player and no points, so the visit and the balls left take the room */
+#scoreline[data-day]{grid-template-columns:auto minmax(0,1fr)}
+#scoreline[data-day] .mid{justify-self:end}
 .ball[data-returned]{outline:2px solid var(--accent);outline-offset:3px;border-radius:var(--radius-pill)}
 @media(max-width:600px){#gamename:not(.vh){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}#scoreline{column-gap:4px}#scoreline .pl{gap:4px}#p0::before{margin-right:2px}#p1::before{margin-left:2px}#scoreline .mid{gap:6px}#gamerace{font-size:var(--text-s)}}
 .tray .who{visibility:hidden}   /* the score line prints the names along this row */
@@ -544,6 +548,10 @@ html:has(#settings[open]){overflow:hidden}
 .xpline{margin:var(--caption-gap) 0 0;font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 /* the game log, shown to copy by hand where the clipboard is refused */
 .logtext{margin-top:var(--caption-gap)}
+/* the table of the day: its buttons side by side, what sharing said under both columns */
+.dailyacts{display:flex;flex-wrap:wrap;gap:var(--control-inset)}
+.dailyacts~*{grid-column:1/-1;margin-top:0}
+#endcard .logtext{margin:0 0 var(--row-pad)}
 #retrylog{margin-top:var(--caption-gap)}
 /* Table and Cues each let their longest option size one shared column.
    The finish sample and cue metrics span both columns. */
@@ -627,7 +635,7 @@ html:has(#settings[open]){overflow:hidden}
 /* Stacked rows put the label on the value's text edge, including when a
    long hint or cue name needs the entire row in a narrow landscape window. */
 @media(orientation:portrait) and (max-width:900px),(max-width:650px){
- .set:has(#logbtn), .set:has(select):has(small){grid-template-columns:minmax(0,1fr);gap:var(--caption-gap)}
+ .set:has(#logbtn), .set:has(#dailybtn), .set:has(select):has(small){grid-template-columns:minmax(0,1fr);gap:var(--caption-gap)}
  .set:has(small) .ui-select{width:100%;min-width:0}
  .set:has(select):has(small) label{padding-inline-start:var(--control-pad)}
 }

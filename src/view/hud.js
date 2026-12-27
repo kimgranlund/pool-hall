@@ -6,6 +6,7 @@
 import { colorOf, el } from './scene.js';
 import { callLessonHint, lessonResult } from './onboarding.js';
 import { drawIcon, iconMask, icons } from './icons.js';
+import { dayLine, dayResult, renderDayRow } from './daily.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -43,20 +44,21 @@ export function installIcons(doc) {
 /** @param {Model} m @param {GameDef} game @param {(text: string) => string} pocketText
  * @param {import('./onboarding.js').SetupPick | null} [pending] */
 export function renderBoard(m, game, pocketText, pending = null) {
-  const st = m.match, drill = st.drill;
+  const st = m.match, drill = st.drill, day = m.daily?.table ?? null;
   // Name the target in the score line. A drill has its own goal.
   const name = $('#gamename'); name.textContent = drill ? drill.name : game.name; name.classList.toggle('vh', !drill);
-  const race = drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
+  const race = day ? dayLine(day) : drill ? '' : st.race === 0 ? 'open play' : st.race > 1 ? `race to ${st.race}` : '';
   $('#gamerace').textContent = race;
+  $('#scoreline').toggleAttribute('data-day', !!day);   // the score is the visits, which the name's detail gives: no points number
   { const t = game.target(st); $('#gametarget').textContent = /[.!?]$/.test(t) ? t : t + '.'; }
   st.players.forEach((p, i) => {
     const e = $('#p' + i), pts = $('#pts' + i); if (!e) return;
-    e.hidden = pts.hidden = !!drill && i === 1;   // a drill has one player
+    e.hidden = !!drill && i === 1; pts.hidden = e.hidden || !!day;   // a drill has one player
     const turn = st.turn === i && st.winner == null;
     e.classList.toggle('turn', turn); e.classList.toggle('won', st.winner === i);
     /** @type {HTMLElement} */ (e.querySelector('.nm')).textContent = p.name;
     const score = String(game.points(p)).replace(/^-/, '−');
-    /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}, score ${score}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
+    /** @type {HTMLElement} */ (e.querySelector('.turnsr')).textContent = `${turn ? ' (to shoot)' : st.winner === i ? ' (won)' : ''}${day ? '' : `, score ${score}`}`;   // the score read with the name; the numbers between the players are hidden from a screen reader
     pts.textContent = score;
     const detail = /** @type {HTMLElement} */ (e.querySelector('.det'));
     const progress = st.game === 'bank' && p.score < 0 ? `Owes ${-p.score} ball${p.score === -1 ? '' : 's'}`
@@ -103,7 +105,7 @@ export function renderBoard(m, game, pocketText, pending = null) {
   $('#hinttext').textContent = pocketText(hintText(m, game));
   $('#undo').toggleAttribute('disabled', !m.canUndo);
   $('#redo').toggleAttribute('disabled', !m.canRedo);
-  const restart = st.winner == null ? (drill ? 'Restart drill' : 'Restart match at 0–0') : drill ? 'Repeat drill' : m.over ? 'Rematch' : `Next ${unit(game)}`;
+  const restart = st.winner == null ? (day ? 'Restart the table' : drill ? 'Restart drill' : 'Restart match at 0–0') : day ? 'Play the table again' : drill ? 'Repeat drill' : m.over ? 'Rematch' : `Next ${unit(game)}`;
   $('#restart').setAttribute('aria-label', restart);
   $('#restart').toggleAttribute('disabled', m.mode === 'run');
   // More options shows the unstarted match. Its length is either points or a race.
@@ -117,10 +119,12 @@ export function renderBoard(m, game, pocketText, pending = null) {
   syncValue('#race', String(pending && !points ? pending.length : st.race), locked);
   $('#gamehint').hidden = locked;
   $('#gamewait').hidden = !locked;
-  $('#pocketwait').hidden = !moving;
-  if (pending) putText($('#draftstart'), solo ? 'Start drill' : 'Start match');
+  $('#pocketwait').hidden = !moving || !!day;
+  $('#pocketday').hidden = !day;
+  if (pending) putText($('#draftstart'), pick === 'drill:daily' ? 'Start table' : solo ? 'Start drill' : 'Start match');
   if (pending) syncValue('#p2', pending.opponent === 'human' ? '' : pending.opponent);
-  syncValue('#pockets', m.pockets, moving); syncValue('#cloth', m.params.cloth);
+  // the table of the day is the same for everyone, so it holds the pockets and the cloth
+  syncValue('#pockets', m.pockets, moving || !!day); syncValue('#cloth', m.params.cloth, !!day);
   const mouth = m.pockets === 'regulation' ? 'regular' : 'tight';
   const label = $('label[for=pockets]'), previous = label.querySelector('svg');
   if (previous?.dataset.icon !== mouth) {
@@ -141,7 +145,8 @@ export function renderBoard(m, game, pocketText, pending = null) {
     t760: 'The same stroke rolls farther than on Simonis 860. Try less power.',
     worn: 'The same stroke stops sooner than on Simonis 860. Try more power.'
   }[m.params.cloth];
-  putText($('#clothhint'), cloth);
+  putText($('#clothhint'), day ? 'Everyone plays the table of the day on Simonis 860. Your own cloth is back in the next game.' : cloth);
+  renderDayRow(m);
   renderEnd(m, game);
 }
 
@@ -174,16 +179,27 @@ function renderEnd(m, game) {
   if (!st.drill && fresh.value !== st.game) fresh.value = st.game;
   card.hidden = !over; show.hidden = !over;
   if (!over) { wrap.classList.remove('endmin'); delete card.dataset.shown; return; }
-  const w = st.players[/** @type {0 | 1} */ (st.winner)], d = st.drill, u = unit(game);
+  const w = st.players[/** @type {0 | 1} */ (st.winner)], d = st.drill, u = unit(game), day = m.daily?.table ? dayResult(m, m.daily.table) : null;
   const racks = st.players[0].racks + st.players[1].racks;
   const sc = $('#endscore'), stats = $('#statvalues tbody'); sc.innerHTML = ''; stats.innerHTML = '';
   /** @param {string} big @param {string} small @param {boolean} win */
   const cell = (big, small, win) => { const s = el('s', sc); s.classList.toggle('w', win); el('', s, 'b').textContent = big; el('', s, 'span').textContent = small; };
   sc.classList.toggle('one', !!d); $('#endstats').hidden = !!d;
   // A rematch alternates the break. When Player 1 is next, New match would do the same thing.
-  fresh.hidden = !d && m.over && st.breaker === 1;
+  // The table of the day has its Share button instead; Settings still changes the game.
+  fresh.hidden = !!day || (!d && m.over && st.breaker === 1);
+  const share = $('#endshare'); share.hidden = !day; next.classList.toggle('primary', !day); next.dataset.variant = day ? 'secondary' : 'primary';
   if (d) {
     fresh.textContent = 'Play ' + (fresh.value === 'straight' ? '14.1' : $(`#game option[value="${fresh.value}"]`).textContent);
+  }
+  if (day) {
+    $('#endkick').textContent = day.kick;
+    $('#endtitle').textContent = 'Table cleared';
+    cell(...day.score, true);
+    $('#endcap').textContent = day.cap;
+    share.textContent = day.share;
+    next.textContent = 'Play again';
+  } else if (d) {
     $('#endkick').textContent = `Drill · ${d.name}`;
     $('#endtitle').textContent = 'Drill complete';
     const lineup = d.key === 'lineup', runUnit = lineup ? 'ball' : 'shot';
@@ -216,17 +232,18 @@ function renderEnd(m, game) {
       : `Next ${u} keeps ${score}. ${nextBreaker} breaks next. New match resets the score to 0–0.`;
   }
   show.textContent = 'Show result';
-  $('#endhow').textContent = st.msg;
+  $('#endhow').textContent = day ? day.how : st.msg;
   // experience points this rack (a drill set earns time only) and the next unlock (issue #37)
   const x = m.xp, xpEl = $('#endxp'); xpEl.hidden = !x;
-  if (x) xpEl.textContent = (x.rack ? `+${x.rack}\u00a0XP ${d ? 'this set' : `this ${u}`}. ` : '') + `${x.xp}\u00a0XP total.` + (x.next ? ` ${x.next.name} unlocks at ${x.next.at}\u00a0XP.` : ' Every cue is unlocked.');
+  if (x) xpEl.textContent = (x.rack ? `+${x.rack}\u00a0XP ${day ? 'this table' : d ? 'this set' : `this ${u}`}. ` : '') + `${x.xp}\u00a0XP total.` + (x.next ? ` ${x.next.name} unlocks at ${x.next.at}\u00a0XP.` : ' Every cue is unlocked.');
   const shownKey = `${racks}|${d ? d.tries : ''}`;
   if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
     card.dataset.shown = shownKey;
     $('#endstats').toggleAttribute('open', $('#statfold').hasAttribute('hidden'));
     $('#statguide').removeAttribute('open');
+    $('#endsharenote').hidden = $('#endsharetext').hidden = true;   // what the last result's share said
     // Let a short card scroll its primary action into view before Enter can advance.
-    if (!(document.activeElement instanceof HTMLElement && document.activeElement.closest('dialog'))) next.focus();
+    if (!(document.activeElement instanceof HTMLElement && document.activeElement.closest('dialog'))) (day ? share : next).focus();
   }
 }
 /** @param {string} sel @param {string} v @param {boolean} [disabled] */
@@ -256,7 +273,7 @@ function hintText(m, game) {
     if (step === 'lesson-call') return callLessonHint(m);
   }
   if (st.choice) return `${st.choice.prompt} Choose an option.`;
-  if (st.winner != null) return st.drill ? 'Drill complete. Repeat the drill or choose another in Settings.' : m.over ? 'Match over. Play a rematch, or change the game in Settings.' : `${unit(game) === 'rack' ? 'Rack' : 'Game'} over. Press Next ${unit(game)}.`;
+  if (st.winner != null) return m.daily?.table ? 'Table cleared. Share the result, or play it again for practice.' : st.drill ? 'Drill complete. Repeat the drill or choose another in Settings.' : m.over ? 'Match over. Play a rematch, or change the game in Settings.' : `${unit(game) === 'rack' ? 'Rack' : 'Game'} over. Press Next ${unit(game)}.`;
   const pocketName = (/** @type {number} */ i) => m.table.pockets[i].name;
   const parts = [], [I, J, K, L, O, B, C] = ['i', 'j', 'k', 'l', 'o', 'b', 'c'].map(capOf), ijkl = `${I} ${J} ${K} ${L}`;
   if (st.inHand !== 'none') parts.push(st.inHand === 'anywhere' ? `Ball in hand: drag the cue ball anywhere, or move it with ${ijkl}.` : `Ball in hand: drag the cue ball behind the head string (dashed line), or move it with ${ijkl}.`);

@@ -22,6 +22,8 @@
 
 - Use task headings in [bindings.js](bindings.js) to distinguish shooting from replay and aiming from calling. The first binding of a task starts a group. Keep modifier names platform-specific and cancellation beside release.
 - Keep clipboard retries tied to the original recording or log snapshot. Skip clipboard access for an empty log. The log covers recent shots while a replay link always covers one shot.
+- Sharing a table of the day result tries the share sheet on a touch screen only, then the clipboard, then a selected field
+  to copy by hand: the Claude app's viewer can refuse the first two. Closing the sheet is a choice, so it falls back to nothing.
 - Settings can stay open during a shot. Recheck eligibility in the change handler and confirm only the change the controller accepted. The game picker edits a draft until the player starts it.
 
 - A press owns its drag until release. Escape, lost capture, cancellation or leaving the page restores the

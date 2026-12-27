@@ -96,6 +96,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   take focus, so the game keys keep working (Space sets up a drill's next shot); a hide button and Escape fold it to a
   pill, as the end card does, so the player can look at the table.
 
+- The table of the day's score is its visits, so its score line shows no points number and the visit takes that room (on a
+  phone it was cut off beside one). Share is its end card's main button and Play again the second, since only the first
+  clear counts. Pocket widths and Cloth are disabled while it is on, with the reason beside them: the controller holds
+  both, and a picker that took a change and showed the old value back would look broken.
+
 - The onboarding's screens show only when `view.onboarding.show()` names one. Which screen opens when (the spec's
   Entry) is input's and main's (`src/input/onboarding.js`), not the view's.
 - Welcome and Resume keep the table and its sibling game controls inert. Leave the About link and write-up available, including direct section links. The entry dialog is nonmodal. The card shares the table frame, so making the entire frame inert would disable the card too. Keep the referee quiet while the card’s own status announces the wait. Restore those roots before opening setup or a lesson.
