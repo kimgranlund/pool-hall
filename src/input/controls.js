@@ -356,6 +356,9 @@ export function bindControls(tableEl, c, sh, view) {
 
   // every pointer on the page (the spin pad and power bar too), so a tap is only ever the one finger down
   const down = new Set();
+  /** A tap has just been handled, so the click the browser makes from it is not wanted: the ring or the spin face it opened can be under the finger by then. */
+  let tapped = false;
+  tableEl.addEventListener('touchend', e => { if (tapped && e.cancelable) e.preventDefault(); tapped = false; }, { passive: false });
   /** The press that may become a tap. @type {{ id: number, t: number, x: number, y: number, alone: boolean, acted: boolean, ball: boolean } | null} */
   let press = null;
   addEventListener('pointerdown', e => { down.add(e.pointerId); if (press && e.pointerId !== press.id) press.alone = false; }, true);
@@ -383,6 +386,7 @@ export function bindControls(tableEl, c, sh, view) {
     if (!p || p.id !== e.pointerId) return;
     press = null;
     if (!isTap({ travel: Math.hypot(e.clientX - p.x, e.clientY - p.y), ms: e.timeStamp - p.t, alone: p.alone, acted: p.acted })) return;
+    tapped = e.pointerType === 'touch' && bleeding();   // touchend follows this pointerup
     // the cue ball opens the spin face; with the face open, any tap on the table closes it and does nothing else
     if (sh.replaying()) { if (bleeding()) toggle(); return; }
     if (c.model().match.choice) return;

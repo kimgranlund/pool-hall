@@ -60,6 +60,8 @@
   A tap on a ball, a pocket or the cue ball keeps its own meaning, and a drag only aims. The Controls button and H open
   the bar at the bottom, as do a replay, a choice, a result, a lesson and moving balls, whose cards are laid out round it. A second
   tap on the same spot lands on Pull to shoot, so an undragged press there closes the ring.
+- A handled tap cancels its `touchend`, or the browser's own click lands on whatever the tap opened: a ring pushed in from an
+  edge puts Spin or Settings under the finger, and the click pressed it (seen in CI, only on a slow machine).
 - In full bleed no button or label stays on the table during play (Kim, 2026-12-27: "Hide the ui/controls while I play"). The
   first-run hint teaches the tap. A new on-table action belongs with the controls, and `ringAt` must leave room for its row.
 - Two fingers dragged together are the finest aim (`pairTurn`), by the point midway between them and at one rate at every distance.

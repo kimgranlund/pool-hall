@@ -1105,11 +1105,25 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
           assert.equal(b.hit, b.id, `${w}: nothing covers ${b.id}`);
           for (const o of seen) if (o !== b) assert.ok(b.r <= o.l + 1 || o.r <= b.l + 1 || b.b <= o.t + 1 || o.b <= b.t + 1, `${w}: ${b.id} clear of ${o.id}`);
         }
+        assert.equal(await page.evaluate(() => document.querySelector('.game').dataset.face ?? 'closed'), 'closed', 'the opening tap presses nothing in the ring');
         const pull = await centre(page, '#pullbtn');
         assert.ok(Math.abs(pull.x - Math.max(122, Math.min(w - 122, x))) < 1, `${w}: centred on the tap across`);
         // the same spot again closes it: that tap lands on Pull to shoot
         await tap(pull.x, pull.y);
         assert.equal((await look()).shown, false, 'a second tap closes it'); assert.equal((await look()).mode, 'aim', 'and does not shoot');
+      }
+      // The ring is pushed in from the edges, so its buttons can open under the finger. The browser's own click after the tap must
+      // not press one: tap where Spin and then Settings land, with the layout already up to date when that click is aimed.
+      await page.evaluate(() => { window.__clicks = []; document.addEventListener('pointerup', () => document.querySelector('#spinbtn').getBoundingClientRect()); document.addEventListener('click', e => window.__clicks.push(e.target.closest('button')?.id ?? 'table'), true); });
+      for (const id of ['#spinbtn', '#settingsbtn']) {
+        await tap(8, 200);   // as far into the corner as the ring goes
+        const b = await centre(page, id);
+        await page.keyboard.press('h'); await page.waitForTimeout(250);
+        await page.evaluate(() => { window.__clicks.length = 0; });
+        await tap(b.x, b.y);
+        const s = await look(); assert.ok(s.shown && s.ring, `${w}: a tap where ${id} lands opens the ring and leaves it open`);
+        assert.deepEqual(await page.evaluate(() => window.__clicks), [], 'and clicks nothing');
+        await page.keyboard.press('h'); await page.waitForTimeout(250);
       }
       // H opens the bar at the bottom, not a ring
       await page.keyboard.press('h'); await page.waitForTimeout(250);
