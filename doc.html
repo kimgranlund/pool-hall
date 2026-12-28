@@ -18,7 +18,7 @@
 <p class="lockup"><svg viewBox="0 0 2.695 2.339" aria-hidden="true"><circle class="yellow" cx="1.695" cy="1" r=".97"/><circle class="white" cx="1" cy="1.339" r=".97"/></svg><span class="wordmark">Pool Hall</span></p>
 <h1 id="overview">How Pool Hall works</h1>
 <p class="verdict">Every pixel of the table is HTML and CSS. A small JavaScript engine does the physics, because CSS can't: it has no state that changes when two things collide. Each frame, the engine writes positions and rotations into CSS transforms and custom properties, and CSS does the drawing.</p>
-<p>Two choices carry most of the realism. The balls are real 3D-transformed elements, so the numbers and dots roll with true foreshortening. And the light is a light map built from CSS blend modes, so three lamps add up on the cloth the way real light does.</p>
+<p>Two choices carry most of the realism. The balls are real 3D-transformed elements, so the numbers and dots roll with true foreshortening. And one light casts every shadow, worked out for each pixel, so the balls, the cue and the cushions shade the cloth and each other as they would on a real table.</p>
 <nav class="toc" aria-label="Sections"><a href="./">← Back to the game</a><a href="#overview">Overview</a><a href="#phys">Physics</a><a href="#params">Numbers</a><a href="#render">Rendering</a><a href="#protable">Table and rules</a><a href="#ai">Computer opponent</a><a href="#tests">Validation</a><a href="#sound">Sound</a><a href="#arch">Architecture</a><a href="#src">Sources</a></nav>
 
 <figure class="fig">
@@ -360,53 +360,50 @@
 <p><b>Orientation.</b> The physics carries a rotation matrix Q, updated with Rodrigues' formula every substep. CSS's y axis points down, so the transform is <code>S·Q·S</code> with <code>S = diag(1, −1, 1)</code>. With no <code>perspective</code>, CSS 3D is orthographic, which is exactly a camera looking straight down. Number discs and dots are flat tiles on the ball's surface; <code>backface-visibility</code> hides the far side and the globe's <code>overflow:hidden</code> trims anything past the edge.</p>
 <p><b>Stripes are drawn, not built.</b> A band of 40 tangent tiles rendered as a sawtooth, and stacked slices showed through from the back. What works is drawing the exact projection: seen from above, a stripe's cap is an ellipse plus a disc segment, four rotated divs per stripe ball.</p>
 </div><div>
-<p><b>Shading follows the lights, not the ball.</b> JavaScript finds the highlight from the half-vector between one light and the camera, so it slides across a ball as the ball crosses the table. The same light casts the ball's shadow, on the opposite side. The diffuse layer reads the light direction and the missing fraction of incident light from <code>--lx</code>, <code>--ly</code> and <code>--dim</code>. The edge that faces away from the light picks up the colour of the cloth.</p>
+<p><b>Shading follows the lights, not the ball.</b> JavaScript finds the highlight from the half-vector between one light and the camera, so it slides across a ball as the ball crosses the table. The same light casts every shadow on the table. The diffuse layer reads the light direction and the missing fraction of incident light from <code>--lx</code>, <code>--ly</code> and <code>--dim</code>. The edge that faces away from the light picks up the colour of the cloth.</p>
 <p><b>Fast balls get motion trails.</b> At 60 frames a second a ball at 3 m/s turns about 100° between frames, so its dots jump and can seem to roll backwards. Past about 35° a frame, each marking fades into the ellipse it sweeps around the spin axis.</p>
 </div></div>
 
-<h3 id="light">Light adds up; each ball casts one shadow</h3>
-<p class="take">Light on the cloth is <code>cloth × (ambient + Σ lamp<sub>i</sub> × visibility<sub>i</sub>)</code>, and CSS blend modes express that formula directly. The ball shadows are simpler: one sharp shape per ball, from one light.</p>
-<p>Layered <code>box-shadow</code> stacks assume one distant light and a rectangle. A pool table has three lamps about a metre up, and round balls on the surface.</p>
+<h3 id="light">Light adds up; one light casts every shadow</h3>
+<p class="take">The cloth's brightness is <code>cloth × (ambient + Σ lamp<sub>i</sub>)</code>, painted once with CSS blend modes. Every shadow then comes from one broad light, worked out for each pixel on the graphics chip.</p>
 <figure class="fig">
-<svg viewBox="0 0 920 250" role="img" aria-label="The light map: an ambient group and three lamp groups are added with plus-lighter, each lamp's cue shadow multiplies only that lamp's light, and the sum multiplies onto the table.">
-<rect x="10" y="10" width="900" height="230" rx="10" class="bx"/><text x="26" y="36" class="b">.lightmap</text><text x="110" y="36" class="s">black base, multiply onto cloth, rails and pockets  →  cloth × (sum below)</text>
-<g class="bx"><rect x="26" y="56" width="200" height="164" rx="8"/><rect x="246" y="56" width="200" height="164" rx="8" class="hl"/><rect x="466" y="56" width="200" height="164" rx="8"/><rect x="686" y="56" width="200" height="164" rx="8"/></g>
-<g text-anchor="middle"><text x="126" y="82" class="b">Ambient</text><text x="126" y="100" class="s">plus-lighter (+)</text>
-<text x="346" y="82" class="b">Key lamp, centre</text><text x="346" y="100" class="s">plus-lighter (+)</text>
-<text x="566" y="82" class="b">Fill lamp</text><text x="566" y="100" class="s">plus-lighter (+)</text>
-<text x="786" y="82" class="b">Fill lamp</text><text x="786" y="100" class="s">plus-lighter (+)</text></g>
-<g class="bx2"><rect x="42" y="118" width="168" height="84" rx="6"/><rect x="262" y="118" width="168" height="84" rx="6"/><rect x="482" y="118" width="168" height="84" rx="6"/><rect x="702" y="118" width="168" height="84" rx="6"/></g>
-<g text-anchor="middle" class="s"><text x="126" y="148">rail</text><text x="126" y="166">occlusion: multiply (×)</text>
-<text x="346" y="148">this lamp's cue</text><text x="346" y="166">shadow: multiply (×)</text>
-<text x="566" y="148">this lamp's cue</text><text x="566" y="166">shadow: multiply (×)</text>
-<text x="786" y="148">this lamp's cue</text><text x="786" y="166">shadow: multiply (×)</text>
-<text x="346" y="190">0.23</text><text x="566" y="190">0.19</text><text x="786" y="190">0.19</text><text x="126" y="190">0.44</text></g>
+<svg viewBox="0 0 920 250" role="img" aria-label="Two layers of light. The light map adds an ambient group and three lamps and multiplies the sum onto the table, once. The light pass lies over the balls and is drawn again whenever something moves: the cushions' shade, the balls' and cue's shadows, contact shade, then the balls' own faces.">
+<rect x="10" y="10" width="440" height="230" rx="10" class="bx"/><text x="26" y="36" class="b">.lightmap</text><text x="110" y="36" class="s">painted once, multiplied onto the table</text>
+<g class="bx2"><rect x="26" y="56" width="408" height="38" rx="6"/><rect x="26" y="102" width="408" height="38" rx="6"/><rect x="26" y="148" width="408" height="38" rx="6"/></g>
+<g class="s"><text x="42" y="80">Ambient, 0.44</text><text x="42" y="126">+ centre lamp, 0.23</text><text x="42" y="172">+ two outer lamps, 0.19 each</text><text x="26" y="216">How bright each part of the cloth is</text></g>
+<rect x="470" y="10" width="440" height="230" rx="10" class="bx hl"/><text x="486" y="36" class="b">.lightpass</text><text x="576" y="36" class="s">over the balls, redrawn when something moves</text>
+<g class="bx2"><rect x="486" y="56" width="408" height="38" rx="6"/><rect x="486" y="102" width="408" height="38" rx="6"/><rect x="486" y="148" width="408" height="38" rx="6"/></g>
+<g class="s"><text x="502" y="80">Cushions' shade, worked out once and kept</text><text x="502" y="126">Each ball and the cue: its shadow and contact shade</text><text x="502" y="172">Each ball's face: what the others hide from it</text><text x="486" y="216">How much of the one light each pixel loses</text></g>
 </svg>
-<figcaption>Each group is isolated, so the cue's shadow darkens only its own lamp's light. Where two lamps' shadows overlap, the ambient term and the third lamp still light the cloth, as under a real three-shade fixture.</figcaption>
+<figcaption>The lamps set brightness and cast nothing. The shadows' light is separate, so a ball, the cue, a cushion and a pocket always agree on where it is.</figcaption>
 </figure>
 <div class="cols"><div>
 <figure class="fig">
-<svg viewBox="0 0 660 290" role="img" aria-label="Side view of a lamp, a ball on the cloth and its shadow: a real shadow is sharp at the contact point, with a soft penumbra at the tail set by the lamp's size.">
+<svg viewBox="0 0 660 290" role="img" aria-label="Side view of a broad light, a ball on the cloth and its shadow: sharp at the contact point, with a soft tail set by the light's width.">
 <line x1="20" y1="250" x2="650" y2="250" class="ln"/><text x="24" y="272" class="s">cloth</text>
-<rect x="90" y="24" width="60" height="8" rx="4" class="lamp"/><text x="80" y="18" class="s">lamp, shade size S</text>
+<rect x="90" y="24" width="60" height="8" rx="4" class="lamp"/><text x="80" y="18" class="s">light, width S</text>
 <line x1="60" y1="30" x2="60" y2="250" class="ln dash m"/><text x="66" y="150" class="s">H</text>
 <line x1="90" y1="30" x2="621" y2="250" class="ln m"/><line x1="150" y1="30" x2="589" y2="250" class="ln m"/>
 <rect x="420" y="244" width="169" height="12" class="shadow"/><rect x="589" y="244" width="32" height="12" class="pen"/>
 <circle cx="420" cy="210" r="40" class="ball"/>
 <text x="380" y="282" class="s">sharp at contact</text><text x="566" y="282" class="s">soft tail</text>
 </svg>
-<figcaption>A shadow is an ellipse pushed away from its light. A real one has a penumbra of about <code>S·z/(H − z)</code>: zero where the ball touches the cloth, widest at the tail. The game leaves the penumbra out and draws a sharp edge.</figcaption>
+<figcaption>A shadow is an ellipse pushed away from its light, with a soft edge (the penumbra) about <code>S·z/(H − z)</code> wide at height z: zero where the ball touches the cloth, widest at the tail.</figcaption>
 </figure>
 </div><div>
-<p>A ball lit from height H casts an ellipse centred <code>(C − L)·R/(H − R)</code> away from the lamp, with a minor semi-axis of <code>R·H/(H − R)</code>. Each shadow is one plain disc and one transform. The light that casts them is not one of the three lamps: it stands 2 m up, 0.6 m off the centre each way, so a ball in the middle still shows a short shadow and the shadow swings and grows toward the ends. The shadows share one layer at 55%, over the cloth and under the cushions, so two that overlap get no darker.</p>
-<p>The ambient group also holds soft occlusion along the cushions. The light pools come from the irradiance formula <code>I·(H²/(d² + H²))<sup>3/2</sup></code>, sampled into gradient stops. The cue casts a shadow from each lamp too, from the tip to the butt, fanning away from the lamp as the butt rises.</p>
+<p>The light is 1.5 m wide and 3.2 m up, 0.7 m beyond a long rail and 0.5 m off the middle. On an upright phone, where the table runs away from it lengthwise, it is 3.8 m up, 1.78 m wide and 0.4 m beyond the end rail, so shadows still fall down and to the right.</p>
+<p><b>Shapes, not samples.</b> From any pixel, the light and a ball are two discs in the sky, and the share hidden is how far they overlap. The cue is a bar across the light's disc and a cushion is a straight edge. Each has a short formula, so no pixel has to fire dozens of rays. The shares left by each multiply, so two shadows that overlap get no darker than one full shadow. Full shadow is 50% black, a choice made by eye.</p>
 </div></div>
+<p>The pass knows the height it is falling on: the cloth, the top of a cushion 36 mm up, or a ball's curved face. That is why a cue's shadow steps where it crosses a cushion, and why neighbouring balls shade each other. Contact shade under a ball and along the cushions stands for the light from the rest of the room. Each thing draws only the patch its shadow can reach. Pockets and the table's own shadow on the floor never change during a shot, so they are plain gradients turned to the same light.</p>
+<p>It needs a graphics chip. A browser that would work it out on the processor gets one soft disc per ball and a soft bar under the cue instead, from the same light, in CSS.</p>
+<p>The light pools come from the irradiance formula <code>I·(H²/(d² + H²))<sup>3/2</sup></code>, sampled into gradient stops.</p>
 <div class="scroll"><table class="evidence">
 <caption>Evidence</caption>
 <thead><tr><th>Claim</th><th>How sure</th><th>Source</th></tr></thead>
 <tbody>
-<tr><td>Shadow centre and size follow from the lamp height H: centred <code>(C − L)·R/(H − R)</code> away, minor semi-axis <code>R·H/(H − R)</code>, penumbra about <code>S·z/(H − z)</code></td><td><span class="tag i">derived</span></td><td>The geometry of a ball lit by a lamp of size S at height H</td></tr>
-<tr><td>The renderer drops the penumbra and draws one shadow per ball at 55%, from a light of its own.</td><td><span class="tag i">inferred</span></td><td>A choice of look, made by eye from variants drawn on the game's table</td></tr>
+<tr><td>Shadow centre and size follow from the light's height H: centred <code>(C − L)·R/(H − R)</code> away, minor semi-axis <code>R·H/(H − R)</code>, penumbra about <code>S·z/(H − z)</code></td><td><span class="tag i">derived</span></td><td>The geometry of a ball lit by a light of width S at height H</td></tr>
+<tr><td>The overlap of two discs is replaced by a smooth step between just touching and fully covered. The light's disc is treated as facing each pixel.</td><td><span class="tag i">inferred</span></td><td>An approximation that keeps the formula short. The eye sees the same soft edge</td></tr>
+<tr><td>One light, 50% at full shadow, from a place no pool hall hangs a lamp</td><td><span class="tag i">inferred</span></td><td>A choice of look, made by eye from variants drawn on the game's table</td></tr>
 </tbody></table></div>
 
 <h3 id="profile">Profiled at phone size: the paint, not the blends, filled the frame <span class="tag k">known</span></h3>
@@ -799,7 +796,7 @@
  <div><span>physics/</span><span>Ball state (position, velocity, spin, an orientation matrix, pocket), table geometry, the collision models, the cue strike, the step loop and <code>aimQuery</code>, which finds the first ball on an aim line. Parameters are a frozen value owned by the world; a cloth change builds a new one. No DOM and no module-level state.</span></div>
  <div><span>rules/</span><span>A reducer over plain data: <code>resolve(state, balls, shot)</code> returns the next match state and the balls the table should hold after spotting, reracking or moving the cue ball. Racks take a seeded random source, so a test or a replay repeats exactly.</span></div>
  <div><span>app/</span><span>The controller: aim, pull, adjust, place and run modes, the shot lifecycle, and undo and redo over shots and restarts. When the rules allow exactly one first ball (9-ball, 10-ball, or the 8 at the end of 8-ball), it points the cue at that ball at the start of the turn. It fixes the call at the stroke from <code>aimQuery</code>, runs the shot through a <code>SimPort</code>, and hands the event log to the rules when the balls stop.</span></div>
- <div><span>view/</span><span>Reads one model from the controller each frame and writes the DOM: one <code>translate3d</code> and one <code>matrix3d</code> per moving ball, its shadow and a few registered custom properties for shading. A ball redraws only when its state changed. Rails, cushions, pockets and light pools are rebuilt only on a resize or a pocket change.</span></div>
+ <div><span>view/</span><span>Reads one model from the controller each frame and writes the DOM: one <code>translate3d</code> and one <code>matrix3d</code> per moving ball, one WebGL canvas for the shadows and a few registered custom properties for shading. A ball redraws only when its state changed. Rails, cushions, pockets and light pools are rebuilt only on a resize or a pocket change.</span></div>
  <div><span>audio/</span><span>Plays each frame's sound events on the Web Audio clock (<a href="#sound">sound</a>). Like the view it reads only the model and imports no other layer; <code>main.js</code> hands it the frame.</span></div>
  <div><span>input/</span><span>Turns pointer and keyboard events into controller commands. The held keys pick what a drag does (<code>toolOf</code> in <code>gestures.js</code>), and letter keys are read by where they sit (<code>keyAt</code> in <code>bindings.js</code>); <a href="#input">below</a>.</span></div>
  <div><span>CSS</span><span>Draws everything on the table: wood and felt gradients, cushions as <code>clip-path</code> polygons from the same geometry the physics collides with, the light map, ball shading and the cue. A small, repeating SVG noise texture gives the bed and cushions their grain.</span></div>

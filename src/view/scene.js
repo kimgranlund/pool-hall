@@ -15,12 +15,15 @@ export const lamps = P => [
   { x: P.L/2 + 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
 ];
 export const AMB = 0.44;
-/** The one light that casts the ball shadows and sets the highlight and the dark side of each ball (Kim, 28 Dec 2026).
- *  It stands off the middle, over a long rail, so a ball at the centre still has a short shadow and the shadow swings
- *  and grows toward the ends. On screen it is up and to the left of the centre, flat or `turned` (an upright phone). */
-/** @typedef {{ x: number, y: number, H: number }} KeyLight */
+/** Eye height over the cloth for drawing a ball in the air: a ball z up is drawn EYE/(EYE - z) times larger (m). */
+export const EYE = 1.6;
+/** The one light behind every shadow: balls, cue, cushions, pockets and the table's own, and each ball's highlight and
+ *  dark side (Kim, 28 Dec 2026). It is broad (S is its width), so a shadow is sharp where the thing touches the cloth
+ *  and softer the higher it is. It hangs beyond one rail: up and to the left on screen, flat or `turned` (an upright
+ *  phone), where it is higher and as much wider, as the table then runs away from it lengthwise. */
+/** @typedef {{ x: number, y: number, H: number, S: number }} KeyLight */
 /** @param {Params} P @param {boolean} [turned] @returns {KeyLight} */
-export const keyLight = (P, turned = false) => ({ x: P.L/2 + (turned ? 0.6 : -0.6), y: P.W/2 + 0.6, H: 2 });
+export const keyLight = (P, turned = false) => turned ? { x: P.L + 0.4, y: P.W/2 + 0.5, H: 3.8, S: 1.78 } : { x: P.L/2 - 0.5, y: P.W + 0.7, H: 3.2, S: 1.5 };
 /** @param {Lamp} lamp @param {number} d horizontal distance from the lamp, m */
 export function lampValue(lamp, d) { return lamp.I * Math.pow(lamp.H*lamp.H/(d*d + lamp.H*lamp.H), 1.5); }
 

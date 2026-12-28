@@ -45,17 +45,17 @@ const parts = {
   '.headline': ['Cloth', 'Head string', 'The dashed line marks the head string.'],
   '--cloth-sheen': ['Cloth', 'Cloth sheen', 'Soft highlights along the cushion nose and on worn cloth.'],
   '--cloth-wear': ['Cloth', 'Worn cloth', 'Pale scuffs at the foot spot and along the break lane appear on the worn or humid preset.'],
-  '.cushions': ['Cloth', 'Cushion shadow', 'Two drop shadows soften the seam between the cushion and the bed.'],
+  '.cushions': ['Cloth', 'Cushion shadow', 'One drop shadow round the cushions, used only without the light pass.'],
   '.cushion': ['Cloth', 'Cushion bevel', 'A darker gradient follows the rubber bevel and jaw facings.'],
   '.cushion.top': ['Cloth', 'Cushion top', 'The top brightens toward the nose of the cushion.'],
   '.hole': ['Pockets', 'Pocket liner', 'Rubber follows the facings and curves around the rear of the opening.'],
   '.hole-well': ['Pockets', 'Drop pocket', 'The back wall catches a little light above the dark well.'],
   '.hole-lip': ['Pockets', 'Slate edge', 'The cloth dye darkens as it wraps over the cut edge of the slate.'],
-  '.table::before': ['Light and shadow', 'Table shadow', 'The table casts one shadow behind the rails in either orientation.'],
+  '.table::before': ['Light and shadow', 'Table shadow', 'The table casts one shadow on the floor, away from the light.'],
   '.lightmap': ['Light and shadow', 'Light map', 'Black starts the light map. Ambient and lamp layers add light before multiplication over the table.'],
-  '.bshadow': ['Light and shadow', 'Cast shadow', 'One sharp disc per ball, over the cloth and under the cushions. The layer it sits in sets the strength.'],
-  '.railao': ['Light and shadow', 'Rail shadow', 'An inset shadow cuts ambient light along the edges of the bed.'],
-  '.cueshadow': ['Light and shadow', 'Cue shadow', 'A blurred gradient softens the projection of the shaft.'],
+  '.bshadow': ['Light and shadow', 'Cast shadow', 'One soft disc per ball, used only without the light pass.'],
+  '.hole-light': ['Light and shadow', 'Pocket light', 'The lip shades the side towards the light, and the far wall catches it.'],
+  '.cueshadow': ['Light and shadow', 'Cue shadow', 'One soft bar under the cue, used only without the light pass.'],
   '.num': ['Ball finish', 'Number disc', 'A pale disc carries the numeral on each object ball.'],
   '.spot': ['Ball finish', 'Cue ball spots', 'Six red markings show the rotation of the Aramith Pro cue ball.'],
   '.gully .shd': ['Ball finish', 'Tray shading', 'A radial gradient and an inset edge darken each ball in the tray.'],
@@ -105,7 +105,7 @@ function cueFinish(selector, property) {
 
 function label(selector, property, layer, index, position) {
   if (property === 'color') return 'numeral';
-  if (property === 'box-shadow' && !['.table::before', '.railao', '.pmark', '.pmark:hover'].includes(selector)) return 'edge';
+  if (property === 'box-shadow' && !['.table::before', '.pmark', '.pmark:hover'].includes(selector)) return 'edge';
   if (selector === '.cue' && property === 'background') {
     // A single stop at 66% closes the forearm. The next band starts
     // there with a two-position stop, 66% to 69.6%.
@@ -140,7 +140,7 @@ function readCss(css, file, add, reference, resolve) {
         continue;
       }
       const key = selector.startsWith('.rail::') ? '.rail' :
-        selector === '.table[data-rot]::before' ? '.table::before' : selector;
+        selector === '.table[data-plain] .cushions' ? '.cushions' : selector;
       const equipment = property.startsWith('--shaft-') || property === '--tip-face';
       const [group, name, usage, variant] = equipment ? cueFinish(selector, property) :
         parts[property] || parts[key] || ['Page', selector, property];
@@ -216,7 +216,7 @@ async function lighting(add, game) {
   const lights = lamps(params);
   const {amb, casts, lampGroups} = buildStatic(document.createElement('div'), mapping, table, lights);
   add('Light and shadow', 'Ambient light', amb.style.backgroundColor,
-    'The constant part of the light map. The shade along the rails reduces this layer.',
+    'The constant part of the light map. The light pass adds the shadows on top.',
     ['src/view/scene.js · AMB', 'src/view/table.js · buildStatic']);
   lampGroups.forEach((group, i) => {
     const stops = group.style.backgroundImage.matchAll(/(rgb\([^)]+\)) ([\d.]+)px/g);

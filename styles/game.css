@@ -16,7 +16,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .table{position:relative}
 /* the table's drop shadow: a box-shadow on a still box behind the rails, not a filter on .table. A filter on .table would
    be redrawn over the whole table every frame a ball moves, since the balls are composited layers inside it. */
-.table::before{content:"";position:absolute;inset:0;border-radius:var(--castr);box-shadow:0 30px 40px rgba(0,0,0,.7);pointer-events:none}
+.table::before{content:"";position:absolute;inset:0;border-radius:var(--castr);box-shadow:var(--floor-x) var(--floor-y) var(--floor-soft) rgba(0,0,0,.75);pointer-events:none}
 .table>div{position:absolute}
 /* walnut rails: dark base, three incommensurate grain periods at low contrast (so the figure never visibly
    repeats without shouting), a faint cathedral figure and a soft top-light sheen. End rails turn the grain 90 deg. */
@@ -107,7 +107,12 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
     color-mix(in srgb,var(--felt) 18%,#090807) 89%,color-mix(in srgb,var(--felt) 32%,#100f0e) 95%,
     color-mix(in srgb,var(--felt) 80%,white) 98%,var(--felt));
 }
-.cushions{inset:0;filter:drop-shadow(0 0 calc(var(--r)*.8) rgba(0,0,0,.12)) drop-shadow(0 0 calc(var(--r)*.2) rgba(0,0,0,.08))}   /* soft compound shadow where the cushion meets the cloth */
+.hole-light {
+  position:absolute;inset:0;
+  background:linear-gradient(var(--away),rgb(0 0 0 / .6) 30%,transparent 62%),
+    linear-gradient(var(--away),transparent 55%,rgb(255 245 230 / .17) 88%);
+}
+.cushions{inset:0}
 /* --ang follows each cushion's inward normal, including its two facings.
    A rounded lit shoulder turns under at the nose. The lower bevel and jaw
    keep the same cloth but receive less light. */
@@ -127,17 +132,16 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 [data-rail=black] .rail{background:
   linear-gradient(90deg,rgba(255,255,255,.05),transparent 30%,transparent 70%,rgba(0,0,0,.2)),
   linear-gradient(180deg,#2a2a2c,#18181a 45%,#0f0f10);box-shadow:inset 0 0 0 2px #000,inset 0 2px 1px rgba(255,255,255,.12),inset 0 -3px 6px rgba(0,0,0,.6)}
-/* Ball shadows: solid discs with a sharp edge, over the cloth and under the cushions. The opacity is on the layer, not on
-   each disc, so where two shadows overlap the cloth gets no darker: there is one light. */
-.casts{overflow:hidden;opacity:.55;pointer-events:none}
-.bshadow{position:absolute;left:var(--off);top:var(--off);width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:#000;will-change:transform}
-/* light map: ambient + sum(lamp x visibility), multiplied onto cloth, rails and pockets */
+/* The light pass (src/view/light.js): one canvas over the balls, under the cue, holding every shadow on the table. */
+.table>.lightpass{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
+/* Without a graphics chip: a plain soft shadow for each ball and the cue on the cloth, and one round the cushions. */
+.table[data-plain] .cushions{filter:drop-shadow(0 0 calc(var(--r)*.6) rgba(0,0,0,.2))}
+.casts{overflow:hidden;pointer-events:none}
+.bshadow{position:absolute;left:var(--off);top:var(--off);width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.5) 55%,transparent);will-change:transform}
+.cueshadow{position:absolute;left:var(--off);top:calc(var(--off) - var(--r)*.6);height:calc(var(--r)*1.2);transform-origin:0 50%;background:linear-gradient(transparent,rgba(0,0,0,.4) 40% 60%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent);mask-image:linear-gradient(90deg,#000 40%,transparent);will-change:transform}
+/* light map: ambient + sum of lamps, multiplied onto cloth, rails and pockets */
 .lightmap{inset:0;background:#000;mix-blend-mode:multiply;isolation:isolate;pointer-events:none;border-radius:var(--castr)}
 .lgroup{position:absolute;inset:0;mix-blend-mode:plus-lighter;isolation:isolate;overflow:hidden;border-radius:inherit}
-.lgroup>div{position:absolute;left:0;top:0;mix-blend-mode:multiply;will-change:transform}
-.railao{box-shadow:inset 0 0 calc(var(--r)*2.4) 0 rgba(0,0,0,.28);background:transparent!important}
-.cueshadow{transform-origin:0 50%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.7) 35%,rgba(0,0,0,.7) 65%,transparent);filter:blur(calc(var(--r)*.14));-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%);mask-image:linear-gradient(90deg,transparent,#000 4%)}
-.cueshadow.cut{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 55%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 55%,transparent)}   /* the butt is too high to cast a shadow: fade it out */
 /* balls */
 .ball{left:0;top:0;width:calc(var(--r)*2);height:calc(var(--r)*2);pointer-events:none;will-change:transform}
 .ball.sink{transition:transform .22s ease-in,opacity .22s ease-in;opacity:0}
@@ -306,7 +310,6 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .game{--info-h:60px;--lift:calc(var(--info-h) + var(--bar-h) + 12px)}
 #tablewrap{position:relative;display:grid;place-items:center;min-height:0;min-width:0}
 /* turned on its side (the view sets data-rot when that gives a bigger table): the drop shadow still falls down the screen */
-.table[data-rot]::before{box-shadow:-30px 0 40px rgba(0,0,0,.7)}
 .table[data-rot] .pod{rotate:90deg}
 .table[data-rot] .pronum>b{rotate:90deg}
 #tablewrap>*{grid-area:1/1}

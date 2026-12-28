@@ -1,9 +1,10 @@
 // The view: reads a controller Model each frame and writes the DOM. Imports no app, rules or
 // physics code at runtime (types only); everything it shows arrives in the Model.
 
-import { Mapping, SETS, B, CUSH, keyLight, lamps, line, arc, roundCorners } from './scene.js';
+import { Mapping, SETS, B, CUSH, keyLight, lamps, line, arc, el, roundCorners } from './scene.js';
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
+import { createLightPass, plainCue } from './light.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
 import { adviceText, installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
 import { createTrays } from './tray.js';
@@ -85,7 +86,7 @@ export function createView(els) {
   // Mark only the balls identified by this ruling. A new input dismisses the
   // mark even when the player leaves the referee message on screen.
   const clearReturned = () => {
-    for (const el of root.querySelectorAll('[data-returned]')) el.removeAttribute('data-returned');
+    for (const e of root.querySelectorAll('[data-returned]')) e.removeAttribute('data-returned');
   };
   let returned = /** @type {number[] | undefined} */ (undefined);
   document.addEventListener('pointerdown', clearReturned, true);
@@ -136,6 +137,8 @@ export function createView(els) {
   /** @type {Overlay | null} */ let ov = null;
   let LAMPS = /** @type {ReturnType<typeof lamps>} */ ([]);
   /** @type {import('./scene.js').KeyLight | undefined} */ let light;
+  const pass = createLightPass();
+  /** @type {HTMLElement | null} */ let barShadow = null;
   /** @type {HTMLElement[]} */ let rackLines = [];
   /** @type {HTMLElement[]} */ let rackArcs = [];
   /** @type {GameDef['rackOutline'] | undefined | null} */ let rackDrawn = null;
@@ -269,16 +272,18 @@ export function createView(els) {
     root.style.left = rot ? left + 'px' : ''; root.style.top = rot ? top + 'px' : '';
     root.style.setProperty('--r', M.r + 'px'); root.style.setProperty('--b', B*k + 'px');
     root.dataset.rail = opts.rail; root.dataset.metal = opts.metal;
-    const { casts, lampGroups, rackLines: rl, rackArcs: ra } = buildStatic(root, M, m.table, LAMPS);
+    const { casts, rackLines: rl, rackArcs: ra } = buildStatic(root, M, m.table, LAMPS, light);
     rackLines = rl; rackArcs = ra; rackDrawn = null;
     const SET = SETS[opts.set];
     const Mb = M;
-    views = new Map(m.balls.map(b => [b.id, makeBallView(b.id, Mb, SET, casts)]));
+    views = new Map(m.balls.map(b => [b.id, makeBallView(b.id, Mb, SET, pass ? null : casts)]));
     // on screen, world y runs from W/2 + half the screen's width (left edge) to W/2 - that (right edge), and world x from
     // L/2 + half its height (top) to L/2 - that (bottom)
     const hw = vp.w/2/k, hh = (f.height ?? vp.h)/2/k;
-    ov = buildOverlay(root, M, m, lampGroups, bleed ? { xmin: P.L/2 - hh, xmax: P.L/2 + hh, ymin: P.W/2 - hw, ymax: P.W/2 + hw, show: MARK_SHOW } : null, pocketText);
+    ov = buildOverlay(root, M, m, bleed ? { xmin: P.L/2 - hh, xmax: P.L/2 + hh, ymin: P.W/2 - hw, ymax: P.W/2 + hw, show: MARK_SHOW } : null, pocketText);
     for (const v of views.values()) root.appendChild(v.ball);
+    root.toggleAttribute('data-plain', !pass); barShadow = pass ? null : el('cueshadow', casts);
+    if (pass) { root.append(pass.canvas); pass.fit(M, m.table, light); }   // over the balls, so they take shadows too
     root.append(raised);
     buildCue(ov, root);
     ob.attach(root, M, rot);   // the lesson's veil goes over everything on the table, the cue included
@@ -302,7 +307,8 @@ export function createView(els) {
       for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, Mp, m.table, LAMPS, m.simDt, false, light); }
       if (trays && trayLayout) trays.render(m, SETS[opts.set], trayLayout);
       if (opts.trace && m.cuePath.length) addTrace(o, Mp, m.cuePath);
-      renderOverlay(o, Mp, m, LAMPS, { guide: opts.guide });
+      renderOverlay(o, Mp, m, { guide: opts.guide });
+      if (pass) pass.draw({ balls: m.balls, cue: o.cueLine }); else if (barShadow && light) plainCue(barShadow, Mp, light, o.cueLine);
       renderPod(o, Mp, m, tool, power, root);   // the pod reads the table size only while it shows: a read each frame forced a layout
       const spotted = m.mode === 'run' ? undefined : m.match.returned;
       if (returned !== spotted) {

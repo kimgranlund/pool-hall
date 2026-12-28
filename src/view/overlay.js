@@ -1,4 +1,4 @@
-// Overlays drawn over the cloth: cue and its lamp shadows, aim guide and ghost ball, call ring,
+// Overlays drawn over the cloth: cue, aim guide and ghost ball, call ring,
 // pocket call marks, head string, cue-ball trace and the pod: the mini controls beside the cue
 // ball while a modifier key is held.
 
@@ -6,7 +6,6 @@ import { el, line } from './scene.js';
 import { powerText } from './hud.js';
 
 /** @typedef {import('./scene.js').Mapping} Mapping */
-/** @typedef {import('./scene.js').Lamp} Lamp */
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').ToolState} ToolState */
 
@@ -25,6 +24,8 @@ const PRO_SEGS = 60;
 const PRO_NEXT = 3;
 /** Cue length, m (58 in). */
 const CUE_LEN = 1.47;
+/** A real cue clears the rail, so its butt is at least this far above its tip, m, whatever the angle set. */
+const LEAST_RISE = 0.1;
 
 /** Ramer–Douglas–Peucker in screen px: the corners of a path, so a straight run is one segment.
  *  @param {[number, number][]} p @param {number} tol @returns {[number, number][]} */
@@ -90,12 +91,12 @@ function drawAdvice(o, M, a) {
 }
 
 /**
- * @param {HTMLElement} root @param {Mapping} M @param {Model} m @param {HTMLElement[]} lampGroups
+ * @param {HTMLElement} root @param {Mapping} M @param {Model} m
  * @param {{ xmin: number, xmax: number, ymin: number, ymax: number, show: number } | null} [onScreen] full bleed: the world x and y
  *   ranges on screen, and the px of each pocket's mark kept inside them
  * @param {(text: string) => string} [pocketText]
  */
-export function buildOverlay(root, M, m, lampGroups, onScreen = null, pocketText = text => text) {
+export function buildOverlay(root, M, m, onScreen = null, pocketText = text => text) {
   const ov = el('overlay', root);
   const headLine = el('headline', ov);
   headLine.style.cssText = `left:${M.X(m.params.L/4)}px;top:${M.Y(m.params.W)}px;height:${m.params.W*M.k}px`;
@@ -122,15 +123,14 @@ export function buildOverlay(root, M, m, lampGroups, onScreen = null, pocketText
     next: nextMarks(hidden),
     shown: /** @type {import('../app/ai/advisor.js').Advice | null} */ (null) };
   const traceDots = Array.from({ length: TRACE_DOTS }, () => { const d = el('trace', ov); d.style.display = 'none'; return d; });
-  return { root, ov, preview, pro, drillRing, drillKey: '', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueShadows: /** @type {HTMLElement[]} */ ([]), cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), lampGroups };
+  return { root, ov, preview, pro, drillRing, drillKey: '', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), cueLine: /** @type {import('./light.js').CueLine | null} */ (null) };
 }
 /** @typedef {ReturnType<typeof buildOverlay>} Overlay */
 
 /** @typedef {{ box: HTMLElement, dot: HTMLElement, side: HTMLElement, sideV: HTMLElement, pw: HTMLElement, pwV: HTMLElement }} Pod */
 
-/** Cue, its shadows and the pod go above the balls; call after the ball elements. @param {Overlay} o @param {HTMLElement} root */
+/** Cue and the pod go above the balls; call after the ball elements. @param {Overlay} o @param {HTMLElement} root */
 export function buildCue(o, root) {
-  o.cueShadows = o.lampGroups.map(g => el('cueshadow', g));
   o.cueEl = el('cue', root);
   const box = el('pod', root);
   const face = el('face', box); el('lim', face); const dot = el('sd', face);
@@ -161,9 +161,9 @@ export function paintEquipment(table, model) {
 }
 
 /**
- * @param {Overlay} o @param {Mapping} M @param {Model} m @param {Lamp[]} LAMPS @param {{ guide: boolean }} opts
+ * @param {Overlay} o @param {Mapping} M @param {Model} m @param {{ guide: boolean }} opts
  */
-export function renderOverlay(o, M, m, LAMPS, opts) {
+export function renderOverlay(o, M, m, opts) {
   paintEquipment(o.root, m);
   const live = m.mode !== 'run', ct = m.callType, st = m.match;
   // One-pocket offers the two foot corners until the breaker chooses one.
@@ -188,7 +188,8 @@ export function renderOverlay(o, M, m, LAMPS, opts) {
   // cue
   const c = m.balls.find(b => b.id === 0), cueEl = /** @type {HTMLElement} */ (o.cueEl);
   const show = live && !!c && c.on && st.winner == null;
-  cueEl.style.display = show ? '' : 'none'; o.cueShadows.forEach(s => s.style.display = show ? '' : 'none');
+  cueEl.style.display = show ? '' : 'none';
+  o.cueLine = null;
   o.guideLine.style.display = o.objLine.style.display = o.ghost.style.display = show && opts.guide ? '' : 'none';
   if (!show || !opts.guide) o.objLine0.style.display = 'none';
   drawPaths(o.preview, M, show ? m.preview ?? null : null);
@@ -203,21 +204,9 @@ export function renderOverlay(o, M, m, LAMPS, opts) {
   const h = 0.03*k;
   cueEl.style.width = len*k + 'px'; cueEl.style.height = h + 'px';
   cueEl.style.transform = `translate3d(${M.X(tx)}px,${M.Y(ty) - h/2}px,0) rotate(${sa}rad)`;
-  // each lamp's shadow is the cue's tip-to-butt line projected onto the cloth from that lamp: the tip, at
-  // ball height, casts next to itself, and the shadow fans away from the lamp as the butt rises. Above
-  // SHADOW_TOP of the lamp height the shadow would run off to infinity (and a real shade spreads it to
-  // nothing long before), so the cast part stops there and fades out.
-  const zTip = M.P.R, rise = CUE_LEN*Math.sin(th), SHADOW_TOP = 0.7;
-  LAMPS.forEach((l, i) => {
-    const zTop = SHADOW_TOP*l.H, part = rise > 0 ? Math.min(1, (zTop - zTip)/rise) : 1;
-    /** @param {number} x @param {number} y @param {number} z @returns {[number, number]} */
-    const cast = (x, y, z) => { const f = l.H/(l.H - z); return [l.x + (x - l.x)*f, l.y + (y - l.y)*f]; };
-    const [ax, ay] = cast(tx, ty, zTip), [bx, by] = cast(tx - dx*len*part, ty - dy*len*part, zTip + rise*part);
-    const sx = M.X(bx) - M.X(ax), sy = M.Y(by) - M.Y(ay);
-    const s = o.cueShadows[i]; s.style.width = Math.hypot(sx, sy) + 'px'; s.style.height = h*2.4 + 'px';
-    s.style.transform = `translate3d(${M.X(ax)}px,${M.Y(ay) - h*1.2}px,0) rotate(${Math.atan2(sy, sx)}rad)`;
-    s.classList.toggle('cut', part < 1);
-  });
+  // the line the light pass casts: from the contact point at ball height back to the butt, never flatter than LEAST_RISE
+  const zTip = M.P.R + m.tip[2];
+  o.cueLine = { tip: [tx, ty, zTip], butt: [tx - dx*len, ty - dy*len, zTip + Math.max(LEAST_RISE, CUE_LEN*Math.sin(th))] };
   if (!opts.guide) return;
   // first contact along the aim line (aimQuery, the same answer the stroke will use)
   const { ghost: g, hit } = m.aim, hb = hit != null ? m.balls.find(b => b.id === hit) : undefined;

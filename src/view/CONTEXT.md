@@ -54,13 +54,21 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - Keep the cushions' lower bevel a soft shade of the cloth, not a dark outline: its black overlay was halved at
   Kim's request for softer edges (23 Dec 2026). It still has to be darker than the lit top's edge, or the nose and jaws
   stop reading.
-- The three [lamps](scene.js) light the cloth and set how bright a ball is (`--dim`). One separate `keyLight` casts the
-  ball shadow and sets the ball's highlight, dark side and cloth-coloured far edge, so these always agree. Kim chose a
-  sharp shadow over soft ones, a direction that swings with the ball, and shaded balls without shading between
-  neighbours (28 Dec 2026, after the soft casts of 27 Dec). The light stands off the centre because a ball straight
-  under it hides its own shadow; on an upright phone it moves so that it stays up and to the left on screen.
-- Ball shadows go in `.casts`, after the cloth marks and before `.cushions`: Kim doesn't want them over the cushions.
-  Its opacity is on the layer so overlapping shadows get no darker. The tray's fixed lighting stays separate.
+- One [key light](scene.js) casts every shadow: balls, cue, cushions, pockets and the table's own on the floor. It also
+  sets each ball's highlight and dark side. The three lamps only set how bright the cloth and balls are. Kim found one
+  crisp shadow per ball too strong, and the cue's, cushions' and pockets' shadows each different, and picked "work out
+  the light for every dot" from five variants (28 Dec 2026). It stays up and to the left on screen in both layouts.
+- [The light pass](light.js) is the one canvas on the table, over the balls and under the cue. It uses a formula per
+  caster, not samples: the 48-sample version of the variant page needs the whole table redrawn. Each caster draws only
+  its patch, and the cushions' shade is kept as a texture. Keep it that way: full-table passes were what cost time.
+- Ball shadows stay off the cushions beside a ball at rest because the cushion top is higher than the ball's middle.
+  Kim asked for that. A ball in the air and the raised cue do shade the cushions, at the cushions' height.
+- The canvas's `opacity` in `styles/game.css` is the strength of every shadow. Change that, not the shader.
+- Without a graphics chip (`createLightPass` returns null) the table gets `data-plain`: a soft disc per ball and a soft
+  bar for the cue in `.casts`, from the same light. Headless Chromium has none, so most browser tests see this version;
+  `tests/browser/light.test.js` hides the renderer's name to test the real pass.
+- One page keeps one light pass and gives its canvas to each rebuilt table. Browsers drop the oldest WebGL context
+  after about 16. A lost context (iOS takes it from a page in the background) is rebuilt when the browser gives it back.
 - Both sets use the same plain number tile so the numeral has room at playing size.
   Keep the 6 and 9 underlines. Cue ball dots and high-speed trails are independent of the number tile.
 - Keep the cue ball dots in 3D until the globe clips them. Their local Y axis must flip once to agree with

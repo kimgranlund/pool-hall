@@ -14,6 +14,7 @@ function draw(root, set, width, height, button) {
   const left = width / 2 - map.X(P.L / 2), top = height / 2 - map.Y(P.W / 2);
   const scene = document.createElement('div');
   scene.className = set === SETS.aramith ? 'table' : 'table nospots';
+  scene.dataset.plain = '';   // sixteen still balls don't need the light pass: they keep the plain shadows
   scene.style.cssText = `width:${(P.L + 2 * B) * map.k}px;height:${(P.W + 2 * B) * map.k}px;
     left:${left}px;top:${top}px;--r:${radius}px;--b:${B * map.k}px`;
   const { casts } = buildStatic(scene, map, table, lights);

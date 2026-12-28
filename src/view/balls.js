@@ -1,8 +1,8 @@
 // Ball views: a clipped disc with a 3D-transformed interior (numbers, dots), stripe caps drawn as
-// their exact projection, motion-blur rings, shading and one sharp shadow. Each view keeps its
-// own dirty tracking: it redraws only when the ball's state differs from what it last drew.
+// their exact projection, motion-blur rings and shading. light.js draws the shadows; a view draws a plain one only where
+// there is no light pass. Each view keeps its own dirty tracking: it redraws only when the ball's state differs from what it last drew.
 
-import { AMB, colorOf, el, keyLight, lampValue } from './scene.js';
+import { AMB, EYE, colorOf, el, keyLight, lampValue } from './scene.js';
 
 /** @typedef {import('./scene.js').Mapping} Mapping */
 /** @typedef {import('./scene.js').Lamp} Lamp */
@@ -15,7 +15,7 @@ import { AMB, colorOf, el, keyLight, lampValue } from './scene.js';
  * @typedef {object} BallView
  * @property {number} id
  * @property {HTMLElement} ball @property {HTMLElement} ori @property {HTMLElement} shd @property {HTMLElement} spc
- * @property {HTMLElement} cast @property {HTMLElement[] | null} caps
+ * @property {HTMLElement | null} cast @property {HTMLElement[] | null} caps
  * @property {{ d: number[], e: HTMLElement }[]} rings @property {HTMLElement} bl
  * @property {{ u: readonly number[], e: HTMLElement }[]} tiles  flat markings (numbers, cue-ball dots) and their body-frame normals
  * @property {boolean} sunk @property {boolean} blurOn
@@ -37,7 +37,7 @@ function tile(parent, cls, w, h, u, e1, rad) {
 }
 
 /**
- * @param {number} id @param {Mapping} M @param {BallSet} SET @param {HTMLElement} casts  the layer its shadow goes in
+ * @param {number} id @param {Mapping} M @param {BallSet} SET @param {HTMLElement | null} casts  the layer for a plain shadow, where there is no light pass
  * @returns {BallView}
  */
 export function makeBallView(id, M, SET, casts) {
@@ -72,14 +72,12 @@ export function makeBallView(id, M, SET, casts) {
   const bl = el('blur', glb);
   const rings = marks.map(d => { const e = el('ring', bl); e.style.borderColor = id === 0 ? 'rgba(196,22,28,.55)' : 'rgba(250,247,238,.6)'; e.style.borderWidth = (id === 0 ? 0.22 : 0.5)*r + 'px'; return { d, e }; });
   const shd = el('shd', ball), spc = el('spc', ball);
-  const cast = el('bshadow', casts);
+  const cast = casts && el('bshadow', casts);
   return { id, ball, ori, shd, spc, cast, caps, tiles, rings, bl, sunk: false, blurOn: false, drawn: '', shade: '', hi: '', capR: 0 };
 }
 
 /** @param {BallState} b */
 const keyOf = b => b.on ? `${b.x},${b.y},${b.z},${b.Q.join(',')},${b.wx},${b.wy},${b.wz}` : `off${b.pocket}`;
-/** Eye height over the cloth for drawing a ball in the air: a ball z up is drawn EYE/(EYE - z) times larger (m). */
-const EYE = 1.6;
 
 /**
  * Draw a ball if its state changed since the last draw (or always, with `force`).
@@ -95,11 +93,11 @@ export function renderBall(v, b, M, table, LAMPS, simDt, force, light = keyLight
       v.sunk = true; v.ball.classList.add('sink');
       // into its pocket; a ball that left the table over a rail fades where it was last drawn
       if (b.pocket != null) { const p = table.pockets[b.pocket]; v.ball.style.transform = `translate3d(${M.X(p.x) - r}px,${M.Y(p.y) - r}px,0) scale(.55)`; }
-      v.cast.style.display = 'none';
+      if (v.cast) v.cast.style.display = 'none';
     }
     return;
   }
-  if (v.sunk) { v.sunk = false; v.ball.classList.remove('sink'); v.cast.style.display = ''; }
+  if (v.sunk) { v.sunk = false; v.ball.classList.remove('sink'); if (v.cast) v.cast.style.display = ''; }
   const lift = b.z > 0 ? ` scale(${(EYE/(EYE - b.z)).toFixed(4)})` : '';   // in the air: nearer the eye, so larger
   v.ball.style.transform = `translate3d(${(M.X(b.x) - r).toFixed(2)}px,${(M.Y(b.y) - r).toFixed(2)}px,0)${lift}`;
   poseBall(v, b.Q, r);
@@ -143,7 +141,8 @@ function lightBall(v, b, M, LAMPS, key) {
   const hi = `radial-gradient(circle ${(r*0.22).toFixed(1)}px at ${(50 + hx).toFixed(0)}% ${(50 - hy).toFixed(0)}%, rgba(255,255,250,.85), rgba(255,255,250,.47) 45%, transparent),` +
     `radial-gradient(circle ${(r*2).toFixed(1)}px at ${(50 + 1.35*hx).toFixed(0)}% ${(50 - 1.35*hy).toFixed(0)}%, transparent 52%, color-mix(in srgb, var(--felt) ${Math.round(glow/4)}%, transparent) 61%, color-mix(in srgb, var(--felt) ${glow}%, transparent) 71%)`;
   if (hi !== v.hi) { v.hi = hi; v.spc.style.background = hi; }
-  // the shadow: a sphere's cast on the cloth, an ellipse stretched away from the light, with a sharp edge at any height
+  if (!v.cast) return;
+  // the plain shadow: the ball's cast on the cloth, stretched away from the light
   const wide = key.H/drop;
   v.cast.style.transform = `translate3d(${(M.X(b.x - tx*zc) - r).toFixed(2)}px,${(M.Y(b.y - ty*zc) - r).toFixed(2)}px,0) rotate(${Math.atan2(-ty, tx).toFixed(4)}rad) scale(${(wide*n).toFixed(4)},${wide.toFixed(4)})`;
 }
