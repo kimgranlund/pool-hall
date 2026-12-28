@@ -1,7 +1,7 @@
 // Static table: rails, castings, sights, cloth, pockets, cushions and the light map. Built once
 // per resize, pocket change or ball-set change, from the same geometry the physics collides with.
 
-import { AMB, B, CUSH, SIGHT, el, lampValue } from './scene.js';
+import { AMB, B, CUSH, SIGHT, el, keyLight, lampValue } from './scene.js';
 
 /** @typedef {[number,number]} Point */
 /** @typedef {import('../contracts').Segment} Segment */
@@ -12,9 +12,9 @@ import { AMB, B, CUSH, SIGHT, el, lampValue } from './scene.js';
  * A facing follows u = half - slope*v. Its intersection with the cushion back
  * also sets the width and tangent of the U-shaped rubber liner.
  * @param {HTMLElement} cloth @param {Mapping} M @param {Table} table
- * @param {Map<Segment,Point>} backs
+ * @param {Map<Segment,Point>} backs @param {KeyLight} light
  */
-function cutBed(cloth, M, table, backs) {
+function cutBed(cloth, M, table, backs, light) {
   const { k, P } = M;
   const ox = M.X(-CUSH), oy = M.Y(P.W + CUSH);
   const angle = (/** @type {Table['pockets'][number]} */ p) => Math.atan2(p.ax, p.ay);
@@ -57,6 +57,9 @@ function cutBed(cloth, M, table, backs) {
     well.style.clipPath = cap(radius);
     const edge = el('hole-lip',well);
     edge.style.cssText = `height:${centre*k}px;--slate-r:${p.r*k}px`;
+    // the near lip shades the side of the hole towards the light, and the far wall is lit
+    const away = Math.atan2(light.y-p.my, p.mx-light.x) - angle(p) - Math.PI;
+    el('hole-light',h).style.setProperty('--away', (away*180/Math.PI+90).toFixed(1)+'deg');
     cloth.before(h);
   }
   cloth.style.clipPath = `path("${path}Z")`;
@@ -64,18 +67,25 @@ function cutBed(cloth, M, table, backs) {
 
 /** Width of the cushion rubber's visible bevel along the nose and the jaw facings, m (the 1/8 in hard facing plus the nose roll). */
 const BEVEL = 0.006;
+/** How far the table's edge is drawn above the floor, for its own shadow, m: enough to lift it off the page. */
+const DROP = 0.12;
 
 /** @typedef {import('./scene.js').Mapping} Mapping */
 /** @typedef {import('./scene.js').Lamp} Lamp */
+/** @typedef {import('./scene.js').KeyLight} KeyLight */
 /** @typedef {import('../contracts').Table} Table */
 
 /**
- * @param {HTMLElement} root @param {Mapping} M @param {Table} table @param {Lamp[]} LAMPS
+ * @param {HTMLElement} root @param {Mapping} M @param {Table} table @param {Lamp[]} LAMPS @param {KeyLight} [light]
  * @returns {{ amb: HTMLElement, casts: HTMLElement, lampGroups: HTMLElement[], rackLines: HTMLElement[], rackArcs: HTMLElement[] }}
  */
-export function buildStatic(root, M, table, LAMPS) {
+export function buildStatic(root, M, table, LAMPS, light = keyLight(M.P)) {
   const { L, W } = M.P, k = M.k, X = M.X.bind(M), Y = M.Y.bind(M);
   root.style.setProperty('--castr', B*k + 'px');
+  // the table's own shadow on the floor falls the same way as the rest
+  root.style.setProperty('--floor-x', ((L/2 - light.x)/light.H*DROP*k).toFixed(1) + 'px');
+  root.style.setProperty('--floor-y', ((light.y - W/2)/light.H*DROP*k).toFixed(1) + 'px');
+  root.style.setProperty('--floor-soft', (light.S/light.H*DROP*1.6*k).toFixed(1) + 'px');
   el('rail', root);
   // Fixed hardware fits the widest liner. Changing the cut changes the
   // facings and liner inside the casting, leaving the timber in place.
@@ -104,7 +114,7 @@ export function buildStatic(root, M, table, LAMPS) {
   const backs = new Map();
   // Draw each nose and its two facings as one path. The two surfaces
   // share the collision arc centres, with a smaller radius on the lit top.
-  // ball shadows: over the cloth and its marks, under the cushions, and cut off where the cloth ends
+  // plain ball shadows, used only without the light pass: over the cloth and its marks, under the cushions
   const casts = el('casts', root), off = (B - CUSH)*k;
   casts.style.cssText = `left:${off}px;top:${off}px;width:${(L + 2*CUSH)*k}px;height:${(W + 2*CUSH)*k}px;--off:${-off}px`;
   const cushions = el('cushions',root);
@@ -152,7 +162,7 @@ export function buildStatic(root, M, table, LAMPS) {
       c.style.cssText = `left:${ox}px;top:${oy}px;width:${Math.max(...xs)-ox}px;height:${Math.max(...ys)-oy}px;clip-path:path("${path}");--ang:${ang}deg`;
     }
   }
-  cutBed(cloth,M,table,backs);
+  cutBed(cloth,M,table,backs,light);
   // light map: (ambient + sum of lamps x visibility) multiplied onto everything below
   const lm = el('lightmap', root);
   const amb = el('lgroup', lm); amb.style.background = `rgb(${Array(3).fill(Math.round(AMB*255))})`;
@@ -162,7 +172,5 @@ export function buildStatic(root, M, table, LAMPS) {
     g.style.background = `radial-gradient(circle at ${X(lamp.x)}px ${Y(lamp.y)}px, ${stops.join(',')})`;
     return g;
   });
-  const ao = el('railao', amb);
-  ao.style.cssText = `left:${X(-CUSH)}px;top:${Y(W + CUSH)}px;width:${(L + 2*CUSH)*k}px;height:${(W + 2*CUSH)*k}px`;
   return { amb, casts, lampGroups, rackLines, rackArcs };
 }

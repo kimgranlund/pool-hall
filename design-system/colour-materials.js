@@ -24,6 +24,7 @@ export function materialSamples(sheet) {
       if (!w) return;
       const table = document.createElement('div');
       table.className = 'table';
+      table.dataset.plain = '';
       const finish = id === 'walnut' || id === 'nickel';
       table.dataset.rail = id === 'nickel' ? 'black' : 'walnut';
       table.dataset.metal = id === 'nickel' ? 'nickel' : 'bronze';
@@ -34,12 +35,12 @@ export function materialSamples(sheet) {
       table.style.cssText = 'width:' + (P.L + 2*B)*k + 'px;height:' + (P.W + 2*B)*k +
         'px;--r:' + M.r + 'px;--b:' + B*k + 'px;left:' + (finish ? 0 : w/2 - M.X(x)) +
         'px;top:' + (finish ? 0 : h/2 - M.Y(y)) + 'px';
-      const { lampGroups } = buildStatic(table, M, model.table, lights);
+      buildStatic(table, M, model.table, lights);
       if (id === 'stick') {
-        const overlay = buildOverlay(table, M, model, lampGroups);
+        const overlay = buildOverlay(table, M, model);
         buildCue(overlay, table);
         const balls = [makeBall(0, P.L * .75, P.W / 2)];
-        renderOverlay(overlay, M, { ...model, balls }, lights, { guide:false });
+        renderOverlay(overlay, M, { ...model, balls }, { guide:false });
       }
       table.querySelector('.lightmap').hidden = !$('lamps').checked;
       root.replaceChildren(table);

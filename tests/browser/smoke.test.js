@@ -96,7 +96,7 @@ test('every game: break, settle, referee, draw', async () => {
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('ball shadows: one per ball, painted under the cushions, cropped to the cloth and gone with a pocketed ball', async () => {
+test('ball shadows without a graphics chip (headless Chromium): one per ball, painted under the cushions, cropped to the cloth and gone with a pocketed ball', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const page = await browser.newPage();

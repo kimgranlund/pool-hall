@@ -443,6 +443,14 @@
       "hiddenLabel": ["sound cue"],
       "scheme": "pool",
       "evidence": ["src/contracts.d.ts#SoundEvent", "src/contracts.d.ts#SoundFrame"]
+    },
+    {
+      "id": "light-pass",
+      "prefLabel": "light pass",
+      "definition": "The canvas that holds every shadow on the table, worked out per pixel from the one key light.",
+      "scopeNote": "Not the light map: the ambient light and the three lamps, painted once, which set how bright the cloth is and cast no shadow.",
+      "scheme": "pool",
+      "evidence": ["src/view/light.js#createLightPass", "src/view/scene.js#keyLight"]
     }
   ]
 }

@@ -1195,7 +1195,7 @@ async function materialsCheck(page) {
   const flat = await length();
   await page.locator('#elevation').fill('35');
   assert.ok(Math.abs((await length()) / flat - Math.cos(35 * Math.PI / 180)) < .0001);
-  assert.equal(await study.locator('.cueshadow.cut').count(), 3);
+  assert.equal(await study.locator('.cueshadow').count(), 1);
   await page.click('[data-view=pocket]');
   assert.equal(await study.locator('.sight').count(), 18);
   assert.equal(await study.locator('.hole').count(), 6);
