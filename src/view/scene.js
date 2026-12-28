@@ -15,6 +15,12 @@ export const lamps = P => [
   { x: P.L/2 + 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
 ];
 export const AMB = 0.44;
+/** The one light that casts the ball shadows and sets the highlight and the dark side of each ball (Kim, 28 Dec 2026).
+ *  It stands off the middle, over a long rail, so a ball at the centre still has a short shadow and the shadow swings
+ *  and grows toward the ends. On screen it is up and to the left of the centre, flat or `turned` (an upright phone). */
+/** @typedef {{ x: number, y: number, H: number }} KeyLight */
+/** @param {Params} P @param {boolean} [turned] @returns {KeyLight} */
+export const keyLight = (P, turned = false) => ({ x: P.L/2 + (turned ? 0.6 : -0.6), y: P.W/2 + 0.6, H: 2 });
 /** @param {Lamp} lamp @param {number} d horizontal distance from the lamp, m */
 export function lampValue(lamp, d) { return lamp.I * Math.pow(lamp.H*lamp.H/(d*d + lamp.H*lamp.H), 1.5); }
 

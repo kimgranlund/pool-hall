@@ -4,7 +4,7 @@ import { buildStatic } from '../src/view/table.js';
 import { makeBallView, renderBall } from '../src/view/balls.js';
 
 // Both sets occupy the same crop of the real table. Keep each number in the
-// same position under the three lamps so only the ball finish changes.
+// same position under the same light so only the ball finish changes.
 function draw(root, set, width, height, button) {
   const lights = lamps(P), table = buildTable(P);
   const cell = button.getBoundingClientRect();
@@ -16,13 +16,13 @@ function draw(root, set, width, height, button) {
   scene.className = set === SETS.aramith ? 'table' : 'table nospots';
   scene.style.cssText = `width:${(P.L + 2 * B) * map.k}px;height:${(P.W + 2 * B) * map.k}px;
     left:${left}px;top:${top}px;--r:${radius}px;--b:${B * map.k}px`;
-  const { amb, lampGroups } = buildStatic(scene, map, table, lights);
+  const { casts } = buildStatic(scene, map, table, lights);
   const columns = Math.round(width / cell.width);
   for (let id = 0; id < 16; id++) {
     const x = (id % columns + .5) * cell.width;
     const y = Math.floor(id / columns) * cell.height + free / 2;
     const ball = makeBall(id, ...map.toWorld(x - left, y - top));
-    const view = makeBallView(id, map, set, amb, lampGroups);
+    const view = makeBallView(id, map, set, casts);
     scene.append(view.ball);
     renderBall(view, ball, map, table, lights, 0, true);
   }

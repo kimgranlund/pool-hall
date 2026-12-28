@@ -2,7 +2,7 @@ import { gameStyles } from './style-sources.js';
 import { createController } from '../src/app/controller.js';
 import { cuesFor, cueParts, CUE_BUILDS } from '../src/app/cues.js';
 import { CLOTHS, makeBall, rotate } from '../src/physics/index.js';
-import { AMB, B, Mapping, SETS, lamps } from '../src/view/scene.js';
+import { AMB, B, Mapping, SETS, keyLight, lamps } from '../src/view/scene.js';
 import { buildStatic } from '../src/view/table.js';
 import { makeBallView, renderBall } from '../src/view/balls.js';
 import { buildOverlay, buildCue, renderOverlay, paintEquipment } from '../src/view/overlay.js';
@@ -34,7 +34,7 @@ function controls(game, css, lights) {
   // when a var() makes the shorthand depend on computed values.
   const declarations = new Map();
   for (const rule of css.cssRules) {
-    if (!/^\.(table(?![\w-])|cloth\b|rail\b|casting|hole|cushion|sight|lightmap|lgroup|bshadow|ao\b|railao|cue\b|cueshadow|glb|num\b|shd|spc)|^\[data-(metal|rail)/.test(rule.selectorText)) continue;
+    if (!/^\.(table(?![\w-])|cloth\b|rail\b|casting|hole|cushion|sight|lightmap|lgroup|casts|bshadow|railao|cue\b|cueshadow|glb|num\b|shd|spc)|^\[data-(metal|rail)/.test(rule.selectorText)) continue;
     const text = rule.style.cssText.replace(/; (?=[\w-]+: )/g, ';\n  ');
     const key = rule.selectorText;
     const source = key + ' {\n  ' + text + '\n}';
@@ -84,7 +84,7 @@ export async function buildMaterials(game) {
     M = new Mapping(P, k);
     table.replaceChildren();
     table.style.cssText = `width:${(P.L+2*B)*k}px;height:${(P.W+2*B)*k}px;--r:${M.r}px;--b:${B*k}px`;
-    const { amb, lampGroups } = buildStatic(table, M, m.table, lights);
+    const { casts, lampGroups } = buildStatic(table, M, m.table, lights);
     let x = cue.x, y = cue.y, balls = [];
     if (view === 'ball') {
       const selected = num('ball-id');
@@ -114,7 +114,7 @@ export async function buildMaterials(game) {
     table.classList.toggle('nospots', $('ball-set').value === 'traditional');
     overlay = showCue ? buildOverlay(table,M,m,lampGroups) : null;
     specimens = balls.map(ball => {
-      const v = makeBallView(ball.id,M,SETS[$('ball-set').value],amb,lampGroups);
+      const v = makeBallView(ball.id,M,SETS[$('ball-set').value],casts);
       table.append(v.ball);
       return {v,ball};
     });
@@ -129,7 +129,6 @@ export async function buildMaterials(game) {
     const hide = [];
     if (!$('lit').checked) hide.push('.lightmap');
     if (!$('shadows').checked) hide.push('.bshadow','.cueshadow');
-    if (!$('foot').checked) hide.push('.ao');
     if (!$('finish').checked) hide.push('.shd','.spc');
     layers.textContent = hide.length ? hide.join(',') + '{display:none!important}' : '';
     for (const [id,output,unit] of [['turn','turn','°'],['lift','lift',' mm'],['elevation','angle','°'],['pull','power','%']])
@@ -158,10 +157,11 @@ export async function buildMaterials(game) {
       table.style.left = host.clientWidth/2 - M.X(focus) + 'px';
       note.textContent = `${m.cueBuild.name} · ${cueParts(m.cueBuild)} · ${length.toFixed(3)} m projected · ${clipped} of 3 shadows cut short`;
     } else if (view === 'ball') {
-      const ao = specimens.find(s => s.ball.id === num('ball-id')).v.ao;
-      note.textContent = `Centre ball · Radius ${(P.R*1000).toFixed(3)} mm · ${M.r.toFixed(1)} px in this view · Contact shadow at ${Math.round(Number(ao.style.opacity || 1)*100)}% of resting strength`;
+      const { ball } = specimens.find(s => s.ball.id === num('ball-id')), light = keyLight(P), zc = P.R + ball.z;
+      const away = Math.hypot(ball.x - light.x, ball.y - light.y) * zc / (light.H - zc);
+      note.textContent = `Centre ball · Radius ${(P.R*1000).toFixed(3)} mm · ${M.r.toFixed(1)} px in this view · Shadow ${(away*1000).toFixed(1)} mm from the ball’s centre`;
     } else if (view === 'light') {
-      note.textContent = `Ambient ${AMB} · Lamp intensity ${lights.map(l=>l.I).join(' / ')} · ${lights.length} cast shadow${lights.length===1?'':'s'} per ball`;
+      note.textContent = `Ambient ${AMB} · Lamp intensity ${lights.map(l=>l.I).join(' / ')} · 1 shadow per ball`;
     } else if (view === 'pocket') {
       const kind = $('pocket-kind').value;
       const p = m.table.pockets.find(p => p.kind === kind);
@@ -178,7 +178,7 @@ export async function buildMaterials(game) {
       btn.ariaPressed = String(btn === b);
       $(btn.dataset.view + '-tools').hidden = btn !== b;
     }
-    for (const id of ['shadows','foot','finish']) $(id).parentElement.hidden = view === 'pocket';
+    for (const id of ['shadows','finish']) $(id).parentElement.hidden = view === 'pocket';
     host.setAttribute('aria-label', b.textContent + ' · magnified game renderer');
     assemble();
   };

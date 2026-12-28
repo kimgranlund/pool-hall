@@ -1,7 +1,7 @@
 // The view: reads a controller Model each frame and writes the DOM. Imports no app, rules or
 // physics code at runtime (types only); everything it shows arrives in the Model.
 
-import { Mapping, SETS, B, CUSH, lamps, line, arc, roundCorners } from './scene.js';
+import { Mapping, SETS, B, CUSH, keyLight, lamps, line, arc, roundCorners } from './scene.js';
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
@@ -135,6 +135,7 @@ export function createView(els) {
   /** @type {Map<number, BallView>} */ let views = new Map();
   /** @type {Overlay | null} */ let ov = null;
   let LAMPS = /** @type {ReturnType<typeof lamps>} */ ([]);
+  /** @type {import('./scene.js').KeyLight | undefined} */ let light;
   /** @type {HTMLElement[]} */ let rackLines = [];
   /** @type {HTMLElement[]} */ let rackArcs = [];
   /** @type {GameDef['rackOutline'] | undefined | null} */ let rackDrawn = null;
@@ -220,7 +221,7 @@ export function createView(els) {
   function build(m) {
     const P = m.params, f = fit(m), k = f.w / (P.L + 2*B), bleed = !!f.bleed;
     if (cornerModel?.table !== m.table) { cornerModel = { params: m.params, table: m.table }; drawCorner(); }
-    M = new Mapping(P, k); LAMPS = lamps(P);
+    M = new Mapping(P, k); LAMPS = lamps(P); light = keyLight(P, f.rot);
     root.innerHTML = '';
     const Wt = (P.L + 2*B)*k, Ht = (P.W + 2*B)*k;
     root.style.width = Wt + 'px'; root.style.height = Ht + 'px';
@@ -268,11 +269,11 @@ export function createView(els) {
     root.style.left = rot ? left + 'px' : ''; root.style.top = rot ? top + 'px' : '';
     root.style.setProperty('--r', M.r + 'px'); root.style.setProperty('--b', B*k + 'px');
     root.dataset.rail = opts.rail; root.dataset.metal = opts.metal;
-    const { amb, lampGroups, rackLines: rl, rackArcs: ra } = buildStatic(root, M, m.table, LAMPS);
+    const { casts, lampGroups, rackLines: rl, rackArcs: ra } = buildStatic(root, M, m.table, LAMPS);
     rackLines = rl; rackArcs = ra; rackDrawn = null;
     const SET = SETS[opts.set];
     const Mb = M;
-    views = new Map(m.balls.map(b => [b.id, makeBallView(b.id, Mb, SET, amb, lampGroups)]));   // shadows join the light map before the overlay
+    views = new Map(m.balls.map(b => [b.id, makeBallView(b.id, Mb, SET, casts)]));
     // on screen, world y runs from W/2 + half the screen's width (left edge) to W/2 - that (right edge), and world x from
     // L/2 + half its height (top) to L/2 - that (bottom)
     const hw = vp.w/2/k, hh = (f.height ?? vp.h)/2/k;
@@ -282,7 +283,7 @@ export function createView(els) {
     buildCue(ov, root);
     ob.attach(root, M, rot);   // the lesson's veil goes over everything on the table, the cue included
     builtSize = sizeKey(m); builtContent = contentKey(m);
-    for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, M, m.table, LAMPS, 0, true); }
+    for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, M, m.table, LAMPS, 0, true, light); }
   }
 
   return {
@@ -298,7 +299,7 @@ export function createView(els) {
         rackLines.forEach((e, i) => { const g = rp?.edges[i]; e.style.display = g ? '' : 'none'; if (g) line(Mp, e, g[0], g[1], g[2], g[3]); });
         rackArcs.forEach((e, i) => { const a = rp?.arcs[i]; e.style.display = a ? '' : 'none'; if (a) arc(Mp, e, a); });
       }
-      for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, Mp, m.table, LAMPS, m.simDt, false); }
+      for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, Mp, m.table, LAMPS, m.simDt, false, light); }
       if (trays && trayLayout) trays.render(m, SETS[opts.set], trayLayout);
       if (opts.trace && m.cuePath.length) addTrace(o, Mp, m.cuePath);
       renderOverlay(o, Mp, m, LAMPS, { guide: opts.guide });

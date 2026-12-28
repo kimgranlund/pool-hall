@@ -52,7 +52,7 @@ export function createTrays(root) {
   let last = 0, fresh = true;
   const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;   // one query object, read each frame
   const reduced = () => !!motionQuery?.matches;
-  const hidden = /** @type {HTMLElement} */ (document.createElement('div'));   // shadow groups the tray balls never show
+  const hidden = /** @type {HTMLElement} */ (document.createElement('div'));   // takes the shadows the tray balls never show
 
   /** @param {TrayBall} t @param {number} seat */
   const place = (t, seat) => {
@@ -84,7 +84,7 @@ export function createTrays(root) {
         ids.forEach((id, i) => {
           if (st.balls.has(id)) return;
           const b = m.balls.find(x => x.id === id), mapping = /** @type {Mapping} */ (/** @type {unknown} */ ({ r: rPx }));   // makeBallView reads only the radius
-          const v = makeBallView(id, mapping, SET, hidden, [hidden, hidden, hidden]);
+          const v = makeBallView(id, mapping, SET, hidden);
           v.shd.style.setProperty('--lx', '40%'); v.shd.style.setProperty('--ly', '32%'); v.shd.style.setProperty('--dim', '0.08');
           v.spc.style.background = `radial-gradient(circle ${(rPx*0.22).toFixed(1)}px at 38% 30%, rgba(255,255,250,.85), transparent)`;
           delete v.ball.dataset.id; v.ball.dataset.tray = String(id);   // `.ball[data-id]` stays the table's ball

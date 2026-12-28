@@ -1,11 +1,12 @@
 // Ball views: a clipped disc with a 3D-transformed interior (numbers, dots), stripe caps drawn as
-// their exact projection, motion-blur rings, shading and three lamp shadows. Each view keeps its
+// their exact projection, motion-blur rings, shading and one sharp shadow. Each view keeps its
 // own dirty tracking: it redraws only when the ball's state differs from what it last drew.
 
-import { AMB, colorOf, el, lampValue } from './scene.js';
+import { AMB, colorOf, el, keyLight, lampValue } from './scene.js';
 
 /** @typedef {import('./scene.js').Mapping} Mapping */
 /** @typedef {import('./scene.js').Lamp} Lamp */
+/** @typedef {import('./scene.js').KeyLight} KeyLight */
 /** @typedef {import('./scene.js').BallSet} BallSet */
 /** @typedef {import('../contracts').BallState} BallState */
 /** @typedef {import('../contracts').Table} Table */
@@ -14,7 +15,7 @@ import { AMB, colorOf, el, lampValue } from './scene.js';
  * @typedef {object} BallView
  * @property {number} id
  * @property {HTMLElement} ball @property {HTMLElement} ori @property {HTMLElement} shd @property {HTMLElement} spc
- * @property {HTMLElement} ao @property {HTMLElement[]} sh @property {HTMLElement[] | null} caps
+ * @property {HTMLElement} cast @property {HTMLElement[] | null} caps
  * @property {{ d: number[], e: HTMLElement }[]} rings @property {HTMLElement} bl
  * @property {{ u: readonly number[], e: HTMLElement }[]} tiles  flat markings (numbers, cue-ball dots) and their body-frame normals
  * @property {boolean} sunk @property {boolean} blurOn
@@ -36,10 +37,10 @@ function tile(parent, cls, w, h, u, e1, rad) {
 }
 
 /**
- * @param {number} id @param {Mapping} M @param {BallSet} SET @param {HTMLElement} ambGroup @param {HTMLElement[]} lampGroups
+ * @param {number} id @param {Mapping} M @param {BallSet} SET @param {HTMLElement} casts  the layer its shadow goes in
  * @returns {BallView}
  */
-export function makeBallView(id, M, SET, ambGroup, lampGroups) {
+export function makeBallView(id, M, SET, casts) {
   const r = M.r;
   const ball = el('ball'); ball.dataset.id = String(id);
   const glb = el('glb', ball), ori = el('ori', glb);
@@ -71,9 +72,8 @@ export function makeBallView(id, M, SET, ambGroup, lampGroups) {
   const bl = el('blur', glb);
   const rings = marks.map(d => { const e = el('ring', bl); e.style.borderColor = id === 0 ? 'rgba(196,22,28,.55)' : 'rgba(250,247,238,.6)'; e.style.borderWidth = (id === 0 ? 0.22 : 0.5)*r + 'px'; return { d, e }; });
   const shd = el('shd', ball), spc = el('spc', ball);
-  const ao = el('ao', ambGroup);
-  const sh = lampGroups.map(g => el('bshadow', g));
-  return { id, ball, ori, shd, spc, ao, sh, caps, tiles, rings, bl, sunk: false, blurOn: false, drawn: '', shade: '', hi: '', capR: 0 };
+  const cast = el('bshadow', casts);
+  return { id, ball, ori, shd, spc, cast, caps, tiles, rings, bl, sunk: false, blurOn: false, drawn: '', shade: '', hi: '', capR: 0 };
 }
 
 /** @param {BallState} b */
@@ -83,9 +83,9 @@ const EYE = 1.6;
 
 /**
  * Draw a ball if its state changed since the last draw (or always, with `force`).
- * @param {BallView} v @param {BallState} b @param {Mapping} M @param {Table} table @param {Lamp[]} LAMPS @param {number} simDt @param {boolean} force
+ * @param {BallView} v @param {BallState} b @param {Mapping} M @param {Table} table @param {Lamp[]} LAMPS @param {number} simDt @param {boolean} force @param {KeyLight} [light]
  */
-export function renderBall(v, b, M, table, LAMPS, simDt, force) {
+export function renderBall(v, b, M, table, LAMPS, simDt, force, light = keyLight(M.P)) {
   const key = keyOf(b);
   if (!force && key === v.drawn && !v.blurOn) return;
   v.drawn = key;
@@ -95,16 +95,16 @@ export function renderBall(v, b, M, table, LAMPS, simDt, force) {
       v.sunk = true; v.ball.classList.add('sink');
       // into its pocket; a ball that left the table over a rail fades where it was last drawn
       if (b.pocket != null) { const p = table.pockets[b.pocket]; v.ball.style.transform = `translate3d(${M.X(p.x) - r}px,${M.Y(p.y) - r}px,0) scale(.55)`; }
-      v.ao.style.display = 'none'; v.sh.forEach(s => s.style.display = 'none');
+      v.cast.style.display = 'none';
     }
     return;
   }
-  if (v.sunk) { v.sunk = false; v.ball.classList.remove('sink'); v.ao.style.display = ''; v.sh.forEach(s => s.style.display = ''); }
+  if (v.sunk) { v.sunk = false; v.ball.classList.remove('sink'); v.cast.style.display = ''; }
   const lift = b.z > 0 ? ` scale(${(EYE/(EYE - b.z)).toFixed(4)})` : '';   // in the air: nearer the eye, so larger
   v.ball.style.transform = `translate3d(${(M.X(b.x) - r).toFixed(2)}px,${(M.Y(b.y) - r).toFixed(2)}px,0)${lift}`;
   poseBall(v, b.Q, r);
   renderBlur(v, b, r, simDt);
-  lightBall(v, b, M, LAMPS);
+  lightBall(v, b, M, LAMPS, light);
 }
 
 /**
@@ -123,38 +123,29 @@ export function poseBall(v, Q, r) {
   if (v.caps) renderStripe(v, Q, r);
 }
 
-/** @param {BallView} v @param {BallState} b @param {Mapping} M @param {Lamp[]} LAMPS */
-function lightBall(v, b, M, LAMPS) {
-  const R = M.P.R, r = M.r; let lx = 0, ly = 0, wsum = AMB;
-  /** @type {string[]} */ const spec = [];
-  LAMPS.forEach((l, i) => {
-    const zc = R + b.z, dx = l.x - b.x, dy = l.y - b.y, dz = l.H - zc, dist = Math.hypot(dx, dy, dz);   // zc: centre height
-    const ux = dx/dist, uy = dy/dist, uz = dz/dist;
-    const hx = ux, hy = uy, hz = uz + 1, hn = Math.hypot(hx, hy, hz);
-    const inten = lampValue(l, Math.hypot(dx, dy));
-    lx += ux*inten; ly += uy*inten; wsum += inten;
-    // whole percent of the ball's box: a step of 1% is under a quarter pixel at desktop size, and each change repaints the ball
-    spec.push(`radial-gradient(circle ${(r*0.2).toFixed(1)}px at ${(50 + 50*hx/hn).toFixed(0)}% ${(50 - 50*hy/hn).toFixed(0)}%, rgba(255,255,250,${Math.min(1, inten*3.2).toFixed(2)}), transparent)`);
-    // shadow on cloth from this lamp: centre offset, ellipse stretched away from the lamp, soft penumbra
-    const rho = Math.hypot(dx, dy), gam = Math.atan2(rho, dz);
-    const off = zc/(l.H - zc), semiMin = R*l.H/(l.H - zc), semiMaj = semiMin/Math.cos(gam);
-    const pen = l.S*1.5*zc/l.H;   // penumbra, half as wide again as the geometric value so the edges read soft; any wider and the ball seems to float. A ball in the air casts softer
-    const cx = b.x - dx*off, cy = b.y - dy*off;
-    const sx = (semiMaj + pen/2)/R, sy = (semiMin + pen/2)/R;
-    v.sh[i].style.transform = `translate3d(${M.X(cx) - r}px,${M.Y(cy) - r}px,0) rotate(${(-Math.atan2(-dy, -dx))}rad) scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
-  });
-  const n = Math.hypot(lx, ly) || 1, tilt = Math.min(0.45, Math.hypot(lx, ly)/wsum);
-  // shading and highlights repaint the ball, so they are written only when the drawn value moves (whole percent)
-  const shade = [(50 + 50*tilt*lx/n).toFixed(0) + '%', (50 - 50*tilt*ly/n).toFixed(0) + '%', (1 - Math.min(1, wsum)).toFixed(2)];
+/**
+ * The table lamps set how bright the ball is; the key light sets its highlight, its dark side and its shadow.
+ * @param {BallView} v @param {BallState} b @param {Mapping} M @param {Lamp[]} LAMPS @param {KeyLight} key
+ */
+function lightBall(v, b, M, LAMPS, key) {
+  const R = M.P.R, r = M.r, zc = R + b.z, drop = key.H - zc;   // zc: centre height; drop: how far below the light
+  const tx = (key.x - b.x)/drop, ty = (key.y - b.y)/drop, n = Math.hypot(tx, ty, 1);   // slope of the ray to the light
+  // shading and highlight repaint the ball, so they are written only when the drawn value moves (whole percent)
+  const lit = LAMPS.reduce((sum, l) => sum + lampValue(l, Math.hypot(l.x - b.x, l.y - b.y)), AMB);
+  const shade = [(50 + 38*tx/n).toFixed(0) + '%', (50 - 38*ty/n).toFixed(0) + '%', (1 - Math.min(1, lit)).toFixed(2)];
   if (shade.join() !== v.shade) {
     v.shade = shade.join();
     v.shd.style.setProperty('--lx', shade[0]); v.shd.style.setProperty('--ly', shade[1]); v.shd.style.setProperty('--dim', shade[2]);
   }
-  const hi = spec.join(',');
+  // the highlight sits at the half-vector between the light and the eye straight above; the cloth's colour comes back
+  // on the edge that faces away from the light, and less of it as the ball rises
+  const hx = 50*tx/(n + 1), hy = 50*ty/(n + 1), glow = Math.round(50*Math.max(0, 1 - b.z/(3*R)));
+  const hi = `radial-gradient(circle ${(r*0.22).toFixed(1)}px at ${(50 + hx).toFixed(0)}% ${(50 - hy).toFixed(0)}%, rgba(255,255,250,.85), rgba(255,255,250,.47) 45%, transparent),` +
+    `radial-gradient(circle ${(r*2).toFixed(1)}px at ${(50 + 1.35*hx).toFixed(0)}% ${(50 - 1.35*hy).toFixed(0)}%, transparent 52%, color-mix(in srgb, var(--felt) ${Math.round(glow/4)}%, transparent) 61%, color-mix(in srgb, var(--felt) ${glow}%, transparent) 71%)`;
   if (hi !== v.hi) { v.hi = hi; v.spc.style.background = hi; }
-  v.ao.style.transform = `translate3d(${M.X(b.x) - r}px,${M.Y(b.y) - r}px,0) scale(3)`;   // contact shadow: .ao's gradient runs out to three ball radii
-  const aoO = b.z > 0 ? Math.max(0, 1 - b.z/R).toFixed(2) : '';   // and gone once the ball is a radius up
-  if (v.ao.style.opacity !== aoO) v.ao.style.opacity = aoO;
+  // the shadow: a sphere's cast on the cloth, an ellipse stretched away from the light, with a sharp edge at any height
+  const wide = key.H/drop;
+  v.cast.style.transform = `translate3d(${(M.X(b.x - tx*zc) - r).toFixed(2)}px,${(M.Y(b.y - ty*zc) - r).toFixed(2)}px,0) rotate(${Math.atan2(-ty, tx).toFixed(4)}rad) scale(${(wide*n).toFixed(4)},${wide.toFixed(4)})`;
 }
 
 // A marking at body direction d sweeps a circle about the spin axis. Seen from above that circle is an

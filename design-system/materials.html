@@ -56,7 +56,6 @@
       </div>
       <div class="tools" id="layers"><label><input type="checkbox" id="lit" checked> Light map</label>
         <label><input type="checkbox" id="shadows" checked> Cast shadows</label>
-        <label><input type="checkbox" id="foot" checked> Contact shadow</label>
         <label><input type="checkbox" id="finish" checked> Shading and highlights</label>
         <button id="study-reset">Reset study</button>
       </div>
@@ -98,12 +97,11 @@
       <p><span id="lamp-settings"></span> Each lamp falls off with horizontal distance <i>d</i> at height <i>H</i>.</p>
       <pre><code>lamp = intensity × (H² / (d² + H²))^1.5
 centre height = radius + lift
-shadow offset = (ball − lamp) × centre height / (H − centre height)
-minor radius = radius × H / (H − centre height)
-major radius = minor radius / cos(angle from vertical)
-penumbra = 4 × lamp diameter × centre height / H</code></pre>
-      <p>Each lamp casts one ellipse away from the light. Add half the penumbra to each radius. The dark core has 55% opacity. The contact shadow has 35% opacity at the ball's edge and fades to clear at three ball radii from the centre. Raise the ball by one radius and that contact shadow disappears.</p>
-      <p>Multiply shadows into their own light groups. Add the isolated groups with <code>plus-lighter</code>, then multiply the combined map onto the bed. On the ball, multiply the resin shading over the markings. Use <code>--dim</code> to darken the resin as incident light falls. Screen the lamp highlights and a narrow blue reflection over the rim. Keep these effects off the tray. The table itself casts a static shadow 30 px down with 40 px blur on its backing layer.</p>
+shadow offset = (ball − light) × centre height / (light height − centre height)
+minor radius = radius × light height / (light height − centre height)
+major radius = minor radius / cos(angle from vertical)</code></pre>
+      <p>One light casts the ball shadows. It hangs 2 m above the cloth, 0.6 m from the centre on both axes, up and to the left on screen. Each ball casts one ellipse with a sharp edge. All the ellipses sit in one layer at 55% opacity, so two shadows that overlap get no darker. Place that layer over the cloth and under the cushions, and crop it where the cloth ends.</p>
+      <p>Multiply the cue’s shadows into their own light groups. Add the isolated groups with <code>plus-lighter</code>, then multiply the combined map onto the bed. On the ball, multiply the resin shading over the markings. Use <code>--dim</code> to darken the resin as incident light falls. Darken the side away from the shadow light. Screen its highlight and the cloth’s colour on the far edge. Keep these effects off the tray. The table itself casts a static shadow 30 px down with 40 px blur on its backing layer.</p>
       <p><a href="../src/view/scene.js">Lamp positions</a> · <a href="../src/view/table.js">Light groups</a> · <a href="../src/view/balls.js">Shadow geometry</a></p>
     </details>
     <details id="cues" open><summary>Cue construction</summary>
