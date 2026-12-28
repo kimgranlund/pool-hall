@@ -1161,7 +1161,7 @@ async function materialsCheck(page) {
   await page.selectOption('#ball-id','9');
   const sample = study.locator('.ball[data-id="9"]');
   assert.equal(await study.locator('.lgroup').count(), 4);
-  assert.equal(await study.locator('.bshadow').count(), 3 * await study.locator('.ball').count());
+  assert.equal(await study.locator('.bshadow').count(), await study.locator('.ball').count());
   const checkNumbers = async () => {
     const numbers = sample.locator('.num.und');
     assert.equal(await numbers.count(), 2);
@@ -1170,8 +1170,10 @@ async function materialsCheck(page) {
   };
   await checkNumbers();
   assert.equal(await sample.locator('.caps .c').count(), 4);
+  const away = async () => Number((await page.textContent('#measurement')).match(/Shadow ([\d.]+) mm/)[1]);
+  const resting = await away();
   await page.locator('#lift').fill('40');
-  assert.ok((await page.textContent('#measurement')).includes('0% of resting'));
+  assert.ok(await away() > 2 * resting, 'the shadow moves off as the ball rises');
   await page.selectOption('#ball-set', 'traditional');
   await checkNumbers();
   await page.uncheck('#shadows');

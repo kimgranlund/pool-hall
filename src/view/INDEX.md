@@ -6,7 +6,7 @@ folder disagree.
 - `index.js`: the view: reads the controller's `Model` each frame and writes the DOM; builds and owns the parts below.
 - `scene.js`: scene constants (rail and cushion widths, lamps) and the world-to-pixel mapping every part shares.
 - `table.js`: the static table (rails, sights, cloth, pockets, cushions, light map), rebuilt only on resize, a pocket change or a ball-set change.
-- `balls.js`: ball views: the disc and its turning interior, stripe caps, motion-blur rings, shading and lamp shadows.
+- `balls.js`: ball views: the disc and its turning interior, stripe caps, motion-blur rings, shading and shadow.
 - `overlay.js`: what is drawn over the cloth: the cue and its shadows, aim guide and ghost ball, call marks, head string, cue-ball trace, the pod.
 - `hud.js`: the chrome round the table: score line (with the potted-ball dots full bleed shows instead of trays), status, choices, hint, toolbar state, end-of-rack card, shot controls' display, settings pickers.
 - `daily.js`: the table of the day's words: its row on Settings' Play tab and below the game, the day in the score line and its end card.

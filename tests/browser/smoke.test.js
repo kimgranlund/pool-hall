@@ -95,3 +95,21 @@ test('every game: break, settle, referee, draw', async () => {
     assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('ball shadows: one per ball, painted under the cushions, cropped to the cloth and gone with a pocketed ball', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await openTable(page, srv.url + '#play');
+    const got = await page.evaluate(() => {
+      const casts = document.querySelector('#table > .casts'), cushions = document.querySelector('#table > .cushions');
+      if (!casts || !cushions) throw new Error('no shadow layer or no cushions');
+      return { over: !!(casts.compareDocumentPosition(cushions) & Node.DOCUMENT_POSITION_FOLLOWING),
+        crop: getComputedStyle(casts).overflow, z: getComputedStyle(casts).zIndex,
+        shadows: casts.querySelectorAll('.bshadow').length, balls: document.querySelectorAll('#table > .ball').length };
+    });
+    assert.deepEqual({ ...got, balls: 0 }, { over: true, crop: 'hidden', z: 'auto', shadows: got.balls, balls: 0 });
+    await page.evaluate(() => { const b = window.__pool.model().balls.find(x => x.id === 1); b.on = false; b.pocket = 0; });
+    await page.waitForFunction(() => document.querySelectorAll('.bshadow:not([style*="display: none"])').length === document.querySelectorAll('.bshadow').length - 1);
+  } finally { await browser.close(); await srv.close(); }
+});

@@ -71,7 +71,7 @@ const BEVEL = 0.006;
 
 /**
  * @param {HTMLElement} root @param {Mapping} M @param {Table} table @param {Lamp[]} LAMPS
- * @returns {{ amb: HTMLElement, lampGroups: HTMLElement[], rackLines: HTMLElement[], rackArcs: HTMLElement[] }}
+ * @returns {{ amb: HTMLElement, casts: HTMLElement, lampGroups: HTMLElement[], rackLines: HTMLElement[], rackArcs: HTMLElement[] }}
  */
 export function buildStatic(root, M, table, LAMPS) {
   const { L, W } = M.P, k = M.k, X = M.X.bind(M), Y = M.Y.bind(M);
@@ -104,6 +104,9 @@ export function buildStatic(root, M, table, LAMPS) {
   const backs = new Map();
   // Draw each nose and its two facings as one path. The two surfaces
   // share the collision arc centres, with a smaller radius on the lit top.
+  // ball shadows: over the cloth and its marks, under the cushions, and cut off where the cloth ends
+  const casts = el('casts', root), off = (B - CUSH)*k;
+  casts.style.cssText = `left:${off}px;top:${off}px;width:${(L + 2*CUSH)*k}px;height:${(W + 2*CUSH)*k}px;--off:${-off}px`;
   const cushions = el('cushions',root);
   const noses = table.outline.slice(0,6), facings = table.outline.slice(6);
   for (const s of noses) {
@@ -161,5 +164,5 @@ export function buildStatic(root, M, table, LAMPS) {
   });
   const ao = el('railao', amb);
   ao.style.cssText = `left:${X(-CUSH)}px;top:${Y(W + CUSH)}px;width:${(L + 2*CUSH)*k}px;height:${(W + 2*CUSH)*k}px`;
-  return { amb, lampGroups, rackLines, rackArcs };
+  return { amb, casts, lampGroups, rackLines, rackArcs };
 }

@@ -53,8 +53,7 @@ const parts = {
   '.hole-lip': ['Pockets', 'Slate edge', 'The cloth dye darkens as it wraps over the cut edge of the slate.'],
   '.table::before': ['Light and shadow', 'Table shadow', 'The table casts one shadow behind the rails in either orientation.'],
   '.lightmap': ['Light and shadow', 'Light map', 'Black starts the light map. Ambient and lamp layers add light before multiplication over the table.'],
-  '.bshadow': ['Light and shadow', 'Cast shadow', 'Each lamp projects a separate soft shadow from each ball.'],
-  '.ao': ['Light and shadow', 'Contact shadow', 'Darkens the ambient light beneath the ball and fades as the ball rises.'],
+  '.bshadow': ['Light and shadow', 'Cast shadow', 'One sharp disc per ball, over the cloth and under the cushions. The layer it sits in sets the strength.'],
   '.railao': ['Light and shadow', 'Rail shadow', 'An inset shadow cuts ambient light along the edges of the bed.'],
   '.cueshadow': ['Light and shadow', 'Cue shadow', 'A blurred gradient softens the projection of the shaft.'],
   '.num': ['Ball finish', 'Number disc', 'A pale disc carries the numeral on each object ball.'],
@@ -215,9 +214,9 @@ async function lighting(add, game) {
   const {params, table} = createController({game:'nine', seed:9}).model();
   const mapping = new Mapping(params, 1000);
   const lights = lamps(params);
-  const {amb, lampGroups} = buildStatic(document.createElement('div'), mapping, table, lights);
+  const {amb, casts, lampGroups} = buildStatic(document.createElement('div'), mapping, table, lights);
   add('Light and shadow', 'Ambient light', amb.style.backgroundColor,
-    'The constant part of the light map. Contact shadows reduce this layer.',
+    'The constant part of the light map. The shade along the rails reduces this layer.',
     ['src/view/scene.js · AMB', 'src/view/table.js · buildStatic']);
   lampGroups.forEach((group, i) => {
     const stops = group.style.backgroundImage.matchAll(/(rgb\([^)]+\)) ([\d.]+)px/g);
@@ -229,13 +228,13 @@ async function lighting(add, game) {
     }
   });
   const ball = makeBall(0, params.L / 2, params.W / 2);
-  const view = makeBallView(0, mapping, SETS.aramith, amb, lampGroups);
+  const view = makeBallView(0, mapping, SETS.aramith, casts);
   renderBall(view, ball, mapping, table, lights, 0, true);
   for (const value of colours(view.hi)) {
     if (special(add, value, 'src/view/balls.js · lightBall')) continue;
-    add('Ball finish', 'Lamp reflection', value,
-      'Sample on a ball at table centre. Opacity varies with distance from each lamp.',
-      ['src/view/balls.js · lightBall · spec', 'src/view/scene.js · lampValue']);
+    add('Ball finish', 'Light on the resin', value,
+      'Sample on a ball at table centre. The highlight and the cloth’s colour on the far edge.',
+      ['src/view/balls.js · lightBall', 'src/view/scene.js · keyLight']);
   }
   // Ask CSS for the actual alpha after --dim reaches the resin. Using the
   // same rule as the game avoids copying its falloff curve into this index.

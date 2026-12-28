@@ -127,15 +127,14 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 [data-rail=black] .rail{background:
   linear-gradient(90deg,rgba(255,255,255,.05),transparent 30%,transparent 70%,rgba(0,0,0,.2)),
   linear-gradient(180deg,#2a2a2c,#18181a 45%,#0f0f10);box-shadow:inset 0 0 0 2px #000,inset 0 2px 1px rgba(255,255,255,.12),inset 0 -3px 6px rgba(0,0,0,.6)}
+/* Ball shadows: solid discs with a sharp edge, over the cloth and under the cushions. The opacity is on the layer, not on
+   each disc, so where two shadows overlap the cloth gets no darker: there is one light. */
+.casts{overflow:hidden;opacity:.55;pointer-events:none}
+.bshadow{position:absolute;left:var(--off);top:var(--off);width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:#000;will-change:transform}
 /* light map: ambient + sum(lamp x visibility), multiplied onto cloth, rails and pockets */
 .lightmap{inset:0;background:#000;mix-blend-mode:multiply;isolation:isolate;pointer-events:none;border-radius:var(--castr)}
 .lgroup{position:absolute;inset:0;mix-blend-mode:plus-lighter;isolation:isolate;overflow:hidden;border-radius:inherit}
 .lgroup>div{position:absolute;left:0;top:0;mix-blend-mode:multiply;will-change:transform}
-/* Each lamp's cast is flat under the ball and falls off across its penumbra (lightBall sizes the box to the outer edge).
-   The contact shadow is the share of the ambient light a ball resting on the cloth blocks at d ball radii from its foot,
-   (d*d + 1)^-1.5: 35% at the ball's edge, 9% at two radii. Both must be dark where the ball's outline ends, or it floats. */
-.bshadow{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.55) 47%,rgba(0,0,0,.49) 58%,rgba(0,0,0,.36) 68%,rgba(0,0,0,.19) 79%,rgba(0,0,0,.06) 89%,transparent 100%)}
-.ao{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.41) 30%,rgba(0,0,0,.35) 33%,rgba(0,0,0,.24) 42%,rgba(0,0,0,.17) 50%,rgba(0,0,0,.09) 67%,rgba(0,0,0,.05) 83%,transparent 100%)}
 .railao{box-shadow:inset 0 0 calc(var(--r)*2.4) 0 rgba(0,0,0,.28);background:transparent!important}
 .cueshadow{transform-origin:0 50%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.7) 35%,rgba(0,0,0,.7) 65%,transparent);filter:blur(calc(var(--r)*.14));-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%);mask-image:linear-gradient(90deg,transparent,#000 4%)}
 .cueshadow.cut{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 55%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 55%,transparent)}   /* the butt is too high to cast a shadow: fade it out */
@@ -172,11 +171,14 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
   --resin-loss: clamp(0, (var(--dim, .14) - .14) * .8, .26);
   background:
     linear-gradient(rgb(0 0 0 / var(--resin-loss)), rgb(0 0 0 / var(--resin-loss))),
+    /* the side away from the light, on top of the falloff below */
+    radial-gradient(circle calc(var(--r) * 1.62) at calc(50% + (var(--lx) - 50%) * 1.5) calc(50% + (var(--ly) - 50%) * 1.5),
+      transparent 48%, rgb(0 0 0 / .2) 68%, rgb(0 0 0 / .62) 96%),
     radial-gradient(circle calc(var(--r) * 1.38) at var(--lx) var(--ly),
       #fff 0%, #fbfbfb 20%, #ebebeb 39%, #cbccce 56%, #9da1a4 68%, #72777a 79%, #595d60);
   box-shadow:inset 0 0 calc(var(--r) * .16) rgb(0 38 55 / .34);
 }
-/* The moving lamps supply the three specular centres. A narrow, cool
+/* The key light supplies the highlight and the cloth's return on the far edge. A narrow, cool
    reflection of the cloth returns around the curved edge of the resin. */
 .table .ball .spc::before {
   content:"";
