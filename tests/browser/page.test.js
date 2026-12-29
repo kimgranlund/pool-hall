@@ -86,6 +86,16 @@ test('page below the game: between the racks of a match, its score, opponent and
   assert.deepEqual(await page.evaluate(() => window.__pool.onboarding.view.pick()), { game: 'eight', opponent: 'pro', length: 7 });
 }));
 
+test('page below the game: a pick keeps the computer opponent after a reload, before Settings has been opened', () => run(async (page, url) => {
+  await openTable(page, url);
+  await page.evaluate(() => { const p = document.querySelector('#p2'); p.value = 'strong'; p.dispatchEvent(new Event('change', { bubbles: true })); });
+  // choosing the opponent saves the game; no shot, or the computer would take its turn while the page is read
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('poolhall.game') ?? 'null')?.level === 'strong');
+  await page.reload(); await page.waitForFunction(() => window.__pool?.ai.level() === 'strong');
+  await page.click('#writeup [data-pick=eight]'); await frame(page);
+  assert.equal(await page.evaluate(() => window.__pool.onboarding.view.pick().opponent), 'strong');
+}));
+
 test('page below the game: under the welcome card, a pick or the table of the day is the visitor\'s choice', () => run(async (page, url) => {
   await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
   const screen = () => page.evaluate(() => window.__pool.onboarding.view.screen());
