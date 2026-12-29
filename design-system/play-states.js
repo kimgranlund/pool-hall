@@ -21,6 +21,11 @@ async function reveal({ phone, click, wait }) {
   toolbar.querySelector('#settingsbtn:focus')?.blur();
 }
 
+// On desktop the power steps, Place cue ball and Call come with the panel that Spin opens.
+export function shotControls({ phone, doc, click }) {
+  if (!phone && doc.querySelector('#spinbtn').ariaPressed !== 'true') click('#spinbtn');
+}
+
 // A tap on bare cloth opens the controls around it. A scripted press has no real pointer to capture.
 async function tapCloth({ phone, doc, wait }) {
   if (!phone) return;
@@ -176,7 +181,7 @@ export const playStates = [
 
   aim('aim-straight', 'Straight on', 'The dashed guide stops at the ghost ball. Select an object ball, then a pocket to aim a cut.', '.ghost'),
   aim('aim-cut', 'Cut with throw', 'The faint line shows the line of centres. The stronger line includes throw at the current cue speed.', '.guide.nothrow', ({ p }) => p.controller.setAim(.03)),
-  aim('aim-wrong', 'Wrong first ball', 'The cue ball misses the 1. A dashed red ghost marks the illegal contact. Desktop also names the first ball. The phone speaks it to a screen reader.', '.ghost.bad', ({ p }) => p.controller.setAim(.06)),
+  aim('aim-wrong', 'Wrong first ball', 'The cue ball misses the 1. A dashed red ghost marks the illegal contact. A screen reader also hears the first ball named.', '.ghost.bad', ({ p }) => p.controller.setAim(.06)),
   aim('aim-rail', 'Cushion first', 'When the line misses every ball, the ghost ends at the cushion and the outgoing object-ball guide disappears.', '.ghost', ({ p }) => p.controller.setAim(.5)),
   aim('aim-clean', 'All guides off', 'The cue stays in place with both Aim guide and Shot prediction off.', '#table', ({ click, change }) => {
     click('#guide');
@@ -192,13 +197,15 @@ export const playStates = [
     if (ctx.phone) { await reveal(ctx); ctx.click('#nudgel'); }
     else hold(ctx, 'Shift');
   }),
-  aim('aim-place', 'Place the cue ball', 'Choose Place cue ball and tap behind the head string, or drag the cue ball there. The shaded side shows the legal area.', '.headline', async ctx => {
+  aim('aim-place', 'Place the cue ball', 'Drag the cue ball behind the head string, or choose Place cue ball and tap there. The button comes with the controls: Spin on desktop, a tap on bare cloth on the phone.', '.headline', async ctx => {
     ctx.p.controller.nudgeCue(-.18, .2);
     await reveal(ctx);
+    shotControls(ctx);
   }),
   aim('aim-call', 'Call from aim', 'In straight pool the ring follows the first ball on the line. Choose Call to keep that ball selected when the cue turns.', '#callball', async ctx => {
     ctx.p.controller.newGame('straight');
     await reveal(ctx);
+    shotControls(ctx);
   }),
   aim('aim-called', 'Ball and pocket called', 'The rings hold the explicit call when you turn the cue. Select the marked pocket again to release it.', '.pmark.on', ({ p }) => {
     p.controller.newGame('straight');

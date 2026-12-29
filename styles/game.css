@@ -372,6 +372,11 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 /* rules text under the table: the status line and push out (a pending choice is a card over the table; the hint is for screen readers). A fixed height, so the table never resizes as it changes */
 .info{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:4px;height:var(--info-h);overflow-y:auto;scrollbar-width:none;text-align:center}
 #status{flex-shrink:0}
+/* Spoken, not shown: who breaks (the dot by the name says it) and the stroke's speeds. Rulings and warnings stay on screen. */
+.game:not([data-bleed]) #status[data-quiet],
+/* The link to the page below shows on the welcome card and on keyboard focus; in play, scrolling down is enough. */
+.game:not([data-onboard=welcome],[data-onboard=resume]) .writeup-link:not(:focus-visible){
+ position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game:not([data-bleed]) .info:has(#push:not([hidden])){flex-direction:row;gap:var(--row-pad)}
 .game:not([data-bleed]) .info:has(#push:not([hidden])) #status{flex-shrink:1;min-width:0}
 #push{flex:none}
@@ -418,6 +423,10 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
 /* spin, cue angle and power stay out of sight until asked for: the spin button pins them, holding the stroke key shows the
    power bar, and so does power loaded by key. On a touch screen (no modifier keys) they always show. */
 .game:not([data-shot=open]) :is(#shot,.powrow){visibility:hidden}
+/* The power steps, Place cue ball and Call come and go with them, so nothing but the score and the toolbar sits round the
+   table in play (Kim, 2026-12-29). Cancel placement stays while a spot is being chosen. */
+.game:not([data-bleed],[data-shot=open]) :is(#stroke-actions,#placecue,#callball){visibility:hidden}
+.game:not([data-bleed]):has(#table[data-placing]) #placecue{visibility:visible}
 .game:not([data-shot=open]):has(#table[data-tool=power]) .powrow,.game:not([data-shot=open]) .powrow:has(#power[data-loaded]),.game:not([data-shot=open]) .powrow:focus-within{visibility:visible}
 #replay:not([data-active]){visibility:hidden}
 /* Only playback replaces the shot controls. A live copy gets a separate receipt. */
@@ -433,6 +442,7 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
 }
 @media(hover:none) and (pointer:coarse){
  .game:not([data-shot=closed]) :is(#shot,.powrow){visibility:visible}
+ .game:not([data-bleed],[data-shot=closed]) :is(#stroke-actions,#placecue,#callball){visibility:visible}
 }
 /* the key legend sits at the top of the window (Kim, 2026-12-16), across the table's column so it never runs under the
    side columns: shown by Keys, and by itself while a modifier changes what a drag does. The column's top is the game's
@@ -1166,12 +1176,12 @@ html:has(#obsetup[open]){overflow:hidden}
 .aim-actions button{padding-inline:var(--control-pad);pointer-events:auto}
 #firstcontact:empty,.game:is([data-onboard=welcome],[data-onboard=resume],[data-onboard=lesson]) .aim-actions{display:none}
 /* On the phone these come with the controls: along the bottom edge beside the ring, or above the bar and its power steps.
-   The ghost ball turns red and dashed over a wrong first ball, so the label is only spoken. */
+   The ghost ball turns red and dashed over a wrong first ball, so the label is only spoken, on every screen. */
 .game[data-bleed] .aim-actions{position:fixed;inset:auto auto calc(100% - var(--nose-bottom) + 76px + 2*(var(--control-h) + var(--row-pad))) 50%}
 @media(max-width:389px){.game[data-bleed]:not([data-ring]) .aim-actions{margin-bottom:24px}}   /* the power steps stack in two rows there */
 .game[data-bleed][data-ring] .aim-actions{bottom:calc(env(safe-area-inset-bottom) + 12px)}
 .game[data-bleed][data-face=open] .aim-actions{display:none}
-.game[data-bleed] #firstcontact{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
+.game #firstcontact{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
 /* Leave the head end open to a placement tap, including the area occupied by the two buttons. */
 .game[data-bleed]:has(#table[data-placing]) .aim-actions{inset:max(env(safe-area-inset-top),var(--nose-top)) auto auto 50%;translate:-50% 0}
 .game[data-bleed]:has(#table[data-placing]) :is(#taphint:not([hidden]),#ctrlbtn){display:none}

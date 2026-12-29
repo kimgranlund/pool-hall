@@ -26,7 +26,7 @@ export const toolbarInteractions = [
     'Keep Keys open while learning a modifier. Hide it once you can switch tools by feel.', 'testing.real-input'],
   ['Toolbar', 'Show shot controls', 'toolbar play-standard',
     'Click Spin. Check the panel and the button’s pressed state.', 'Tap Spin, then tap bare cloth. Try the panel in the standard layout.',
-    'In full bleed the button reports when the face is open. The standard layout toggles the shot panel.',
+    'In full bleed the button reports when the face is open. The standard layout toggles the shot panel, with the power steps, Place cue ball and Call.',
     'On a phone, dismiss the face before aiming. Changing layouts preserves the panel preference for standard play.', 'testing.coarse-pointer testing.real-click'],
   ['Toolbar', 'Cycle live speed', 'play-speed-1 play-speed-05 play-speed-025 play-speed-01 replay-ready',
     'Cycle the clock button, then check Aim & view in Settings.', 'Cycle Live speed in More and check the fraction.',

@@ -18,6 +18,9 @@ recipes.set('article', {
   }
 });
 
+// The link shows with the welcome card, and player mode hides it.
+recipes.set('welcome-link', { ...recipes.get('welcome'), id: 'welcome-link', standard: true });
+
 export const articleExample = recipes.get('article');
 
 const article = [

@@ -305,9 +305,10 @@ export function renderPotted(trays, set) {
   });
 }
 
-/** @param {string} msg */
-export function setStatus(msg) {
+/** @param {string} msg @param {boolean} [quiet] spoken, but off the screen in the standard layout */
+export function setStatus(msg, quiet = false) {
   $('#status').textContent = msg;
+  $('#status').toggleAttribute('data-quiet', quiet);
   markChoiceMessage();
 }
 

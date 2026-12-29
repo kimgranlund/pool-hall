@@ -2,6 +2,7 @@
 // shot record to the game's reducer. It owns the wording, decisions, scores and penalties.
 import { newGame, resolve, shotRecord, GAMES, lowest, footSpot } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
+import { shotControls } from './play-states.js';
 
 function rack(c, game, options = {}) {
   const { params, table, pockets } = c.model();
@@ -54,7 +55,11 @@ function score(id, label, note, prepare, target = '#scoreline') {
 
 function referee(id, label, note, game, record, breaking = false) {
   return { group: 'Referee', id, label, note: 'Prepared ruling. ' + note, target: '#status',
-    run({ p: { controller: c } }) { rule(c, breaking ? rack(c, game) : openTable(c, game), record); } };
+    run(ctx) {
+      const c = ctx.p.controller;
+      rule(c, breaking ? rack(c, game) : openTable(c, game), record);
+      if (record.scratch) shotControls(ctx);   // Place cue ball comes with them
+    } };
 }
 
 function choice(id, label, note, prepare, target = '#choicecard') {

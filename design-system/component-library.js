@@ -118,7 +118,7 @@ export const components = [
     ['Ask a pro', '#askbtn', 'toolbar play-more play-running'],
     ['Keys', '#keysbtn', 'toolbar play-more play-keys'],
     ['Key legend', '#legend', 'play-keys'],
-    ['How to play', '.writeup-link', 'play-standard'],
+    ['How to play', '.writeup-link', 'welcome'],
     ['Speed', '#speedbtn', 'play-speed-05 play-speed-1 play-speed-025 play-speed-01'],
     ['Copy shot link', '#sharebtn', 'replay-ready play-more replay-copy replay-refused'],
     ['Restart', '#restart', 'play-more play-running play-restart'],
@@ -129,7 +129,6 @@ export const components = [
     ['Table', '#table', 'aim-straight aim-cut aim-clean aim-preview-off aim-preview-short aim-preview-full aim-fine'],
     ['Aim lines', '.guide.nothrow', 'aim-cut aim-straight aim-rail aim-fine', '#table'],
     ['Ghost ball', '.ghost', 'aim-straight aim-cut aim-wrong aim-rail'],
-    ['First contact', '#firstcontact', 'aim-wrong aim-straight aim-called'],
     ['Place cue ball', '#placecue', 'aim-place ref-scratch ref-kitchen'],
     ['Call ball', '#callball', 'aim-call aim-called'],
     ['Call ring', '.callring', 'aim-called aim-call'],
@@ -203,7 +202,7 @@ export const componentIndex = {
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result'
   ],
-  Callout: ['Lesson callout', 'Tap hint', 'First contact'],
+  Callout: ['Lesson callout', 'Tap hint'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
   Checkbox: switches,
   Dial: ['Angle dial'],
@@ -313,9 +312,9 @@ note(['Break cue', 'Jump cue', 'Playing cue', '14.1 cue'],
 note(['More menu'],
   'The 840 px desktop window and upright phone both show More. On a wide desktop these actions sit directly in the toolbar. The 29 px menu corner follows the 24 px row corner, 4 px padding and 1 px border.');
 note(['How to play'],
-  'The text sits in a 48 px target at the bottom of the desktop column. The phone omits this column.');
+  'The text sits in a 48 px target at the bottom of the desktop column while the welcome card is open. In play it shows on keyboard focus only. The phone omits this column.');
 note(['Place cue ball'],
-  'The overlay leaves both ends of the table available for placement. Full bleed reserves a row for Cancel placement. The standard layout uses the space for power steps.');
+  'The button comes with the other shot controls, so nothing sits on the table in play. Open Spin on desktop or tap bare cloth on the phone. Cancel placement stays in view until a spot is chosen.');
 note(['Pocket marker'],
   'The call area extends at least 44 px across and moves inward at cropped edges. A ball directly under the press keeps priority in the extra area.');
 note(['Angle dial'],
@@ -327,7 +326,7 @@ note(['Named spins'],
 note(['Tip reading'],
   'The reading reserves three complete 14 px lines so the controls stay in place as text wraps.');
 note(['Power steps'],
-  'Adjust power in 10% steps. The phone tray wraps to two columns at 320 px and keeps the reading above both buttons.');
+  'Adjust power in 10% steps. On desktop open Spin to show them. The phone tray wraps to two columns at 320 px and keeps the reading above both buttons.');
 note(['Replay steps'],
   'Move a quarter second in either direction. Back stops at the first frame and Forward stops at the last.');
 note(['Replay controls'],

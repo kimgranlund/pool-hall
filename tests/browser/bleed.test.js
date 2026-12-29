@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, cancelTouch, centre, settingTab } from './ui.js';
+import { aimAt, cancelTouch, centre, settingTab, showShotControls } from './ui.js';
 
 /** @param {import('playwright').Browser} browser @param {string} url @param {number} w @param {number} h @param {boolean} [touch] */
 async function open(browser, url, w, h, touch = true) {
@@ -808,7 +808,7 @@ test('Call placement: drag the cue, explain other drags and leave placement on e
         if (modifier) await page.keyboard.up(key);
       };
       // During a break the same drag stops at the cushion, even beyond the table.
-      if (phone) { await page.keyboard.press('h'); await page.tap('#placecue'); } else await page.click('#placecue');
+      if (phone) { await page.keyboard.press('h'); await page.tap('#placecue'); } else { await showShotControls(page); await page.click('#placecue'); }
       const start = await cueBall();
       await drag(start.x, start.y, 1 - start.x);
       const { R, W } = await page.evaluate(() => window.__pool.model().params);
@@ -891,7 +891,8 @@ test('two presses aim, call and place on desktop and phone without a drag', asyn
       const tap = (x,y) => phone ? page.touchscreen.tap(x,y) : page.mouse.click(x,y);
       const hit = async sel => { const r = await centre(page,sel); await tap(r.x,r.y); };
       const pos = () => page.evaluate(() => window.__pool.controller.cuePos());
-      // on the phone these buttons come with the controls
+      // these buttons come with the controls: a tap or H on the phone, the spin button on desktop
+      if (!phone) await showShotControls(page);
       const show = async () => { if (phone && await page.evaluate(() => document.querySelector('.game').dataset.controls !== 'shown')) await page.keyboard.press('h'); await page.waitForTimeout(200); };
       const before = await pos();
       await show(); await hit('#placecue');

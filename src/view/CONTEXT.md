@@ -88,6 +88,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   the way it lay: its shorter controls make the column taller, which would otherwise turn the table and back.
 - The jump cue in hand shows on the dial and the pod by colour (the accent) and by the zone band, never by a word added to a readout: " jump" changed the angle readout's width and spilled off the pod's 7-radius side box on a phone (PR 57 review). The dial's fixed "jump" label and `aria-valuetext` carry the word.
 
+- The standard layout keeps the table as clear as the phone's (Kim, 2026-12-29: "why are we cluttering the UI again?"). Pull request
+  #143's always-on power steps, Place cue ball, Call and First contact label undid the lean screen of #29. The first three now
+  come with the spin button's controls, First contact is only spoken, and How to play shows on the welcome card and on
+  keyboard focus. `setStatus(msg, true)` speaks a line without showing it: who breaks, and a stroke's speeds. Do not add an
+  always-visible control or label beside the table; put it behind the spin button or in the toolbar.
 - In full bleed the referee's messages show as a pill: the view sets `data-say` on `.game` when a new message
   arrives and clears it when the balls run; a tap clears it in `src/input/controls.js`. No timer hides it, so a slow
   reader is not rushed (docs/mobile-full-bleed.md section 3). Use the score's observed height to place

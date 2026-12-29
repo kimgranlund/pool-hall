@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { openTable, pickGame } from './ui.js';
+import { openTable, pickGame, showShotControls } from './ui.js';
 
 /** WCAG relative luminance contrast of two computed CSS colours (rgb() or rgba() over an opaque one). */
 const contrastIn = page => page.evaluate(() => {
@@ -515,5 +515,36 @@ test('table focus: only Tab navigation marks the playing surface', async t => {
       }
       await page.close();
     });
+  } finally { await browser.close(); await srv.close(); }
+});
+
+// Kim, 2026-12-29: "why are we cluttering the UI again?" The table on a desktop is as clear as on the phone.
+test('desktop: nothing but the score and the toolbar sits round the table in play', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await openTable(page, srv.url);
+    const parts = ['#lesspower', '#morepower', '#finepull', '#shoot', '#placecue', '#firstcontact', '.writeup-link', '#status'];
+    const inView = () => page.evaluate(sels => sels.filter(s => {
+      const e = document.querySelector(s), r = e.getBoundingClientRect();
+      return r.width > 1 && e.checkVisibility({ visibilityProperty: true });
+    }), parts);
+    // who breaks and the first ball are still announced
+    await page.waitForFunction(() => document.querySelector('#status').textContent === 'Player 1 breaks.' &&
+      document.querySelector('#firstcontact').textContent.startsWith('First contact'));
+    assert.deepEqual(await inView(), []);
+    const table = await page.locator('#table').boundingBox();
+    await showShotControls(page);
+    assert.deepEqual(await inView(), ['#lesspower', '#morepower', '#finepull', '#shoot', '#placecue']);
+    assert.deepEqual(await page.locator('#table').boundingBox(), table, 'the table keeps its size');
+    await page.click('#spinbtn');
+    assert.deepEqual(await inView(), []);
+    // a ruling still shows
+    await page.evaluate(() => {
+      const c = window.__pool.controller, s = c.snapshot();
+      c.restore({ ...s, match: { ...s.match, msg: 'Scratch. Player 1 has ball in hand.' } });
+    });
+    await page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Scratch'));
+    assert.deepEqual(await inView(), ['#status']);
   } finally { await browser.close(); await srv.close(); }
 });

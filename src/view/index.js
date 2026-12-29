@@ -209,10 +209,12 @@ export function createView(els) {
   let rot = false;
   /** @param {string} text */
   const pocketText = text => rot ? text.replace(POCKET_NAMES, name => TURNED_POCKETS.get(name) ?? name) : text;
-  let lastStatus = '';
+  let lastStatus = '', lastQuiet = false;
   /** @type {Model['advice']} */ let shownAdvice;
-  /** @param {string} msg */
-  function setStatus(msg) { lastStatus = msg; writeStatus(pocketText(msg)); }
+  /** Whether the message says only whose break it is, which the dot by the name shows. @param {Model['match']} st */
+  const opens = st => st.msg === `${st.players[st.turn].name} breaks.`;
+  /** @param {string} msg @param {boolean} [quiet] spoken only: news the table already shows */
+  function setStatus(msg, quiet = false) { lastStatus = msg; lastQuiet = quiet; writeStatus(pocketText(msg), quiet); }
   /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
    *  and the ids on the table. The size part waits while a pointer is down; the rest rebuilds at once. @param {Model} m */
   const sizeKey = (/** @type {Model} */ m) => { const f = fit(m); return [f.bleed ? `${vp.w}x${f.height}` : `${box.w}x${box.h}`, trayGap(), trayLabel(), f.w, f.rot, !!f.bleed].join('|'); };
@@ -261,7 +263,7 @@ export function createView(els) {
       const oldStatus = pocketText(lastStatus);
       rot = f.rot;
       boardKey = '';
-      if (oldStatus !== pocketText(lastStatus)) writeStatus(pocketText(lastStatus));
+      if (oldStatus !== pocketText(lastStatus)) writeStatus(pocketText(lastStatus), lastQuiet);
     }
     root.toggleAttribute('data-rot', rot);
     // flat: the grid centres the table, moved up by half the trays' room; turned: a quarter turn anticlockwise about
@@ -319,9 +321,9 @@ export function createView(els) {
       // status: the strike readout when a shot starts, the referee's message otherwise
       if (m.lastStrike && m.lastStrike !== shownStrike && m.mode === 'run') {
         shownMsg = null; shownStrike = m.lastStrike; const s = m.lastStrike;
-        setStatus(s.miscue ? 'Miscue: the tip slid off. Keep the tip offset inside the dashed ring.' : `${s.cue}: cue ${s.V.toFixed(1)} m/s, ball leaves at ${s.launch.toFixed(2)} m/s, squirt ${s.squirtDeg.toFixed(2)}°.`);
+        setStatus(s.miscue ? 'Miscue: the tip slid off. Keep the tip offset inside the dashed ring.' : `${s.cue}: cue ${s.V.toFixed(1)} m/s, ball leaves at ${s.launch.toFixed(2)} m/s, squirt ${s.squirtDeg.toFixed(2)}°.`, !s.miscue);
       } else if (m.mode !== 'run' && m.match.msg !== shownMsg) {
-        shownMsg = m.match.msg; setStatus(m.match.msg);
+        shownMsg = m.match.msg; setStatus(m.match.msg, opens(m.match));
         // full bleed: a new referee message shows as a pill even with the controls hidden, until a tap or the next stroke
         if (shell && m.match.msg) shell.dataset.say = ''; else delete shell?.dataset.say;
       }
@@ -329,7 +331,7 @@ export function createView(els) {
       if (m.advice && m.advice !== shownAdvice) {
         const was = shownAdvice; shownAdvice = m.advice;
         const text = adviceText(m.advice, m.table);
-        if (m.mode !== 'run' && (text || was)) { setStatus(text || m.match.msg); shell?.toggleAttribute('data-say', !!text); }
+        if (m.mode !== 'run' && (text || was)) { setStatus(text || m.match.msg, !text && opens(m.match)); shell?.toggleAttribute('data-say', !!text); }
       }
       if (m.mode === 'run' && shell?.hasAttribute('data-say')) delete shell.dataset.say;
       // raising the cue into a jump's range picks up the jump cue, and lowering it puts it back: say so
