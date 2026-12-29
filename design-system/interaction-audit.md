@@ -51,7 +51,7 @@ The following checks apply the ui-interaction-dev rules to the game. Names in a 
 | drag · press-reset | Met for the chevrons | Interrupt a hold, then press Enter. The first keyboard step lands once in controls.test.js. |
 | drag · grab-part, untouched-axis | Met | spin-control.test.js checks a grab below centre and the grip limit. A horizontal cloth drag and repeated D presses keep strong follow at 0.45 R. |
 | alternative · plane-sliders | Met | Tab reaches the first named range. The four arrows move the same dot. The second range is separately addressable. |
-| alternative · single-pointer | Met for the shot controls | Use Place cue ball, two taps to aim, the tip and angle steps, the power steps and Shoot. See bleed.test.js and spin-control.test.js. |
+| alternative · single-pointer | Met for the shot controls | Open them with Spin on desktop or a tap on the phone. Use Place cue ball, two taps to aim, the tip and angle steps, the power steps and Shoot. See bleed.test.js and spin-control.test.js. |
 | announce · axis-value-text | Met | Both native ranges describe direction and distance on both axes, including a fine step. Inspect the attributes in spin-control.test.js. |
 | announce · no-grabbed | Met | The game uses ordinary buttons, sliders and status regions. A markup and view-source search finds neither obsolete drag attribute. |
 | announce · whole-name | Met for the toolbar | Check icon button names in the States inspector and hover labels in the toolbar. Keep the full accessible name when a label is visually shortened. |

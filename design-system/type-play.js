@@ -3,7 +3,6 @@
 export const playType = [
   ['Table', 'Ball number', 'score-straight', '#table [data-id="10"] .num'],
   ['Table', 'First tap', 'play-hint', '#taphint'],
-  ['Table', 'First contact', 'aim-straight', '#firstcontact'],
   ['Table', 'Ball in hand', 'aim-place', '#placecue'],
   ['Table', 'Fine aim', 'aim-fine', '.pod .fine'],
   ['Table', 'Cue angle beside the ball', 'power-pod-angle', '.pod .side .v'],
@@ -23,7 +22,7 @@ export const playType = [
   ['Toolbar', 'Speed badge', 'play-speed-05', '#speedbtn .badge'],
   ['Toolbar', 'Key legend', 'play-keys', '#legend span'],
   ['Toolbar', 'Keycap', 'play-keys', '#legend kbd'],
-  ['Toolbar', 'Write-up link', 'play-standard', '.writeup-link'],
+  ['Toolbar', 'Write-up link', 'welcome-link', '.writeup-link'],
 
   ['Shot controls', 'Spin heading', 'spin-angle-jump', '.angrow h2'],
   ['Shot controls', 'Raised cue reminder', 'spin-angle-jump', '.cue-raised'],
@@ -35,8 +34,8 @@ export const playType = [
   ['Shot controls', 'Power heading', 'power-medium', '.powlab h2'],
   ['Shot controls', 'Power value', 'power-medium', '#pwv'],
 
-  ['Shot controls', 'Power adjustment', 'toolbar', '#morepower'],
-  ['Shot controls', 'Loaded power', 'toolbar', '#power-level'],
+  ['Shot controls', 'Power adjustment', 'power-medium', '#morepower'],
+  ['Shot controls', 'Loaded power', 'power-medium', '#power-level'],
   ['Replay', 'Heading', 'replay-link', '.replay-time'],
   ['Replay', 'Clock', 'replay-link', '#replaytime'],
   ['Replay', 'Step', 'replay-link', '[data-skip]'],

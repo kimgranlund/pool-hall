@@ -1,7 +1,7 @@
-import { articleExample } from './type-measure.js';
 import { absent, components, componentId, componentIndex, componentSlug, guidance } from './component-library.js';
 import { phoneSize, states } from './moments.js';
 import { mountSample } from './component-view.js';
+import { shotControls } from './play-states.js';
 import { createController } from '../src/app/controller.js';
 
 const $ = id => document.getElementById(id);
@@ -36,7 +36,8 @@ async function startPlacement(ctx) {
   // The opening rack can already show Place. Let updateAim see the new
   // match before arming placement, since a match change cancels it.
   await new Promise(resolve => ctx.doc.defaultView.requestAnimationFrame(resolve));
-  // On the edge-to-edge phone the button comes with the controls.
+  // The button comes with the controls, on the edge-to-edge phone and on desktop.
+  shotControls(ctx);
   if (ctx.doc.querySelector('.game[data-bleed]:not([data-controls=shown])')) ctx.click('#ctrlbtn');
   await ctx.wait('#placecue');
   ctx.click('#placecue');
@@ -163,10 +164,10 @@ const stepLimits = new Map([
   ['replay-seek-0',['[data-skip=ArrowLeft]','First frame · Back disabled']],
   ['replay-seek-1000',['[data-skip=ArrowRight]','Last frame · Forward disabled']]
 ]);
-const tray = previewFor('toolbar',ctx => ctx.p.controller.setPower(.45));
+const tray = previewFor('toolbar',ctx => { ctx.p.controller.setPower(.45); shotControls(ctx); });
 // Compare the same 45% reading even when the phone uses the floating tray.
 const powerTray = tray('bleed','Full bleed','#morepower',null,
-  'The phone floats the power controls over the table. Desktop keeps them beside the table.');
+  'The phone floats the power controls over the table. Desktop shows them beside the table once Spin is on.');
 // At full desktop width the same controls live in the toolbar. Use a narrow
 // window with a fine pointer to exercise the game's actual More popover.
 function menuPreview(id, {closed, landscape, step} = {}) {
@@ -270,9 +271,10 @@ function copyStates(id, selector) {
     keyboard(id,selector,'The field keeps its focus ring while you select and copy text.')
   ];
 }
+// Player mode hides the link, and in play it only shows on keyboard focus.
 const articleLink = {
-  ...byId.get('play-standard'),run:articleExample.run,phoneNotice:absent['How to play'],
-  note:'Follow the link at the foot of the desktop column to reach the page below the game.'
+  ...byId.get('welcome'),standard:true,phoneNotice:absent['How to play'],
+  note:'While the welcome card is open, the link at the foot of the desktop column leads to the page below the game.'
 };
 const linkPreview = previewFor(articleLink);
 const scrubPreview = previewFor('replay-seek-500');

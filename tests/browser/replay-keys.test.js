@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
-import { aimAt, centre, stroke, openTable } from './ui.js';
+import { aimAt, centre, stroke, openTable, showShotControls } from './ui.js';
 
 test('replay keys', async () => {
   const srv = await serve(), browser = await chromium.launch();
@@ -84,6 +84,7 @@ test('replay keys', async () => {
     assert.deepEqual(await history(), live);
     await page.keyboard.press('ArrowLeft');
     assert.ok(Math.abs(await page.evaluate(() => window.__pool.model().stroke.phi) - phi - 0.2*Math.PI/180) < 1e-9, 'after the replay ← aims again');
+    await showShotControls(page);   // the power steps come with them
     await page.click('#morepower');
     await page.click('#shoot');
     await page.waitForFunction(() => window.__pool.model().mode === 'run');
