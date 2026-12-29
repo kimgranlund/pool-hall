@@ -127,6 +127,8 @@
   game picked and the opponent and length in play kept, and only Start there gives the match up. The computer plays on
   behind the shelf, so Start checks again that the balls are still. Today's table starts at once when nothing would be lost
   (Kim, 2026-12-27). Its tiles are copies of the shelf's, so a game's name and line have one home, `#obsetup` in `index.html`.
+  The opponent in play is read from the computer player (`window.__pool.ai`), not from Settings' `#p2`: after a reload
+  that picker says Person until Settings opens or Choose a game closes.
 
 ## Traps
 

@@ -51,8 +51,10 @@ export function bindPage(c, view, sh, flow) {
   const choose = game => {
     // the opponent and length in play stay as they are; a first visit gets the shelf's own easier start
     if (!ob.screen()) {
-      const m = c.model().match, p2 = /** @type {HTMLSelectElement | null} */ (document.querySelector('#p2')), was = ob.pick();
-      const opponent = p2 ? /** @type {SetupPick['opponent']} */ (p2.value || 'human') : was.opponent;
+      const m = c.model().match, was = ob.pick();
+      // from the computer player itself: Settings' own Player 2 picker says Person until Settings first opens
+      const ai = /** @type {any} */ (window).__pool?.ai;
+      const opponent = ai ? /** @type {SetupPick['opponent']} */ (ai.level() ?? 'human') : was.opponent;
       ob.setPick(m.game === 'drill' ? { ...was, opponent } : { game: m.game, opponent, length: m.game === 'straight' ? m.goal : m.race });
     }
     ob.setPick(pickGame(ob.pick(), game, sh.lengths)); ob.show('setup');
