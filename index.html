@@ -380,6 +380,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <!-- the photo layout check (src/view/photolayout.js): the balls read from a photo, to correct and confirm; the match waits behind it -->
 <dialog id="layoutcheck" class="ui-dialog" data-variant="fullscreen" aria-labelledby="layouttitle">
  <div class="layoutpage">
+  <button type="button" id="layoutphoto" class="ui-button" data-variant="quiet" aria-pressed="false" aria-label="Enlarge the photo" hidden></button>
   <div id="layoutstage" role="group" aria-label="Balls read from the photo. Arrow keys move the ball in focus"><div id="layouttable" class="table"></div></div>
   <div class="layoutpanel">
    <h2 id="layouttitle">Check the balls</h2>

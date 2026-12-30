@@ -16,6 +16,7 @@ export function createStillTable(root, stage, finish) {
   /** @type {Mapping | null} */ let M = null;
   /** @type {Bed | null} */ let on = null;
   let rot = false, drawn = '';
+  /** @type {boolean | undefined} */ let way;
   /** @type {ReturnType<typeof makeBallView>[]} */ let views = [];
   /** @type {HTMLElement} */ let casts;
 
@@ -23,7 +24,7 @@ export function createStillTable(root, stage, finish) {
   function build({ params: P, table }, f) {
     const long = P.L + 2*B, wide = P.W + 2*B;
     const w = stage.clientWidth, h = stage.clientHeight, flat = Math.min(w/long, h/wide), turned = Math.min(w/wide, h/long);
-    rot = turned > flat; const k = Math.max(flat, turned);
+    rot = way ?? turned > flat; const k = rot ? turned : flat;
     M = new Mapping(P, k);
     root.replaceChildren(); views = [];
     root.style.cssText = `width:${long*k}px;height:${wide*k}px;--r:${M.r}px;--b:${B*k}px`;
@@ -34,8 +35,8 @@ export function createStillTable(root, stage, finish) {
   }
 
   return {
-    /** Set the table the next `fit` draws. @param {Bed} bed */
-    use(bed) { on = bed; drawn = ''; },
+    /** Set the table the next `fit` draws. @param {Bed} bed @param {boolean} [turned] on its side or not; without it, whichever is bigger */
+    use(bed, turned) { on = bed; way = turned; drawn = ''; },
     /** Draw the empty table again when its room or finish changed. Null while it has no room; `fresh`: everything on it is gone. @returns {{ map: Mapping, fresh: boolean } | null} */
     fit() {
       if (!on || !stage.clientWidth) return null;

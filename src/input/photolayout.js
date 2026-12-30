@@ -61,13 +61,14 @@ export function bindLayout(view, confirmed) {
   on('#layoutundo', c => c.undo());
   on('#layoutreset', c => c.reset());
   on('#layoutconfirm', c => { const l = c.confirm(); if (l) confirmed?.(l); });
+  on('#layoutphoto', (_, e) => view.enlarge(e.detail ? [e.clientX, e.clientY] : null));
   document.querySelector('#layoutclose')?.addEventListener('click', () => dlg.close());
-  dlg.addEventListener('close', () => { check = null; drag = null; });
+  dlg.addEventListener('close', () => { check = null; drag = null; view.forget(); });
   new ResizeObserver(draw).observe(stage);
 
   return {
-    /** @param {LayoutCheck} c @param {import('../view/stilltable.js').Bed} table */
-    open(c, table) { for (const d of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll('dialog[open]'))) d.close(); check = c; drag = null; view.use(table); dlg.showModal(); draw(); },
+    /** @param {LayoutCheck} c @param {import('../view/stilltable.js').Bed} table @param {import('../view/photoshot.js').Shot} [photo] what the layout was read from */
+    open(c, table, photo) { for (const d of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll('dialog[open]'))) d.close(); check = c; drag = null; view.use(table, photo ?? null); dlg.showModal(); draw(); },
     isOpen: () => dlg.open,
     model: () => check?.model() ?? null,
   };

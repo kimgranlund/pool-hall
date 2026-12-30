@@ -2,6 +2,7 @@
 // marks on the ball picked and on those that need a look. Drawn when something changes, never per frame.
 
 import { SETS, colorOf, el } from './scene.js';
+import { createShot } from './photoshot.js';
 import { createStillTable } from './stilltable.js';
 
 /** @typedef {import('../app/photolayout.js').LayoutModel} LayoutModel */
@@ -30,17 +31,23 @@ export function layoutText(m) {
 /** @param {() => import('./stilltable.js').Finish} finish the game's own ball set, rails and castings */
 export function createLayoutView(finish) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
-  const root = $('#layouttable'), numbers = $('#layoutnumbers'), still = createStillTable(root, $('#layoutstage'), finish);
+  const root = $('#layouttable'), numbers = $('#layoutnumbers'), still = createStillTable(root, $('#layoutstage'), finish), shot = createShot($('#layoutphoto'));
   /** One per place in the list, kept while the dialog is open so keyboard focus stays on the ball. @type {HTMLElement[]} */ const marks = [];
 
   return {
-    use: still.use, toWorld: still.toWorld, scale: still.scale, rotated: still.rotated,
+    /** The table to draw, and the photo it was read from. Both lie the same way round, so that they can be compared.
+     *  @param {import('./stilltable.js').Bed} bed @param {import('./photoshot.js').Shot | null} photo */
+    use(bed, photo) {
+      const { L, W } = bed.params, a = photo?.place({ x: 0, y: W/2 }), b = photo?.place({ x: L, y: W/2 }), up = a && b ? a.y - b.y > b.x - a.x : undefined;
+      still.use(bed, up); shot.use(photo); $('.layoutpage').dataset.photo = up == null ? '' : up ? 'beside' : 'over';
+    },
+    enlarge: shot.enlarge, forget: () => shot.use(null), toWorld: still.toWorld, scale: still.scale, rotated: still.rotated,
     /** @param {LayoutModel} m */
     render(m) {
       const at = still.fit(); if (!at) return;
       const { map } = at, SET = SETS[finish().set];
       if (at.fresh) root.append(...marks);
-      still.balls(m.balls);
+      still.balls(m.balls); shot.render(m);
       m.balls.forEach((b, i) => {
         const e = marks[i] ??= el('layoutmark', root, 'button');
         e.setAttribute('type', 'button'); e.dataset.i = String(i); e.dataset.doubt = b.doubt ?? '';
