@@ -70,7 +70,7 @@ test('photo sending: the button is there only where the page can ask Claude, and
       await withClaude(page, marksOf()); await openTable(page, srv.url);
       if (phone) await page.click('#morebtn');
       await page.waitForSelector('#photobtn', { state: 'visible' });
-      const out = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || r.height < 43.5 || r.width < 43.5; }).map(b => b.id));
+      const out = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || r.height < 43.5 || r.width < 43.5 || (b.closest('#moremenu:popover-open') && b.scrollWidth > b.clientWidth); }).map(b => b.id));
       assert.deepEqual(out, [], `${width} x ${height}`);
       await page.click('#photobtn'); const d = await page.locator('#photosend').boundingBox(); assert.ok(d.x >= 0 && d.y >= 0 && d.x + d.width <= width && d.y + d.height <= height, `the dialog at ${width} x ${height}`);
     }));
