@@ -232,6 +232,10 @@
   flagged, and `confirm` refuses until each is looked at. A ball that loses its number to another is flagged too.
 - `photosolve.js` never lets the reader say which sight or rail a mark is, or how long the table is. It names the
   pockets every way they could go, poses the camera from the pockets and noses alone, and only then looks for sights.
+- `photoread.js` asks for places in one look and for names in another, with each ball enlarged. On 10 pictures through the same page
+  the stronger model named 96% of the balls right that way, with every wrong one flagged, and the default model 92% with three
+  wrong ones unflagged. Places are kept from the first look: the second mostly answers "the middle of the cell". A ball that only one look saw gets `sure: 0`.
+- Which end of the table is which cannot be told from a photo, so `solveCamera` picks the way round that lies as the photo shows it.
 - `photosights.js` finds the sights in the picture, because the reader is bad at them. In 32 readings through a claude.ai page
   (2026-12-30) balls were marked about 1 px out on a 1920 px wide picture, but half the sights were missing or on the wrong mark. With
   the reader's sights alone 8 of 22 pictures were refused; with these, 2 (one far off, one half covered by a caption), and the
