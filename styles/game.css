@@ -523,6 +523,7 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 /* settings: Thumb geometry (docs/geometry.md). A 36 px panel with 24 px padding; the rows sit in inset lists whose 12 px
    corner is the panel's less its padding, so they nest concentric. Controls are 48 px pills; the shared Tabs track
    extends each hit area to 44 px. */
+#photosend :is(h2,p){margin:0}
 #settings,#lessonlist,#recordpage{width:min(760px,94vw);max-height:88vh}
 #lessonlist,#recordpage{width:min(480px,94vw);max-height:88dvh}
 #recordpage thead th{white-space:normal;vertical-align:bottom}

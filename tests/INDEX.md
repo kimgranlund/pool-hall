@@ -24,6 +24,7 @@ App
 - `record.test.js`: Player 1's record: what a shot adds, by opponent, undo and redo, two tabs, unreadable saves.
 - `photolayout.test.js`: the layout read from a photo: what is flagged and why, corrections that keep every ball resting and apart, swapped numbers, undo, and no confirmed layout while a ball needs a look.
 - `photoread.test.js`: reading a photo with a stand-in for Claude: places back in the photo's own pixels, balls without a clear answer flagged, a far table looked at twice, and what each bad answer is called.
+- `photoscene.js`: a made-up photo of a table for the photo tests: the marks a camera would give and a plain picture of them.
 - `photosolve.test.js`: exact marks from four views on two table sizes give the balls' places; marks a little out, an invented sight and a missing pocket; the sights and the table's size found in a drawn picture; what is refused; which way round the table lies; the photo worker's replies.
 - `plays.test.js`: the plays screen's session: what is asked, the same comparison in small lots, stopping it, and that the shot drawn is the plan's own.
 - `playtext.test.js`: the plays screen's words: no digit outside a value from the answer, and each sentence uses the rate it names.

@@ -17,7 +17,8 @@ import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
-import { bindInput, bindLayout, bindPlays, bindSound } from './input/index.js';
+import { bindInput, bindLayout, bindPhotoSend, bindPlays, bindSound } from './input/index.js';
+import { claudeOn, readPhoto, solvePhoto } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
 import { createPlays } from './app/plays.js';
 import { silence } from './app/sound.js';
@@ -75,8 +76,14 @@ const updateControls = bindInput(tableEl, c, view, navigator, { record: onboardi
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
 const audio = createAudio();
 bindSound(audio);
-// the layout read from a photo, checked by hand over the game; until the page can read photos, #photo opens an example
+// the layout read from a photo, checked by hand over the game; #photo opens an example, where a page cannot read one too
 const photo = bindLayout(view.layout, l => { plays.open(l); playsPage.open(); });
+const sendPhoto = bindPhotoSend({
+  claude: claudeOn(/** @type {any} */ (window).claude), read: readPhoto,
+  solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
+  opening: () => ai.drop(),   // the frames stop, but a shot it is already working out would still be played
+  done: ({ layout }) => photo.open(createLayoutCheck(layout), LAYOUT_BED),
+});
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen
@@ -104,8 +111,8 @@ function openDay() {
 }
 
 const frame = (/** @type {number} */ dt) => {
-  // a photo layout is being checked: the match waits as it is, rolling balls and the computer's turn included
-  if (photo.isOpen()) { audio.play(silence(), view.rotated()); return; }
+  // a photo is being read or its layout checked: the match waits as it is, rolling balls and the computer's turn included
+  if (photo.isOpen() || sendPhoto.isOpen()) { audio.play(silence(), view.rotated()); return; }
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   openDay();   // before the first watch, so a day link only looked at leaves the saved game alone

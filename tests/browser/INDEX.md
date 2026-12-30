@@ -7,6 +7,8 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
 - `record.test.js`: Player 1's record page: empty, after a won rack and a reload, narrowed by opponent, on a 320 px phone.
+- `photosend.test.js`: sending a photo: read, placed and opened for checking with the match waiting, a smaller table, each failure, cancelling, and the button only where the page can ask Claude.
+- `claude.js`: a stand-in for claude.ai's page interface and a made-up photo to send it.
 - `photolayout.test.js`: the photo layout check: every doubt cleared by mouse, touch and keys, the confirmed layout, screens from 320 px up, and a match (balls rolling, a computer's turn) unchanged behind it.
 - `plays.test.js`: the plays screen from a confirmed layout: questions, stop, the four strategies with every number counted again from its play-outs, the match untouched, and screens from 320 px up.
 - `savedgame.test.js`: a match, its opponent and its table come back after a reload; a shot link leaves the saved game alone; the rails, castings and ball set come back too.

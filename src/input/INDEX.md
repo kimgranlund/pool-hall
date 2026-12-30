@@ -15,6 +15,8 @@ folder disagree.
 - `daily.js`: the table of the day's buttons: play or continue it from Settings, and share the result.
 - `sound.js`: the sound controls: the first gesture wakes the audio, the Sound, Volume and pool hall ambience controls, the mute key, the `poolhall.sound` record.
 - `settings.js`: the settings dialog's four tabs (Play, Equipment, Aim & view, Controls): arrow keys between them, the last one kept for the next visit.
+- `photosend.js`: sending a photo of a real table: its button, choosing the file, progress, cancelling, and what each failure says.
+- `photopicture.js`: the chosen photo, upright and scaled: the pieces and numbered cells Claude is sent, and its grey bytes.
 - `photolayout.js`: the photo layout check's input: drag, nudge, relabel, add, remove, undo and confirm in its dialog.
 - `plays.js`: the plays screen's input: the answers, compare and stop, which strategy is shown, and back to the balls.
 - `record.js`: opens and closes Player 1's record and picks the opponent it shows.
