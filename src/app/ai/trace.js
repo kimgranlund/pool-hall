@@ -7,7 +7,7 @@ import { job, planOf, recommend } from './compare.js';
 import { playTrial } from './playahead.js';
 import { count, ratesIn } from './rates.js';
 import { stateFor } from './situation.js';
-import { strategyOf, verdict } from './whatif.js';
+import { fits, strategyOf, verdict } from './whatif.js';
 
 /** @typedef {import('../../contracts').PlayComparison} PlayComparison */
 
@@ -45,12 +45,17 @@ function planHolds(s, situation, batches, p, strategy) {
  * @param {import('../../contracts').CheckedLayout} layout @param {PlayComparison} c the comparison it was held against @param {import('../../contracts').WhatIf} w @param {number} [rows]
  */
 export function whatIfFaults(layout, c, w, rows = Infinity) {
-  if (!w.on) return extra(w, 'what if', ['ask', 'on', 'why']);
-  const s = stateFor(layout, c.situation), { batches, plan: p, ask } = w, t = p.stroke, r = c.strategies.find(x => x.strategy === c.recommended);
-  const out = [...extra(w, 'what if', ['ask', 'on', 'plan', 'verdict', 'because', 'batches']), ...countedFaults(s, c.situation, batches, p, rows)];
+  const r = c.strategies.find(x => x.strategy === c.recommended), best = r?.on ? r.plan : null, asked = extra(w.ask, 'what if.ask', ['ball', 'pocket', 'kind', 'spin', 'power']);
+  if (!best) return ['what if: nothing was recommended to hold it against'];
+  if (!w.on) {
+    const there = w.ask.ball !== 0 && layout.balls.some(b => b.id === w.ask.ball), is = !there ? 'not-there' : fits(best.stroke, w.ask, best.stroke) ? 'recommended' : null;
+    return [...extra(w, 'what if', ['ask', 'on', 'why']), ...asked, ...(is ? w.why !== is : w.why === 'not-there' || w.why === 'recommended') ? [`what if: not off for ${w.why}`] : []];
+  }
+  const s = stateFor(layout, c.situation), { batches, plan: p } = w, t = p.stroke;
+  const out = [...extra(w, 'what if', ['ask', 'on', 'plan', 'verdict', 'because', 'batches']), ...asked, ...countedFaults(s, c.situation, batches, p, rows)];
   if (!batches[p.out.batch] || !planHolds(s, c.situation, batches, p, strategyOf(t, p.out))) out.push('what if: the plan is not the one its play-outs give');
-  if (t.ball !== ask.ball || (ask.pocket != null && t.pocket !== ask.pocket) || (ask.kind && (t.pocket != null) !== (ask.kind === 'pot'))) out.push('what if: not the play that was asked about');
-  if (!r?.on || !same({ verdict: w.verdict, because: w.because }, verdict(p, r.plan))) out.push('what if: its play-outs give another verdict');
+  if (!fits(t, w.ask, best.stroke)) out.push('what if: not the play that was asked about');
+  if (!same({ verdict: w.verdict, because: w.because }, verdict(p, best))) out.push('what if: its play-outs give another verdict');
   return out;
 }
 
