@@ -62,6 +62,8 @@ export function createStillTable(root, stage, finish) {
       const r = root.getBoundingClientRect(), map = /** @type {Mapping} */ (M);
       return rot ? map.toWorld(root.offsetWidth - (cy - r.top), cx - r.left) : map.toWorld(cx - r.left, cy - r.top);
     },
+    /** A pocket's name on the flat table. @param {number} i */
+    pocket: i => on?.table.pockets[i].name ?? '',
     /** Pixels per metre. */
     scale: () => M?.k ?? 1,
     rotated: () => rot,

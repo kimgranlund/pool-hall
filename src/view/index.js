@@ -1,7 +1,7 @@
 // The view: reads a controller Model each frame and writes the DOM. Imports no app, rules or
 // physics code at runtime (types only); everything it shows arrives in the Model.
 
-import { Mapping, SETS, B, CUSH, keyLight, lamps, line, arc, el, roundCorners } from './scene.js';
+import { Mapping, SETS, B, CUSH, keyLight, lamps, line, arc, el, roundCorners, turnedPockets } from './scene.js';
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { createLightPass, plainCue } from './light.js';
@@ -11,6 +11,7 @@ import { createTrays } from './tray.js';
 import { callLessonHint, createOnboardingView } from './onboarding.js';
 import { renderRecord } from './record.js';
 import { createLayoutView } from './photolayout.js';
+import { createPlaysView } from './plays.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -64,15 +65,6 @@ const BLEED = '(orientation:portrait) and (pointer:coarse)', BLEED_ASPECT = 1.6;
 /** In the full-bleed layout a pocket mark cut by the screen edge keeps at least this many px on screen to press (WCAG 2.5.8
  *  asks for 24): left where it is, a side pocket's mark shows a strip about 15 px wide, and a corner's about 23 px on a mini. */
 const MARK_SHOW = 28;
-
-// The rules and saved shots name pockets on the flat table. Rotate each name
-// once, at the same boundary that maps table coordinates to screen pixels.
-const TURNED_POCKETS = new Map([
-  ['bottom-left corner', 'bottom-right corner'], ['bottom-right corner', 'top-right corner'],
-  ['top-left corner', 'bottom-left corner'], ['top-right corner', 'top-left corner'],
-  ['bottom side', 'right side'], ['top side', 'left side']
-]);
-const POCKET_NAMES = new RegExp([...TURNED_POCKETS.keys()].join('|'), 'g');
 
 /** @param {{ table: HTMLElement, wrap: HTMLElement, trays?: HTMLElement | null, score?: HTMLElement | null }} els */
 export function createView(els) {
@@ -209,7 +201,7 @@ export function createView(els) {
   };
   let rot = false;
   /** @param {string} text */
-  const pocketText = text => rot ? text.replace(POCKET_NAMES, name => TURNED_POCKETS.get(name) ?? name) : text;
+  const pocketText = text => rot ? turnedPockets(text) : text;
   let lastStatus = '', lastQuiet = false;
   /** @type {Model['advice']} */ let shownAdvice;
   /** Whether the message says only whose break it is, which the dot by the name shows. @param {Model['match']} st */
@@ -385,6 +377,8 @@ export function createView(els) {
     renderRecord,
     /** The photo layout check's table and panel, in the same finish as the game's. */
     layout: createLayoutView(() => opts),
+    /** The plays screen over it. */
+    plays: createPlaysView(() => opts),
     /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap (and letting go of every cap), the setup pick. */
     onboarding: {
       callLessonHint,

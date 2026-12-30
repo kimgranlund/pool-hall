@@ -88,3 +88,13 @@ export function line(M, e, x1, y1, x2, y2) {
   e.style.width = Math.hypot(ex - sx, ey - sy) + 'px';
   e.style.transform = `translate3d(${sx}px,${sy}px,0) rotate(${Math.atan2(ey - sy, ex - sx)}rad)`;
 }
+// The rules and saved shots name pockets on the flat table. Rotate each name
+// once, at the same boundary that maps table coordinates to screen pixels.
+const TURNED_POCKETS = new Map([
+  ['bottom-left corner', 'bottom-right corner'], ['bottom-right corner', 'top-right corner'],
+  ['top-left corner', 'bottom-left corner'], ['top-right corner', 'top-left corner'],
+  ['bottom side', 'right side'], ['top side', 'left side']
+]);
+const POCKET_NAMES = new RegExp([...TURNED_POCKETS.keys()].join('|'), 'g');
+/** Pocket names in a text, as the table lies when it is turned on its side. @param {string} text */
+export const turnedPockets = text => text.replace(POCKET_NAMES, name => TURNED_POCKETS.get(name) ?? name);

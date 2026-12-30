@@ -72,23 +72,35 @@ function nextMarks(hidden) {
 /**
  * The pro's shot (Ask a pro): both paths, a ring where the pro aims and, with ball in hand, one where the cue ball goes;
  * then, fainter, the pots planned after it, each marked 2nd, 3rd or 4th where the cue ball is to lie for it.
- * Drawn once per answer. @param {Overlay} o @param {Mapping} M @param {import('../app/ai/advisor.js').Advice | null} a
+ * Drawn once per answer. The plays screen draws a plan's first shot with the same marks.
+ * @param {ProMarks} pro @param {Mapping} M @param {ProShot | null} a
  */
-function drawAdvice(o, M, a) {
-  if (o.pro.shown === a) return;
-  o.pro.shown = a;
-  drawPaths(o.pro, M, a?.paths ?? null);
-  for (const [e, x, y] of /** @type {[HTMLElement, number | undefined, number | undefined][]} */ ([[o.pro.aim, a?.ghost.x, a?.ghost.y], [o.pro.place, a?.place?.[0], a?.place?.[1]]])) {
+export function drawPro(pro, M, a) {
+  if (pro.shown === a) return;
+  pro.shown = a;
+  drawPaths(pro, M, a?.paths ?? null);
+  for (const [e, x, y] of /** @type {[HTMLElement, number | undefined, number | undefined][]} */ ([[pro.aim, a?.ghost.x, a?.ghost.y], [pro.place, a?.place?.[0], a?.place?.[1]]])) {
     e.style.display = x == null ? 'none' : '';
     if (x != null && y != null) e.style.transform = `translate3d(${M.X(x) - M.r}px,${M.Y(y) - M.r}px,0)`;
   }
-  o.pro.next.forEach((e, i) => {
+  pro.next.forEach((e, i) => {
     const n = a?.next?.[i];
     e.num.style.display = n ? '' : 'none';
     if (n) e.num.style.transform = `translate3d(${M.X(n.from[0])}px,${M.Y(n.from[1])}px,0) translate(-50%,-50%)`;
     drawPaths(e, M, n ? { cue: [n.from, n.ghost], obj: n.way, objId: n.ball, V: 0 } : null);
   });
 }
+/** What `drawPro` needs of a shot. @typedef {{ paths: import('../contracts').PreviewPaths, ghost: { x: number, y: number }, place: [number, number] | null,
+ *   next: { ball: number | null, from: [number, number], ghost: [number, number], way: [number, number][] }[] | null }} ProShot */
+/** @typedef {ReturnType<typeof proMarks>} ProMarks */
+/** The marks `drawPro` draws with, hidden. @param {HTMLElement} ov */
+export function proMarks(ov) {
+  const hidden = hiddenIn(ov);
+  return { cue: hidden('proline', PRO_SEGS), obj: hidden('proline obj', PRO_SEGS), aim: hidden('proring', 1)[0], place: hidden('proring place', 1)[0],
+    next: nextMarks(hidden), shown: /** @type {ProShot | null} */ (null) };
+}
+/** @param {HTMLElement} ov @returns {(cls: string, n: number) => HTMLElement[]} */
+export const hiddenIn = ov => (cls, n) => Array.from({ length: n }, () => { const e = el(cls, ov); e.style.display = 'none'; return e; });
 
 /**
  * @param {HTMLElement} root @param {Mapping} M @param {Model} m
@@ -117,11 +129,7 @@ export function buildOverlay(root, M, m, onScreen = null, pocketText = text => t
     e.style.cssText = `display:none;opacity:.55;background:repeating-linear-gradient(90deg,${col} 0 3px,transparent 3px 7px)`; return e; });
   const preview = { cue: segs('rgba(255,255,255,.8)'), obj: segs('rgba(255,236,170,.85)') };
   // the pro's shot goes over the player's own lines, so the two can be lined up
-  /** @param {string} cls @param {number} n */
-  const hidden = (cls, n) => Array.from({ length: n }, () => { const e = el(cls, ov); e.style.display = 'none'; return e; });
-  const pro = { cue: hidden('proline', PRO_SEGS), obj: hidden('proline obj', PRO_SEGS), aim: hidden('proring', 1)[0], place: hidden('proring place', 1)[0],
-    next: nextMarks(hidden),
-    shown: /** @type {import('../app/ai/advisor.js').Advice | null} */ (null) };
+  const pro = proMarks(ov);
   const traceDots = Array.from({ length: TRACE_DOTS }, () => { const d = el('trace', ov); d.style.display = 'none'; return d; });
   return { root, ov, preview, pro, drillRing, drillKey: '', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), cueLine: /** @type {import('./light.js').CueLine | null} */ (null) };
 }
@@ -193,7 +201,7 @@ export function renderOverlay(o, M, m, opts) {
   o.guideLine.style.display = o.objLine.style.display = o.ghost.style.display = show && opts.guide ? '' : 'none';
   if (!show || !opts.guide) o.objLine0.style.display = 'none';
   drawPaths(o.preview, M, show ? m.preview ?? null : null);
-  drawAdvice(o, M, show ? m.advice?.advice ?? null : null);
+  drawPro(o.pro, M, show ? m.advice?.advice ?? null : null);
   if (!show || !c) return;
   const k = M.k, dx = Math.cos(m.stroke.phi), dy = Math.sin(m.stroke.phi);
   const th = m.stroke.theta, len = CUE_LEN*Math.cos(th);   // drawn from above: the cue's footprint
