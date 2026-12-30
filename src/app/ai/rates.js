@@ -17,15 +17,16 @@ const EVENTS = {
   three: t => ran(t) >= 3 || (t.winner === 0 && ran(t) === t.shots.length),
   scratch: t => t.shots[0]?.foul === 'scratch',
   hidden: t => t.shots.length ? t.shots[0].hidden : false,
-  closed: t => t.shots.length ? !t.shots[0].foul && !t.shots[0].open && t.winner !== 1 : false,
+  // the first stroke gave the opponent nothing: they have no shot, or the shooter is still at the table; not when it lost the rack
+  closed: t => { const s = t.shots[0]; return !!s && !s.foul && !s.open && !(t.shots.length === 1 && t.winner === 1); },
   replyFoul: t => { const r = reply(t); return r ? r.foul != null : null; },
   replyKept: t => { const r = reply(t); return r ? r.kept : null; },
 };
 /** @param {PlayTrial[]} trials @param {TrialEvent} event @returns {{ hits: number, of: number }} */
 export function count(trials, event) {
   const ends = event.startsWith('ends:') ? Number(event.slice(5)) : null;
-  // the ball a failed run stopped on: what the stroke that gave up the table was played for
-  const has = ends != null ? (/** @type {PlayTrial} */ t) => EVENTS.out(t) ? null : t.shots[ran(t)]?.ball === ends : EVENTS[/** @type {keyof typeof EVENTS} */ (event)];
+  // the ball a failed run stopped on: what the stroke that gave up the table was played for; a row with no such stroke is not asked
+  const has = ends != null ? (/** @type {PlayTrial} */ t) => ran(t) < t.shots.length ? t.shots[ran(t)].ball === ends : null : EVENTS[/** @type {keyof typeof EVENTS} */ (event)];
   const said = trials.map(has).filter(x => x != null);
   return { hits: said.filter(Boolean).length, of: said.length };
 }

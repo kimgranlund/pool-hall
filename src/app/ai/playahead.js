@@ -10,7 +10,7 @@ import { GAMES } from '../../rules/index.js';
 import { seeded } from '../../rng.js';
 import { evaluate, leaveOpts, playOut, turnValue } from './evaluate.js';
 import { canReach, comboLines, kickAims, planRun, potLines } from './geometry.js';
-import { LEVELS, REAL, baseSpeed, gauss, placements } from './plan.js';
+import { LEVELS, MAX_V, REAL, baseSpeed, gauss, placements } from './plan.js';
 
 /** @typedef {import('./evaluate.js').AiState} AiState */
 /** @typedef {import('./evaluate.js').Task} Task */
@@ -25,20 +25,19 @@ import { LEVELS, REAL, baseSpeed, gauss, placements } from './plan.js';
  * One play-out to run. skills: seat 0's and seat 1's. visits: 1 stops after the first stroke, 2 after the
  * opponent's first, 3 plays this visit, the
  * opponent's and the next. exact: nobody errs, for the line a plan is drawn from. shifted: the balls are first moved by
- * the photo's error and the stroke re-aimed for where they are, as a player at the real table would.
+ * the photo's error and the stroke aimed again for where they are; nobody errs then either, so a failure is the photo's.
  * @typedef {{ stroke: PlayStroke, skills: [SkillKey, SkillKey], seed: number, visits: 1 | 2 | 3, exact?: boolean, shifted?: boolean }} TrialJob
  */
 
 /**
  * Stroke error by skill: aim (rad), cue speed (fraction), tip side and height (fractions of R). `club` is the computer's
- * club level and each level aims twice as well as the one below. Set by hand, not measured on players; the one check
- * is `tools/compare-plays.js --pro` against professional run-outs (src/app/CONTEXT.md). The computer player chooses
+ * club level and each level aims twice as well as the one below. Set by hand, not measured on players. The computer player chooses
  * its shots under a wider error than `pro` (`REAL` in plan.js); an answer's odds are for the person, so they are not.
  * @type {Record<SkillKey, Sigma>}
  */
 export const ERRORS = {
   beginner: [0.0080, 0.12, 0.08, 0.08],
-  club: LEVELS.club.sigma,
+  club: [...LEVELS.club.sigma],
   strong: [0.0020, 0.045, 0.03, 0.03],
   pro: [0.0010, 0.03, 0.015, 0.015],
 };
@@ -54,7 +53,7 @@ const GOOD_LEAVE = 0.7, GOOD_SAFE = 0.1;
 /** A play-out longer than this many strokes is stopped where it stands. */
 const MAX_SHOTS = 40;
 
-/** Geometry's make chance goes with the tournament error (`REAL`); another aim raises it to a power. @param {number} p @param {SkillKey} skill */
+/** Geometry's make chance, taken as that of the tournament error (`REAL`) and raised to a power for another aim. Chosen, not derived. @param {number} p @param {SkillKey} skill */
 const chance = (p, skill) => p**(ERRORS[skill][0]/REAL.aim);
 
 const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -120,7 +119,7 @@ export function quickShot(s, skill) {
   for (let k = 0; k < LINES && go && !pick?.r.kept; k++) {
     const { place, run: { line: l } } = go;
     pick = best(SPEEDS.flatMap(q => HEIGHTS.map(b => task({
-      place, phi: l.phi, a: 0, b, V: baseSpeed(l.d, l.e, l.cut, false)*q, picks: { ball: l.pot, pocket: l.pocket }, refine: { id: l.obj, dir: l.dir },
+      place, phi: l.phi, a: 0, b, V: Math.min(MAX_V, baseSpeed(l.d, l.e, l.cut, false)*q), picks: { ball: l.pot, pocket: l.pocket }, refine: { id: l.obj, dir: l.dir },
     }))), turnValue(GOOD_LEAVE));
     pockets = pockets.filter(p => p !== l.pocket); go = bestRun(s, skill, pockets);
   }
@@ -128,7 +127,7 @@ export function quickShot(s, skill) {
   return { place: pick.t.place, phi: pick.r.phi, theta: 0, a: pick.t.a, b: pick.t.b, V: pick.t.V, ...pick.t.picks };
 }
 
-/** The table with every object ball, and the cue ball unless it is in hand, moved by the photo's error; a ball is left where it was when the move would overlap another or leave the bed. @param {AiState} s @param {() => number} normal @returns {AiState} */
+/** The table with every ball on it moved by the photo's error (a cue ball in hand is placed afterwards, so its own move does not matter); a ball is left where it was when the move would overlap another or leave the bed. @param {AiState} s @param {() => number} normal @returns {AiState} */
 function shift(s, normal) {
   const { R, L, W } = s.params, balls = s.balls.map(cloneBall);
   for (const b of balls) {
@@ -138,7 +137,7 @@ function shift(s, normal) {
   return { ...s, balls };
 }
 
-/** Stroke `t`, chosen on table `s`, aimed again for the same shot on table `now`: the same pot, the same part of the ball, or the same kick. Null when the pot is gone. @param {AiState} s @param {PlayStroke} t @param {AiState} now @returns {PlayStroke | null} */
+/** Stroke `t`, chosen on table `s`, aimed again for the same shot on table `now`: the same pot, the same part of the ball, or the same kick. A pot is taken for the line to its pocket nearest in angle, so a hanger played off another ball at an odd angle is aimed as that line. Null when the pot is gone. @param {AiState} s @param {PlayStroke} t @param {AiState} now @returns {PlayStroke | null} */
 export function reaim(s, t, now) {
   const at = (/** @type {AiState} */ q) => cueAt(q.balls, t.place), was = at(s), is = at(now);
   const find = (/** @type {BallState[]} */ bs, /** @type {number | null} */ id) => /** @type {BallState} */ (bs.find(b => b.id === id));

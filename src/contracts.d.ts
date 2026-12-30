@@ -553,7 +553,7 @@ export interface TrialShot {
   /** the shooter stays at the table, or has won */
   kept: boolean;
   foul: FoulKind | null;
-  /** the next player sees no part of a ball they may hit first (false after a foul, a kept turn or the end) */
+  /** a hook: the next player sees no part of a ball they may hit first (false after a foul, a kept turn or the end) */
   hidden: boolean;
   /** the next player has a pot worth trying, or ball in hand (false after a kept turn or the end) */
   open: boolean;

@@ -1,4 +1,4 @@
-// Fixed layouts for the play comparison (src/app/ai/compare.js), each with the strategy a good player would pick.
+// Fixed layouts for the photo advisor's comparison of plays, each with the strategy a good player would pick.
 // The answers were written and committed before the comparison existed; when the engine disagrees, fix the engine or
 // say in the pull request why the answer was wrong, and keep the old one in `first`. Never edit one quietly.
 //
