@@ -233,10 +233,11 @@
 
 - Play-outs (`src/app/ai/playahead.js`, Kim's photo advisor goal, 2026-12-30) answer for a person at a real table, so
   their odds must be that person's. `ERRORS` holds the stroke error by skill: `club` is the computer's, each level aims twice
-  as well as the one below, and all four are set by hand. The one outside check, `tools/compare-plays.js --pro`: from ball in hand on random tables of 1 to 7
-  balls, `pro` ran out 368 of 640 (58%); three professional tournaments of 1985 to 1987 averaged 62 to 69% (Accu-Stats
-  figures as quoted on forums.azbilliards.com, thread 168076; second-hand, and on the tables players really left). With `pro` at the
-  computer's planning error (`REAL`) it ran out 53 of 120. No source was found for amateur players.
+  as well as the one below, and all four are set by hand. The one outside
+  check, `tools/compare-plays.js --pro`: from ball in hand on 80 random tables of 1 to 7 balls, `pro` ran out 311 of 640
+  (49%; another 80 tables gave 58%). Three professional tournaments of 1985 to 1987 averaged 62 to 69% (Accu-Stats figures as
+  quoted on forums.azbilliards.com, thread 168076; second-hand, and on tables players really left, which are easier than
+  random ones). So run-out rates here probably read low. No source was found for amateur players.
 - In a play-out both players choose with `quickShot`, a narrow search, since each play-out needs up to seven choices.
   It tries lines to other pockets when the likeliest one does not go in: without that a pro failed with one ball left beside a
   rail and ball in hand. A kick is aimed with three times the error (`KICK_ERROR`,

@@ -85,18 +85,15 @@ export function planOf(s, q, L, strategy, batch, shifted) {
   const { stroke, trials } = L.all[batch], r = (/** @type {TrialEvent} */ e) => L.rate(batch, e);
   /** @type {PlayPlan['line']} */ const line = [];
   /** @type {PlayPlan['rest']} */ let rest = [];
-  let mine = true;
-  playTrial(s, { ...job(q, stroke, 0, 3, false), exact: true }, (before, t, after) => {
-    const seat = before.match.turn; if (seat === 0 && !mine) return;
-    if (seat === 1) { if (!mine && line[line.length - 1].seat === 1) return; mine = false; }
-    const from = t.place ?? cueOf(before), to = cueOf(after);
+  const meant = playTrial(s, { ...job(q, stroke, 0, 2, false), exact: true }, (before, t, after) => {
+    const seat = before.match.turn, from = t.place ?? cueOf(before), to = cueOf(after);
     if (!line.length) rest = after.balls.filter(b => b.on).map(({ id, x, y }) => ({ id, x, y }));
     line.push({ seat, stroke: t, from: /** @type {[number, number]} */ (from), to: after.balls.some(b => b.id === 0 && b.on) ? to : null });
   });
   const stops = [...new Set(trials.map(t => t.shots[ran(t)]?.ball))].filter(b => b != null).map(ball => ({ ball, rate: r(`ends:${ball}`) })).sort((a, b) => b.rate.hits - a.rate.hits);
-  const holds = L.rate(shifted, strategy === 'hook' ? 'hidden' : strategy === 'safety' ? 'closed' : 'kept');
+  const does = strategy === 'hook' ? 'hidden' : strategy === 'safety' ? 'closed' : 'kept', holds = L.rate(shifted, does);
   return { strategy, stroke, line, rest, win: r('win'), loss: r('loss'), out: r('out'), kept: r('kept'), two: r('two'), three: r('three'), scratch: r('scratch'), hidden: r('hidden'), closed: r('closed'),
-    replyFoul: r('replyFoul'), replyKept: r('replyKept'), ends: stroke.pocket == null ? null : stops[0] ?? null, holds, fragile: share(holds) < HOLDS };
+    replyFoul: r('replyFoul'), replyKept: r('replyKept'), ends: stroke.pocket == null ? null : stops[0] ?? null, holds, fragile: count([meant], does).hits === 1 && share(holds) < HOLDS };
 }
 const cueOf = (/** @type {AiState} */ s) => { const c = s.balls.find(b => b.id === 0); return /** @type {[number, number]} */ ([c?.x ?? 0, c?.y ?? 0]); };
 
@@ -112,10 +109,15 @@ export async function comparePlays(layout, q, runner, opt = {}) {
   const top = (/** @type {(b: string) => number} */ score) => tried.length ? L.all[tried.reduce((a, b) => score(b) > score(a) ? b : a)].stroke : list.pots[0] ?? null;
   // a safety or hook that fails this often struck alone is dropped before the play-outs, which cost the most
   const strokeIn = (/** @type {Rate | null} */ r) => r && L.all[r.batch].stroke, stuck = !list.pots.length;   // with no pot the best safety is played whatever it leaves
+  /** The likeliest safety or hook failed too often in its few strokes: struck again, since those picked it. @param {string} name @param {Rate | null} r @param {TrialEvent} event */
+  const again = async (name, r, event) => r && L.rate(await L.run(name, L.all[r.batch].stroke, FINAL, { visits: 1 }), event);
+  const poor = !stuck && (!list.closed || share(list.closed) < PROBE_FROM);
+  const [closed, hidden] = await Promise.all([poor ? again('alone safety', list.closed, 'closed') : list.closed, list.hook ? list.hidden : again('alone hook', list.hidden, 'hidden')]);
+  const passes = (/** @type {Rate | null} */ r) => r && share(r) >= PROBE_FROM ? strokeIn(r) : null;
   /** @type {[StrategyKey, PlayStroke | null][]} */ const picks = [
     ['run-out', top(b => share(L.rate(b, 'out')) + 0.1*worth(L, b))],
-    ['safety', stuck || (list.closed && share(list.closed) >= PROBE_FROM) ? strokeIn(list.closed) : null],
-    ['hook', strokeIn(list.hook)],
+    ['safety', stuck ? strokeIn(closed) : passes(closed)],
+    ['hook', strokeIn(list.hook) ?? passes(hidden)],
     ['next-shots', top(b => worth(L, b) + 0.5*share(L.rate(b, 'kept')))],
   ];
   /** @type {PlayStroke[]} */ const finals = [];
@@ -125,16 +127,21 @@ export async function comparePlays(layout, q, runner, opt = {}) {
   /** How often the plan does what its strategy is offered for, and the share that takes. @param {StrategyKey} k @param {string} b @returns {[Rate, number, import('../../contracts').NotOn] | null} */
   const bar = (k, b) => k === 'run-out' ? [L.rate(b, 'out'), RUN_FROM, 'seldom-finishes'] : k === 'safety' ? stuck ? null : [L.rate(b, 'closed'), SAFE_FROM, 'leaves-a-shot']
     : k === 'hook' ? [L.rate(b, 'replyFoul'), q.game === 'nine' && q.fouls[1] === 2 ? LAST_FOUL_FROM : HOOK_FROM, 'seldom-fouls'] : null;
+  /** The final a strategy stands on: its own stroke's, but for a run-out the pot that finished most often. @param {StrategyKey} k @param {PlayStroke} t */
+  const finalOf = (k, t) => {
+    let i = finals.findIndex(f => same(f, t));
+    if (k === 'run-out') for (const [j, f] of finals.entries()) if (f.pocket != null && share(L.rate(`final ${j}`, 'out')) > share(L.rate(`final ${i}`, 'out'))) i = j;
+    return i;
+  };
   const judge = () => picks.map(([strategy, t]) => {
     /** @returns {StrategyResult} */ const off = (/** @type {import('../../contracts').NotOn} */ why, /** @type {Rate | null} */ rate = null) => ({ strategy, on: false, why, rate });
-    if (!t) return strategy === 'hook' ? off('seldom-hides', list.hidden) : strategy === 'safety' ? off('leaves-a-shot', list.closed) : off('no-pot');
-    let i = finals.findIndex(f => same(f, t));
-    if (strategy === 'run-out') for (const [k, f] of finals.entries()) if (f.pocket != null && share(L.rate(`final ${k}`, 'out')) > share(L.rate(`final ${i}`, 'out'))) i = k;   // the other pot may finish more often after all
+    if (!t) return strategy === 'hook' ? off('seldom-hides', hidden) : strategy === 'safety' ? off('leaves-a-shot', closed) : off('no-pot');
+    const i = finalOf(strategy, t);
     const need = bar(strategy, `final ${i}`);
     return need && share(need[0]) < need[1] ? off(need[2], need[0]) : /** @type {StrategyResult} */ ({ strategy, on: true, plan: planOf(s, q, L, strategy, `final ${i}`, `shifted ${i}`) });
   });
   const doubt = new Set(picks.flatMap(([k, t]) => {   // a strategy near its bar
-    const b = t && `final ${finals.findIndex(f => same(f, t))}`, need = b && bar(k, b);
+    const b = t && `final ${finalOf(k, t)}`, need = b && bar(k, b);
     return need && Math.abs(share(need[0]) - need[1]) < 1.5*Math.sqrt(need[1]*(1 - need[1])/need[0].of) ? [b] : [];
   }));
   let strategies = judge();
@@ -150,7 +157,7 @@ export async function comparePlays(layout, q, runner, opt = {}) {
 
 /**
  * The plan to play and the next best with another first stroke. Racks won less racks lost decide when they differ by
- * more than the chance spread of the difference; when they do not, a pot made often enough beats a safety, as a player decides. The same pot is a
+ * more than the chance spread of the difference; when they do not, a pot made often enough comes first, then a hook, a safety, and any other pot last, as a player decides. The same pot is a
  * run-out when it finishes often enough, and a hook is named before the safety it also is.
  * @param {PlayPlan[]} plans
  */
@@ -160,7 +167,7 @@ export function recommend(plans) {
   const spread = (/** @type {PlayPlan} */ p) => (share(p.win) + share(p.loss) - score(p)**2 + 1/p.win.of)/p.win.of;
   const clear = (/** @type {PlayPlan} */ a, /** @type {PlayPlan} */ b, k = 1) => score(a) - score(b) > k*Math.sqrt(spread(a) + spread(b));
   const pot = (/** @type {PlayPlan} */ p) => p.strategy === 'run-out' || p.strategy === 'next-shots';
-  const rank = (/** @type {PlayPlan} */ p) => pot(p) ? (share(p.kept) >= POT_OVER_SAFE ? 3 : 0) + (p.strategy === 'run-out' ? 1 : 0) : p.strategy === 'hook' ? 2 : 1;
+  const rank = (/** @type {PlayPlan} */ p) => pot(p) ? share(p.kept) < POT_OVER_SAFE ? 0 : p.strategy === 'run-out' ? 4 : 3 : p.strategy === 'hook' ? 2 : 1;
   /** Whether a is to be played over b. */
   const over = (/** @type {PlayPlan} */ a, /** @type {PlayPlan} */ b) => clear(a, b) || (!clear(b, a) && rank(a) > rank(b));
   const pick = (/** @type {PlayPlan[]} */ ps) => ps.reduce((a, b) => over(b, a) ? b : a), best = pick(plans);

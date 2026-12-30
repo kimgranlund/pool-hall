@@ -580,7 +580,7 @@ export type Caution =
   | { kind: 'scratch'; rate: Rate }
   /** the shot after this one is missed often even when this one is made */
   | { kind: 'tight-position'; ball: number; rate: Rate; plan: Rate }
-  /** the plan's first stroke is a hard one, and this one does about as well */
+  /** the plan's first stroke is a hard one, and this one works about as often (what follows it is not compared) */
   | { kind: 'simpler'; stroke: PlayStroke; rate: Rate; plan: Rate };
 /** A plan with its evidence. All rates are over the same play-outs except `holds`. */
 export interface PlayPlan {
@@ -595,7 +595,7 @@ export interface PlayPlan {
   ends: { ball: number; rate: Rate } | null;
   /** how often the plan still works with the balls moved by the photo's error */
   holds: Rate;
-  /** true when it works too seldom then: check the balls' places before playing it */
+  /** true when it works where the photo put the balls and too seldom once they move: check their places before playing it */
   fragile: boolean;
 }
 /** Why a strategy is not offered: no pot worth trying; too few play-outs finish the rack; the best safety leaves a shot; the best hook seldom
@@ -609,7 +609,8 @@ export interface PlayComparison {
   recommended: StrategyKey;
   /** the best plan with another first stroke; null when nothing else is on */
   runnerUp: StrategyKey | null;
-  /** wins: more racks won than lost, by more than the chance spread of the difference. make: too close on that, so the pot when it is made often enough, else the safety. only: nothing to compare with */
+  /** wins: more racks won than lost, by more than the chance spread of the difference. make: too close on that, so
+   *  a pot made half the time or more, else the hook, else the safety, else the other pot. only: nothing to compare with */
   because: 'wins' | 'make' | 'only';
   /** about the recommended plan */
   cautions: Caution[];

@@ -1,4 +1,5 @@
-// The play comparison (src/app/ai/compare.js): four of the fixed layouts in full, and the proof that its numbers
+// The play comparison (src/app/ai/compare.js): four of the fixed layouts in full (two slower ones in
+// compare-plays-pots.test.js), and the proof that its numbers
 // are simulated. `node tools/compare-plays.js` runs all the layouts; they take minutes.
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,27 +23,36 @@ for (const name of ['last ball', '1 into a hanging 9', '8 on the short rail', 'l
   for (const r of c.strategies) assert.ok(r.on || r.why, r.strategy);
 });
 
-test('compare plays: every number in an answer comes from its play-outs', async () => {
-  const { layout } = asked(find('8 on the short rail')), c = await answer('8 on the short rail');
+for (const name of ['8 on the short rail', 'last ball']) test(`compare plays: ${name}: every number in the answer comes from its play-outs`, async () => {
+  const c = await answer(name);
+  assert.equal(pool.size(), 2, 'the workers played them');
   assert.ok(c.cautions.length && Object.keys(c.batches).length > 1, 'the answer has cautions and batches to trace');
-  assert.deepEqual(traceFaults(layout, c, 8), []);
+  assert.deepEqual(traceFaults(asked(find(name)).layout, c, 8), []);
 });
 
 test('compare plays (control): a made-up number anywhere in an answer is caught', async () => {
-  const { layout } = asked(find('8 on the short rail')), sound = await answer('8 on the short rail');
+  const { layout } = asked(find('last ball')), sound = await answer('last ball');
   const plan = (/** @type {PlayComparison} */ c) => { const r = c.strategies.find(x => x.on); assert.ok(r?.on); return r.plan; };
-  /** @type {[string, (c: PlayComparison) => void][]} */ const lies = [
-    ['a rate', c => { plan(c).win.hits++; }],
-    ['a rate with its row changed to match', c => { const p = plan(c), t = c.batches[p.win.batch].trials[0]; t.winner = t.winner === 0 ? null : 0; const n = c.batches[p.win.batch].trials.filter(x => x.winner === 0).length; for (const r of c.strategies) if (r.on) r.plan.win.hits = n; }],
-    ['the speed', c => { plan(c).stroke.V += 0.1; }],
-    ['where a ball stops', c => { plan(c).rest[0].x += 0.01; }],
-    ['a number beside the plans', c => { Object.assign(c, { winChance: 0.62 }); }],
-    ['a number in a plan', c => { Object.assign(plan(c), { odds: 0.62 }); }],
-    ['a number in a strategy', c => { Object.assign(c.strategies[0], { odds: 0.62 }); }],
-    ['a number in a rate', c => { Object.assign(plan(c).win, { percent: 62 }); }],
-    ['a caution', c => { Object.assign(c.cautions[0], { odds: 0.62 }); }],
+  const fake = { batch: 'x', event: 'win', hits: 62, of: 100 };
+  /** @type {[RegExp, (c: PlayComparison) => void][]} */ const lies = [
+    [/win: says/, c => { plan(c).win.hits++; }],
+    [/row 0: plays out differently/, c => { const t = c.batches[plan(c).win.batch].trials[0]; t.shots[0].hidden = !t.shots[0].hidden; }],
+    [/plan is not the one/, c => { plan(c).stroke.V += 0.1; }],
+    [/plan is not the one/, c => { plan(c).rest[0].x += 0.01; }],
+    [/plan is not the one/, c => { Object.assign(plan(c), { odds: 0.62 }); }],
+    [/plan is not the one/, c => { const p = plan(c); p.holds = { ...p.kept }; }],
+    [/answer.winChance/, c => { Object.assign(c, { winChance: 0.62 }); }],
+    [/x win: says 62\/100, counted nothing/, c => { Object.assign(c, { winChance: fake }); }],
+    [/situation.odds/, c => { Object.assign(c.situation, { odds: 0.62 }); }],
+    [/final 0.odds/, c => { Object.assign(c.batches['final 0'], { odds: 0.62 }); }],
+    [/run-out.odds/, c => { Object.assign(c.strategies[0], { odds: 0.62 }); }],
+    [/win.percent/, c => { Object.assign(plan(c).win, { percent: 62 }); }],
+    [/recommend something else/, c => { c.recommended = 'safety'; }],
+    [/\.odds: not part/, c => { Object.assign(c.cautions[0], { odds: 0.62 }); }],
+    [/not the stroke that was tried|not the scratches/, c => { for (const w of c.cautions) w.rate = { ...plan(c).win }; }],
+    [/not held against/, c => { for (const w of c.cautions) if ('plan' in w) w.plan = { ...plan(c).win }; }],
   ];
-  for (const [what, lie] of lies) { const c = structuredClone(sound); lie(c); assert.notDeepEqual(traceFaults(layout, c, 1), [], what); }
+  for (const [said, lie] of lies) { const c = structuredClone(sound); lie(c); assert.match(traceFaults(layout, c, 1).join('; '), said); }
 });
 
 test('compare plays: the same question gets the same answer', async () => {
@@ -52,10 +62,12 @@ test('compare plays: the same question gets the same answer', async () => {
 
 test('compare plays: racks won decide when they differ clearly, else a pot made often enough, else the safety', () => {
   /** @returns {Rate} */ const r = (/** @type {number} */ hits) => ({ batch: 'b', event: 'win', hits, of: 40 });
-  const p = (/** @type {PlayPlan['strategy']} */ strategy, /** @type {number} */ win, /** @type {number} */ loss, /** @type {number} */ kept) => /** @type {PlayPlan} */ (/** @type {unknown} */ ({ strategy, win: r(win), loss: r(loss), kept: r(kept), stroke: { phi: win + kept/100 } }));
+  const p = (/** @type {PlayPlan['strategy']} */ strategy, /** @type {number} */ win, /** @type {number} */ loss, /** @type {number} */ kept) => /** @type {PlayPlan} */ (/** @type {unknown} */ ({ strategy, win: r(win), loss: r(loss), kept: r(kept), stroke: { phi: `${strategy} ${win} ${kept}` } }));
   const pick = (/** @type {PlayPlan[]} */ ...ps) => { const { best, because } = recommend(ps); return `${best.strategy} ${because}`; };
   assert.equal(pick(p('next-shots', 5, 5, 30), p('hook', 20, 2, 0)), 'hook wins');
   assert.equal(pick(p('next-shots', 5, 5, 30), p('safety', 5, 5, 0)), 'next-shots make');
   assert.equal(pick(p('next-shots', 5, 5, 10), p('safety', 5, 5, 0)), 'safety make');
+  assert.equal(pick(p('run-out', 5, 5, 10), p('safety', 5, 5, 0)), 'safety make', 'a run-out seldom started is no better');
+  assert.equal(pick(p('safety', 5, 5, 0), p('hook', 5, 5, 0)), 'hook make');
   assert.equal(pick(p('safety', 5, 5, 0)), 'safety only');
 });

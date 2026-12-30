@@ -35,6 +35,7 @@ App
 - `advisor.test.js`: Ask a pro (`src/app/ai/advisor.js`): the answer pots the called ball, leaves the stroke alone, and drops when the table changes.
 - `playahead.test.js`: play-outs: the same from a seed on any thread, better players make more, and a stroke is aimed again when its ball moves.
 - `compare-plays.test.js`: the play comparison: four fixed layouts against answers written beforehand, and every number traced to a simulation, with made-up ones caught.
+- `compare-plays-pots.test.js`: the play comparison on two slower layouts, one a hook and one next shots.
 - `compare-layouts.js`: the fixed layouts and their written answers; `node tools/compare-plays.js` runs them all.
 - `ai.test.js`: the computer player's geometry, search and driver.
 - `ai-shots.test.js`: combinations, two-rail kicks and one-pocket position play, each with a control that turns it off.

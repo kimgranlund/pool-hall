@@ -18,17 +18,18 @@ const pool = nodePool(size);
 const pc = (/** @type {{ hits: number, of: number }} */ r) => `${r.hits}/${r.of}`;
 
 if (process.argv.includes('--pro')) {
-  const rng = seeded(seed), { L, W, R } = DEFAULT_PARAMS, tables = 12, each = 10; let hits = 0, of = 0;
+  const rng = seeded(seed), { L, W, R } = DEFAULT_PARAMS, tables = 80, each = 8; let hits = 0, of = 0;
   for (let k = 0; k < tables; k++) {
     /** @type {{ id: number, x: number, y: number }[]} */ const balls = [];
     for (let id = 9; id > 8 - k % 7; id--) for (;;) { const b = { id, x: 0.1 + rng()*(L - 0.2), y: 0.1 + rng()*(W - 0.2) }; if (balls.every(o => Math.hypot(o.x - b.x, o.y - b.y) > 2.2*R)) { balls.push(b); break; } }
     const s = stateFor({ checked: true, size: '9ft', balls }, { game: 'nine', group: null, inHand: true, fouls: [0, 0], skill: 'pro', opponent: null });
     const r = count(await pool.trialBatch(s, Array.from({ length: each }, (_, i) => ({ stroke: quickShot(s, 'pro'), skills: ['pro', 'pro'], seed: 1000*k + i, visits: 3 }))), 'out');
-    console.log(`${balls.length} balls: out ${pc(r)}`); hits += r.hits; of += r.of;
+    hits += r.hits; of += r.of;
   }
   console.log(`pro from ball in hand, 1 to 7 balls: ${hits}/${of}`);
 } else for (const l of LAYOUTS.filter(x => x.name.includes(part))) {
   const { layout, situation } = asked(l), t0 = performance.now(), c = await comparePlays(layout, situation, pool, { seed }), s = (performance.now() - t0)/1000;
+  if (c.recommended !== l.expect) process.exitCode = 1;
   console.log(`${c.recommended === l.expect ? 'ok ' : 'NO '} ${l.name}: wrote ${l.expect}, got ${c.recommended} over ${c.runnerUp} (${c.because}), ${s.toFixed(1)} s`);
   if (brief) continue;
   for (const r of c.strategies) {
