@@ -68,6 +68,8 @@ export function createDriver(c, opts) {
     tick() { if (!busy && myTurn()) void act(); },
     /** @param {Level | null} l */
     setLevel(l) { level = l; gen++; },
+    /** Forget the plan being worked out or shown; the next tick plans again. For when the frames stop, since a plan ends outside them. */
+    drop() { gen++; },
     level: () => level,
     thinking: () => busy && myTurn(),
     /** the last plan chosen, for tests and the write-up */

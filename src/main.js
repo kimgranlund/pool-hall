@@ -17,7 +17,9 @@ import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
-import { bindInput, bindSound } from './input/index.js';
+import { bindInput, bindLayout, bindSound } from './input/index.js';
+import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
+import { silence } from './app/sound.js';
 import { createAudio } from './audio/index.js';
 
 /** @typedef {import('./app/controller.js').Snapshot} Snapshot */
@@ -64,7 +66,7 @@ const view = createView({ table: tableEl, wrap, trays: document.getElementById('
 // the first-run flow opens by itself on a first visit, never on a shot link, a day link or a #play link (spec, Entry), and never
 // under automation (navigator.webdriver): the browser tests and tools open a fresh page each time, and the onboarding
 // test turns the flag off to see the first visit
-const link = location.hash.startsWith('#shot-') || location.hash.startsWith('#day-') || location.hash === '#play';
+const link = location.hash.startsWith('#shot-') || location.hash.startsWith('#day-') || location.hash === '#play' || location.hash === '#photo';
 const updateControls = bindInput(tableEl, c, view, navigator, { record: onboarding, demonstrate: key => replay.demonstrate(recordExample(key)), setOpponent: l => ai.setLevel(l),
   first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) },
   { ask: () => advisor.ask(), canAsk: m => advisor.canAsk(m) });
@@ -72,6 +74,8 @@ const updateControls = bindInput(tableEl, c, view, navigator, { record: onboardi
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
 const audio = createAudio();
 bindSound(audio);
+// the layout read from a photo, checked by hand over the game; until the page can read photos, #photo opens an example
+const photo = bindLayout(view.layout);
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen
@@ -96,6 +100,8 @@ function openDay() {
 }
 
 const frame = (/** @type {number} */ dt) => {
+  // a photo layout is being checked: the match waits as it is, rolling balls and the computer's turn included
+  if (photo.isOpen()) { audio.play(silence(), view.rotated()); return; }
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   openDay();   // before the first watch, so a day link only looked at leaves the saved game alone
@@ -135,6 +141,12 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 // a shared shot: #shot-... in the address opens it as a replay
 /** @type {{ same: boolean, worst: number, older?: boolean } | { error: string } | null} */ let opened = null;
 const openHash = () => {
+  if (location.hash === '#photo') {
+    window.history.replaceState(null, '', location.pathname + location.search);
+    ai.drop();   // the frames stop, but a shot it is already working out would still be played
+    photo.open(createLayoutCheck(EXAMPLE_LAYOUT), LAYOUT_BED);
+    return;
+  }
   if (location.hash.startsWith('#day-')) {
     linkedDay = dayOfLink(location.hash, daily.today());
     const day = location.hash.slice('#day-'.length);
@@ -154,7 +166,7 @@ openHash(); addEventListener('hashchange', openHash);
   replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
   advice: () => advisor.state(),
-  daily: daily.state, record: record.read, progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
+  photo: photo.model, daily: daily.state, record: record.read, progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
   onboarding: { state: onboarding.state, missed: onboarding.missed, open: onboarding.open, view: view.onboarding },
   toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y),
   log: { shots: log.shots, text: () => log.text({ at: new Date().toISOString(), players: c.model().match.players.map((p, i) => i === 1 && ai.level() != null ? `computer (${ai.level()})` : p.name) }) } };

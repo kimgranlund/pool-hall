@@ -528,7 +528,48 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 #recordpage tbody :is(th,td){padding-block:6px}
 #recordpage #recordgames{margin-top:var(--group-gap)}
 #lessonlist .set{grid-template-columns:minmax(0,1fr) auto}
-html:has(#settings[open]){overflow:hidden}
+html:has(#settings[open],#layoutcheck[open]){overflow:hidden}
+/* the photo layout check: its own table beside the panel, or above it on an upright screen */
+#layoutcheck[open]{display:block;place-items:stretch;background:var(--bg)}
+#layoutcheck .layoutpage{height:100%;box-sizing:border-box;padding:var(--panel-pad);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 320px;gap:var(--panel-pad)}
+#layoutstage{position:relative;touch-action:none;user-select:none;cursor:grab}
+#layoutstage:active{cursor:grabbing}
+#layouttable{position:absolute;transform-origin:0 0}
+.layoutpanel{align-self:center;max-height:100%;box-sizing:border-box;padding:5px;overflow-y:auto}   /* the padding keeps focus rings whole */
+.layoutpanel,.layouttools,#layoutone,#layoutall{display:grid;gap:var(--row-pad)}
+.layoutpanel :is(h2,p){margin:0}
+.layoutpanel h2{font-size:var(--text-xl);font-stretch:80%}
+#layoutsay{font:400 var(--text-body)/var(--reading-line) var(--font-ui);min-height:calc(4*var(--reading-line))}
+#layoutmissing{grid-column:1/-1;font:400 var(--text-m)/var(--control-line) var(--font-ui);color:var(--mute)}
+#layoutnumbers,#layoutnudge{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--caption-gap)}
+#layoutnudge>[id]{grid-column:span 2}
+#layoutall,.layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--caption-gap)}
+.layoutfoot{display:grid}
+#layoutconfirm{grid-column:1/-1}
+.layoutpanel .ui-button{padding-inline:var(--bar-pad)}
+#layoutnumbers .ui-button{display:flex;align-items:center;justify-content:center;gap:var(--radius-xs)}
+#layoutnumbers .disc{flex:none;width:14px;height:14px;border-radius:50%}
+#layoutnumbers [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+.layoutmark{position:absolute;left:0;top:0;z-index:2;--ring:calc(var(--r)*2 + 10px);width:var(--ring);height:var(--ring);min-height:0;margin:calc(var(--ring)/-2) 0 0 calc(var(--ring)/-2);padding:0;border:0;border-radius:50%;background:none;pointer-events:none}
+.layoutmark:not([data-doubt=""]){border:2px dashed var(--danger-soft)}
+.layoutmark[aria-pressed=true]{border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}
+@media(orientation:portrait),(max-height:700px){
+ #layoutcheck .layoutpage{padding:var(--row-pad);gap:var(--row-pad)}
+ .layoutpanel{gap:var(--caption-gap)}
+ .layoutpanel h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #layoutsay{font-size:var(--text-m);line-height:var(--control-line);min-height:calc(2*var(--control-line))}
+ .layouttools>div{grid-area:1/1;align-content:center;gap:var(--caption-gap)}
+ .layoutpanel:not([data-picked]) #layoutone,.layoutpanel[data-picked] #layoutall{visibility:hidden}
+ #layoutnumbers,#layoutnudge{grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--bar-pad)}
+ #layoutnumbers .ui-button{flex-direction:column;gap:var(--bar-gap)}
+ #layoutone .ui-button{padding-inline:0;font-size:var(--text-s)}
+ .layoutfoot{grid-template-columns:auto auto minmax(0,1fr)}
+ .layoutfoot .ui-button{padding-inline:var(--row-pad)}
+ #layoutconfirm{grid-column:auto}
+}
+@media(orientation:portrait){
+ #layoutcheck .layoutpage{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+}
 #settings .rating{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rating>span{display:inline-block;width:3ch;text-align:end}
 .length-note,#teststrike{grid-column:1/-1}

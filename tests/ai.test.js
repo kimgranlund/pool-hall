@@ -136,6 +136,21 @@ test('ai driver: Player 2 breaks, then shoots on its turns through the controlle
   d.setLevel(null); assert.equal(d.thinking(), false);
 });
 
+test('ai driver: a plan dropped while it thinks or shows its aim is never played, and the next tick plans again', async () => {
+  for (const stage of ['thinking', 'showing']) {
+    const c = createController({ game: 'nine', seed: 21 });
+    /** @type {() => void} */ let drop = () => {};
+    const evalBatch = (/** @type {any} */ s, /** @type {any} */ t) => { if (stage === 'thinking') drop(); return evalLocal(s, t); };
+    const d = createDriver(c, { evalBatch, seat: 0, showMs: 0, wait: async () => { if (stage === 'showing') drop(); } });
+    const settle = async () => { for (let k = 0; k < 4000 && d.thinking(); k++) await new Promise(r => setTimeout(r, 1)); };
+    let dropped = 0; drop = () => { dropped++; d.drop(); };
+    d.setLevel('club'); d.tick(); await settle();
+    assert.ok(dropped > 0 && !d.thinking(), stage); assert.equal(c.model().mode, 'aim', `dropped while ${stage}, not played`);
+    drop = () => {}; d.tick(); await settle();
+    assert.equal(c.model().mode, 'run', `played after a drop while ${stage}`);
+  }
+});
+
 test('ai driver: a jump cue left in hand by the last cue angle is put down before planning, so it fires the cue it planned with', async () => {
   const c = createController({ game: 'nine', seed: 21 });
   const planned = new Set(); const spy = (/** @type {any} */ st, /** @type {any} */ tasks) => { planned.add(st.params.cueOz); return evalLocal(st, tasks); };
