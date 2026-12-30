@@ -21,6 +21,8 @@ folder disagree.
 - `shape.js`: checks for data read back from the device, one per field of the type they must match, so a new saved field without its check fails `npm run check`.
 - `savedgame.js`: the game in progress kept between visits (`poolhall.game`): the table at rest, the match, pockets, cloth and Player 2, checked whole before it is put back.
 - `photolayout.js`: the layout read from a photo while the player checks it: which balls need a look and why, moving, relabelling, adding and removing them, undo, and the confirmed `CheckedLayout`.
+- `photosolve.js`: from marks in a photo (pockets, sights, noses, balls, in pixels) to the camera, the table's size and each ball's place, or why not.
+- `photosights.js`: what the solver measures in the picture itself: the sights near where a pose puts them, and how wide the balls are.
 - `onboarding.js`: the first-run onboarding: the lesson the player is on, the lessons passed, misses on this step (hint and Show me example after three), where the page opens (welcome, resume or nothing), and the `poolhall.onboarding` record.
 - `ai-worker.js`: the AI worker's entry: evaluates a batch of candidate strokes, or of play-outs.
 - `ai/`: the computer player (its own `INDEX.md`).
