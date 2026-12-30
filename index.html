@@ -216,6 +216,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   <button id="nudger" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Turn the aim right 0.05°" data-icon="right" data-variant="icon"></button>
  </div>
   <button id="askbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Ask a pro" aria-pressed="false" disabled data-icon="ask" data-variant="icon"></button>
+  <button id="photobtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Read a table photo" hidden data-icon="photo" data-variant="icon"></button>
   <button id="keysbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Keys" aria-expanded="false" aria-controls="legend" data-icon="keys" data-variant="icon"></button>
   <button id="speedbtn" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Live speed 1×" data-icon="speed" data-variant="icon"><span class="badge" aria-hidden="true"></span></button>
   <button id="sharebtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Copy last shot link" disabled data-icon="share" data-variant="icon"></button>
@@ -370,9 +371,23 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   <p id="lessonwait" role="status" class="xpline" hidden>Wait for the balls to stop.</p>
  </div>
 </dialog>
+<!-- sending a photo of a real table to be read (src/input/photosend.js): its button shows only where the page can ask Claude -->
+<dialog id="photosend" class="ui-dialog" data-variant="confirmation" aria-labelledby="photosendtitle">
+ <h2 id="photosendtitle">Read a table photo</h2>
+ <p id="photosay" role="status"></p>
+ <p id="phototime" hidden></p>
+ <input type="file" id="photofile" accept="image/*" aria-label="Photo of the table" hidden>
+ <div class="ui-dialog__actions">
+  <button type="button" id="photopick" autofocus class="ui-button" data-variant="primary"></button>
+  <button type="button" id="photoretry" class="ui-button" data-variant="secondary">Try again</button>
+  <button type="button" id="photonine" class="ui-button" data-variant="secondary">It’s a 9 ft table</button>
+  <button type="button" id="photostop" class="ui-button" data-variant="secondary"></button>
+ </div>
+</dialog>
 <!-- the photo layout check (src/view/photolayout.js): the balls read from a photo, to correct and confirm; the match waits behind it -->
 <dialog id="layoutcheck" class="ui-dialog" data-variant="fullscreen" aria-labelledby="layouttitle">
  <div class="layoutpage">
+  <button type="button" id="layoutphoto" class="ui-button" data-variant="quiet" aria-pressed="false" aria-label="Enlarge the photo" hidden></button>
   <div id="layoutstage" role="group" aria-label="Balls read from the photo. Arrow keys move the ball in focus"><div id="layouttable" class="table"></div></div>
   <div class="layoutpanel">
    <h2 id="layouttitle">Check the balls</h2>

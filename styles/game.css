@@ -523,6 +523,7 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 /* settings: Thumb geometry (docs/geometry.md). A 36 px panel with 24 px padding; the rows sit in inset lists whose 12 px
    corner is the panel's less its padding, so they nest concentric. Controls are 48 px pills; the shared Tabs track
    extends each hit area to 44 px. */
+#photosend :is(h2,p){margin:0}
 #settings,#lessonlist,#recordpage{width:min(760px,94vw);max-height:88vh}
 #lessonlist,#recordpage{width:min(480px,94vw);max-height:88dvh}
 #recordpage thead th{white-space:normal;vertical-align:bottom}
@@ -554,6 +555,18 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 .layoutmark{position:absolute;left:0;top:0;z-index:2;--ring:calc(var(--r)*2 + 10px);width:var(--ring);height:var(--ring);min-height:0;margin:calc(var(--ring)/-2) 0 0 calc(var(--ring)/-2);padding:0;border:0;border-radius:50%;background:none;pointer-events:none}
 .layoutmark:not([data-doubt=""]){border:2px dashed var(--danger-soft)}
 .layoutmark[aria-pressed=true]{border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}
+/* the photo it was read from: beside the table when the table runs away from the camera, so that both stand upright, else over it */
+#layoutphoto{position:relative;width:auto;height:auto;min-height:0;padding:0;border:0;border-radius:var(--radius-s);overflow:hidden;background:none;cursor:zoom-in;touch-action:manipulation}
+#layoutphoto[aria-pressed=true]{cursor:zoom-out}
+#layoutphoto canvas,.shotring{position:absolute;left:0;top:0;pointer-events:none}
+#layoutphoto canvas{transform-origin:0 0}
+.shotring{box-sizing:border-box;border:1px solid var(--ivory);border-radius:50%;box-shadow:var(--keyline)}
+.shotring:not([data-doubt=""]){border:2px dashed var(--danger-soft)}
+.shotring[data-picked]{border:2px solid var(--accent)}
+:is(#layoutphoto[aria-pressed=true] .shotring,.shotring[data-picked])::after{content:attr(data-id);position:absolute;left:100%;bottom:100%;margin:-4px;padding:0 4px;border-radius:var(--radius-xs);background:var(--bg);color:var(--ink);font:700 var(--text-s)/var(--control-line) var(--font-ui)}
+#layoutcheck .layoutpage[data-photo=over]{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr) 320px}
+#layoutcheck .layoutpage[data-photo=over] .layoutpanel{grid-area:1/2/3/3}
+#layoutcheck .layoutpage[data-photo=beside]{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr)) 320px}
 @media(orientation:portrait),(max-height:700px){
  :is(#layoutcheck,#plays) .layoutpage{padding:var(--row-pad);gap:var(--row-pad)}
  .layoutpanel{gap:var(--caption-gap)}
@@ -570,6 +583,10 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 }
 @media(orientation:portrait){
  #layoutcheck .layoutpage{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+ #layoutcheck .layoutpage[data-photo=over]{grid-template:repeat(2,minmax(0,1fr)) auto/minmax(0,1fr)}
+ #layoutcheck .layoutpage[data-photo=beside]{grid-template:minmax(0,1fr) auto/repeat(2,minmax(0,1fr))}
+ #layoutcheck .layoutpage[data-photo=over] .layoutpanel{grid-area:auto}
+ #layoutcheck .layoutpage[data-photo=beside] .layoutpanel{grid-area:2/1/3/3}
 }
 /* the plays screen: the photo check's page, with a panel whose middle scrolls between its title and its buttons */
 #playsstage{position:relative}

@@ -116,6 +116,7 @@ export const components = [
     ['Spin', '#spinbtn', 'toolbar spin-follow-1'],
     ['Nudge left / right', '#nudgel', 'toolbar aim-fine', '.nudge'],
     ['Ask a pro', '#askbtn', 'toolbar play-more play-running'],
+    ['Read a table photo', '#photobtn', 'photo-send', '#photobtn', true],
     ['Keys', '#keysbtn', 'toolbar play-more play-keys'],
     ['Key legend', '#legend', 'play-keys'],
     ['How to play', '.writeup-link', 'welcome'],
@@ -126,6 +127,14 @@ export const components = [
     ['Redo', '#redo', 'play-both toolbar play-undo play-redo']
   ]],
   ['Photo layout', [
+    ['Photo dialog', '#photosend', 'photo-send'],
+    ['Photo message', '#photosay', 'photo-send'],
+    ['Choose a photo', '#photopick', 'photo-send'],
+    ['Photo file', '#photofile', 'photo-send', '#photosend'],
+    ['Read the photo again', '#photoretry', 'photo-send', '#photosend'],
+    ['Keep a smaller table', '#photonine', 'photo-send', '#photosend'],
+    ['Close photo dialog', '#photostop', 'photo-send'],
+    ['Table photo', '#layoutphoto', 'photo-check', '#layoutstage'],
     ['Photo table', '#layoutstage', 'photo-check photo-pick'],
     ['Ball numbers', '#layoutnumbers', 'photo-pick photo-check'],
     ['Move picked ball', '[data-arrow=ArrowRight]', 'photo-pick', '#layoutnudge'],
@@ -224,20 +233,20 @@ export const componentIndex = {
   Button: [
     'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
-    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Keys', 'Speed', 'Copy shot link',
+    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'Close photo dialog', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Pull to shoot', 'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result',
     'Ball numbers', 'Move picked ball', 'Approve ball', 'Remove ball', 'Add a ball', 'Start over', 'Close photo layout',
-    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play'
+    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Shoot or reset', 'Other plays', 'Back to match'
   ],
   Callout: ['Lesson callout', 'Tap hint'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
   Checkbox: switches,
   Dial: ['Angle dial'],
-  Dialog: ['Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Choice card', 'Result card'],
+  Dialog: ['Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Photo dialog', 'Choice card', 'Result card'],
   Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
   Input: ['Selected link', 'Game log'],
@@ -247,14 +256,14 @@ export const componentIndex = {
   Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
   Menu: ['More menu'],
   Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Spin panel', 'Replay controls'],
-  'Play area': ['Table', 'Tip pad', 'Photo table', 'Plays table'],
+  'Play area': ['Table', 'Tip pad', 'Photo table', 'Table photo', 'Plays table'],
   Radio: ['Opponent', 'Which game', 'Your balls', 'Your level', 'Cue ball in hand', 'Your fouls', 'Their fouls'],
   Scoreboard: ['Score', 'Final score'],
   'Segmented control': ['Opponent', 'Speed segments'],
   Select: ['Game', 'Race to', 'Points', 'Player 2', 'Shot prediction', 'Playback', 'Volume', 'Pocket widths', 'Cloth',
     'Rails', 'Castings', 'Ball set', 'Cue rack', 'Break cue', 'Jump cue', 'Playing cue', '14.1 cue', 'Record opponent'],
   Slider: ['Scrubber', 'Power bar'],
-  'Status message': ['Record results', 'Balls missing', 'Photo layout message', 'Plays message', 'Log feedback', 'Link feedback', 'Referee', 'Computer thinking'],
+  'Status message': ['Record results', 'Balls missing', 'Photo layout message', 'Photo message', 'Plays message', 'Log feedback', 'Link feedback', 'Referee', 'Computer thinking'],
   Stepper: ['Match stepper', 'Angle steps', 'Power steps', 'Replay steps'],
   Switch: switches,
   Table: ['Cue metrics', 'Match stats'],
@@ -276,10 +285,12 @@ note(['Start all lessons','Start one lesson'],
   'Start from Aim or choose a lesson by name. Keep progress beside the lesson title.');
 note(['Record dialog','Open your record','Back from the record','Record opponent','Record results'],
   'Open the record from Play and pick an opponent to narrow it. Back returns to the same tab. A table with no results is hidden, and one sentence says so.');
-note(['Photo table','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
+note(['Read a table photo','Photo dialog','Photo message','Choose a photo','Photo file','Read the photo again','Keep a smaller table','Close photo dialog'],
+  'Show the button only where the page can ask Claude. Say what is happening and how long it takes, offer Cancel, and say after a failure what to do next.');
+note(['Photo table','Table photo','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
   'The main button steps through the balls in doubt and confirms only when none are left. On a phone the picked ball’s tools take the place of the table’s.');
 note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or play','Shoot or reset','Other plays','Back to match'],
-  'Ask only what the table cannot show. The main button compares, stops, then returns to the questions. The answer takes too long to show here: open the game with #photo to see it.');
+  'Ask only what the table cannot show. The main button compares, stops, then plays the shot shown on the photo’s table, where the bar shoots, sets the shot up again or goes back. The answer takes too long to show here: open the game with #photo to see it.');
 note(['Table of the day', 'Play the day', 'Share from Settings', 'Share result', 'Day result to copy', 'Result to copy'],
   'Share is the main action once the table is cleared. Use the phone’s share sheet, then the clipboard, then a selected field to copy by hand.');
 note(['Welcome action','Start'],

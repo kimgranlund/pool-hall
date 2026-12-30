@@ -1,6 +1,7 @@
 // Each recipe gets a fresh copy of the game. Use its inputs for UI state and its
 // controller for the stroke. The only persistence is the example frame's session.
 import { createController } from '../src/app/controller.js';
+import { stateFor } from '../src/app/ai/situation.js';
 import { isMac } from '../src/input/gestures.js';
 
 const rack = createController({ game: 'nine', seed: 9 }).snapshot();
@@ -277,5 +278,11 @@ export const playStates = [
   replay('replay-copy', 'Replay link copied', 'The game confirms a successful copy. This example keeps the link in memory and leaves your clipboard alone.', '#sharenote', ctx => share(ctx, false)),
   replay('replay-refused', 'Copy unavailable', 'The first copy fails. Copy the selected link yourself or tap Retry to save it in memory inside this example.', '#sharelink', ctx => share(ctx, true)),
   replay('replay-link', 'Shared shot opened', 'The game reads its own shot link and compares the resting positions. The replay is paused at the start.', '#sharenote', ctx => openLink(ctx, false)),
-  replay('replay-invalid', 'Unreadable link', 'An unreadable shot link leaves replay closed. The message asks you to request a fresh link.', '#sharenote', ctx => openLink(ctx, true))
+  replay('replay-invalid', 'Unreadable link', 'An unreadable shot link leaves replay closed. The message asks you to request a fresh link.', '#sharenote', ctx => openLink(ctx, true)),
+  // a hand-set shot, since a real comparison takes too long to wait for here
+  recipe('Plays')('plays-shot', 'Playing the shot', 'The shot is set up on the photo’s table. Shoot, then reset it. Back to match brings the game back as it was.', '#photobar', ({ p }) => {
+    const layout = { checked: true, size: '9ft', balls: [{ id: 0, x: 1.6, y: 0.5 }, { id: 9, x: 2.2, y: 1 }] };
+    const table = stateFor(layout, { game: 'nine', group: null, inHand: false, fouls: [0, 0], skill: 'club', opponent: null });
+    p.photoTable.play(table, { strategy: 'run-out', stroke: { place: null, phi: Math.atan2(0.5, 0.6), theta: 0, a: 0, b: 0, V: 1.6, ball: 9, pocket: null } });
+  })
 ];

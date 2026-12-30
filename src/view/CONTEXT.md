@@ -151,3 +151,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - A changed gradient, custom property or text repaints its element; write at a step below what shows.
 - A filter, blend, clip or mask on an ancestor of a moving ball repaints its whole box every frame.
 - Browser tests cover this folder (`npm run test:browser`); `npm test` alone does not load it in a page.
+- The photo stands beside its table while the layout is checked (`photoshot.js`, 2026-12-30), and the table lies the same way round:
+  a table that runs away from the camera stands upright beside the photo, one seen from a side lies flat under it. Bigger but
+  turned a quarter from the photo, as the first try had it, the two could not be compared at a glance.
+- Its rings come from the layout through the solved camera, not from Claude's marks, so a ring off its ball shows an error in the place too.

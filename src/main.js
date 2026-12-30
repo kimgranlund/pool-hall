@@ -17,8 +17,10 @@ import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
-import { bindInput, bindLayout, bindPlays, bindSound } from './input/index.js';
+import { bindInput, bindLayout, bindPhotoSend, bindPlays, bindSound } from './input/index.js';
+import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
+import { placeIn } from './app/photosolve.js';
 import { createPlays } from './app/plays.js';
 import { createPhotoTable } from './app/phototable.js';
 import { silence } from './app/sound.js';
@@ -79,8 +81,14 @@ const updateControls = bindInput(tableEl, c, view, navigator, { record: onboardi
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
 const audio = createAudio();
 bindSound(audio);
-// the layout read from a photo, checked by hand over the game; until the page can read photos, #photo opens an example
+// the layout read from a photo, checked by hand over the game; #photo opens an example, where a page cannot read one too
 const photo = bindLayout(view.layout, l => { plays.open(l); playsPage.open(); });
+const sendPhoto = bindPhotoSend({
+  claude: claudeOn(/** @type {any} */ (window).claude), read: readPhoto,
+  solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
+  opening: () => ai.drop(),   // the frames stop, but a shot it is already working out would still be played
+  done: ({ layout, pose, marks, picture: p }) => openPhoto(createLayoutCheck(layout), { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) }),
+});
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen
@@ -101,15 +109,16 @@ const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
     photoTable.play(p.s, p.plan); view.plays.bar(photoTable.state()); document.getElementById('photoshoot')?.focus();
   },
   shoot() { if (photoTable.state()?.set) c.fire(); else { photoTable.reset(); view.clearTrace(); } },
-  others() { if (!checking) return; openPhoto(checking); void plays.compare(); playsPage.open(); },   // the same question, so its answer is still there
+  others() { if (!checking) return; openPhoto(...checking); void plays.compare(); playsPage.open(); },   // the same question, so its answer is still there
   leave() { photoTable.leave(); view.clearTrace(); },
 });
-/** The photo's layout as last opened, to come back to its plays. @type {import('./app/photolayout.js').LayoutCheck | null} */ let checking = null;
-/** Check a photo's balls. The match is put back first, and waits behind. @param {import('./app/photolayout.js').LayoutCheck} check */
-function openPhoto(check) {
+/** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[2]]} Opened */
+/** The photo's layout as last opened, to come back to its plays. @type {Opened | null} */ let checking = null;
+/** Check a photo's balls. The match is put back first, and waits behind. @param {Opened} opened */
+function openPhoto(...opened) {
   photoTable.leave(); view.plays.bar(null); view.clearTrace();
   ai.drop();   // the frames stop, but a shot it is already working out would still be played
-  checking = check; photo.open(check, LAYOUT_BED);
+  checking = opened; photo.open(opened[0], LAYOUT_BED, opened[1]);
 }
 // Ask a pro: the same search, on the same workers, for a seat a person plays
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });
@@ -124,8 +133,8 @@ function openDay() {
 }
 
 const frame = (/** @type {number} */ dt) => {
-  // a photo layout is being checked: the match waits as it is, rolling balls and the computer's turn included
-  if (photo.isOpen()) { audio.play(silence(), view.rotated()); return; }
+  // a photo is being read or its layout checked: the match waits as it is, rolling balls and the computer's turn included
+  if (photo.isOpen() || sendPhoto.isOpen()) { audio.play(silence(), view.rotated()); return; }
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   openDay();   // before the first watch, so a day link only looked at leaves the saved game alone
