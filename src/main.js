@@ -22,6 +22,7 @@ import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { createPlays } from './app/plays.js';
+import { claudeTalk, createPlayChat } from './app/playchat.js';
 import { createPhotoTable } from './app/phototable.js';
 import { silence } from './app/sound.js';
 import { createAudio } from './audio/index.js';
@@ -102,6 +103,10 @@ const pool = () => aiPool ??= createPool({
 const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
 // the plays screen, over the photo check: a confirmed layout's plays compared on the same workers. A pool with no worker runs one lot here
 const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => playsPage.draw() });
+// the chat about them, on the viewer's own Claude account; hidden where the page cannot ask Claude
+const talk = claudeTalk(/** @type {any} */ (window).claude);
+const playChat = createPlayChat({ known: () => plays.known(view.plays.pocket), simulate: plays.whatIf, changed: () => playsPage.draw(),
+  ask: async (turns, signal) => { const ask = await talk; if (!ask) throw new Error('This page cannot ask Claude.'); return ask(turns, signal); } });
 const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
   play() {
     const p = plays.chosen(); if (!p) return;
@@ -111,7 +116,7 @@ const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
   shoot() { if (photoTable.state()?.set) c.fire(); else { photoTable.reset(); view.clearTrace(); } },
   others() { if (!checking) return; openPhoto(...checking); void plays.compare(); playsPage.open(); },   // the same question, so its answer is still there
   leave() { photoTable.leave(); view.clearTrace(); },
-});
+}, { chat: playChat, can: talk });
 /** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[2]]} Opened */
 /** The photo's layout as last opened, to come back to its plays. @type {Opened | null} */ let checking = null;
 /** Check a photo's balls. The match is put back first, and waits behind. @param {Opened} opened */

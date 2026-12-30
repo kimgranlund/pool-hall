@@ -110,13 +110,25 @@ export function cautionText(w, p) {
   return [`${what}, ${works}`, ...against];
 }
 
-/** Everything the page says about one strategy that is on. @param {PlayComparison} c @param {StrategyKey} k @param {ShownShot} shot */
-export function planText(c, k, shot) {
-  const p = planIn(c, k); if (!p) return null;
-  const best = planIn(c, c.recommended), rows = ROWS[k].map(e => /** @type {Row} */ ({ label: LABEL[e], rate: p[e] })).filter(r => r.rate.of > 0);
+/** Everything the page says about one plan, a strategy's or a what-if's. @param {PlayComparison} c @param {PlayPlan} p @param {ShownShot} shot */
+export function planText(c, p, shot) {
+  const best = planIn(c, c.recommended), rows = ROWS[p.strategy].map(e => /** @type {Row} */ ({ label: LABEL[e], rate: p[e] })).filter(r => r.rate.of > 0);
   /** @type {Line[]} */ const watch = sameStroke(p, best) ? c.cautions.map(w => cautionText(w, p)) : [];
   if (p.fragile) watch.unshift(['Check where the balls lie. With them moved as little as a photo can be out, it still works only ', { rate: p.holds }, ' of the time.']);
   return { say: doThis(p.stroke, shot), how: how(p.stroke, shot), after: after(p, shot), rows, watch, best: sameStroke(p, best) };
+}
+
+/** @typedef {import('../contracts').WhatIf} WhatIf */
+/** How a what-if stands against the best play, or why there is no such play. @param {WhatIf} w @returns {Line} */
+export function whatIfText(w) {
+  if (w.on) return w.verdict === 'close' ? ['Too close to the best play for the simulations to tell them apart.'] : [`${w.verdict === 'better' ? 'Better' : 'Worse'} than the best play${w.because === 'wins' ? ', on racks won and lost' : ', though close on racks won'}.`];
+  const ball = { ball: w.ask.ball };
+  switch (w.why) {
+    case 'recommended': return ['That is the best play already.'];
+    case 'not-there': return ['The ', ball, ' is not on the table.'];
+    case 'not-first': return ['The ', ball, ' may not be hit first here, and no combination on it was found.'];
+    case 'no-way': return ['No shot was found that does that with the ', ball, '.'];
+  }
 }
 
 /** The row on a strategy's button. @param {PlayPlan} p @returns {Row} */

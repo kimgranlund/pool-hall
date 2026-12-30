@@ -25,6 +25,8 @@ folder disagree.
 - `photo-worker.js`: the photo worker's entry: solves one photo's marks away from the page's own thread.
 - `plays.js`: the plays screen's session: what a confirmed layout leaves to ask, the play comparison run in small lots so it can be counted and stopped, and each plan's first shot worked out for drawing.
 - `phototable.js`: a suggested shot played on the photo's table: its own controller in front of the match's, set up, reset and put away, and the one controller the page talks to.
+- `playchat.js`: the chat about the plays: asks Claude, has a play simulated when it was not, and shows only replies that pass the check.
+- `playfacts.js`: every fact Claude may use about the plays, as the prompt gives it, and the check that its words hold no number of their own.
 - `photosolve.js`: from marks in a photo (pockets, sights, noses, balls, in pixels) to the camera, the table's size and each ball's place, or why not.
 - `photosights.js`: what the solver measures in the picture itself: the sights near where a pose puts them, and how wide the balls are.
 - `onboarding.js`: the first-run onboarding: the lesson the player is on, the lessons passed, misses on this step (hint and Show me example after three), where the page opens (welcome, resume or nothing), and the `poolhall.onboarding` record.

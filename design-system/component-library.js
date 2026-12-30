@@ -159,6 +159,9 @@ export const components = [
     ['Their fouls', '#playstheirs', 'plays-fouls'],
     ['Back to the balls', '#playsback', 'plays-ask plays-wait'],
     ['Compare, stop or play', '#playsgo', 'plays-ask plays-wait'],
+    ['Questions to start with', '#playschatstart', 'plays-chat', '#playschat'],
+    ['Your question', '#playschatbox', 'plays-chat', '#playschatform'],
+    ['Ask or stop', '#playschatgo', 'plays-chat', '#playschatform'],
     ['Shoot or reset', '#photoshoot', 'plays-shot', '#photobar'],
     ['Other plays', '#photoplays', 'plays-shot', '#photobar'],
     ['Back to match', '#photoleave', 'plays-shot', '#photobar']
@@ -240,7 +243,7 @@ export const componentIndex = {
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result',
     'Ball numbers', 'Move picked ball', 'Approve ball', 'Remove ball', 'Add a ball', 'Start over', 'Close photo layout',
-    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Shoot or reset', 'Other plays', 'Back to match'
+    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Questions to start with', 'Ask or stop', 'Shoot or reset', 'Other plays', 'Back to match'
   ],
   Callout: ['Lesson callout', 'Tap hint'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
@@ -249,7 +252,7 @@ export const componentIndex = {
   Dialog: ['Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Photo dialog', 'Choice card', 'Result card'],
   Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
-  Input: ['Selected link', 'Game log'],
+  Input: ['Selected link', 'Game log', 'Your question'],
   Keycap: ['Lesson keys', 'Key legend'],
   Link: ['How to play'],
   List: ['Key list', 'Touch help'],
@@ -291,6 +294,8 @@ note(['Photo table','Table photo','Ball numbers','Move picked ball','Approve bal
   'The main button steps through the balls in doubt and confirms only when none are left. On a phone the picked ball’s tools take the place of the table’s.');
 note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or play','Shoot or reset','Other plays','Back to match'],
   'Ask only what the table cannot show. The main button compares, stops, then plays the shot shown on the photo’s table, where the bar shoots, sets the shot up again or goes back. The answer takes too long to show here: open the game with #photo to see it.');
+note(['Questions to start with','Your question','Ask or stop'],
+  'Show the chat only where the page can ask Claude. List the figures an answer rests on under it, with what each one counts. An answer that does not pass the check is never shown.');
 note(['Table of the day', 'Play the day', 'Share from Settings', 'Share result', 'Day result to copy', 'Result to copy'],
   'Share is the main action once the table is cleared. Use the phone’s share sheet, then the clipboard, then a selected field to copy by hand.');
 note(['Welcome action','Start'],

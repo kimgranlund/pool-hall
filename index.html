@@ -437,6 +437,13 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
      <div class="playsrow" id="playstheirs"><h3 id="playstheirsl">Their fouls in a row</h3><div class="ui-segmented" data-variant="standard" role="radiogroup" aria-labelledby="playstheirsl"><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playstheirs" value="0">None</label><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playstheirs" value="1">One</label><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playstheirs" value="2">Two</label></div></div>
     </div>
     <div id="playsanswer"><div id="playsstrategies" role="group" aria-label="Strategies"></div><div id="playsplan"></div></div>
+    <section id="playschat" aria-labelledby="playschatl" hidden>
+     <h3 id="playschatl">Ask about these plays</h3>
+     <div id="playschatlog" role="log"></div>
+     <div id="playschatstart"><button type="button" class="ui-button" data-variant="secondary">Why this play?</button><button type="button" class="ui-button" data-variant="secondary">What could go wrong?</button></div>
+     <form id="playschatform"><input type="text" id="playschatbox" class="ui-input" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="What if I play safe?" aria-label="Your question" aria-describedby="playschatnote"><button id="playschatgo" class="ui-button" data-variant="secondary">Ask</button></form>
+     <p id="playschatnote" class="note">Claude answers on your own Claude account. The figures come from the simulations, and a play not yet tried is simulated first.</p>
+    </section>
    </div>
    <div class="layoutfoot">
     <button type="button" id="playsback" class="ui-button" data-variant="secondary">Back to the balls</button>

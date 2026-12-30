@@ -1,7 +1,7 @@
 // The plays screen's words (src/view/playtext.js): plain words never hold a digit, and each sentence uses the rate it names.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cautionText, headline, notOnText, partText, planText, tipWords, whyText } from '../src/view/playtext.js';
+import { cautionText, headline, notOnText, partText, planText, tipWords, whatIfText, whyText } from '../src/view/playtext.js';
 
 /** @import { Caution, NotOn, PlayComparison, PlayPlan, Rate, StrategyKey } from '../src/contracts.d.ts' */
 /** @import { Line } from '../src/view/playtext.js' */
@@ -32,18 +32,18 @@ test('play words: why the best play is best, with the rates it rests on', () => 
 
 test('play words: each strategy says the shot, how to hit it, what follows and what to watch', () => {
   for (const k of KEYS) {
-    const says = planText(answer(k, null, 'only', CAUTIONS), k, shot); assert.ok(says);
+    const says = planText(answer(k, null, 'only', CAUTIONS), plan(k), shot); assert.ok(says);
     for (const l of [says.say, says.how, says.after ?? [], ...says.watch]) text(l);
     assert.ok(says.best); assert.equal(says.watch.length, CAUTIONS.length + 1);
     assert.match(text(says.watch[0]), /works only 23%/, 'a fragile plan says so first');
     for (const { label, rate } of says.rows) assert.equal(partText({ rate }, String), `${rate.hits}%`, label);
   }
-  const run = planText(answer('run-out', null, 'only'), 'run-out', shot); assert.ok(run);
+  const run = planText(answer('run-out', null, 'only'), plan('run-out'), shot); assert.ok(run);
   assert.equal(text(run.say), 'Pot the 4 off the 1 in the pocket-d pocket.');
   assert.equal(text(run.how), 'Put the cue ball where it is shown. Speed 4.5 mph · medium, with plenty of follow. Hit the first ball about half full, on its left side as you look at it.');
   assert.equal(text(run.after ?? []), 'Then the 5 in the pocket-c, then a safety off the 6. If the run breaks down, it is most often on the 9.');
-  assert.match(text(planText(answer('run-out', null, 'only'), 'hook', shot)?.after ?? []), /Their best answer we found: kick at the 4 off a cushion\./);
-  assert.deepEqual(planText(answer('run-out', null, 'only', CAUTIONS), 'hook', shot)?.watch.length, 1, 'the cautions are about the best play alone');
+  assert.match(text(planText(answer('run-out', null, 'only'), plan('hook'), shot)?.after ?? []), /Their best answer we found: kick at the 4 off a cushion\./);
+  assert.deepEqual(planText(answer('run-out', null, 'only', CAUTIONS), plan('hook'), shot)?.watch.length, 1, 'the cautions are about the best play alone');
 });
 
 test('play words: cautions and strategies left out name the rate they hold', () => {
@@ -60,4 +60,10 @@ test('play words: cautions and strategies left out name the rate they hold', () 
 
 test('play words: the tip', () => {
   assert.equal(tipWords({ a: 0, b: 0.05 }), 'a centre hit'); assert.equal(tipWords({ a: -0.3, b: -0.45 }), 'plenty of draw and a little left spin');
+});
+
+test('play words: a what-if says how it stands against the best play, or why there is none', () => {
+  const ask = { ball: 6, pocket: null, kind: null, spin: null, power: null }, on = (/** @type {'better' | 'worse' | 'close'} */ verdict, /** @type {'wins' | 'make' | 'close'} */ because) => text(whatIfText({ ask, on: true, plan: plan('next-shots'), verdict, because, batches: {} }));
+  assert.equal(on('worse', 'wins'), 'Worse than the best play, on racks won and lost.'); assert.equal(on('better', 'make'), 'Better than the best play, though close on racks won.'); assert.match(on('close', 'close'), /^Too close/);
+  for (const why of /** @type {const} */ (['not-there', 'not-first', 'no-way'])) assert.match(text(whatIfText({ ask, on: false, why })), /the 6/i, why);
 });
