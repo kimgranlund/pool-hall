@@ -26,7 +26,7 @@ import { LEVELS, candidates, finalists, kindOf, noiseRows, steadied } from './pl
 /** Batches of play-outs under their names; running a name again adds to it. @typedef {{ run(name: string, stroke: PlayStroke, n: number, how?: { visits?: 1 | 2 | 3, shifted?: boolean }): Promise<string>, rate(batch: string, event: TrialEvent): Rate, all: PlayComparison['batches'] }} Ledger */
 
 /** The strokes tried: the pro search with fewer speeds and spins and more safeties, for a table that waits on one answer. */
-const BREADTH = { ...LEVELS.pro, lines: 8, speeds: [0.7, 1, 1.4], spins: /** @type {[number, number][]} */ ([[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.1], [-0.3, 0.1]]), places: 3 };
+export const BREADTH = { ...LEVELS.pro, lines: 8, speeds: [0.7, 1, 1.4], spins: /** @type {[number, number][]} */ ([[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.1], [-0.3, 0.1]]), places: 3 };
 const SAFETIES = 120, SAFETIES_IN_HAND = 20;
 /** Strokes or play-outs per candidate to pick a strategy's stroke (a pot gets more: ten often passed over the pot that finishes 40% of racks for one that finishes 30%), and play-outs per plan for the rates in the answer (fresh ones: those that picked a stroke flatter it),
  *  and how many more when the first ones leave the answer in doubt. */
@@ -42,7 +42,7 @@ export const POT_OVER_SAFE = 0.5;
 export const job = (q, stroke, seed, visits, shifted) => ({ stroke, skills: [q.skill, q.opponent ?? q.skill], seed, visits, shifted });
 
 /** @param {AiState} s @param {PlaySituation} q @param {Runner} runner @param {number} seed @returns {Ledger} */
-function ledger(s, q, runner, seed) {
+export function ledger(s, q, runner, seed) {
   /** @type {PlayComparison['batches']} */ const all = {};
   let next = seed*100000;
   return { all,
@@ -56,8 +56,8 @@ function ledger(s, q, runner, seed) {
 }
 
 /** @param {Cand} t @param {number} phi @returns {PlayStroke} */
-const strokeOf = (t, phi) => ({ place: t.place, phi, theta: t.theta, a: t.a, b: t.b, V: t.V, ball: t.picks.ball, pocket: t.picks.pocket });
-const same = (/** @type {PlayStroke} */ a, /** @type {PlayStroke} */ b) => JSON.stringify(a) === JSON.stringify(b);
+export const strokeOf = (t, phi) => ({ place: t.place, phi, theta: t.theta, a: t.a, b: t.b, V: t.V, ball: t.picks.ball, pocket: t.picks.pocket });
+export const same = (/** @type {PlayStroke} */ a, /** @type {PlayStroke} */ b) => JSON.stringify(a) === JSON.stringify(b);
 /** Racks won less racks lost, for picking among a strategy's own strokes. @param {Ledger} L @param {string} b */
 const worth = (L, b) => share(L.rate(b, 'win')) - share(L.rate(b, 'loss'));
 

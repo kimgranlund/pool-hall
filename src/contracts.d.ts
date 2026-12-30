@@ -627,3 +627,14 @@ export interface PlayComparison {
   /** every play-out a rate counts, by batch */
   batches: Record<string, TrialBatch>;
 }
+/** A play the player asks about after the comparison. pocket, kind, spin and power are null when they did not say; harder and
+ *  softer are against the recommended plan when it plays the same ball. */
+export interface WhatIfAsk {
+  ball: number; pocket: number | null; kind: 'pot' | 'safety' | null;
+  spin: 'follow' | 'draw' | 'left' | 'right' | 'centre' | null; power: 'softer' | 'harder' | null;
+}
+/** That play simulated (app/ai/whatif.js), and how it stands against the recommended plan by the rule that chose that one (close: the
+ *  play-outs do not tell them apart and neither kind of play goes first). Off: the recommended
+ *  play already is that; the ball is not on the table; it may not be hit first and no combination that pots it and keeps the table was found; or no stroke found does what was asked. */
+export type WhatIf = { ask: WhatIfAsk; on: true; plan: PlayPlan; verdict: 'better' | 'worse' | 'close'; because: 'wins' | 'make' | 'close'; batches: Record<string, TrialBatch> }
+  | { ask: WhatIfAsk; on: false; why: 'recommended' | 'not-there' | 'not-first' | 'no-way' };

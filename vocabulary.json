@@ -495,6 +495,14 @@
       "evidence": ["src/contracts.d.ts#PlayComparison", "src/app/ai/compare.js#comparePlays"]
     },
     {
+      "id": "what-if",
+      "prefLabel": "what-if",
+      "definition": "A play the player asks about after a play comparison, such as another ball first or a safety instead: simulated the same way and held against the recommended play, or the reason there is no such play.",
+      "related": ["play-comparison", "play-out"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#WhatIf", "src/app/ai/whatif.js#whatIf"]
+    },
+    {
       "id": "run-out",
       "prefLabel": "run-out",
       "definition": "Finishing the rack in the visit under way, from the table as it stands.",
