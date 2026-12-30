@@ -145,9 +145,9 @@ const railDistance = (g, L) => { const d = [g.x, L/2 - g.y, L - g.x, g.y]; retur
 
 /**
  * Where the camera stood, and the table's size.
- * @param {PhotoMarks} marks @param {Look} [look] @returns {Solved | Refusal}
+ * @param {PhotoMarks} marks @param {Look} [look] @param {boolean} [nine] the player says it is a 9 ft table, so its size is not measured @returns {Solved | Refusal}
  */
-export function solveCamera(marks, look) {
+export function solveCamera(marks, look, nine = false) {
   const { w } = marks, scale = 1920/Math.max(w, marks.h), mid = (/** @type {Px} */ p) => ({ x: p.x - w/2, y: p.y - marks.h/2 });
   if (look && (look.w !== w || look.h !== marks.h)) throw new Error('The marks and the picture are not the same size.');
   const real = (/** @type {Px} */ p) => Number.isFinite(p.x) && Number.isFinite(p.y);   // one mark that is no number would stop every fit
@@ -206,16 +206,31 @@ export function solveCamera(marks, look) {
   };
   // the same picture fits a table of any length, but only one with balls this wide
   let size = /** @type {'7ft' | '9ft'} */ ('9ft'), at = poseFor(LENGTHS[size]); if (!at) return 'fit';
-  const ratio = widthOf(at.pose);
+  const ratio = nine ? null : widthOf(at.pose);
   if (ratio != null && ratio > SMALLER) { size = '7ft'; at = poseFor(LENGTHS[size]); if (!at) return 'fit'; }
 
   const M = turn(at.pose), { pose } = at, inside = look ? sightsOn(LENGTHS[size], pose[8]).filter(X => { const p = see(pose, w, X, M); return Math.abs(p.x) < w/2 && Math.abs(p.y) < marks.h/2; }).length : sights.length;
   if (at.sights < 6 || at.sights < ENOUGH*inside || at.error > WORST_FIT) return 'fit';
-  return { pose, error: at.error, ratio, sights: at.sights, inside, size };
+  return { pose: facing(pose, w, LENGTHS[size]), error: at.error, ratio, sights: at.sights, inside, size };
+}
+
+/** A half turn of the table looks the same in the photo. Of the two poses, the one whose x runs right or up in the picture,
+ *  as it does on the table the layout is checked on, so that the two can be compared at a glance. @param {Pose} p @param {number} w @param {number} L @returns {Pose} */
+function facing(p, w, L) {
+  const M = turn(p), a = see(p, w, [0, L/4, 0], M), b = see(p, w, [L, L/4, 0], M); if (b.x - a.x >= b.y - a.y) return p;
+  const t = Math.hypot(p[0], p[1], p[2]), s = t ? Math.sin(t/2)/t : 0, [x, y, z, c] = [p[0]*s, p[1]*s, p[2]*s, Math.cos(t/2)];
+  // the turn as a quaternion, times a half turn about the table's upright axis
+  const v = [y, -x, c], n = Math.hypot(...v), k = n ? 2*Math.atan2(n, -z)/n : 0;
+  return [v[0]*k, v[1]*k, v[2]*k, ...M.map((r, i) => p[3 + i] + r[0]*L + r[1]*L/2), ...p.slice(6)];
 }
 
 /** The layout, in metres on a table of the solved size. @param {PhotoMarks} marks @param {Solved} at @returns {PhotoLayout} */
 export function layoutOf(marks, at) {
   const M = turn(at.pose);
   return { size: at.size, balls: marks.balls.map(b => ({ id: b.id, ...ground(at.pose, marks.w, { x: b.x - marks.w/2, y: b.y - marks.h/2 }, R, M), sure: b.sure })) };
+}
+
+/** Where a ball on the bed shows in the photo and how wide, px. @param {Pose} pose @param {{ w: number, h: number }} photo @param {Px} at in metres */
+export function placeIn(pose, { w, h }, at) {
+  const p = see(pose, w, [at.x, at.y, R]); return { x: p.x + w/2, y: p.y + h/2, d: 2*R*Math.exp(pose[6])*w/p.far };
 }

@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lookIn } from '../src/app/photosights.js';
-import { layoutOf, solveCamera } from '../src/app/photosolve.js';
+import { handlePhoto } from '../src/app/photo-worker.js';
+import { layoutOf, placeIn, solveCamera } from '../src/app/photosolve.js';
 import { seeded } from '../src/rng.js';
 
 /** @typedef {import('../src/contracts').PhotoMarks} PhotoMarks */
@@ -92,4 +93,22 @@ test('photosights: a sight the picture does not show is taken from the reader, a
   assert.equal(solveCamera(read, lookIn(g, [], seeded(1))), 'fit');
   const s = solveCamera(read, lookIn(g, read.sights, seeded(1))); assert.ok(typeof s === 'object', String(s)); assert.ok(worst(layoutOf(read, s), 2.54) < 0.1);
   assert.throws(() => solveCamera({ ...marks, w: w/2 }, lookIn(g, [], seeded(1))), /same size/);
+});
+
+test('photosolve: the table lies as the photo shows it, and a place on it shows where the photo has the ball', () => {
+  for (const [name, eye] of Object.entries(VIEWS)) for (const half of [false, true]) {
+    // the same camera from the other side of the table
+    const marks = photo(2.54, half ? [2.54 - eye[0], 1.27 - eye[1], eye[2]] : eye), s = solveCamera(marks); assert.ok(typeof s === 'object', `${name}: ${s}`);
+    const l = layoutOf(marks, s); assert.ok(worst(l, 2.54) < 0.05, name);
+    const left = placeIn(s.pose, marks, { x: 0, y: 0.6 }), right = placeIn(s.pose, marks, { x: 2.54, y: 0.6 }); assert.ok(right.x - left.x >= right.y - left.y, `${name}: x runs right or up`);
+    l.balls.forEach((b, i) => { const p = placeIn(s.pose, marks, b), m = marks.balls[i]; assert.ok(Math.hypot(p.x - m.x, p.y - m.y) < 0.5 && Math.abs(p.d/m.d - 1) < 0.02, `${name}: ball ${b.id}`); });
+  }
+});
+
+test('photo worker: a job gives the layout and the pose, a smaller table is told apart unless the player says 9 ft, and a broken job says so', () => {
+  const marks = photo(1.93, VIEWS['from a side'].map(v => v*1.93/2.54), 0, 0.055), gray = picture(marks).data;
+  const own = handlePhoto({ marks, gray, nine: false }); assert.ok('layout' in own); assert.equal(own.layout.size, '7ft');
+  const nine = handlePhoto({ marks, gray, nine: true }); assert.ok('layout' in nine); assert.equal(nine.layout.size, '9ft'); assert.ok(worst(nine.layout, 2.54) < 0.2, `${worst(nine.layout, 2.54)}`);
+  assert.deepEqual(handlePhoto({ marks: { ...marks, pockets: [] }, gray, nine: false }), { refused: 'pockets' });
+  assert.ok('error' in handlePhoto({ marks, gray: gray.subarray(1), nine: false }));
 });

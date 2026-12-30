@@ -23,7 +23,8 @@ App
 - `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call, lesson feedback, Show me examples and Undo after leaving lessons.
 - `record.test.js`: Player 1's record: what a shot adds, by opponent, undo and redo, two tabs, unreadable saves.
 - `photolayout.test.js`: the layout read from a photo: what is flagged and why, corrections that keep every ball resting and apart, swapped numbers, undo, and no confirmed layout while a ball needs a look.
-- `photosolve.test.js`: exact marks from four views on two table sizes give the balls' places; marks a little out, an invented sight and a missing pocket; the sights and the table's size found in a drawn picture; what is refused.
+- `photoread.test.js`: reading a photo with a stand-in for Claude: places back in the photo's own pixels, balls without a clear answer flagged, a far table looked at twice, and what each bad answer is called.
+- `photosolve.test.js`: exact marks from four views on two table sizes give the balls' places; marks a little out, an invented sight and a missing pocket; the sights and the table's size found in a drawn picture; what is refused; which way round the table lies; the photo worker's replies.
 - `savedgame.test.js`: the game kept between visits: what is saved and when, every game back exactly, and bad saves refused.
 - `controller.test.js`: the shot lifecycle without a DOM, the stale called ball, the cue rack.
 - `preview.test.js`: the aim preview ends where the shot ends.
