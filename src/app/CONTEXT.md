@@ -251,7 +251,10 @@
   again and names any number from elsewhere. Text written from an answer is not covered; whoever adds it must check its
   numbers against the answer.
 - The fixed layouts (`tests/compare-layouts.js`) got their answers before the comparison ran on them. Three answers were
-  wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs four of them, the tool all.
+  wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs six of them, the tool all.
+- A pot is picked from 30 play-outs (`PICK_POT`), not ten: over 200 play-outs each, the better run-out on three fixed layouts
+  finished 33 to 40% of racks, and ten often passed it over. With 30, seeds 1 and 2 match all 16 answers and seed 7, not used
+  for tuning, 15: "opponent on two fouls" got next shots over the hook, two plans the play-outs could not tell apart.
 - Over half the time of a stroke goes on cushion impacts (`resolveCushion`, 2000 steps each). Making that cheaper would change
   the physics, so play-outs are kept few instead.
 

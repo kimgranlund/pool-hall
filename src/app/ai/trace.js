@@ -29,8 +29,10 @@ export function traceFaults(layout, c, rows = Infinity) {
     if (!n || !same([r.hits, r.of], [n.hits, n.of])) out.push(`${r.batch} ${r.event}: says ${r.hits}/${r.of}, counted ${n ? `${n.hits}/${n.of}` : 'nothing'}`);
     out.push(...extra(r, `${r.batch} ${r.event}`, ['batch', 'event', 'hits', 'of']));
   }
+  const named = new Set(ratesIn([strategies, cautions]).map(r => r.batch));
   for (const [name, b] of Object.entries(batches)) {
-    out.push(...extra(b, name, ['stroke', 'visits', 'shifted', 'trials']));
+    if (!named.has(name)) out.push(`${name}: no rate counts it`);
+    out.push(...extra(b, name, ['stroke', 'visits', 'shifted', 'trials']), ...extra(b.stroke, `${name}.stroke`, ['place', 'phi', 'theta', 'a', 'b', 'V', 'ball', 'pocket']));
     b.trials.slice(0, rows).forEach((t, i) => { if (!same(playTrial(s, job(situation, b.stroke, t.seed, b.visits, b.shifted)), t)) out.push(`${name} row ${i}: plays out differently`); });
   }
   const rate = (/** @type {string} */ batch, /** @type {import('../../contracts').TrialEvent} */ event) => ({ batch, event, ...count(batches[batch].trials, event) });

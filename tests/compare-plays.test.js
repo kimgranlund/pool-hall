@@ -45,6 +45,8 @@ test('compare plays (control): a made-up number anywhere in an answer is caught'
     [/x win: says 62\/100, counted nothing/, c => { Object.assign(c, { winChance: fake }); }],
     [/situation.odds/, c => { Object.assign(c.situation, { odds: 0.62 }); }],
     [/final 0.odds/, c => { Object.assign(c.batches['final 0'], { odds: 0.62 }); }],
+    [/final 0.stroke.odds/, c => { Object.assign(c.batches['final 0'].stroke, { odds: 0.62 }); }],
+    [/madeUp: no rate counts it/, c => { c.batches.madeUp = { ...c.batches['final 0'], trials: [] }; }],
     [/run-out.odds/, c => { Object.assign(c.strategies[0], { odds: 0.62 }); }],
     [/win.percent/, c => { Object.assign(plan(c).win, { percent: 62 }); }],
     [/recommend something else/, c => { c.recommended = 'safety'; }],
