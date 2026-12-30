@@ -28,9 +28,9 @@ import { LEVELS, candidates, finalists, kindOf, noiseRows, steadied } from './pl
 /** The strokes tried: the pro search with fewer speeds and spins and more safeties, for a table that waits on one answer. */
 const BREADTH = { ...LEVELS.pro, lines: 8, speeds: [0.7, 1, 1.4], spins: /** @type {[number, number][]} */ ([[0, 0], [0, 0.45], [0, -0.45], [0.3, 0.1], [-0.3, 0.1]]), places: 3 };
 const SAFETIES = 120, SAFETIES_IN_HAND = 20;
-/** Strokes or play-outs per candidate to pick a strategy's stroke, and play-outs per plan for the rates in the answer (fresh ones: those that picked a stroke flatter it),
+/** Strokes or play-outs per candidate to pick a strategy's stroke (a pot gets more: ten often passed over the pot that finishes 40% of racks for one that finishes 30%), and play-outs per plan for the rates in the answer (fresh ones: those that picked a stroke flatter it),
  *  and how many more when the first ones leave the answer in doubt. */
-export const PICK = 10, FINAL = 40, MORE = 60;
+export const PICK = 10, PICK_POT = 30, FINAL = 40, MORE = 60;
 /** Layouts with the balls moved by the photo's error that each plan is tried on, and the share it must work on. */
 export const SHIFTS = 24, HOLDS = 0.75;
 /** A run-out is offered when it finishes at least this often, a hook when this share of replies are fouls (less when the opponent's next foul loses the rack), a safety when it leaves no shot this often. Chosen, not measured. */
@@ -105,7 +105,7 @@ const cueOf = (/** @type {AiState} */ s) => { const c = s.balls.find(b => b.id =
 export async function comparePlays(layout, q, runner, opt = {}) {
   const s = stateFor(layout, q), seed = opt.seed ?? 1, L = ledger(s, q, runner, seed);
   const list = await shortlist(s, q, runner, L, seed);
-  const tried = list.pots.length > 1 ? await Promise.all(list.pots.map((t, i) => L.run(`pick ${i}`, t, PICK))) : [];
+  const tried = list.pots.length > 1 ? await Promise.all(list.pots.map((t, i) => L.run(`pick ${i}`, t, PICK_POT))) : [];
   const top = (/** @type {(b: string) => number} */ score) => tried.length ? L.all[tried.reduce((a, b) => score(b) > score(a) ? b : a)].stroke : list.pots[0] ?? null;
   // a safety or hook that fails this often struck alone is dropped before the play-outs, which cost the most
   const strokeIn = (/** @type {Rate | null} */ r) => r && L.all[r.batch].stroke, stuck = !list.pots.length;   // with no pot the best safety is played whatever it leaves
