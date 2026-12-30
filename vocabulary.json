@@ -453,6 +453,15 @@
       "evidence": ["src/view/light.js#createLightPass", "src/view/scene.js#keyLight"]
     },
     {
+      "id": "sight",
+      "prefLabel": "sight",
+      "altLabel": ["diamond"],
+      "definition": "One of the 18 small marks inlaid in the top of a table's rails, evenly spaced, that players aim by.",
+      "scopeNote": "On the wood behind the cushion, not on its nose. Say diamond only where a player would, as in the lessons.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#PhotoMarks", "src/app/photosolve.js#sightsOn", "src/app/photosights.js#lookIn"]
+    },
+    {
       "id": "photo-layout",
       "prefLabel": "photo layout",
       "definition": "The balls on a real table as read from a photo of it: each ball's number, place and how sure the reading is.",

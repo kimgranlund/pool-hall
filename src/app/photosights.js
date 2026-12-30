@@ -1,7 +1,7 @@
 // Finds the sights in the picture itself: a reader misses many of them or puts them on the wrong mark, but a pose from
 // the pockets and noses says nearly where each must be, and there it is a small spot on a plain rail (src/app/CONTEXT.md).
 
-import { SIGHT, flat, see, sightsOn, turn } from './photosolve.js';
+import { RAIL_TOP, flat, see, sightsOn, turn } from './photosolve.js';
 
 /** @typedef {{ x: number, y: number }} Px */
 /** @typedef {{ data: Uint8Array | Uint8ClampedArray, w: number, h: number }} Gray  one byte a pixel */
@@ -10,15 +10,17 @@ import { SIGHT, flat, see, sightsOn, turn } from './photosolve.js';
 /** Half widths of the ring a spot must stand out from, m, along and across the rail. */
 const RING_A = 0.022, RING_B = 0.016;
 const STEP = 0.004;
+/** How many of 255 grey levels a spot must stand out by to count at all, and to count in full. Set on the test pictures. */
+const FAINT = 4.5, PLAIN = 37;
 /** How far behind the nose sights are looked for, m. */
 const NEAR = 0.035, FAR = 0.125;
 const DIRS = Array.from({ length: 8 }, (_, i) => [Math.cos(i*Math.PI/4), Math.sin(i*Math.PI/4)]);
 
-/** Brightness at a place between pixels, averaged over a few. @param {Gray} g @param {number} x @param {number} y */
+/** Brightness at a place between pixels: the mean over a 3 px box, slid to it. @param {Gray} g @param {number} x @param {number} y */
 function light(g, x, y) {
   const i = Math.floor(x), j = Math.floor(y); if (i < 1 || j < 1 || i > g.w - 3 || j > g.h - 3) return NaN;
   const u = x - i, v = y - j, d = g.data, k = j*g.w + i;
-  const row = (/** @type {number} */ o) => (1 - u)*d[o - 1] + (2 - u)*d[o] + (1 + u)*d[o + 1] + u*d[o + 2];   // a 3 px box, slid
+  const row = (/** @type {number} */ o) => (1 - u)*d[o - 1] + d[o] + d[o + 1] + u*d[o + 2];
   return ((1 - v)*row(k - g.w) + row(k) + row(k + g.w) + v*row(k + 2*g.w))/9;
 }
 
@@ -31,7 +33,7 @@ export function lookIn(gray, marked, rnd) {
   /** @type {import('./photosolve.js').Look['sights']} */
   const sights = (pose, L, reach) => {
     const M = turn(pose), off = pose[8];
-    const at = (/** @type {number} */ x, /** @type {number} */ y) => { const p = see(pose, w, [x, y, SIGHT], M); return { x: p.x + w/2, y: p.y + h/2 }; };
+    const at = (/** @type {number} */ x, /** @type {number} */ y) => { const p = see(pose, w, [x, y, RAIL_TOP], M); return { x: p.x + w/2, y: p.y + h/2 }; };
     const places = sightsOn(L, off).map(([x, y]) => at(x, y));
     /** @type {Spot[]} */ const spots = [];
     sightsOn(L, 0).forEach(([x0, y0], j) => {
@@ -42,15 +44,15 @@ export function lookIn(gray, marked, rnd) {
       for (let i = -n; i <= n; i++) for (let b = NEAR; b <= FAR; b += STEP) {
         const p = P(i*STEP, b); if (Math.hypot(p.x - places[j].x, p.y - places[j].y)*scale > reach*1.5) continue;
         const mid = light(gray, p.x, p.y); let up = Infinity;
-        for (const [u, v] of DIRS) { const q = P(i*STEP + u*RING_A, b + v*RING_B); up = Math.min(up, mid - light(gray, q.x, q.y)); if (!(up > 6)) break; }
-        if (up > 6) found.push({ a: i*STEP, b, s: Math.min(1, up/50) });
+        for (const [u, v] of DIRS) { const q = P(i*STEP + u*RING_A, b + v*RING_B); up = Math.min(up, mid - light(gray, q.x, q.y)); if (!(up > FAINT)) break; }
+        if (up > FAINT) found.push({ a: i*STEP, b, s: Math.min(1, up/PLAIN) });
       }
       found.sort((p, q) => q.s - p.s);
       /** @type {{ a: number, b: number, s: number }[]} */
       const kept = [];
       for (const f of found) if (kept.length < 4 && kept.every(k => Math.hypot(k.a - f.a, k.b - f.b) > 0.015)) kept.push(f);
       for (const f of kept) {   // the middle of the spot, weighed by how far each place around stands out
-        let t = 0, sa = 0, sb = 0; const base = f.s*25, top = light(gray, ...xy(P(f.a, f.b)));
+        let t = 0, sa = 0, sb = 0; const base = f.s*PLAIN/2, top = light(gray, ...xy(P(f.a, f.b)));
         for (let u = -0.012; u <= 0.0121; u += STEP) for (let v = -0.012; v <= 0.0121; v += STEP) { const g = Math.max(0, light(gray, ...xy(P(f.a + u, f.b + v))) - top + base); t += g; sa += g*u; sb += g*v; }
         spots.push({ ...P(f.a + (t ? sa/t : 0), f.b + (t ? sb/t : 0)), j, s: f.s });
       }
@@ -61,8 +63,8 @@ export function lookIn(gray, marked, rnd) {
   /** The width at which the brightness steps most, over the upper half of all the balls together: below are their shadows.
    *  @param {Px[]} balls @param {number[]} want */
   const width = (balls, want) => {
-    const px = (/** @type {number} */ x, /** @type {number} */ y) => gray.data[Math.round(y)*w + Math.round(x)] ?? 0;
-    let best = 1, top = -1;
+    const px = (/** @type {number} */ x, /** @type {number} */ y) => { const i = Math.round(x), j = Math.round(y); return i < 0 || j < 0 || i >= w || j >= h ? 0 : gray.data[j*w + i]; };
+    let best = null, top = 0.05;   // under a tenth of a clear edge there is nothing to measure
     for (let k = 0.8; k < 1.5; k += 0.02) {
       let sum = 0;
       balls.forEach((b, i) => {
@@ -74,7 +76,7 @@ export function lookIn(gray, marked, rnd) {
     }
     return best;
   };
-  return { sights, width };
+  return { w, h, sights, width };
 }
 /** @param {Px} p @returns {[number, number]} */
 const xy = p => [p.x, p.y];
@@ -85,7 +87,8 @@ function agree(spots, places, rnd, reach, slack) {
   /** @type {Spot[]} */ let best = []; let top = 0;
   const by = places.map((_, j) => spots.filter(s => s.j === j)), sets = [[0, 2, 4], [1, 3, 5], [6, 8, 10, 12, 14, 16], [7, 9, 11, 13, 15, 17]].map(js => js.filter(j => by[j].length)).filter(js => js.length);
   if (sets.flat().length < 5) return [];
-  const one = (/** @type {any[]} */ a) => a[Math.floor(rnd()*a.length)];
+  /** @template T @param {readonly T[]} a @returns {T} */
+  const one = a => a[Math.floor(rnd()*a.length)];
   for (let k = 0; k < 1500; k++) {
     const js = [...new Set(k % 2 && sets.length === 4 ? sets.map(one) : [0, 0, 0, 0].map(() => one(one(sets))))]; if (js.length < 4) continue;
     const pick = js.map(j => one(by[j])), H = flat(js.map(j => places[j]), pick); if (!H) continue;

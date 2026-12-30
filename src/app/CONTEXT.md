@@ -238,8 +238,9 @@
   rest placed the balls with a median error of 0.06 (broadcast) and 0.08 (renders) ball widths.
 - A pocket is marked at the rim of its hole, so it is placed at rail height. At cloth height the marks sat 24 px off, at rail height 7.
 - The sights' distance behind the nose is solved for: near 55 mm on bar tables and 90 mm on 9 ft ones.
-- The table's size comes from the balls' width in the picture. It tells 9 ft from smaller on all 20 solved pictures, but not 7 from 8 ft.
-  The limits in `photosolve.js` were set on those same pictures, so expect them to do somewhat worse on new ones.
+- The table's size comes from the balls' width in the picture. It tells 9 ft from smaller on all 20 solved pictures, but not 7 from 8 ft,
+  so any smaller table is called 7 ft. The limits in both files were set on those same pictures, so expect them to do somewhat
+  worse on new ones. The pictures are not in the repo (Pool Hall project files, `photo-reading/`, with the scoring scripts).
 
 - Play-outs (`src/app/ai/playahead.js`, Kim's photo advisor goal, 2026-12-30) answer for a person at a real table, so
   their odds must be that person's. `ERRORS` holds the stroke error by skill: `club` is the computer's, each level aims twice

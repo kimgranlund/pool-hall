@@ -10,19 +10,19 @@ import { seeded } from '../src/rng.js';
 
 const R = 0.028575, w = 1920, h = 1080;
 const BALLS = [[0, 0.3, 0.2], [1, 0.5, 0.5], [8, 0.75, 0.25], [9, 0.9, 0.85], [15, 0.12, 0.7]];
-/** Marks as a camera at `eye` (m) looking at the table's middle would give them. @param {number} L @param {number[]} eye @param {number} [slip] px @param {number} [off] @returns {PhotoMarks} */
-function photo(L, eye, slip = 0, off = 0.09, f = 1500) {
+/** Marks as a camera at `eye` (m) looking at the table's middle would give them. @param {number} L @param {number[]} eye @param {number} [slip] px @param {number} [off] @param {number} [bend] of the lens @returns {PhotoMarks} */
+function photo(L, eye, slip = 0, off = 0.09, bend = 0, f = 1500) {
   const W = L/2, rnd = seeded(5), at = [L/2, W/2, 0], sub = (/** @type {V} */ a, /** @type {V} */ b) => a.map((v, i) => v - b[i]);
   const dot = (/** @type {V} */ a, /** @type {V} */ b) => a.reduce((s, v, i) => s + v*b[i], 0);
   const cross = (/** @type {V} */ a, /** @type {V} */ b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]], unit = (/** @type {V} */ a) => a.map(v => v/Math.hypot(...a));
   const fwd = unit(sub(at, eye)), right = unit(cross(fwd, [0, 0, 1])), down = cross(fwd, right);
-  const px = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { const d = sub([x, y, z], eye), far = dot(d, fwd); return { x: w/2 + f*dot(d, right)/far + (rnd() - 0.5)*2*slip, y: h/2 + f*dot(d, down)/far + (rnd() - 0.5)*2*slip, far }; };
+  const px = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { const d = sub([x, y, z], eye), far = dot(d, fwd), u = dot(d, right)/far, v = dot(d, down)/far, k = f*(1 + bend*(u*u + v*v)); return { x: w/2 + k*u + (rnd() - 0.5)*2*slip, y: h/2 + k*v + (rnd() - 0.5)*2*slip, far }; };
   const sights = [], nose = [];
   for (const i of [1, 2, 3]) sights.push(px(-off, W*i/4, 0.0405), px(L + off, W*i/4, 0.0405));
   for (const i of [1, 2, 3, 5, 6, 7]) sights.push(px(L*i/8, -off, 0.0405), px(L*i/8, W + off, 0.0405));
   for (const u of [0.3, 0.7]) nose.push(px(L*u, 0, 0.0363), px(L*u, W, 0.0363), px(0, W*u, 0.0363), px(L, W*u, 0.0363));
   const pockets = /** @type {['corner' | 'side', number, number][]} */ ([['corner', -0.03, -0.03], ['corner', -0.03, W + 0.03], ['corner', L + 0.03, W + 0.03], ['corner', L + 0.03, -0.03], ['side', L/2, -0.055], ['side', L/2, W + 0.055]])
-    .map(([kind, x, y]) => ({ kind, ...px(x, y, 0) }));
+    .map(([kind, x, y]) => ({ kind, ...px(x, y, 0.0405) }));
   return { w, h, pockets, sights, nose, balls: BALLS.map(([id, u, v]) => { const p = px(u*L, v*W, R); return { id, x: p.x, y: p.y, d: 2*R*f/p.far, sure: 0.9 }; }) };
 }
 /** The worst ball's error in ball widths; a photo cannot say which end is the head, so either end may be x = 0.
@@ -47,7 +47,19 @@ test('photosolve: marks a few pixels out, two sights invented and a pocket missi
   const s = solveCamera(marks); assert.ok(typeof s === 'object', String(s)); assert.ok(worst(layoutOf(marks, s), 2.54) < 0.5);
 });
 
-test('photosolve: too few pockets, or marks that fit no table, are refused', () => {
+test('photosolve: a bent lens is straightened, and four pockets are enough', () => {
+  for (const bend of [-0.12, 0.12]) { const m = photo(2.54, VIEWS['from a side'], 0, 0.09, bend), s = solveCamera(m); assert.ok(typeof s === 'object', String(s)); assert.ok(worst(layoutOf(m, s), 2.54) < 0.1, `bend ${bend}`); }
+  for (const gone of [[0, 1], [4, 5], [2, 4]]) { const m = photo(2.54, VIEWS['from a corner']); m.pockets = m.pockets.filter((_, i) => !gone.includes(i)); const s = solveCamera(m); assert.ok(typeof s === 'object', `without ${gone}: ${s}`); assert.ok(worst(layoutOf(m, s), 2.54) < 0.05, `without ${gone}`); }
+});
+
+test('photosolve: marks that are no numbers are left out, a ball without a place or no ball at all is refused, and an unmeasured size says so', () => {
+  const m = photo(2.54, VIEWS['from an end']); m.nose.push({ x: NaN, y: 3 }); m.pockets.push({ kind: 'side', x: 4, y: NaN }); for (const b of m.balls) b.d = 0;
+  const s = solveCamera(m); assert.ok(typeof s === 'object', String(s)); assert.ok(worst(layoutOf(m, s), 2.54) < 0.05); assert.equal(s.ratio, null);
+  assert.equal(solveCamera({ ...m, balls: [] }), 'balls'); assert.equal(solveCamera({ ...m, balls: [{ ...m.balls[0], x: NaN }] }), 'balls');
+});
+
+test('photosolve: too few pockets, marks that fit no table, and sights of which only half agree are refused', () => {
+  const half = photo(2.54, VIEWS['from an end']); half.sights = half.sights.map((p, i) => i % 2 ? { x: p.x + 45, y: p.y + 60 } : p); assert.equal(solveCamera(half), 'fit');
   const few = photo(2.54, VIEWS['from an end']); few.pockets.length = 3; assert.equal(solveCamera(few), 'pockets');
   const rnd = seeded(9), none = photo(2.54, VIEWS['from an end']); none.sights = none.sights.map(() => ({ x: rnd()*w, y: rnd()*h })); assert.equal(solveCamera(none), 'fit');
 });
@@ -73,4 +85,11 @@ test('photosights: with no sight marked and the pockets some pixels out, the pic
 test('photosights: a picture with nothing where the sights should be is refused, not guessed', () => {
   const marks = photo(2.54, VIEWS['from an end'], 4), blank = { data: new Uint8Array(w*h).fill(60), w, h };
   assert.equal(solveCamera({ ...marks, sights: [] }, lookIn(blank, [], seeded(1))), 'fit');
+});
+
+test('photosights: a sight the picture does not show is taken from the reader, and a picture of another size is an error', () => {
+  const marks = photo(2.54, VIEWS['from an end']), shown = { ...marks, sights: marks.sights.slice(0, 8) }, g = picture(shown), read = { ...marks, sights: marks.sights.slice(8) };
+  assert.equal(solveCamera(read, lookIn(g, [], seeded(1))), 'fit');
+  const s = solveCamera(read, lookIn(g, read.sights, seeded(1))); assert.ok(typeof s === 'object', String(s)); assert.ok(worst(layoutOf(read, s), 2.54) < 0.1);
+  assert.throws(() => solveCamera({ ...marks, w: w/2 }, lookIn(g, [], seeded(1))), /same size/);
 });
