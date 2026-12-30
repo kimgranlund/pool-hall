@@ -28,8 +28,7 @@ Benches and comparisons
 Rendering
 - `perf-break.js`: frame cost of a break under phone emulation, per CSS variant: `node tools/perf-break.js base,cv 3`.
 - `perf-paints.js`: which elements repaint during a break.
-- `social-preview.js`: draws `social-preview.png`, the link preview: the speed-gram run of white and the eight ball colours, the lock-up and the line; needs the network for the fonts.
-- `thumbnail.js`: draws `thumbnail.jpg`, the picture on the claude.ai profile and artifact gallery: the game's own table posed close up, `break` (the one in use) or `nine`: `node tools/thumbnail.js out.jpg nine`.
+- `social-preview.js`: draws `social-preview.png`, the link preview and claude.ai thumbnail: the speed-gram run of white and the eight ball colours, the lock-up and the line; needs the network for the fonts.
 - `style-diff.js`: computed styles and screenshots of two checkouts, view by view: `node tools/style-diff.js <before> <after>`.
 
 Sound
