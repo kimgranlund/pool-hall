@@ -88,6 +88,7 @@ test('page below the game: between the racks of a match, its score, opponent and
 
 test('page below the game: a pick keeps the computer opponent after a reload, before Settings has been opened', () => run(async (page, url) => {
   await openTable(page, url);
+  await frame(page);   // the save compares frames: with none drawn between, strong to person to strong reads as no change
   await page.evaluate(() => { const p = document.querySelector('#p2'); p.value = 'strong'; p.dispatchEvent(new Event('change', { bubbles: true })); });
   // choosing the opponent saves the game; no shot, or the computer would take its turn while the page is read
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('poolhall.game') ?? 'null')?.level === 'strong');
