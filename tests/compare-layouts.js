@@ -1,12 +1,12 @@
-// Fixed layouts for the photo advisor's comparison of plays, each with the strategy a good player would pick.
-// The answers were written and committed before the comparison existed; when the engine disagrees, fix the engine or
-// say in the pull request why the answer was wrong, and keep the old one in `first`. Never edit one quietly.
+// Fixed layouts for the play comparison (src/app/ai/compare.js), each with the strategy a good player would pick.
+// The answers were written before the comparison ran on them; when it disagrees, fix the engine, or say in `why`
+// what the answer missed and keep the old one in `first`. Never edit one quietly.
 //
 // run-out: play to finish the rack this visit. hook: hide the cue ball and win ball in hand. safety: leave nothing and
 // wait. next-shots: pot what is there, with no real hope of finishing this visit.
 
 /**
- * @typedef {{ name: string, why: string, expect: 'run-out' | 'safety' | 'hook' | 'next-shots', game: 'eight' | 'nine',
+ * @typedef {{ name: string, why: string, expect: 'run-out' | 'safety' | 'hook' | 'next-shots', first?: 'hook', game: 'eight' | 'nine',
  *   skill: 'club' | 'strong' | 'pro', inHand?: boolean, group?: 'solids' | 'stripes', fouls?: [number, number], balls: [number, number, number][] }} CompareLayout
  */
 
@@ -33,12 +33,26 @@ export const LAYOUTS = [
     game: 'nine', skill: 'club', balls: [[0, 0.75, 0.5], [1, 0.32, 0.25], [2, 1.9, 0.62], [3, 1.2, 1.15], [4, 2.3, 0.2], [5, 0.9, 0.95], [6, 1.62, 0.33], [7, 2.42, 0.8], [8, 0.2, 0.9], [9, 1.7, 0.8]] },
   { name: 'open solid, solids clustered', expect: 'next-shots', why: 'the 1 is there to be made, but the 2, 3 and 4 are tied up',
     game: 'eight', group: 'solids', skill: 'club', balls: [[0, 0.75, 0.5], [1, 0.32, 0.25], [2, 1.90, 0.60], [3, 1.96, 0.60], [4, 1.93, 0.655], [10, 1.99, 0.655], [12, 1.87, 0.655], [6, 1.1, 1.0], [8, 2.3, 0.3], [9, 1.3, 0.4], [11, 0.5, 1.15], [13, 2.35, 1.1]] },
-  { name: 'wall beside the 1', expect: 'hook', why: 'no pot on the 1; stop the cue ball behind four balls and send the 1 to the other end',
+  { name: 'wall beside the 1', expect: 'next-shots', first: 'hook', why: 'written as a hook because the 1 has no pot; missed that the 5 sits by the side pocket with the 1 lined up on it, an easy combination',
     game: 'nine', skill: 'strong', balls: [[0, 1.5, 0.25], [1, 1.5, 0.5], [3, 1.4, 0.36], [4, 1.4, 0.42], [6, 1.4, 0.48], [8, 1.4, 0.54], [5, 1.338, 1.161], [7, 2.276, 1.124], [9, 0.4, 0.3], [2, 2.2, 0.3]] },
-  { name: 'opponent on two fouls', expect: 'hook', why: 'a third foul loses the rack, so a hook beats a makeable 1 with eight balls to follow',
+  // written after the first run, before its own: the wall again, meant to have no ball the 1 can pot
+  { name: 'wall, long combination', expect: 'next-shots', first: 'hook', why: 'written as a hook with no combination on the 1; the 1 into the 7 goes to the far corner, made about three times in four from this close',
+    game: 'nine', skill: 'strong', balls: [[0, 1.5, 0.25], [1, 1.5, 0.5], [3, 1.4, 0.36], [4, 1.4, 0.42], [6, 1.4, 0.48], [8, 1.4, 0.54], [5, 1.43, 0.60], [7, 1.60, 0.62], [9, 0.4, 0.3], [2, 1.6, 0.36]] },
+  { name: 'two fouls and a 1-9', expect: 'run-out', first: 'hook', why: 'written as a hook because a third foul loses; missed that the 1 goes into the 9 for the rack, and leaves the cue ball hidden when it does not',
     game: 'nine', skill: 'strong', fouls: [0, 2], balls: [[0, 1.0, 1.0], [1, 1.0, 0.75], [3, 1.1, 0.90], [4, 1.1, 0.84], [6, 1.1, 0.78], [8, 1.1, 0.72], [2, 0.3, 0.9], [5, 0.36, 0.93], [7, 2.0, 1.1], [9, 0.5, 0.2]] },
+  // written after the second run, before their own; the geometry was checked first: no pot or combination on the 1 (rail), only the plain pot (two fouls)
+  { name: '1 on the rail, wall in front', expect: 'hook', why: 'no pot on the 1; roll it down the rail behind five balls and leave the cue ball on this side of them',
+    game: 'nine', skill: 'strong', balls: [[0, 0.30, 0.66], [1, 0.03, 0.635], [3, 0.10, 0.40], [4, 0.16, 0.40], [6, 0.22, 0.40], [8, 0.28, 0.40], [5, 0.34, 0.40], [2, 2.0, 0.3], [7, 2.1, 0.9], [9, 1.5, 0.7]] },
+  { name: 'opponent on two fouls', expect: 'hook', why: 'a third foul loses the rack, so a hook beats a makeable 1 with eight balls to follow',
+    game: 'nine', skill: 'strong', fouls: [0, 2], balls: [[0, 1.0, 1.0], [1, 1.0, 0.75], [3, 1.1, 0.90], [4, 1.1, 0.84], [6, 1.1, 0.78], [8, 1.1, 0.72], [2, 0.3, 0.9], [5, 0.36, 0.93], [7, 2.0, 1.1], [9, 2.2, 0.9]] },
   { name: '8 on the short rail', expect: 'safety', why: 'the 8 is stuck on the middle of the rail with no pot and nothing to hide behind',
     game: 'nine', skill: 'strong', balls: [[0, 0.5, 0.66], [8, 0.03, 0.635], [9, 2.3, 0.35]] },
   { name: 'last solid on the long rail', expect: 'safety', why: 'the 3 is on the rail square to the cue ball, no pot, and too few balls to hide behind',
     game: 'eight', group: 'solids', skill: 'strong', balls: [[0, 0.9, 0.6], [3, 0.9, 0.03], [8, 2.0, 0.7], [12, 2.2, 1.24]] },
 ];
+
+/** A fixed layout as the comparison takes it. @param {CompareLayout} l @returns {{ layout: import('../src/contracts').CheckedLayout, situation: import('../src/contracts').PlaySituation }} */
+export const asked = l => ({
+  layout: { checked: true, size: '9ft', balls: l.balls.map(([id, x, y]) => ({ id, x, y })) },
+  situation: { game: l.game, group: l.group ?? null, inHand: !!l.inHand, fouls: l.fouls ?? [0, 0], skill: l.skill, opponent: null },
+});
