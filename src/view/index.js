@@ -10,6 +10,7 @@ import { adviceText, installIcons, renderBoard, renderElevation, renderPotted, r
 import { createTrays } from './tray.js';
 import { callLessonHint, createOnboardingView } from './onboarding.js';
 import { renderRecord } from './record.js';
+import { createLayoutView } from './photolayout.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -382,6 +383,8 @@ export function createView(els) {
     },
     /** Player 1's record page, drawn on demand. */
     renderRecord,
+    /** The photo layout check's table and panel, in the same finish as the game's. */
+    layout: createLayoutView(() => opts),
     /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap (and letting go of every cap), the setup pick. */
     onboarding: {
       callLessonHint,

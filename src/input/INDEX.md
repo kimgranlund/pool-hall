@@ -15,6 +15,7 @@ folder disagree.
 - `daily.js`: the table of the day's buttons: play or continue it from Settings, and share the result.
 - `sound.js`: the sound controls: the first gesture wakes the audio, the Sound, Volume and pool hall ambience controls, the mute key, the `poolhall.sound` record.
 - `settings.js`: the settings dialog's four tabs (Play, Equipment, Aim & view, Controls): arrow keys between them, the last one kept for the next visit.
+- `photolayout.js`: the photo layout check's input: drag, nudge, relabel, add, remove, undo and confirm in its dialog.
 - `record.js`: opens and closes Player 1's record and picks the opponent it shows.
 - `finish.js`: the rails, castings and ball set in Settings, and the `poolhall.finish` record that keeps them.
 - `lessons.js`: the first-run lessons' hints, built from `bindings.js`: each lesson's callout rows and the lit key strip's caps, for a desk, a keyboard alone or a touch screen.

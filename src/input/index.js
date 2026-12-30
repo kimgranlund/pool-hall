@@ -17,6 +17,7 @@ import { bindOnboarding } from './onboarding.js';
 import { bindPage } from './page.js';
 import { bindAdvice } from './advice.js';
 export { bindSound } from './sound.js';
+export { bindLayout } from './photolayout.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('../view/index.js').View} InputView */

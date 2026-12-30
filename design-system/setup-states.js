@@ -239,4 +239,15 @@ const view = [
   setting('ctl', 'settings-keys', 'Key bindings', '#keyhelp', 'The keyboard list comes from the same bindings as the game shortcuts and lesson hints.')
 ];
 
-export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view];
+/** The #photo link opens the example layout. @param {boolean} pick */
+const photo = (pick, id, label, target, note) => ({ group: 'Photo layout', id, label, target, note, async run({ doc, wait, click }) {
+  doc.defaultView.location.hash = '#photo';
+  await wait('#layoutcheck[open] .ball');
+  if (pick) click('#layoutconfirm');
+} });
+const photos = [
+  photo(false, 'photo-check', 'Balls to check', '#layoutadd', 'An example stands in for a photo. Dashed rings mark the balls the reading left in doubt. The match behind waits.'),
+  photo(true, 'photo-pick', 'Ball picked', '#layoutnumbers', 'Drag the ball, or pick its number. It’s right is off while two balls share a number.')
+];
+
+export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view, ...photos];
