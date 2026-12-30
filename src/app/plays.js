@@ -154,6 +154,11 @@ export function createPlays({ runner, size, changed = () => {} }) {
     },
     /** Look at another strategy. @param {StrategyKey} k */
     show(k) { if (ready) ready = { ...ready, shown: k }; },
+    /** The plan shown, with the table it was worked out on, to play it; null while there is none. @returns {{ s: AiState, plan: PlayPlan } | null} */
+    chosen() {
+      const r = phase === 'ready' ? ready : null, on = r?.comparison.strategies.find(x => x.strategy === r.shown);
+      return layout && r && on?.on ? { s: stateFor(layout, r.comparison.situation), plan: on.plan } : null;
+    },
     /** @returns {PlaysModel | null} */
     model: () => layout && { layout, games: games(), answers: applied(), needs: needs(), cueMissing: cueMissing(), phase, played, ready: phase === 'ready' ? ready : null },
   };

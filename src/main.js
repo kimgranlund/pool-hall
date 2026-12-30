@@ -22,6 +22,7 @@ import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { createPlays } from './app/plays.js';
+import { createPhotoTable } from './app/phototable.js';
 import { silence } from './app/sound.js';
 import { createAudio } from './audio/index.js';
 
@@ -37,11 +38,12 @@ const replay = createReplay();
 // every shot of this visit, to copy from Settings and pass on for review
 const log = createGameLog();
 const preview = createPreview({ spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/preview-worker.js', import.meta.url), { type: 'module' })) : null });
+const spawnSim = () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null;
 const sim = workerSim({ onShot: t => {
-  const pockets = c.model().pockets; replay.record({ ...t, pockets });
+  const pockets = game.model().pockets; replay.record({ ...t, pockets });
   const cue = t.balls.find(b => b.id === 0);
   try { if (cue) log.attachLink([cue.x, cue.y], `${LIVE}#${encodeShot(t, pockets)}`); } catch (e) { console.warn('game log link:', e); }
-}, spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/sim-worker.js', import.meta.url), { type: 'module' })) : null });
+}, spawn: spawnSim });
 // the profile (experience points, cue unlocks, the cue racks) is saved on this device; a frame that refuses storage keeps it for this visit
 const storage = (() => { try { return window.localStorage; } catch { return null; } })();
 // read before the profile is made: a profile saved on an earlier visit means a player from before the onboarding existed
@@ -60,11 +62,13 @@ const onboarding = createOnboarding({ storage });
 const daily = createDaily({ storage, url: LIVE });
 // the game in progress, put back when the page opens again
 const savedGame = createSavedGame({ storage });
-const c = createController({ game: 'nine', sim, progress: scored, onboarding, daily, loadouts: progress.loadouts() ?? undefined,
+const game = createController({ game: 'nine', sim, progress: scored, onboarding, daily, loadouts: progress.loadouts() ?? undefined,
   onSettled: s => {
     const computer = s.seat === 1 && ai.level() != null, p = computer ? ai.lastPlan() : null;
     log.add(s, { by: computer ? `computer (${ai.level()})` : s.before.players[s.seat].name, plan: p ? { shot: p.tag.shot, p: p.tag.p, value: Math.round(p.value*1000)/1000 } : null });
   } });
+// `game` is the match; `c` is the table that is out, the match's or the photo's while a suggested shot is played on it
+const photoTable = createPhotoTable(game, { makeSim: () => workerSim({ spawn: spawnSim }) }), c = photoTable.controller;
 const view = createView({ table: tableEl, wrap, trays: document.getElementById('trays'), score: document.getElementById('scoreline') });
 // the first-run flow opens by itself on a first visit, never on a shot link, a day link or a #play link (spec, Entry), and never
 // under automation (navigator.webdriver): the browser tests and tools open a fresh page each time, and the onboarding
@@ -83,7 +87,7 @@ const sendPhoto = bindPhotoSend({
   claude: claudeOn(/** @type {any} */ (window).claude), read: readPhoto,
   solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
   opening: () => ai.drop(),   // the frames stop, but a shot it is already working out would still be played
-  done: ({ layout, pose, marks, picture: p }) => photo.open(createLayoutCheck(layout), LAYOUT_BED, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) }),
+  done: ({ layout, pose, marks, picture: p }) => openPhoto(createLayoutCheck(layout), { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) }),
 });
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
@@ -95,10 +99,27 @@ const pool = () => aiPool ??= createPool({
   size: Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)),
   spawn: () => typeof Worker === 'function' ? /** @type {any} */ (new Worker(new URL('./app/ai-worker.js', import.meta.url), { type: 'module' })) : null,
 });
-const ai = createDriver(c, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
+const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
 // the plays screen, over the photo check: a confirmed layout's plays compared on the same workers. A pool with no worker runs one lot here
 const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => playsPage.draw() });
-const playsPage = bindPlays(view.plays, plays, LAYOUT_BED);
+const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
+  play() {
+    const p = plays.chosen(); if (!p) return;
+    playsPage.close(); replay.stop(); view.clearTrace();
+    photoTable.play(p.s, p.plan); view.plays.bar(photoTable.state()); document.getElementById('photoshoot')?.focus();
+  },
+  shoot() { if (photoTable.state()?.set) c.fire(); else { photoTable.reset(); view.clearTrace(); } },
+  others() { if (!checking) return; openPhoto(...checking); void plays.compare(); playsPage.open(); },   // the same question, so its answer is still there
+  leave() { photoTable.leave(); view.clearTrace(); },
+});
+/** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[2]]} Opened */
+/** The photo's layout as last opened, to come back to its plays. @type {Opened | null} */ let checking = null;
+/** Check a photo's balls. The match is put back first, and waits behind. @param {Opened} opened */
+function openPhoto(...opened) {
+  photoTable.leave(); view.plays.bar(null); view.clearTrace();
+  ai.drop();   // the frames stop, but a shot it is already working out would still be played
+  checking = opened; photo.open(opened[0], LAYOUT_BED, opened[1]);
+}
 // Ask a pro: the same search, on the same workers, for a seat a person plays
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });
 
@@ -117,9 +138,11 @@ const frame = (/** @type {number} */ dt) => {
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   openDay();   // before the first watch, so a day link only looked at leaves the saved game alone
-  savedGame.watch(c.model(), ai.level(), c.snapshot);
+  const away = photoTable.state();   // the match waits while a suggested shot is played
+  view.plays.bar(away);
+  if (!away) savedGame.watch(game.model(), ai.level(), game.snapshot);
   const shown = replay.frame(c.model(), dt);
-  if (!shown) { ai.tick(); advisor.tick(); preview.update(c, performance.now()); }   // they wait while a replay plays
+  if (!shown) { if (!away) ai.tick(); advisor.tick(); preview.update(c, performance.now()); }   // they wait while a replay plays
   const model = shown ?? { ...c.model(), preview: preview.paths(), advice: advisor.state() };
   view.render(model, GAMES[c.model().match.game], replay.example()?.power ?? c.power());
   if (refusal && model.mode !== 'run') { view.status(refusal); refusal = ''; }   // after the referee's message, which it replaces
@@ -129,7 +152,7 @@ const frame = (/** @type {number} */ dt) => {
 
 /** @type {Hot | undefined} */
 const hot = /** @type {any} */ (window).claude?.hot;
-hot?.snapshot?.(() => ({ v: 4, snap: c.snapshot(), ai: ai.level(), cues: c.model().loadouts }));   // the cues are a setting, not in the undo snapshot
+hot?.snapshot?.(() => ({ v: 4, snap: game.snapshot(), ai: ai.level(), cues: game.model().loadouts }));   // the cues are a setting, not in the undo snapshot
 
 /** @param {unknown} data */
 function start(data) {
@@ -155,8 +178,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 const openHash = () => {
   if (location.hash === '#photo') {
     window.history.replaceState(null, '', location.pathname + location.search);
-    ai.drop();   // the frames stop, but a shot it is already working out would still be played
-    photo.open(createLayoutCheck(EXAMPLE_LAYOUT), LAYOUT_BED);
+    openPhoto(createLayoutCheck(EXAMPLE_LAYOUT));
     return;
   }
   if (location.hash.startsWith('#day-')) {
@@ -175,10 +197,10 @@ openHash(); addEventListener('hashchange', openHash);
 // test hook: read-only access for the browser tests
 /** @type {any} */ (window).__pool = { controller: c, sim: () => sim.kind(), audio: { state: audio.state },
   preview: { setLength: preview.setLength, length: preview.length, kind: preview.kind, current: preview.current, paths: () => replay.state().active ? null : preview.paths() },
-  replay: { count: replay.count, code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
+  replay: { count: () => photoTable.state() ? 0 : replay.count(), code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
   advice: () => advisor.state(),
-  photo: photo.model, plays: plays.model, daily: daily.state, record: record.read, progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
+  photo: photo.model, plays: plays.model, match: game.snapshot, photoTable: { state: photoTable.state, play: photoTable.play }, daily: daily.state, record: record.read, progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
   onboarding: { state: onboarding.state, missed: onboarding.missed, open: onboarding.open, view: view.onboarding },
   toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y),
   log: { shots: log.shots, text: () => log.text({ at: new Date().toISOString(), players: c.model().match.players.map((p, i) => i === 1 && ai.level() != null ? `computer (${ai.level()})` : p.name) }) } };

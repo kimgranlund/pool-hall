@@ -274,6 +274,13 @@
   leaves only the lots under way, and the computer player gets its workers back within a second or so. The answer is the same as with whole batches
   and takes as long. In Chromium on a 4-core cloud machine (three workers) four fixed layouts took 16 to 30 s; no phone was timed.
   It asks for the player about to shoot only, and plays the opponent at the same level. Fouls in a row are asked in 9-ball alone.
+- A suggested shot is played on a second controller (`phototable.js`), not by saving and restoring the match's: the match is
+  never touched, so its undo steps, half-played shot, points, record and saved copy need no list of things to put back. The page
+  holds one `controller` whose commands go to the table that is out; `main.js` uses `game` where only the match will do (the
+  computer player, saving, the game log). Equipment set and games started while the photo's table is out go to the match.
+- Both seats there hold `pl-house`, the cue whose build is `DEFAULT_PARAMS`', since the plans are worked out with it. With the
+  player's own cue the same stroke would not go where the plan drew it. No points, results, replays or log entries come from it.
+- After the first shot the rack goes on by the rules with a person in both seats. The computer player does not take the other one.
 - Over half the time of a stroke goes on cushion impacts (`resolveCushion`, 2000 steps each). Making that cheaper would change
   the physics, so play-outs are kept few instead.
 

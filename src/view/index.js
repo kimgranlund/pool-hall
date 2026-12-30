@@ -160,7 +160,8 @@ export function createView(els) {
   const scrub = /** @type {HTMLInputElement | null} */ (document.querySelector('#scrub'));   // enabled during a replay
   /** @type {{ w: number, h: number } | null} */ let replayBox = null;
   let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };
-  const bleeding = () => bleedFlag && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
+  // a shot played from a photo has a bar over the table, so it keeps the standard layout
+  const bleeding = () => bleedFlag && !game?.hasAttribute('data-photo') && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
     && vp.w > 0 && vp.w <= PHONE_COLUMN && vp.h/vp.w >= BLEED_ASPECT;
   // in full bleed a size change waits while a pointer is down (iOS collapsing its toolbar mid-drag must not rebuild the table
   // under the finger). Pointers by id, forgotten when the window loses focus or is hidden, so a lost pointerup (a context

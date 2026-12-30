@@ -41,6 +41,13 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <button id="pullbtn" hidden class="ui-button" data-variant="secondary"><i class="load" aria-hidden="true"></i><span class="label">Pull to shoot</span></button>
 <p id="taphint" class="ui-callout" data-variant="tip" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
+<!-- a suggested shot being played on the table read from a photo (src/app/phototable.js) -->
+<div id="photobar" role="group" aria-label="Table from your photo" hidden>
+ <b id="photoname"></b>
+ <button type="button" id="photoshoot" class="ui-button" data-variant="primary">Shoot</button>
+ <button type="button" id="photoplays" class="ui-button" data-variant="secondary">Other plays</button>
+ <button type="button" id="photoleave" class="ui-button" data-variant="secondary">Back to match</button>
+</div>
 <aside class="left" aria-label="About">
  <a class="writeup-link ui-link" data-variant="block" href="#writeup">How to play ↓</a>
 </aside>

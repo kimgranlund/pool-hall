@@ -152,7 +152,7 @@ function bindShotToggle() {
     if (bleed) btn.setAttribute('aria-expanded', String(game.dataset.face === 'open'));
     else btn.setAttribute('aria-pressed', String(open()));
   };
-  new MutationObserver(sync).observe(game, { attributes:true, attributeFilter:['data-bleed','data-face','data-controls'] });
+  new MutationObserver(sync).observe(game, { attributes:true, attributeFilter:['data-bleed','data-face','data-controls','data-shot'] });
   btn.addEventListener('click', () => { game.dataset.shot = open() ? 'closed' : 'open'; sync(); });
   touchQuery?.addEventListener('change', sync);
   sync();

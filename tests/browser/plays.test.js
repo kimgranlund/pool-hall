@@ -69,6 +69,7 @@ test('plays: questions, stop, answer; every number on the page is counted from i
     assert.equal(unsourced({ ...at, words: at.words + ' about 62%' }, layout, ready).length, 1);
     for (const lie of [{ text: '61.5%' }, { batch: 'made up' }]) assert.equal(unsourced({ ...at, values: at.values.map((v, i) => i === rate ? { ...v, ...lie } : v) }, layout, ready).length, 1);
     // back to the balls: a change there is a new question
+    await page.click('#playsback'); assert.equal(await page.evaluate(() => window.__pool.plays().phase), 'asking');   // first to the answers
     await page.click('#playsback'); assert.ok(await page.isVisible('#layoutcheck')); assert.equal(await page.innerText('#layoutconfirm'), 'See the plays');
     await page.click('#layoutconfirm'); assert.equal(await page.evaluate(() => window.__pool.plays().phase), 'asking');
     await page.click('#playsgo'); await phase(page, 'ready'); assert.equal(await page.evaluate(() => window.__pool.plays().ready.comparison.recommended), 'run-out');

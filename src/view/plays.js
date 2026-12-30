@@ -78,8 +78,20 @@ export function createPlaysView(finish) {
     para(footText([...says.rows.map(x => x.rate), ...(says.best ? c.cautions.map(w => w.rate) : [])]), 'note');
   }
 
+  /** The bar as last drawn. */ let barred = '';
+  /** Whether the match had its shot controls out, while a photo's table on an upright phone has put them away. @type {{ shot: string | undefined } | null} */ let own = null;
+
   return {
     use: still.use,
+    /** The bar over the table while a suggested shot is played; null puts it away. @param {import('../app/phototable.js').PhotoShot | null} p */
+    bar(p) {
+      const key = p ? p.strategy + p.set : ''; if (key === barred) return; barred = key;
+      const game = $('.game'), was = game.hasAttribute('data-photo'); game.toggleAttribute('data-photo', !!p);
+      if (p && !was && matchMedia('(orientation:portrait) and (max-width:900px)').matches) { own = { shot: game.dataset.shot }; game.dataset.shot = 'closed'; }
+      if (!p && own) { if (own.shot == null) delete game.dataset.shot; else game.dataset.shot = own.shot; own = null; }
+      $('#photobar').hidden = !p; if (!p) return;
+      $('#photoname').textContent = NAME[p.strategy]; $('#photoshoot').textContent = p.set ? 'Shoot' : 'Reset shot';
+    },
     /** @param {PlaysModel} m */
     render(m) {
       const { phase, answers: a } = m;
@@ -93,8 +105,9 @@ export function createPlaysView(finish) {
       const said = { playsgame: a.game, playsgroup: a.group, playsskill: a.skill, playshand: a.inHand ? 'yes' : 'no', playsmine: String(a.fouls[0]), playstheirs: String(a.fouls[1]) };
       for (const [name, v] of Object.entries(said)) for (const r of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll(`#plays input[name=${name}]`))) r.checked = r.value === v;
       const go = /** @type {HTMLButtonElement} */ ($('#playsgo'));
-      text('#playsgo', { asking: 'Compare the plays', working: 'Stop', ready: 'Change answers', failed: 'Change answers' }[phase]);
-      go.disabled = phase === 'asking' && (!m.games.length || m.needs.length > 0);
+      text('#playsgo', { asking: 'Compare the plays', working: 'Stop', ready: 'Play this shot', failed: 'Change answers' }[phase]);
+      text('#playsback', phase === 'ready' ? 'Change answers' : 'Back to the balls');
+      go.disabled = m.ready ? !m.ready.shots[m.ready.shown] : phase === 'asking' && (!m.games.length || m.needs.length > 0);
       const key = m.ready ? JSON.stringify([m.ready.comparison.situation, m.layout, m.ready.shown, still.rotated()]) : '';
       if (key !== written) { written = key; if (m.ready) writeAnswer(m.ready); }
     },
