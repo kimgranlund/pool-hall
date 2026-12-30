@@ -23,6 +23,7 @@ folder disagree.
 - `photolayout.js`: the layout read from a photo while the player checks it: which balls need a look and why, moving, relabelling, adding and removing them, undo, and the confirmed `CheckedLayout`.
 - `photoread.js`: asks Claude about a photo in two or three looks (places, a closer look when the table is far off, names) and makes `PhotoMarks` of the answers.
 - `photo-worker.js`: the photo worker's entry: solves one photo's marks away from the page's own thread.
+- `plays.js`: the plays screen's session: what a confirmed layout leaves to ask, the play comparison run in small lots so it can be counted and stopped, and each plan's first shot worked out for drawing.
 - `photosolve.js`: from marks in a photo (pockets, sights, noses, balls, in pixels) to the camera, the table's size and each ball's place, or why not.
 - `photosights.js`: what the solver measures in the picture itself: the sights near where a pose puts them, and how wide the balls are.
 - `onboarding.js`: the first-run onboarding: the lesson the player is on, the lessons passed, misses on this step (hint and Show me example after three), where the page opens (welcome, resume or nothing), and the `poolhall.onboarding` record.
