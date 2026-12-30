@@ -13,6 +13,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The plays screen's words (`playtext.js`) are lists of parts: plain words, which never hold a digit, and values taken whole
   from the comparison, so no number reaches the page without its source beside it (`data-from`, `data-batch`, `data-event`).
   `tests/browser/plays.test.js` counts each one again. A new sentence passes its rate as a part, never as text.
+  Claude's replies in the chat arrive as the same parts (`src/app/playfacts.js`), and each lists its figures with what they count.
 - The view imports no other layer at runtime, only types (`tests/boundaries.test.js`). Everything it shows arrives in
   the `Model`; if something is missing, the controller adds it.
 - The view writes text, attributes and styles only; input owns every event handler.

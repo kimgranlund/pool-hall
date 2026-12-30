@@ -42,6 +42,7 @@ App
 - `playahead.test.js`: play-outs: the same from a seed on any thread, better players make more, and a stroke is aimed again when its ball moves.
 - `compare-plays.test.js`: the play comparison: four fixed layouts against answers written beforehand, and every number traced to a simulation, with made-up ones caught.
 - `whatif.test.js`: a play the player asks about after the comparison: simulated as asked, refused with a reason, its numbers proved.
+- `playchat.test.js`: the chat about the plays: a made-up number is caught however it is written, unsimulated plays are simulated first, and what fails is not shown.
 - `compare-plays-pots.test.js`: the play comparison on two slower layouts, one a hook and one next shots.
 - `compare-layouts.js`: the fixed layouts and their written answers; `node tools/compare-plays.js` runs them all.
 - `ai.test.js`: the computer player's geometry, search and driver.

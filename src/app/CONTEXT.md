@@ -270,6 +270,15 @@
   "close" when that rule would keep whichever of the two came first.
   A plan the comparison already had for that ball competes too, or a what-if could look worse only because its own search
   missed the better stroke. Asking for what is already recommended runs nothing. It took 4 to 17 s in Node with three workers on a 4-core cloud machine.
+- In the chat about the plays (`playchat.js`, `playfacts.js`) Claude never writes a number. It names a fact (`{hook.replyFoul}`) and the page puts the
+  value in, so a figure cannot be made up, only misnamed. `checkWords` refuses digits, numbers in letters, unknown facts and words
+  for a chance with no figure in their sentence; a refused reply is sent back once and then not shown. What the check cannot see is a
+  true figure in a wrong sentence, or a wrong claim with no number in it, so each reply keeps its figures with what they count (`Figure`)
+  for the page to list under it.
+- A question that puts forward a ball, pocket, spin or speed nothing simulated covers is not answered in words until it has been simulated,
+  whatever Claude replies (`unplayed`), and no reply may name a ball that no simulated play touches. The question is matched on English
+  wording, so another phrasing or language relies on the prompt alone.
+- A plan's facts are the rates that mean something for it (`RATES`): "you make this shot" of a safety would be a true count under a false name.
 - The fixed layouts (`tests/compare-layouts.js`) got their answers before the comparison ran on them. Three answers were
   wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs six of them, the tool all.
 - A pot is picked from 30 play-outs (`PICK_POT`), not ten: over 200 play-outs each, the better run-out on three fixed layouts

@@ -269,10 +269,14 @@ const playsState = (id, label, target, note, { nine = false, wait: go = false } 
   if (nine) click('#playsgame [value=nine]');
   if (go) { click('#playsgroup [value=solids]'); click('#playsskill [value=club]'); click('#playsgo'); }
 } });
+const ask = playsState('plays-ask', 'Questions', '#playsgroup', 'Only what the table cannot show is asked. Compare waits for the balls and the level.');
 const plays = [
-  playsState('plays-ask', 'Questions', '#playsgroup', 'Only what the table cannot show is asked. Compare waits for the balls and the level.'),
+  ask,
   playsState('plays-fouls', 'Questions in 9-ball', '#playsmine', 'The game is asked when the table fits both. Fouls in a row count in 9-ball alone.', { nine: true }),
-  playsState('plays-wait', 'Comparing', '#playsgo', 'The strokes simulated so far count up. Stop goes back to the questions with the answers kept.', { wait: true })
+  playsState('plays-wait', 'Comparing', '#playsgo', 'The strokes simulated so far count up. Stop goes back to the questions with the answers kept.', { wait: true }),
+  { ...ask, id: 'plays-chat', label: 'Asking about the plays', target: '#playschat', note: 'Under an answer, where the page can ask Claude. This guide shows it without one, so a question gets no reply here.', async run(at) {
+    await ask.run(at); at.doc.querySelector('#plays').dataset.phase = 'ready'; at.doc.querySelector('#playschat').hidden = false; at.doc.querySelector('#playschat').scrollIntoView();
+  } }
 ];
 
 export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view, ...photos, ...plays];

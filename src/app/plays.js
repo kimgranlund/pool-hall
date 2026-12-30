@@ -5,6 +5,7 @@ import { aimQuery, centreBallSpeed } from '../physics/index.js';
 import { comparePlays } from './ai/compare.js';
 import { playOut } from './ai/evaluate.js';
 import { stateFor } from './ai/situation.js';
+import { whatIf } from './ai/whatif.js';
 import { previewPaths } from './preview.js';
 
 /** @typedef {import('../contracts').CheckedLayout} CheckedLayout */
@@ -27,11 +28,12 @@ import { previewPaths } from './preview.js';
  *   next: { ball: number | null, pocket: number | null, from: Spot, ghost: Spot, way: Spot[] }[], ends: { id: number, x: number, y: number }[],
  *   reply: { ball: number | null, pocket: number | null, cushion: boolean } | null }} ShownShot
  */
-/** @typedef {{ comparison: PlayComparison, shots: Partial<Record<StrategyKey, ShownShot>>, shown: StrategyKey }} Ready */
+/** A play the player asked about, simulated; shot: null when there is no such play. @typedef {{ key: string, result: import('../contracts').WhatIf, shot: ShownShot | null }} Tried */
+/** tried: the what-ifs so far; shown: a strategy, or one of those by its key. @typedef {{ comparison: PlayComparison, shots: Partial<Record<StrategyKey, ShownShot>>, tried: readonly Tried[], shown: string }} Ready */
 /**
- * What the page draws. games: those this layout can be; needs: what is still to be said. played: strokes simulated so far.
+ * What the page draws. games: those this layout can be; needs: what is still to be said. now: the plan on show, null for one that is not on. played: strokes simulated so far.
  * @typedef {{ layout: CheckedLayout, games: ('eight' | 'nine')[], answers: Answers, needs: ('game' | 'group' | 'skill')[], cueMissing: boolean,
- *   phase: 'asking' | 'working' | 'ready' | 'failed', played: number, ready: Ready | null }} PlaysModel
+ *   phase: 'asking' | 'working' | 'ready' | 'failed', played: number, ready: Ready | null, now: { plan: PlayPlan, shot: ShownShot } | null }} PlaysModel
  */
 
 /** Most of the player's shots drawn after the first. */
@@ -73,6 +75,13 @@ export function inLots(runner, size, done) {
     /** @type {Runner} */ runner: { evalBatch: (s, tasks) => split(tasks, t => runner.evalBatch(s, t)), trialBatch: (s, jobs) => split(jobs, j => runner.trialBatch(s, j)) },
     stop() { stopped = true; pump(); },
   };
+}
+
+/** The plan shown and its shot, a strategy's or a what-if's; null for one that is not on. @param {Ready} r @returns {{ plan: PlayPlan, shot: ShownShot } | null} */
+function shownPlan(r) {
+  const t = r.tried.find(x => x.key === r.shown); if (t) return t.result.on && t.shot ? { plan: t.result.plan, shot: t.shot } : null;
+  const s = r.comparison.strategies.find(x => x.strategy === r.shown), shot = s && r.shots[s.strategy];
+  return s?.on && shot ? { plan: s.plan, shot } : null;
 }
 
 /** A plan's first shot and what follows it, struck exactly from the layout. @param {AiState} s @param {PlayPlan} plan @returns {ShownShot} */
@@ -143,7 +152,7 @@ export function createPlays({ runner, size, changed = () => {} }) {
       try {
         const comparison = await comparePlays(l, q, mine.runner), s = stateFor(l, q);
         if (run !== mine) return false;
-        ready = { comparison, shown: comparison.recommended, shots: Object.fromEntries(comparison.strategies.flatMap(r => r.on ? [[r.strategy, shownShot(s, r.plan)]] : [])) };
+        ready = { comparison, tried: [], shown: comparison.recommended, shots: Object.fromEntries(comparison.strategies.flatMap(r => r.on ? [[r.strategy, shownShot(s, r.plan)]] : [])) };
         about = key; phase = 'ready';
       } catch (e) {
         if (run !== mine) return false;   // stopped, or another one has started
@@ -152,15 +161,36 @@ export function createPlays({ runner, size, changed = () => {} }) {
       run = null; changed();
       return phase === 'ready';
     },
-    /** Look at another strategy. @param {StrategyKey} k */
+    /**
+     * Simulate a play the player asks about and keep it with the answer. Gives its key, or null when the answer it follows is gone.
+     * @param {import('../contracts').WhatIfAsk} ask @param {AbortSignal} signal stops it: it then fails
+     */
+    async whatIf(ask, signal) {
+      const l = layout, r = ready; if (!l || !r || phase !== 'ready') return null;
+      const had = r.tried.find(t => JSON.stringify(t.result.ask) === JSON.stringify(ask)); if (had) return had.key;
+      const mine = inLots(runner, Math.max(1, size()), () => {}), key = `what-if-${r.tried.length + 1}`, halt = () => mine.stop();
+      signal.addEventListener('abort', halt);
+      try {
+        const result = await whatIf(l, r.comparison, ask, mine.runner, { name: key }); signal.throwIfAborted();
+        if (ready?.comparison !== r.comparison) return null;
+        ready = { ...ready, tried: [...ready.tried, { key, result, shot: result.on ? shownShot(stateFor(l, r.comparison.situation), result.plan) : null }] };
+        return key;
+      } finally { signal.removeEventListener('abort', halt); }
+    },
+    /** What the chat may speak of. @param {(i: number) => string} pocket a pocket's name as the page shows it @returns {import('./playfacts.js').Known | null} */
+    known(pocket) {
+      const r = phase === 'ready' ? ready : null; if (!layout || !r) return null;
+      return { layout, comparison: r.comparison, launch: Object.fromEntries(Object.entries(r.shots).map(([k, s]) => [k, s.launch])), tried: r.tried.map(t => ({ key: t.key, result: t.result, launch: t.shot?.launch ?? null })), pocket };
+    },
+    /** Look at another strategy, or a what-if by its key. @param {string} k */
     show(k) { if (ready) ready = { ...ready, shown: k }; },
     /** The plan shown, with the table it was worked out on, to play it; null while there is none. @returns {{ s: AiState, plan: PlayPlan } | null} */
     chosen() {
-      const r = phase === 'ready' ? ready : null, on = r?.comparison.strategies.find(x => x.strategy === r.shown);
-      return layout && r && on?.on ? { s: stateFor(layout, r.comparison.situation), plan: on.plan } : null;
+      const r = phase === 'ready' ? ready : null, on = r && shownPlan(r);
+      return layout && r && on ? { s: stateFor(layout, r.comparison.situation), plan: on.plan } : null;
     },
     /** @returns {PlaysModel | null} */
-    model: () => layout && { layout, games: games(), answers: applied(), needs: needs(), cueMissing: cueMissing(), phase, played, ready: phase === 'ready' ? ready : null },
+    model: () => layout && { layout, games: games(), answers: applied(), needs: needs(), cueMissing: cueMissing(), phase, played, ready: phase === 'ready' ? ready : null, now: phase === 'ready' && ready ? shownPlan(ready) : null },
   };
 }
 /** @typedef {ReturnType<typeof createPlays>} Plays */

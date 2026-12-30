@@ -608,7 +608,19 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 #playsplan ul{margin:0;padding-inline-start:var(--group-gap);display:grid;gap:var(--seg-pad)}
 #playsplan dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--seg-pad) var(--row-pad)}
 #playsplan dd{margin:0;text-align:end}
-#playsplan .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
+/* the chat under the plan, where the page can ask Claude */
+#playschat:not([hidden]){display:grid;gap:var(--row-pad)}
+#plays:not([data-phase=ready]) #playschat{display:none}
+#playschatlog{display:grid;gap:var(--row-pad)}
+#playschatlog:empty,#playschatlog:not(:empty)+#playschatstart{display:none}
+.playsaid{display:grid;gap:var(--seg-pad);justify-items:start;overflow-wrap:anywhere}
+.playsaid[data-who=you]{justify-self:end;max-width:90%;padding:var(--caption-gap) var(--row-pad);border-radius:var(--radius-s);background:var(--face)}
+.playsaid dl{margin:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--row-pad);font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
+.playsaid dd{margin:0;text-align:end}
+#playschatstart{display:flex;flex-wrap:wrap;gap:var(--caption-gap)}
+#plays #playschat .ui-button{padding-inline:var(--row-pad)}
+#playschatform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--caption-gap)}
+:is(#playsplan,#playschat) .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 #plays .layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* a suggested shot played on the photo's table: its bar takes a row above the table, and what belongs to the match (settings,
    replay, share, restart, the result card, a lesson) is put away */

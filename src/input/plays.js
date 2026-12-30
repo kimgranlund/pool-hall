@@ -4,10 +4,11 @@
 /** @typedef {import('../app/plays.js').Plays} Plays */
 
 /** @param {import('../view/plays.js').PlaysView} view @param {Plays} plays @param {import('../view/stilltable.js').Bed} bed the table the layout lies on
- * @param {{ play: () => void, shoot: () => void, others: () => void, leave: () => void }} on play: put the plan shown on the photo's table; then the bar there: shoot (or set the shot up again), the other plays, back to the match */
-export function bindPlays(view, plays, bed, on) {
+ * @param {{ play: () => void, shoot: () => void, others: () => void, leave: () => void }} on play: put the plan shown on the photo's table; then the bar there: shoot (or set the shot up again), the other plays, back to the match
+ * @param {{ chat: import('../app/playchat.js').PlayChat, can: Promise<unknown> }} talk can: whether this page can ask Claude; without it there is no chat */
+export function bindPlays(view, plays, bed, on, { chat, can }) {
   const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('#plays')), body = /** @type {HTMLElement} */ (dlg.querySelector('.playsbody'));
-  const draw = () => { const m = plays.model(); if (m && dlg.open) view.render(m); };
+  const draw = () => { const m = plays.model(); if (m && dlg.open) { view.render(m); view.chat(chat.model(), m); } };
   /** What each question's choice says. @type {Record<string, (v: any) => Parameters<Plays['answer']>[0]>} */
   const said = {
     playsgame: game => ({ game }), playsgroup: group => ({ group }), playsskill: skill => ({ skill }), playshand: v => ({ inHand: v === 'yes' }),
@@ -24,9 +25,19 @@ export function bindPlays(view, plays, bed, on) {
     const k = /** @type {HTMLElement} */ (e.target).closest('button')?.dataset.strategy;
     if (k) { plays.show(/** @type {import('../contracts').StrategyKey} */ (k)); draw(); }
   });
-  document.querySelector('#playsback')?.addEventListener('click', () => { if (plays.model()?.phase !== 'ready') { dlg.close(); return; } plays.ask(); body.scrollTop = 0; draw(); });
+  document.querySelector('#playsback')?.addEventListener('click', () => { if (plays.model()?.phase !== 'ready') { dlg.close(); return; } chat.stop(); plays.ask(); body.scrollTop = 0; draw(); });
+  const box = /** @type {HTMLInputElement} */ (document.querySelector('#playschatbox')), section = /** @type {HTMLElement} */ (document.querySelector('#playschat'));
+  void can.then(c => { section.hidden = !c; });
+  document.querySelector('#playschatform')?.addEventListener('submit', e => {
+    e.preventDefault(); if (chat.model().phase !== 'idle') { chat.stop(); return; }
+    if (box.value.trim()) { const q = box.value; box.value = ''; void chat.say(q); }
+  });
+  section.addEventListener('click', e => {
+    const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (!b || b.id === 'playschatgo') return;
+    if (b.dataset.show) { plays.show(b.dataset.show); body.scrollTop = 0; draw(); body.focus(); } else { box.focus(); void chat.say(b.textContent ?? ''); }
+  });
   for (const [id, act] of Object.entries({ photoshoot: on.shoot, photoplays: on.others, photoleave: on.leave })) document.getElementById(id)?.addEventListener('click', act);
-  dlg.addEventListener('close', () => plays.ask());
+  dlg.addEventListener('close', () => { chat.stop(); plays.ask(); });
   new ResizeObserver(draw).observe(/** @type {HTMLElement} */ (document.querySelector('#playsstage')));
   return { draw, /** Down to the table: this screen and the layout check under it. */ close() { for (const d of [dlg, dlg.ownerDocument.querySelector('#layoutcheck')]) /** @type {HTMLDialogElement} */ (d).close(); }, open() { view.use(bed); if (!dlg.open) dlg.showModal(); body.scrollTop = 0; draw(); } };
 }
