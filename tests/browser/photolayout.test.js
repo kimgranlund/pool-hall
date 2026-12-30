@@ -77,8 +77,9 @@ test('photo layout: a match is the same after opening, using and closing it, wit
     await page.waitForFunction(() => window.__pool.controller.model().mode === 'aim' && window.__pool.replay.count() === 1);
     // the computer's turn: it does not play while the check is open, and does once it closes
     await page.evaluate(() => { const c = window.__pool.controller, s = c.snapshot(); Object.assign(s.match, { turn: 1, choice: null, winner: null, inHand: 'none' }); c.restore(s); });
-    await page.evaluate(() => { window.__pool.ai.setLevel('club'); location.hash = '#photo'; });
-    await page.waitForSelector('#layoutcheck[open] .ball');
+    // it is already thinking when the check opens, so the shot it finds must be dropped too
+    await page.evaluate(() => window.__pool.ai.setLevel('club')); await page.waitForFunction(() => window.__pool.ai.thinking());
+    await open(page);
     const waiting = await match(page); await page.waitForTimeout(2500);
     assert.equal(await use(), waiting, 'the computer waited, and nothing was saved over the match');
     await page.waitForFunction(() => window.__pool.controller.model().mode === 'run', null, { timeout: 20000 });

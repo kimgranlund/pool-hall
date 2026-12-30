@@ -143,6 +143,7 @@ hot?.ready ? hot.ready(start) : start(hot?.data ?? null);
 const openHash = () => {
   if (location.hash === '#photo') {
     window.history.replaceState(null, '', location.pathname + location.search);
+    ai.drop();   // the frames stop, but a shot it is already working out would still be played
     photo.open(createLayoutCheck(EXAMPLE_LAYOUT), LAYOUT_BED);
     return;
   }
