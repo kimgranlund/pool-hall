@@ -523,6 +523,16 @@ export interface PhotoBall { id: number; x: number; y: number; sure: number; }
 /** What reading a photo of a table gives, before a person has looked at it (app/photolayout.js). A reader that cannot
  *  place the table well (its sights fit badly) refuses the photo: no ball's `sure` can say that all of them are off. */
 export interface PhotoLayout { size: TableSize; balls: PhotoBall[]; }
+/** What a reader marked in a photo, all in the photo's own pixels from its top left corner: the pockets' openings, the
+ *  sights (the marks on the rails), points on the cushions' noses, and each ball's middle and width (0 when not given).
+ *  Which sight or rail each mark is, the reader does not say: app/photosolve.js works it out. */
+export interface PhotoMarks {
+  w: number; h: number;
+  pockets: { kind: 'corner' | 'side'; x: number; y: number }[];
+  sights: { x: number; y: number }[];
+  nose: { x: number; y: number }[];
+  balls: { id: number; x: number; y: number; d: number; sure: number }[];
+}
 /** A layout a person has checked and confirmed: each id once, no two balls overlapping, every ball resting on the
  *  slate with regulation pockets. Which end is the head is still open, so ask before anything uses the head string.
  *  Advice takes this and never a PhotoLayout. Without id 0 the cue ball is in hand. */

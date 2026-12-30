@@ -230,6 +230,17 @@
   inside a cushion or its neighbour. That is above the reading's own error, 0.17 of a width at the 90th percentile on
   14 broadcast photos (truth worked out with the same camera model; phone photos were not tested). Anything further, a low confidence (`SURE`, chosen, not measured) or a number used twice is
   flagged, and `confirm` refuses until each is looked at. A ball that loses its number to another is flagged too.
+- `photosolve.js` never lets the reader say which sight or rail a mark is, or how long the table is. It names the
+  pockets every way they could go, poses the camera from the pockets and noses alone, and only then looks for sights.
+- `photosights.js` finds the sights in the picture, because the reader is bad at them. In 32 readings through a claude.ai page
+  (2026-12-30) balls were marked about 1 px out on a 1920 px wide picture, but half the sights were missing or on the wrong mark. With
+  the reader's sights alone 8 of 22 pictures were refused; with these, 2 (one far off, one half covered by a caption), and the
+  rest placed the balls with a median error of 0.06 (broadcast) and 0.08 (renders) ball widths.
+- A pocket is marked at the rim of its hole, so it is placed at rail height. At cloth height the marks sat 24 px off, at rail height 7.
+- The sights' distance behind the nose is solved for: near 55 mm on bar tables and 90 mm on 9 ft ones.
+- The table's size comes from the balls' width in the picture. It tells 9 ft from smaller on all 20 solved pictures, but not 7 from 8 ft,
+  so any smaller table is called 7 ft. The limits in both files were set on those same pictures, so expect them to do somewhat
+  worse on new ones. The pictures are not in the repo (Pool Hall project files, `photo-reading/`, with the scoring scripts).
 
 - Play-outs (`src/app/ai/playahead.js`, Kim's photo advisor goal, 2026-12-30) answer for a person at a real table, so
   their odds must be that person's. `ERRORS` holds the stroke error by skill: `club` is the computer's, each level aims twice
