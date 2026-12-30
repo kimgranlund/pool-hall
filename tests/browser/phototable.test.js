@@ -34,8 +34,8 @@ test('photo table: play a suggestion, reset, try another, and the match in progr
     await pool(page, p => { p.ai.setLevel(null); p.controller.setPower(0.9); p.controller.fire(); }); await rests(page); await page.waitForTimeout(100);
     const before = await match(page), counts = await pool(page, p => JSON.stringify([p.progress.profile(), p.record(), p.replay.count(), p.log.shots().length]));
     await advise(page);
-    assert.equal(await page.innerText('#playsplay'), 'Play this shot');
-    await page.click('#playsplay');
+    assert.equal(await page.innerText('#playsgo'), 'Play this shot');
+    await page.click('#playsgo');
     assert.ok(!await page.isVisible('#plays') && !await page.isVisible('#layoutcheck') && await page.isVisible('#photobar'));
     assert.equal(await page.innerText('#photoname'), 'Run-out');
     assert.deepEqual(await pool(page, p => p.model().balls.map(b => b.id)), [0, 9]);
@@ -48,10 +48,10 @@ test('photo table: play a suggestion, reset, try another, and the match in progr
     assert.equal(await match(page), before);
     // another: the answer is still there, without comparing again
     await page.click('#photoplays'); assert.equal(await page.getAttribute('#plays', 'data-phase'), 'ready');
-    assert.equal(await pool(page, p => p.photoTable()), null, 'the match is back while the plays are read');
+    assert.equal(await pool(page, p => p.photoTable.state()), null, 'the match is back while the plays are read');
     const other = await pool(page, p => p.plays().ready.comparison.strategies.find(s => s.on && s.strategy !== p.plays().ready.shown)?.strategy);
-    assert.ok(other); await page.click(`[data-strategy=${other}]`); await page.click('#playsplay');
-    assert.equal((await pool(page, p => p.photoTable())).strategy, other);
+    assert.ok(other); await page.click(`[data-strategy=${other}]`); await page.click('#playsgo');
+    assert.equal((await pool(page, p => p.photoTable.state())).strategy, other);
     await page.keyboard.press('Space');   // the bar's button has the focus
     await page.waitForFunction(() => window.__pool.model().mode === 'run'); await rests(page);
     await page.click('#photoleave');
@@ -63,9 +63,9 @@ test('photo table: play a suggestion, reset, try another, and the match in progr
     assert.ok(await pool(page, p => p.controller.undo() && p.controller.redo()), 'its undo steps too'); assert.equal(await match(page).then(s => JSON.parse(s)[0].balls.length), JSON.parse(before)[0].balls.length);
     // balls rolling in the match wait, and closing the page in the middle of a photo shot brings the match back
     await pool(page, p => { p.controller.setPower(0.5); p.controller.fire(); }); await page.waitForTimeout(200);
-    await advise(page); await page.click('#playsplay'); await page.click('#photoshoot'); await rests(page); await page.click('#photoleave');
+    await advise(page); await page.click('#playsgo'); await page.click('#photoshoot'); await rests(page); await page.click('#photoleave');
     assert.equal(await pool(page, p => p.model().mode), 'run', 'the match shot goes on'); await rests(page); await page.waitForTimeout(100);
-    const now = await match(page); await advise(page); await page.click('#playsplay'); await page.click('#photoshoot');
+    const now = await match(page); await advise(page); await page.click('#playsgo'); await page.click('#photoshoot');
     await page.reload(); await page.waitForFunction(() => window.__pool?.match());
     assert.deepEqual(JSON.parse((await match(page)))[0], JSON.parse(now)[0]); assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
@@ -76,7 +76,7 @@ test('photo table: on phones the bar, the whole table and the stroke controls ar
   try {
     await Promise.all([[320, 568], [428, 746], [844, 390]].map(async ([width, height]) => {
       const { page } = await open(browser, srv.url, { viewport: { width, height }, hasTouch: true, isMobile: true });
-      await advise(page); await page.click('#playsplay'); await page.waitForTimeout(200);
+      await advise(page); await page.click('#playsgo'); await page.waitForTimeout(200);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}.png` });
       const off = await page.evaluate(() => [...document.querySelectorAll('#table, #photobar button')].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(e => e.id));
       assert.deepEqual(off, [], `${width} x ${height}`);

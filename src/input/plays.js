@@ -15,15 +15,17 @@ export function bindPlays(view, plays, bed, on) {
   };
   dlg.addEventListener('change', e => { const r = /** @type {HTMLInputElement} */ (e.target); if (said[r.name]) { plays.answer(said[r.name](r.value)); draw(); } });
   document.querySelector('#playsgo')?.addEventListener('click', () => {
-    if (plays.model()?.phase === 'asking') void plays.compare().then(() => { body.scrollTop = 0; draw(); }); else plays.ask();
+    const phase = plays.model()?.phase;
+    if (phase === 'ready') { on.play(); return; }
+    if (phase === 'asking') void plays.compare().then(() => { body.scrollTop = 0; draw(); }); else plays.ask();
     body.scrollTop = 0; draw();
   });
   document.querySelector('#playsstrategies')?.addEventListener('click', e => {
     const k = /** @type {HTMLElement} */ (e.target).closest('button')?.dataset.strategy;
     if (k) { plays.show(/** @type {import('../contracts').StrategyKey} */ (k)); draw(); }
   });
-  document.querySelector('#playsback')?.addEventListener('click', () => dlg.close());
-  for (const [id, act] of Object.entries({ playsplay: on.play, photoshoot: on.shoot, photoplays: on.others, photoleave: on.leave })) document.getElementById(id)?.addEventListener('click', act);
+  document.querySelector('#playsback')?.addEventListener('click', () => { if (plays.model()?.phase !== 'ready') { dlg.close(); return; } plays.ask(); body.scrollTop = 0; draw(); });
+  for (const [id, act] of Object.entries({ photoshoot: on.shoot, photoplays: on.others, photoleave: on.leave })) document.getElementById(id)?.addEventListener('click', act);
   dlg.addEventListener('close', () => plays.ask());
   new ResizeObserver(draw).observe(/** @type {HTMLElement} */ (document.querySelector('#playsstage')));
   return { draw, /** Down to the table: this screen and the layout check under it. */ close() { for (const d of [dlg, dlg.ownerDocument.querySelector('#layoutcheck')]) /** @type {HTMLDialogElement} */ (d).close(); }, open() { view.use(bed); if (!dlg.open) dlg.showModal(); body.scrollTop = 0; draw(); } };

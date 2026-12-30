@@ -149,7 +149,10 @@ export const components = [
     ['Your fouls', '#playsmine', 'plays-fouls'],
     ['Their fouls', '#playstheirs', 'plays-fouls'],
     ['Back to the balls', '#playsback', 'plays-ask plays-wait'],
-    ['Compare, stop or change', '#playsgo', 'plays-ask plays-wait']
+    ['Compare, stop or play', '#playsgo', 'plays-ask plays-wait'],
+    ['Shoot or reset', '#photoshoot', 'plays-shot', '#photobar'],
+    ['Other plays', '#photoplays', 'plays-shot', '#photobar'],
+    ['Back to match', '#photoleave', 'plays-shot', '#photobar']
   ]],
   ['Aim and stroke', [
     ['Table', '#table', 'aim-straight aim-cut aim-clean aim-preview-off aim-preview-short aim-preview-full aim-fine'],
@@ -228,7 +231,7 @@ export const componentIndex = {
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result',
     'Ball numbers', 'Move picked ball', 'Approve ball', 'Remove ball', 'Add a ball', 'Start over', 'Close photo layout',
-    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or change'
+    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play'
   ],
   Callout: ['Lesson callout', 'Tap hint'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
@@ -275,7 +278,7 @@ note(['Record dialog','Open your record','Back from the record','Record opponent
   'Open the record from Play and pick an opponent to narrow it. Back returns to the same tab. A table with no results is hidden, and one sentence says so.');
 note(['Photo table','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
   'The main button steps through the balls in doubt and confirms only when none are left. On a phone the picked ball’s tools take the place of the table’s.');
-note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or change'],
+note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or play','Shoot or reset','Other plays','Back to match'],
   'Ask only what the table cannot show. The main button compares, stops, then returns to the questions. The answer takes too long to show here: open the game with #photo to see it.');
 note(['Table of the day', 'Play the day', 'Share from Settings', 'Share result', 'Day result to copy', 'Result to copy'],
   'Share is the main action once the table is cleared. Use the phone’s share sheet, then the clipboard, then a selected field to copy by hand.');

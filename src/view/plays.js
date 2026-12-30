@@ -105,10 +105,9 @@ export function createPlaysView(finish) {
       const said = { playsgame: a.game, playsgroup: a.group, playsskill: a.skill, playshand: a.inHand ? 'yes' : 'no', playsmine: String(a.fouls[0]), playstheirs: String(a.fouls[1]) };
       for (const [name, v] of Object.entries(said)) for (const r of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll(`#plays input[name=${name}]`))) r.checked = r.value === v;
       const go = /** @type {HTMLButtonElement} */ ($('#playsgo'));
-      text('#playsgo', { asking: 'Compare the plays', working: 'Stop', ready: 'Change answers', failed: 'Change answers' }[phase]);
-      go.dataset.variant = phase === 'ready' ? 'secondary' : 'primary';
-      $('#playsplay').hidden = !m.ready?.shots[m.ready.shown];
-      go.disabled = phase === 'asking' && (!m.games.length || m.needs.length > 0);
+      text('#playsgo', { asking: 'Compare the plays', working: 'Stop', ready: 'Play this shot', failed: 'Change answers' }[phase]);
+      text('#playsback', phase === 'ready' ? 'Change answers' : 'Back to the balls');
+      go.disabled = m.ready ? !m.ready.shots[m.ready.shown] : phase === 'asking' && (!m.games.length || m.needs.length > 0);
       const key = m.ready ? JSON.stringify([m.ready.comparison.situation, m.layout, m.ready.shown, still.rotated()]) : '';
       if (key !== written) { written = key; if (m.ready) writeAnswer(m.ready); }
     },

@@ -1,4 +1,5 @@
 // Each example starts in a fresh table.html. The game owns the copy, bindings and transitions.
+import { stateFor } from '../src/app/ai/situation.js';
 import { SHOW_ME_AFTER } from '../src/app/onboarding.js';
 import { matchStates, refuseShare } from './match-states.js';
 import { LESSON_COPY } from '../src/view/onboarding.js';
@@ -269,7 +270,14 @@ const playsState = (id, label, target, note, { nine = false, wait: go = false } 
 const plays = [
   playsState('plays-ask', 'Questions', '#playsgroup', 'Only what the table cannot show is asked. Compare waits for the balls and the level.'),
   playsState('plays-fouls', 'Questions in 9-ball', '#playsmine', 'The game is asked when the table fits both. Fouls in a row count in 9-ball alone.', { nine: true }),
-  playsState('plays-wait', 'Comparing', '#playsgo', 'The strokes simulated so far count up. Stop goes back to the questions with the answers kept.', { wait: true })
+  playsState('plays-wait', 'Comparing', '#playsgo', 'The strokes simulated so far count up. Stop goes back to the questions with the answers kept.', { wait: true }),
+  // a hand-set shot, since a real comparison takes too long to wait for here
+  { group: 'Plays', id: 'plays-shot', label: 'Playing the shot', target: '#photobar', note: 'The shot is set up on the photo’s table. Shoot, then reset it. Back to match brings the game back as it was.', async run({ p, wait }) {
+    const layout = { checked: true, size: '9ft', balls: [{ id: 0, x: 1.6, y: 0.5 }, { id: 9, x: 2.2, y: 1 }] };
+    const table = stateFor(layout, { game: 'nine', group: null, inHand: false, fouls: [0, 0], skill: 'club', opponent: null });
+    p.photoTable.play(table, { strategy: 'run-out', stroke: { place: null, phi: Math.atan2(0.5, 0.6), theta: 0, a: 0, b: 0, V: 1.6, ball: 9, pocket: null } });
+    await wait('#photobar:not([hidden])');
+  } }
 ];
 
 export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view, ...photos, ...plays];

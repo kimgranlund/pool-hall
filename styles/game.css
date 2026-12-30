@@ -593,7 +593,6 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 #playsplan dd{margin:0;text-align:end}
 #playsplan .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 #plays .layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr))}
-#playsplay{grid-column:1/-1}
 /* a suggested shot played on the photo's table: its bar takes a row above the table, and what belongs to the match (settings,
    replay, share, restart, the result card, a lesson) is put away */
 .game[data-photo]{padding-top:calc(max(8px,env(safe-area-inset-top)) + var(--control-h) + var(--caption-gap))}
