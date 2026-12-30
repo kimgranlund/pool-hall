@@ -11,3 +11,6 @@
 - `situation.js`: a confirmed photo layout plus the answers a photo cannot give, as a table to play from; refuses what does not fit.
 - `playahead.js`: play-outs: one stroke, then both players' visits after it, struck with each one's error (`ERRORS`) and settled by the rules, from a seed; also a stroke aimed again for moved balls (`reaim`).
 - `rates.js`: what is counted over play-outs (`EVENTS`) and the counting.
+- `compare.js`: the play comparison: a plan for each strategy or why there is none, the one to play and its runner-up.
+- `cautions.js`: what to avoid on the recommended shot: spins and speeds that fail, scratches, tight position, a simpler shot.
+- `trace.js`: proof that every number in a comparison is simulated: counted and played again.

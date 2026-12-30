@@ -233,11 +233,28 @@
 
 - Play-outs (`src/app/ai/playahead.js`, Kim's photo advisor goal, 2026-12-30) answer for a person at a real table, so
   their odds must be that person's. `ERRORS` holds the stroke error by skill: `club` is the computer's, each level aims twice
-  as well as the one below, and all four are set by hand.
+  as well as the one below, and all four are set by hand. The one outside
+  check, `tools/compare-plays.js --pro`: from ball in hand on 80 random tables of 1 to 7 balls, `pro` ran out 311 of 640
+  (49%; another 80 tables gave 58%). Three professional tournaments of 1985 to 1987 averaged 62 to 69% (Accu-Stats figures as
+  quoted on forums.azbilliards.com, thread 168076; second-hand, and on tables players really left, which are easier than
+  random ones). So run-out rates here probably read low. No source was found for amateur players.
 - In a play-out both players choose with `quickShot`, a narrow search, since each play-out needs up to seven choices.
   It tries lines to other pockets when the likeliest one does not go in: without that a pro failed with one ball left beside a
   rail and ball in hand. A kick is aimed with three times the error (`KICK_ERROR`,
   chosen), because the search would otherwise know exactly how a cushion throws the ball.
+- The play comparison (`src/app/ai/compare.js`) lets the search propose and play-outs decide. What picked a stroke is
+  never evidence for it: the rates in an answer come from fresh play-outs. Racks won less racks lost decide only when they
+  differ by more than chance; else a pot made half the time or more beats a safety, since on a full table few play-outs
+  settle the rack. The bars a strategy must pass (`RUN_FROM`, `HOOK_FROM` and the rest) are chosen; `HOOK_FROM` was lowered from 0.3
+  to 0.25 after one fixed layout kept landing on either side of it.
+- An answer holds no bare rate: each is a count with the batch it counts, and `traceFaults` (`trace.js`) counts and plays them
+  again and names any number from elsewhere. Text written from an answer is not covered; whoever adds it must check its
+  numbers against the answer.
+- The fixed layouts (`tests/compare-layouts.js`) got their answers before the comparison ran on them. Three answers were
+  wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs six of them, the tool all.
+- A pot is picked from 30 play-outs (`PICK_POT`), not ten: over 200 play-outs each, the better run-out on three fixed layouts
+  finished 33 to 40% of racks, and ten often passed it over. With 30, seeds 1 and 2 match all 16 answers and seed 7, not used
+  for tuning, 15: "opponent on two fouls" got next shots over the hook, two plans the play-outs could not tell apart.
 - Over half the time of a stroke goes on cushion impacts (`resolveCushion`, 2000 steps each). Making that cheaper would change
   the physics, so play-outs are kept few instead.
 

@@ -564,3 +564,56 @@ export interface PlayTrial { seed: number; winner: Seat | null; shots: TrialShot
 export type TrialEvent = 'win' | 'loss' | 'out' | 'kept' | 'two' | 'three' | 'scratch' | 'hidden' | 'closed' | 'replyFoul' | 'replyKept' | `ends:${number}`;
 /** A rate as counted: `hits` of `of` rows of batch `batch` had `event`. Never a bare number, so it can always be counted again. */
 export interface Rate { batch: string; event: TrialEvent; hits: number; of: number; }
+/** Play-outs of one stroke, with what replays them. visits 1: only that stroke; 2: up to the opponent's first; 3: this
+ *  visit, the opponent's and the next. shifted: every row moves the balls by
+ *  the photo's error, the player re-aims, and nobody errs. */
+export interface TrialBatch { stroke: PlayStroke; visits: 1 | 2 | 3; shifted: boolean; trials: PlayTrial[]; }
+
+export type StrategyKey = 'run-out' | 'safety' | 'hook' | 'next-shots';
+/** One stroke of the line a plan is drawn from, struck without error: where the cue ball is struck from and where it stops (null: it left the table). */
+export interface PlannedShot { seat: Seat; stroke: PlayStroke; from: [number, number]; to: [number, number] | null; }
+/** Something to avoid or know about a plan's first stroke, with the counts it rests on. */
+export type Caution =
+  /** the same shot with this spin or speed keeps the table (a safety: leaves no shot) clearly less often than the plan's */
+  | { kind: 'spin'; spin: 'follow' | 'draw' | 'left' | 'right'; rate: Rate; plan: Rate }
+  | { kind: 'power'; power: 'softer' | 'harder'; rate: Rate; plan: Rate }
+  | { kind: 'scratch'; rate: Rate }
+  /** the shot after this one is missed often even when this one is made */
+  | { kind: 'tight-position'; ball: number; rate: Rate; plan: Rate }
+  /** the plan's first stroke is a hard one, and this one works about as often (what follows it is not compared) */
+  | { kind: 'simpler'; stroke: PlayStroke; rate: Rate; plan: Rate };
+/** A plan with its evidence. All rates are over the same play-outs except `holds`. */
+export interface PlayPlan {
+  strategy: StrategyKey;
+  stroke: PlayStroke;
+  /** the stroke and what follows it as meant: this visit, then the opponent's reply (after a hook, their best escape) */
+  line: PlannedShot[];
+  /** every ball after the first stroke, as meant */
+  rest: { id: number; x: number; y: number }[];
+  win: Rate; loss: Rate; out: Rate; kept: Rate; two: Rate; three: Rate; scratch: Rate; hidden: Rate; closed: Rate; replyFoul: Rate; replyKept: Rate;
+  /** the ball a failed run-out most often stops on, or null when none failed or the stroke is a safety */
+  ends: { ball: number; rate: Rate } | null;
+  /** how often the plan still works with the balls moved by the photo's error */
+  holds: Rate;
+  /** true when it works where the photo put the balls and too seldom once they move: check their places before playing it */
+  fragile: boolean;
+}
+/** Why a strategy is not offered: no pot worth trying; too few play-outs finish the rack; the best safety leaves a shot; the best hook seldom
+ *  hides the cue ball; or it does, and the opponent still seldom fouls. */
+export type NotOn = 'no-pot' | 'seldom-finishes' | 'leaves-a-shot' | 'seldom-hides' | 'seldom-fouls';
+export type StrategyResult = { strategy: StrategyKey; on: true; plan: PlayPlan } | { strategy: StrategyKey; on: false; why: NotOn; rate: Rate | null };
+/** The answer for one confirmed layout. Whoever words it may use only the numbers in it. */
+export interface PlayComparison {
+  situation: PlaySituation;
+  strategies: StrategyResult[];
+  recommended: StrategyKey;
+  /** the best plan with another first stroke; null when nothing else is on */
+  runnerUp: StrategyKey | null;
+  /** wins: more racks won than lost, by more than the chance spread of the difference. make: too close on that, so
+   *  a pot made half the time or more, else the hook, else the safety, else the other pot. only: nothing to compare with */
+  because: 'wins' | 'make' | 'only';
+  /** about the recommended plan */
+  cautions: Caution[];
+  /** every play-out a rate counts, by batch */
+  batches: Record<string, TrialBatch>;
+}
