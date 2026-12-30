@@ -81,7 +81,11 @@ test('photo table: on phones the bar, the whole table and the stroke controls ar
       const off = await page.evaluate(() => [...document.querySelectorAll('#table, #photobar button')].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(e => e.id));
       assert.deepEqual(off, [], `${width} x ${height}`);
       const [bar, table] = await page.evaluate(() => ['#photobar', '#table'].map(s => document.querySelector(s).getBoundingClientRect().toJSON())); assert.ok(bar.bottom <= table.top, 'the bar does not cover the table');
+      assert.ok(table.width*table.height > 0.2*width*height, 'the table has the room');
+      const spin = () => page.getAttribute('#spinbtn', 'aria-pressed'), upright = height > width;
+      assert.equal(await spin(), String(!upright)); if (upright) { await page.tap('#spinbtn'); assert.ok(await page.isVisible('#shoot'), 'the stroke controls come when asked for'); }
       await page.tap('#photoshoot'); await rests(page); assert.equal(await page.innerText('#photoshoot'), 'Reset shot');
+      await page.tap('#photoleave'); await page.waitForFunction(() => !document.querySelector('.game').dataset.photo && !document.querySelector('.game').dataset.shot);
     }));
   } finally { await browser.close(); await srv.close(); }
 });

@@ -16,7 +16,7 @@ folder disagree.
 - `sound.js`: the sound controls: the first gesture wakes the audio, the Sound, Volume and pool hall ambience controls, the mute key, the `poolhall.sound` record.
 - `settings.js`: the settings dialog's four tabs (Play, Equipment, Aim & view, Controls): arrow keys between them, the last one kept for the next visit.
 - `photolayout.js`: the photo layout check's input: drag, nudge, relabel, add, remove, undo and confirm in its dialog.
-- `plays.js`: the plays screen's input: the answers, compare and stop, which strategy is shown, and back to the balls.
+- `plays.js`: the plays screen's input: the answers, compare and stop, which strategy is shown, back to the balls, and playing the shot: its button and the bar over the table.
 - `record.js`: opens and closes Player 1's record and picks the opponent it shows.
 - `finish.js`: the rails, castings and ball set in Settings, and the `poolhall.finish` record that keeps them.
 - `lessons.js`: the first-run lessons' hints, built from `bindings.js`: each lesson's callout rows and the lit key strip's caps, for a desk, a keyboard alone or a touch screen.

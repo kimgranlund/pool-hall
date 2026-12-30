@@ -601,6 +601,8 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 #photobar .ui-button{padding-inline:var(--row-pad);white-space:nowrap}
 #photoname{font:600 var(--text-m)/var(--control-line) var(--font-ui);margin-inline-end:var(--caption-gap)}
 @media(max-width:480px){#photoname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+/* a phone held upright: the shot comes ready set, so the spin and power controls start put away (src/view/plays.js) and give the table their room */
+@media(orientation:portrait) and (max-width:900px){.game[data-photo][data-shot=closed] :is(.right,#stroke-actions){display:none}}
 .game[data-photo] :is(#settingsbtn,#replaybtn,#sharebtn,#restart,#endcard,#endshow,#obcall,#obstrip,#obwelcome,#taphint){display:none}
 @media(orientation:portrait){
  #plays .layoutpage{grid-template:min(38dvh,54vw) minmax(0,1fr)/minmax(0,1fr)}

@@ -14,7 +14,7 @@ folder disagree.
 - `icons.js`: shared SVG drawings and mask renderer for controls, game tiles and pocket settings.
 - `onboarding.js`: the first-run onboarding's screens: the welcome or resume card, a lesson's spotlight (a veil with one lit circle that follows the balls), its callout and the lit key strip, and the setup shelf of games.
 - `photolayout.js`: the photo layout check: its table in the game's finish, the marks on balls that need a look, the number picker and what the panel says.
-- `plays.js`: the plays screen over the photo check: its questions, the wait, the four strategies and the chosen one's first shot on the table.
+- `plays.js`: the plays screen over the photo check: its questions, the wait, the four strategies and the chosen one's first shot on the table; and the bar over the game's table while that shot is played.
 - `playtext.js`: the plays screen's words, each value kept with where it came from.
 - `stilltable.js`: a table with balls at rest inside a dialog, fitted and turned to its room; the photo layout check draws on it.
 - `record.js`: Player 1's record page over Settings: results by game and opponent, and the drills' best sets.

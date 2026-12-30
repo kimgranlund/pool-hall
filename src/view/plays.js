@@ -79,13 +79,17 @@ export function createPlaysView(finish) {
   }
 
   /** The bar as last drawn. */ let barred = '';
+  /** Whether the match had its shot controls out, while a photo's table on an upright phone has put them away. @type {{ shot: string | undefined } | null} */ let own = null;
 
   return {
     use: still.use,
     /** The bar over the table while a suggested shot is played; null puts it away. @param {import('../app/phototable.js').PhotoShot | null} p */
     bar(p) {
       const key = p ? p.strategy + p.set : ''; if (key === barred) return; barred = key;
-      $('.game').toggleAttribute('data-photo', !!p); $('#photobar').hidden = !p; if (!p) return;
+      const game = $('.game'), was = game.hasAttribute('data-photo'); game.toggleAttribute('data-photo', !!p);
+      if (p && !was && matchMedia('(orientation:portrait) and (max-width:900px)').matches) { own = { shot: game.dataset.shot }; game.dataset.shot = 'closed'; }
+      if (!p && own) { if (own.shot == null) delete game.dataset.shot; else game.dataset.shot = own.shot; own = null; }
+      $('#photobar').hidden = !p; if (!p) return;
       $('#photoname').textContent = NAME[p.strategy]; $('#photoshoot').textContent = p.set ? 'Shoot' : 'Reset shot';
     },
     /** @param {PlaysModel} m */
