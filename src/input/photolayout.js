@@ -11,8 +11,8 @@ const REACH = 24, SLOP = 3;
 /** @type {Readonly<Record<string, [number, number]>>} */
 const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
-/** @param {import('../view/photolayout.js').LayoutView} view */
-export function bindLayout(view) {
+/** @param {import('../view/photolayout.js').LayoutView} view @param {(layout: import('../contracts').CheckedLayout) => void} [confirmed] called with each layout the player confirms */
+export function bindLayout(view, confirmed) {
   const dlg = /** @type {HTMLDialogElement} */ (document.querySelector('#layoutcheck'));
   const stage = /** @type {HTMLElement} */ (document.querySelector('#layoutstage'));
   /** @type {LayoutCheck | null} */ let check = null;
@@ -60,13 +60,13 @@ export function bindLayout(view) {
   on('#layoutadd', c => c.add());
   on('#layoutundo', c => c.undo());
   on('#layoutreset', c => c.reset());
-  on('#layoutconfirm', c => { c.confirm(); });
+  on('#layoutconfirm', c => { const l = c.confirm(); if (l) confirmed?.(l); });
   document.querySelector('#layoutclose')?.addEventListener('click', () => dlg.close());
   dlg.addEventListener('close', () => { check = null; drag = null; });
   new ResizeObserver(draw).observe(stage);
 
   return {
-    /** @param {LayoutCheck} c @param {import('../view/photolayout.js').LayoutTable} table */
+    /** @param {LayoutCheck} c @param {import('../view/stilltable.js').Bed} table */
     open(c, table) { for (const d of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll('dialog[open]'))) d.close(); check = c; drag = null; view.use(table); dlg.showModal(); draw(); },
     isOpen: () => dlg.open,
     model: () => check?.model() ?? null,
