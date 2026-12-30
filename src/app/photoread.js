@@ -1,6 +1,8 @@
 // Reads a photo of a table with Claude: one look at the whole photo for places, one at each ball enlarged for its
 // number. Claude only marks pixels; photosolve.js works out the table from them (src/app/CONTEXT.md).
 
+import { handlePhoto } from './photo-worker.js';
+
 /** @typedef {import('../contracts').PhotoMarks} PhotoMarks */
 /** @typedef {{ x: number, y: number, w: number, h: number }} Rect */
 /** A picture as sent, and where its top left corner lies in the photo and how many photo pixels one of its own spans.
@@ -105,4 +107,32 @@ export async function readPhoto(photo, ask, step = () => {}) {
   const balls = m.balls.map((b, i) => { const c = said.get(i + 1); return c && isId(c.id) ? { ...b, id: c.id, sure: share(c.sure) } : { ...b, sure: 0 }; });
   for (const b of placed(o.missed, table)) if (isId(b.id) && balls.length < 16 && balls.every((c, i) => Math.hypot(c.x - b.x, c.y - b.y) > 0.6*(wide[i] ?? mid))) balls.push({ id: b.id, x: b.x, y: b.y, d: b.d, sure: 0 });
   return { ...m, balls };
+}
+
+/** @typedef {{ text: string }} Reply */
+/** claude.ai's `sample`: Claude on the viewer's own account, who is asked before the first use.
+ * @typedef {((prompt: string, opts: { images: Blob[], modelTier: 'complex', cache: false, fast: false, signal: AbortSignal }) => Promise<Reply>) & { limits(): Promise<{ images?: unknown } | null> }} Sample */
+
+/** How to ask Claude from this page, or null where a page cannot send it a picture, as on GitHub Pages. No key is involved.
+ * @param {{ use?: (name: string) => Promise<Sample | null> } | undefined} host  window.claude @returns {Promise<((signal: AbortSignal) => Ask<Blob>) | null>} */
+export async function claudeOn(host) {
+  try {
+    const sample = await host?.use?.('sample');
+    // the stronger model for every look: it names more balls right and doubts itself when it is wrong (src/app/CONTEXT.md)
+    return sample && (await sample.limits())?.images ? signal => async (prompt, images) => (await sample(prompt, { images, modelTier: 'complex', cache: false, fast: false, signal })).text : null;
+  } catch { return null; }
+}
+
+/** @typedef {import('./photo-worker.js').PhotoJob} PhotoJob */
+/** @typedef {import('./photo-worker.js').PhotoReply} PhotoReply */
+/** Solves a job in a worker of its own, or on this thread where there is none. @param {PhotoJob} job @param {() => Worker | null} spawn @returns {Promise<PhotoReply>} */
+export function solvePhoto(job, spawn) {
+  /** @type {Worker | null} */ let w = null; try { w = spawn(); } catch { /* no module workers: solve it here */ }
+  if (!w) return Promise.resolve(handlePhoto(job));
+  const worker = w;
+  return new Promise(ok => {
+    const done = (/** @type {PhotoReply} */ r) => { worker.terminate(); ok(r); };
+    worker.onmessage = e => done(e.data); worker.onerror = e => { e.preventDefault(); done(handlePhoto(job)); };
+    worker.postMessage(job);
+  });
 }

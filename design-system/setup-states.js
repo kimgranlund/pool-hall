@@ -246,6 +246,9 @@ const photo = (pick, id, label, target, note) => ({ group: 'Photo layout', id, l
   if (pick) click('#layoutconfirm');
 } });
 const photos = [
+  { group: 'Photo layout', id: 'photo-send', label: 'Choose a photo', target: '#photosend', note: 'The button shows only where the page can ask Claude. This guide shows it anyway. The match behind waits.', async run({ doc, wait }) {
+    const b = doc.querySelector('#photobtn'); b.hidden = false; b.click(); await wait('#photosend[open]');
+  } },
   photo(false, 'photo-check', 'Balls to check', '#layoutadd', 'An example stands in for a photo. Dashed rings mark the balls the reading left in doubt. The match behind waits.'),
   photo(true, 'photo-pick', 'Ball picked', '#layoutnumbers', 'Drag the ball, or pick its number. It’s right is off while two balls share a number.')
 ];

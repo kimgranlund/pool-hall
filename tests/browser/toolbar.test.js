@@ -82,7 +82,7 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
       const icon = button.querySelector('svg').getBoundingClientRect(), box = button.getBoundingClientRect();
       return Math.abs(icon.y + icon.height / 2 - box.y - box.height / 2) < .5;
     }), 'an empty speed badge leaves Replay centred');
-    assert.equal(await page.locator('#gamebar.ui-toolbar .ui-toolbar__item').count(),14);
+    assert.equal(await page.locator('#gamebar.ui-toolbar .ui-toolbar__item').count(),15);   // Read a table photo is the fifteenth, hidden here: this page cannot ask Claude
     assert.equal(await page.locator('#gamebar .ui-toolbar__group').count(),5);
     // the tooltip prints the name on keyboard focus too, not only on mouse hover
     await page.focus('#table');
@@ -375,7 +375,7 @@ test('toolbar: the More menu holds seven 48 px rows on a phone; a wide window sh
           menu.scrollWidth <= menu.clientWidth && menu.scrollHeight <= menu.clientHeight &&
           css.padding === '4px' && css.borderRadius === '29px' &&
           [...menu.querySelectorAll('button')].every(b => b.matches('.ui-menu__item') && getComputedStyle(b).borderWidth === '0px') &&
-          [...menu.querySelectorAll('button')].every(button =>
+          [...menu.querySelectorAll('button:not([hidden])')].every(button =>
             button.scrollWidth <= button.clientWidth && button.querySelector('svg').getBoundingClientRect().width === 24);
       }), `${w}x${h}: More shows entire labels and keeps the icon slot`);
       const rows = await page.evaluate(ids => ids.map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, w: r.width, h: r.height, l: r.left, r: r.right, t: r.top, b: r.bottom, label: getComputedStyle(document.getElementById(id), '::after').content }; }), MORE);

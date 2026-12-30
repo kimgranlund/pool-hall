@@ -244,6 +244,8 @@ export const library = [
     'Show keyboard controls. Keep the space bar separate from the rows of keys.'],
   ['ask', 'Controls', 'play-more',
     'Ask a pro for a shot. Centre the ball in the speech bubble and keep the tail at the lower left.'],
+  ['photo', 'Controls', 'photo-send',
+    'Send a photo of a real table to be read. Keep the lens inside the body, a little below its middle.'],
   ['speed', 'Controls', 'play-speed-01',
     'Change playback speed. Leave room for the fraction at the lower right of the dial.'],
   ['share', 'Controls', 'replay-ready',

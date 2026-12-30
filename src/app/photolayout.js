@@ -23,7 +23,7 @@ const P = DEFAULT_PARAMS, R = P.R;
 export const LAYOUT_TABLE = buildTable(P);
 /** The same, with its measures, for the view to draw. */
 export const LAYOUT_BED = { params: P, table: LAYOUT_TABLE };
-/** A made-up reading that stands in for a photo until the page can read one (#photo). It has one of each kind of doubt
+/** A made-up reading that stands in for a photo (#photo). It has one of each kind of doubt
  *  a reader leaves: the 5 twice, a 14 it was not sure of and two balls read inside each other.
  *  @type {PhotoLayout} */
 export const EXAMPLE_LAYOUT = { size: '9ft', balls: [
