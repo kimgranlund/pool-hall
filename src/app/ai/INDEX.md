@@ -13,4 +13,5 @@
 - `rates.js`: what is counted over play-outs (`EVENTS`) and the counting.
 - `compare.js`: the play comparison: a plan for each strategy or why there is none, the one to play and its runner-up.
 - `cautions.js`: what to avoid on the recommended shot: spins and speeds that fail, scratches, tight position, a simpler shot.
-- `trace.js`: proof that every number in a comparison is simulated: counted and played again.
+- `whatif.js`: a play the player asks about after the comparison, simulated the same way and held against the recommended plan.
+- `trace.js`: proof that every number in a comparison or a what-if is simulated: counted and played again.

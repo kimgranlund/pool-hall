@@ -265,6 +265,10 @@
 - An answer holds no bare rate: each is a count with the batch it counts, and `traceFaults` (`trace.js`) counts and plays them
   again and names any number from elsewhere. Text written from an answer is not covered; whoever adds it must check its
   numbers against the answer.
+- A play the player names (`src/app/ai/whatif.js`, "what if I play the 6 first?") is simulated, never argued from the comparison:
+  a narrower search for that ball, then fresh play-outs, and a verdict by the rule that chose the recommendation (`recommend`).
+  A plan the comparison already had for that ball competes too, or a what-if could look worse only because its own search
+  missed the better stroke. Asking for what is already recommended runs nothing. It took 3 to 13 s in Node with three workers on a 4-core cloud machine.
 - The fixed layouts (`tests/compare-layouts.js`) got their answers before the comparison ran on them. Three answers were
   wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs six of them, the tool all.
 - A pot is picked from 30 play-outs (`PICK_POT`), not ten: over 200 play-outs each, the better run-out on three fixed layouts
