@@ -1,4 +1,5 @@
-// Draws social-preview.png, the 1280x640 link preview (og:image, twitter:image and the repo's Social preview): the
+// Draws social-preview.png, the 2048x1024 link preview (og:image, twitter:image and the repo's Social preview) and
+// claude.ai thumbnail (artifact-thumbnail in index.html): the
 // speed-gram, white and the eight ball colours in an even diagonal run that leaves the card at the top right, beside
 // the lock-up and the line. Chosen by Kim in the preview-and-icon exploration (round 6 card, round 7 lock-up,
 // 2026-12-20; docs/brand.md, Marks). Colours come from tokens.json and the Aramith ball set; the fonts load from
@@ -8,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import { SETS } from '../src/view/scene.js';
 
 const out = process.argv[2] || 'social-preview.png';
-const W = 1280, H = 640;
+/** The card is laid out at W by H and drawn at SCALE: 2048 px wide is the most claude.ai takes, and its profile card draws the picture about 1570 px wide on a 2x screen. */
+const W = 1280, H = 640, SCALE = 1.6;
 /** The run: first disc centre, the step between discs, the disc radius (the "in between" size: discs 47% of the card's height). */
 const RUN = { x: 560, y: 480, dx: 88, dy: -50, r: 150 };
 const LINE = 'Church of the<br>Good Hustle.';
@@ -37,7 +39,7 @@ const mark = `<svg viewBox="0 0 ${2 + DX} ${2 + DY}" aria-hidden="true"><circle 
 
 const browser = await chromium.launch();
 try {
-  const card = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  const card = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
   await card.setContent(`<!doctype html><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..800&display=swap" rel="stylesheet">
 <style>

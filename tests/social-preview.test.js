@@ -29,15 +29,12 @@ test('og:image and twitter:image name one image on the site, sized as declared, 
   assert.ok(cp, 'pages.yml: the cp line'); assert.ok(cp[1].split(/\s+/).includes(file), `pages.yml copies ${file}`);
 });
 
-test('the claude.ai thumbnail is a JPEG beside the page, named where claude.ai looks, inside its limits', () => {
-  // claude.ai reads the link from the first 8 KB of index.html, and takes at most 2048 px a side and 1 MB
-  const file = read('index.html').slice(0, 8000).match(/<link rel="artifact-thumbnail" href="([\w.-]+\.jpg)">/)?.[1];
+test('claude.ai shows the same image: named where it looks, inside its limits', () => {
+  // claude.ai reads the link from the first 8 KB of index.html, and takes at most 2048 px a side and 1 MB (the size is checked above)
+  const html = read('index.html');
+  const file = html.slice(0, 8000).match(/<link rel="artifact-thumbnail" href="([^"]*)">/)?.[1];
   assert.ok(file, 'index.html: artifact-thumbnail in the first 8 KB');
-  const jpg = readFileSync(new URL(file, root));
-  assert.equal(jpg.readUInt16BE(0), 0xffd8, `${file} is a JPEG`);
-  assert.ok(jpg.length < 1_000_000, `${file} under 1 MB`);
-  let i = 2; while (![0xc0, 0xc1, 0xc2].includes(jpg[i + 1])) i += 2 + jpg.readUInt16BE(i + 2);   // to the frame header, which holds the size
-  const h = jpg.readUInt16BE(i + 5), w = jpg.readUInt16BE(i + 7);
-  assert.ok(Math.max(w, h) <= 2048, `${w} by ${h}: at most 2048 a side`);
-  assert.ok(Math.abs(w/h - 1200/630) < .02, `${w} by ${h}: about 1200 by 630`);
+  assert.ok(html.includes(`<meta property="og:image" content="${SITE}${file}">`), `${file} is the og:image`);
+  const png = readFileSync(new URL(file, root));
+  assert.ok(Math.max(png.readUInt32BE(16), png.readUInt32BE(20)) <= 2048, 'at most 2048 px a side');
 });
