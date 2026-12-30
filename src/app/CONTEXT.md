@@ -275,8 +275,10 @@
   for a chance with no figure in their sentence; a refused reply is sent back once and then not shown. What the check cannot see is a
   true figure in a wrong sentence, or a wrong claim with no number in it, so each reply keeps its figures with what they count (`Figure`)
   for the page to list under it.
-- A question that names a ball no simulated play starts with ("what if I play the 6 first?") is not answered in words until it has been simulated,
-  whatever Claude replies (`unplayed`). It is matched on English wording, so an unusual phrasing relies on the prompt alone.
+- A question that puts forward a ball, pocket, spin or speed nothing simulated covers is not answered in words until it has been simulated,
+  whatever Claude replies (`unplayed`), and no reply may name a ball that no simulated play touches. The question is matched on English
+  wording, so another phrasing or language relies on the prompt alone.
+- A plan's facts are the rates that mean something for it (`RATES`): "you make this shot" of a safety would be a true count under a false name.
 - The fixed layouts (`tests/compare-layouts.js`) got their answers before the comparison ran on them. Three answers were
   wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs six of them, the tool all.
 - A pot is picked from 30 play-outs (`PICK_POT`), not ten: over 200 play-outs each, the better run-out on three fixed layouts

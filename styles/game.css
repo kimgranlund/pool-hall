@@ -614,7 +614,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 #playschatlog{display:grid;gap:var(--row-pad)}
 #playschatlog:empty,#playschatlog:not(:empty)+#playschatstart{display:none}
 .playsaid{display:grid;gap:var(--seg-pad);justify-items:start;overflow-wrap:anywhere}
-.playsaid[data-from=you]{justify-self:end;max-width:90%;padding:var(--caption-gap) var(--row-pad);border-radius:var(--radius-s);background:var(--face)}
+.playsaid[data-who=you]{justify-self:end;max-width:90%;padding:var(--caption-gap) var(--row-pad);border-radius:var(--radius-s);background:var(--face)}
 .playsaid dl{margin:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 var(--row-pad);font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 .playsaid dd{margin:0;text-align:end}
 #playschatstart{display:flex;flex-wrap:wrap;gap:var(--caption-gap)}

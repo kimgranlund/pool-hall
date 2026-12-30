@@ -11,7 +11,7 @@ import { powerText } from './hud.js';
 /** @typedef {import('../contracts').Rate} Rate */
 /** @typedef {import('../contracts').StrategyKey} StrategyKey */
 /** @typedef {import('../app/plays.js').ShownShot} ShownShot */
-/** tries: the fewest and the most play-outs behind the rates on show. @typedef {string | { rate: Rate } | { ball: number } | { pocket: number } | { launch: number } | { tries: [number, number] }} Part */
+/** tries: the fewest and the most play-outs behind the rates on show. @typedef {string | { rate: Rate } | { ball: number } | { pocket: number } | { launch: number } | { fouls: number } | { tries: [number, number] }} Part */
 /** @typedef {Part[]} Line */
 /** @typedef {{ label: string, rate: Rate }} Row */
 
@@ -146,6 +146,7 @@ export function partText(p, pocket) {
   if ('rate' in p) return `${Math.round(100*p.rate.hits/p.rate.of)}%`;
   if ('ball' in p) return String(p.ball);
   if ('pocket' in p) return pocket(p.pocket);
+  if ('fouls' in p) return String(p.fouls);
   if ('launch' in p) return powerText({ V: p.launch, launch: p.launch, fraction: 1 });
   return p.tries[0] === p.tries[1] ? String(p.tries[0]) : `${p.tries[0]} to ${p.tries[1]}`;
 }

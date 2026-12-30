@@ -113,14 +113,14 @@ export function createPlaysView(finish) {
     chat({ entries, phase }, m) {
       const log = $('#playschatlog'), r = m.ready; if (!r) return;
       if (talked.some((e, i) => e !== entries[i])) { log.replaceChildren(); talked = []; }
-      const wait = log.querySelector('[data-from=wait]'), before = log.scrollHeight; if (wait && (wait.textContent !== WAITS[phase] || entries.length > talked.length)) wait.remove();
+      const wait = log.querySelector('[data-who=wait]'), before = log.scrollHeight; if (wait && (wait.textContent !== WAITS[phase] || entries.length > talked.length)) wait.remove();
       for (const e of entries.slice(talked.length)) {
-        const at = el('playsaid', log); at.dataset.from = e.from;
+        const at = el('playsaid', log); at.dataset.who = e.from;
         if (e.from === 'you') at.textContent = e.text;
         else { const p = el('', at, 'p'); if (e.from === 'claude') write(p, e.line); else p.textContent = NO_ANSWER[e.why] ?? 'Claude could not answer just now. Try again.'; writeProof(at, e, r); }
       }
       talked = entries;
-      if (WAITS[phase] && !log.querySelector('[data-from=wait]')) { const at = el('playsaid', log); at.dataset.from = 'wait'; at.textContent = WAITS[phase]; }
+      if (WAITS[phase] && !log.querySelector('[data-who=wait]')) { const at = el('playsaid', log); at.dataset.who = 'wait'; at.textContent = WAITS[phase]; }
       const last = log.lastElementChild; if (last && log.scrollHeight !== before) last.scrollIntoView({ block: 'nearest' });
       text('#playschatgo', phase === 'idle' ? 'Ask' : 'Stop');
     },

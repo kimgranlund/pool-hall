@@ -106,3 +106,16 @@ test('plays: the ball named is the one really hit first, when spin bends the cue
   }
   assert.ok(bent, 'some aim meets one ball and hits another');
 });
+
+test('plays: a what-if is kept with the answer it follows, once, and is shown and played like a strategy; stopping it leaves nothing', async () => {
+  const { layout, situation: q } = find('last ball'), p = session(), ask = /** @type {const} */ ({ ball: 9, pocket: null, kind: 'safety', spin: null, power: null }), on = () => new AbortController().signal;
+  p.open(layout); assert.equal(await p.whatIf(ask, on()), null, 'there is no answer to follow yet'); assert.equal(p.known(String), null);
+  p.answer({ game: q.game, skill: q.skill }); await p.compare();
+  const halt = new AbortController(), going = p.whatIf(ask, halt.signal); halt.abort(); await assert.rejects(going); assert.equal(model(p).ready?.tried.length, 0);
+  assert.equal(await p.whatIf(ask, on()), 'what-if-1'); assert.equal(await p.whatIf({ ...ask }, on()), 'what-if-1', 'the same question is not run again');
+  assert.equal(await p.whatIf({ ...ask, ball: 4 }, on()), 'what-if-2');
+  p.show('what-if-1'); assert.equal(model(p).now?.plan.stroke.pocket, null); assert.equal(p.chosen()?.plan, model(p).now?.plan); assert.ok(model(p).now?.shot.launch);
+  p.show('what-if-2'); assert.equal(model(p).now, null, 'the 4 is not on the table'); assert.equal(p.chosen(), null);
+  assert.deepEqual(p.known(String)?.tried.map(t => [t.key, t.result.on]), [['what-if-1', true], ['what-if-2', false]]);
+  const late = p.whatIf({ ...ask, spin: 'draw' }, on()); p.open(layout); p.answer({ skill: 'pro' }); await Promise.all([p.compare(), late]); assert.ok(!model(p).ready?.tried.length, 'an answer to the old question is not kept with the new one');
+});
