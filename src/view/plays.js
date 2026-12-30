@@ -78,8 +78,16 @@ export function createPlaysView(finish) {
     para(footText([...says.rows.map(x => x.rate), ...(says.best ? c.cautions.map(w => w.rate) : [])]), 'note');
   }
 
+  /** The bar as last drawn. */ let barred = '';
+
   return {
     use: still.use,
+    /** The bar over the table while a suggested shot is played; null puts it away. @param {import('../app/phototable.js').PhotoShot | null} p */
+    bar(p) {
+      const key = p ? p.strategy + p.set : ''; if (key === barred) return; barred = key;
+      $('.game').toggleAttribute('data-photo', !!p); $('#photobar').hidden = !p; if (!p) return;
+      $('#photoname').textContent = NAME[p.strategy]; $('#photoshoot').textContent = p.set ? 'Shoot' : 'Reset shot';
+    },
     /** @param {PlaysModel} m */
     render(m) {
       const { phase, answers: a } = m;
@@ -94,6 +102,8 @@ export function createPlaysView(finish) {
       for (const [name, v] of Object.entries(said)) for (const r of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll(`#plays input[name=${name}]`))) r.checked = r.value === v;
       const go = /** @type {HTMLButtonElement} */ ($('#playsgo'));
       text('#playsgo', { asking: 'Compare the plays', working: 'Stop', ready: 'Change answers', failed: 'Change answers' }[phase]);
+      go.dataset.variant = phase === 'ready' ? 'secondary' : 'primary';
+      $('#playsplay').hidden = !m.ready?.shots[m.ready.shown];
       go.disabled = phase === 'asking' && (!m.games.length || m.needs.length > 0);
       const key = m.ready ? JSON.stringify([m.ready.comparison.situation, m.layout, m.ready.shown, still.rotated()]) : '';
       if (key !== written) { written = key; if (m.ready) writeAnswer(m.ready); }

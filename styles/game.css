@@ -593,6 +593,15 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 #playsplan dd{margin:0;text-align:end}
 #playsplan .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 #plays .layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr))}
+#playsplay{grid-column:1/-1}
+/* a suggested shot played on the photo's table: its bar takes a row above the table, and what belongs to the match (settings,
+   replay, share, restart, the result card, a lesson) is put away */
+.game[data-photo]{padding-top:calc(max(8px,env(safe-area-inset-top)) + var(--control-h) + var(--caption-gap))}
+#photobar:not([hidden]){position:fixed;z-index:4;inset:max(8px,env(safe-area-inset-top)) 0 auto;margin-inline:auto;width:max-content;max-width:calc(100% - 16px);display:flex;align-items:center;gap:var(--caption-gap)}
+#photobar .ui-button{padding-inline:var(--row-pad);white-space:nowrap}
+#photoname{font:600 var(--text-m)/var(--control-line) var(--font-ui);margin-inline-end:var(--caption-gap)}
+@media(max-width:480px){#photoname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.game[data-photo] :is(#settingsbtn,#replaybtn,#sharebtn,#restart,#endcard,#endshow,#obcall,#obstrip,#obwelcome,#taphint){display:none}
 @media(orientation:portrait){
  #plays .layoutpage{grid-template:min(38dvh,54vw) minmax(0,1fr)/minmax(0,1fr)}
 }
