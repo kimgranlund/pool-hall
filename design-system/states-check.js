@@ -36,7 +36,7 @@ try {
   await page.goto(root + 'patterns.html#dialogs');
   await page.waitForSelector('#moment-host [data-ready=welcome]');
   const dialogIds = await page.locator('#moment option').evaluateAll(opts => opts.map(o => o.value));
-  assert.equal(dialogIds.length, 81);
+  assert.equal(dialogIds.length, 83);
   assert.equal(await page.locator('#state-list a[href^="#dialog-"]').count(), dialogIds.length);
   await page.click('#prev-state');
   assert.equal(await page.inputValue('#moment'), 'result-lineup');
@@ -87,6 +87,7 @@ try {
     'lesson-miss': '[data-ob=showme]:not([hidden])',
     'lesson-list': '#lessonlist[open] #lessonsall',
     'record-page': '#recordpage[open] #recordagainst',
+    'photo-pick': '.layoutmark[aria-pressed=true]',
     'view-sound': '#teststrike:enabled',
     'aim-place': '#placecue',
     'aim-call': '#callball',

@@ -23,5 +23,5 @@ folder disagree.
 - `photolayout.js`: the layout read from a photo while the player checks it: which balls need a look and why, moving, relabelling, adding and removing them, undo, and the confirmed `CheckedLayout`.
 - `photosolve.js`: from marks in a photo (pockets, sights, noses, balls, in pixels) to the camera, the table's size and each ball's place, or why not.
 - `onboarding.js`: the first-run onboarding: the lesson the player is on, the lessons passed, misses on this step (hint and Show me example after three), where the page opens (welcome, resume or nothing), and the `poolhall.onboarding` record.
-- `ai-worker.js`: the AI worker's entry: evaluates a batch of candidate strokes.
+- `ai-worker.js`: the AI worker's entry: evaluates a batch of candidate strokes, or of play-outs.
 - `ai/`: the computer player (its own `INDEX.md`).

@@ -459,6 +459,47 @@
       "scopeNote": "It becomes a checked layout only when the player confirms it; advice is given on a checked layout alone.",
       "scheme": "pool",
       "evidence": ["src/contracts.d.ts#PhotoLayout", "src/contracts.d.ts#CheckedLayout", "src/app/photolayout.js#createLayoutCheck"]
+    },
+    {
+      "id": "play-out",
+      "prefLabel": "play-out",
+      "definition": "One simulated continuation from a table: a stroke, then what both players do after it, each stroke struck with the player's error. Rates in the play comparison are counts of play-outs.",
+      "scopeNote": "Not a replay, which shows a shot that was played, nor a run, which is one player's balls in a row.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#PlayTrial", "src/app/ai/playahead.js#playTrial"]
+    },
+    {
+      "id": "hook",
+      "prefLabel": "hook",
+      "definition": "A safety that leaves the opponent no clear path to a ball they may hit first, played to win ball in hand.",
+      "scheme": "pool",
+      "related": ["safety", "ball-in-hand"],
+      "evidence": ["src/app/ai/playahead.js#hiddenFrom"]
+    },
+    {
+      "id": "play-comparison",
+      "prefLabel": "play comparison",
+      "definition": "The answer for one checked photo layout: a plan for each strategy (run-out, safety, hook, next one to three shots) or why it is not on, the one to play, its runner-up and its cautions.",
+      "scopeNote": "Not Ask a pro, which gives one shot for the match on the table.",
+      "related": ["play-out", "photo-layout", "ask-a-pro"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#PlayComparison", "src/app/ai/compare.js#comparePlays"]
+    },
+    {
+      "id": "run-out",
+      "prefLabel": "run-out",
+      "definition": "Finishing the rack in the visit under way, from the table as it stands.",
+      "scopeNote": "From one's own break it is a break and run.",
+      "related": ["run", "break-and-run"],
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#StrategyKey", "tools/ai-runout.js"]
+    },
+    {
+      "id": "caution",
+      "prefLabel": "caution",
+      "definition": "Something to avoid or know about a recommended shot, with the counts behind it: a spin or speed that fails, a scratch risk, tight position (the next shot is missed often), or a simpler shot. A plan is fragile when it fails once balls lie slightly off where the photo put them.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#Caution", "src/app/ai/cautions.js#cautionsFor"]
     }
   ]
 }

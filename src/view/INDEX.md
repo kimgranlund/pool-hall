@@ -13,5 +13,6 @@ folder disagree.
 - `daily.js`: the table of the day's words: its row on Settings' Play tab and below the game, the day in the score line and its end card.
 - `icons.js`: shared SVG drawings and mask renderer for controls, game tiles and pocket settings.
 - `onboarding.js`: the first-run onboarding's screens: the welcome or resume card, a lesson's spotlight (a veil with one lit circle that follows the balls), its callout and the lit key strip, and the setup shelf of games.
+- `photolayout.js`: the photo layout check: its table in the game's finish, the marks on balls that need a look, the number picker and what the panel says.
 - `record.js`: Player 1's record page over Settings: results by game and opponent, and the drills' best sets.
 - `tray.js`: the potted-ball trays, one per player.

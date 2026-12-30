@@ -363,6 +363,40 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   <p id="lessonwait" role="status" class="xpline" hidden>Wait for the balls to stop.</p>
  </div>
 </dialog>
+<!-- the photo layout check (src/view/photolayout.js): the balls read from a photo, to correct and confirm; the match waits behind it -->
+<dialog id="layoutcheck" class="ui-dialog" data-variant="fullscreen" aria-labelledby="layouttitle">
+ <div class="layoutpage">
+  <div id="layoutstage" role="group" aria-label="Balls read from the photo. Arrow keys move the ball in focus"><div id="layouttable" class="table"></div></div>
+  <div class="layoutpanel">
+   <h2 id="layouttitle">Check the balls</h2>
+   <p id="layoutsay" role="status"></p>
+   <!-- on a small screen these two share one place: the picked ball's tools, or the whole table's -->
+   <div class="layouttools">
+    <div id="layoutone">
+     <div id="layoutnumbers" role="group" aria-label="Number of the picked ball"></div>
+     <div id="layoutnudge" role="group" aria-label="The picked ball">
+     <button type="button" data-arrow="ArrowLeft" aria-label="Move left" class="ui-button" data-variant="secondary">←</button>
+     <button type="button" data-arrow="ArrowUp" aria-label="Move up" class="ui-button" data-variant="secondary">↑</button>
+     <button type="button" data-arrow="ArrowDown" aria-label="Move down" class="ui-button" data-variant="secondary">↓</button>
+     <button type="button" data-arrow="ArrowRight" aria-label="Move right" class="ui-button" data-variant="secondary">→</button>
+     <button type="button" id="layoutok" class="ui-button" data-variant="secondary">It’s right</button>
+     <button type="button" id="layoutremove" class="ui-button" data-variant="secondary">Remove</button>
+     </div>
+    </div>
+    <div id="layoutall">
+     <p id="layoutmissing"></p>
+     <button type="button" id="layoutadd" class="ui-button" data-variant="secondary">Add a ball</button>
+     <button type="button" id="layoutreset" class="ui-button" data-variant="secondary">Start over</button>
+    </div>
+   </div>
+   <div class="layoutfoot">
+    <button type="button" id="layoutclose" class="ui-button" data-variant="secondary">Close</button>
+    <button type="button" id="layoutundo" class="ui-button" data-variant="secondary">Undo</button>
+    <button type="button" id="layoutconfirm" autofocus class="ui-button" data-variant="primary"></button>
+   </div>
+  </div>
+ </div>
+</dialog>
 <dialog id="recordpage" class="ui-dialog" data-variant="sheet" aria-labelledby="recordtitle">
  <div class="sethead ui-panel" data-variant="header"><h2 id="recordtitle">Your record</h2><button id="recordback" type="button" class="ui-button" data-variant="secondary">Back</button></div>
  <div class="setbody ui-panel" data-variant="body">

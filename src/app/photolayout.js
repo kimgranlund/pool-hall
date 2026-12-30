@@ -21,6 +21,16 @@ import { DEFAULT_PARAMS, buildTable } from '../physics/index.js';
 const P = DEFAULT_PARAMS, R = P.R;
 /** The table the layout is drawn on and held to: the game's own, with regulation pockets. */
 export const LAYOUT_TABLE = buildTable(P);
+/** The same, with its measures, for the view to draw. */
+export const LAYOUT_BED = { params: P, table: LAYOUT_TABLE };
+/** A made-up reading that stands in for a photo until the page can read one (#photo). It has one of each kind of doubt
+ *  a reader leaves: the 5 twice, a 14 it was not sure of and two balls read inside each other.
+ *  @type {PhotoLayout} */
+export const EXAMPLE_LAYOUT = { size: '9ft', balls: [
+  { id: 0, x: 0.62, y: 0.71, sure: 0.99 }, { id: 8, x: 1.93, y: 0.62, sure: 0.98 }, { id: 5, x: 1.21, y: 0.33, sure: 0.95 },
+  { id: 5, x: 2.14, y: 1.02, sure: 0.86 }, { id: 2, x: 2.36, y: 0.17, sure: 0.97 }, { id: 14, x: 1.58, y: 0.94, sure: 0.55 },
+  { id: 11, x: 1.70, y: 0.40, sure: 0.93 }, { id: 9, x: 1.73, y: 0.41, sure: 0.92 }, { id: 12, x: 0.94, y: 1.24, sure: 0.96 },
+] };
 /** A reading below this confidence is shown for a look. Chosen, not measured. */
 export const SURE = 0.8;
 /** A correction this small on opening is not worth asking about: a quarter of a ball's width (src/app/CONTEXT.md). */
