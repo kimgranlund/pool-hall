@@ -200,6 +200,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .ghost{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;border:1px solid rgba(255,255,255,.55)}
 .proline{height:2px;margin-top:-1px;transform-origin:0 50%;background:var(--accent);box-shadow:0 0 0 .5px var(--bg)}   /* the pro's shot: solid for the cue ball, dashed for the ball it hits */
 .proline.obj{background:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 10px);box-shadow:none}
+.proring.end{border-style:dashed}   /* where a ball the shot moved stops */
 .proline.next{opacity:.6}   /* the pots planned after it */
 .pronum>b{display:block;padding:0 .4em;border-radius:var(--radius-pill);background:var(--accent);color:var(--bg);box-shadow:0 0 0 1px var(--bg);font:700 var(--text-xs)/1.4 var(--font-ui);text-align:center}
 .proring{width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;border:1.5px solid var(--accent);box-shadow:0 0 0 1px var(--bg)}
@@ -528,13 +529,13 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 #recordpage tbody :is(th,td){padding-block:6px}
 #recordpage #recordgames{margin-top:var(--group-gap)}
 #lessonlist .set{grid-template-columns:minmax(0,1fr) auto}
-html:has(#settings[open],#layoutcheck[open]){overflow:hidden}
+html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 /* the photo layout check: its own table beside the panel, or above it on an upright screen */
-#layoutcheck[open]{display:block;place-items:stretch;background:var(--bg)}
-#layoutcheck .layoutpage{height:100%;box-sizing:border-box;padding:var(--panel-pad);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 320px;gap:var(--panel-pad)}
+#layoutcheck[open],#plays[open]{display:block;place-items:stretch;background:var(--bg)}
+:is(#layoutcheck,#plays) .layoutpage{height:100%;box-sizing:border-box;padding:var(--panel-pad);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 320px;gap:var(--panel-pad)}
 #layoutstage{position:relative;touch-action:none;user-select:none;cursor:grab}
 #layoutstage:active{cursor:grabbing}
-#layouttable{position:absolute;transform-origin:0 0}
+#layouttable,#playstable{position:absolute;transform-origin:0 0}
 .layoutpanel{align-self:center;max-height:100%;box-sizing:border-box;padding:5px;overflow-y:auto}   /* the padding keeps focus rings whole */
 .layoutpanel,.layouttools,#layoutone,#layoutall{display:grid;gap:var(--row-pad)}
 .layoutpanel :is(h2,p){margin:0}
@@ -554,7 +555,7 @@ html:has(#settings[open],#layoutcheck[open]){overflow:hidden}
 .layoutmark:not([data-doubt=""]){border:2px dashed var(--danger-soft)}
 .layoutmark[aria-pressed=true]{border:2px solid var(--accent);box-shadow:var(--keyline),var(--glow-accent)}
 @media(orientation:portrait),(max-height:700px){
- #layoutcheck .layoutpage{padding:var(--row-pad);gap:var(--row-pad)}
+ :is(#layoutcheck,#plays) .layoutpage{padding:var(--row-pad);gap:var(--row-pad)}
  .layoutpanel{gap:var(--caption-gap)}
  .layoutpanel h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  #layoutsay{font-size:var(--text-m);line-height:var(--control-line);min-height:calc(2*var(--control-line))}
@@ -569,6 +570,31 @@ html:has(#settings[open],#layoutcheck[open]){overflow:hidden}
 }
 @media(orientation:portrait){
  #layoutcheck .layoutpage{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+}
+/* the plays screen: the photo check's page, with a panel whose middle scrolls between its title and its buttons */
+#playsstage{position:relative}
+#plays .layoutpanel{align-self:stretch;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto}
+#plays h2{position:static;width:auto;height:auto;clip-path:none;line-height:var(--title-line)}
+.playsbody{overflow-y:auto;overscroll-behavior:contain;padding:5px;margin:-5px;font:400 var(--text-body)/var(--reading-line) var(--font-ui);outline:none}
+.playsbody,#playsask,#playsplan{display:grid;align-content:start;gap:var(--row-pad)}
+.playsbody p:empty,#plays:not([data-phase=asking]) #playsask,#plays:not([data-phase=ready]) #playsanswer,.playsrow[hidden]{display:none}
+#playscount{color:var(--mute)}
+#plays .playfig{font-family:var(--font-display);font-stretch:88%;font-weight:700;font-variant-numeric:tabular-nums}
+.playsrow{display:grid;gap:var(--seg-pad)}
+.playsbody h3{margin:0;font:600 var(--text-m)/var(--control-line) var(--font-ui);color:var(--mute)}
+#playsanswer{display:grid;gap:var(--group-gap)}
+#playsstrategies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--caption-gap)}
+#plays .playstile{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;justify-content:stretch;gap:0 var(--bar-pad);padding:var(--caption-gap) var(--row-pad);border-radius:var(--radius-s);text-align:start}
+.playstile small{grid-column:1/-1;font:400 var(--text-s)/var(--caption-line) var(--font-ui);color:var(--mute)}
+#plays .playstile[aria-pressed=true]{outline:2px solid var(--selection);outline-offset:-2px;color:var(--ink);background:var(--face)}
+#playsplan .lead{font-weight:600}
+#playsplan ul{margin:0;padding-inline-start:var(--group-gap);display:grid;gap:var(--seg-pad)}
+#playsplan dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--seg-pad) var(--row-pad)}
+#playsplan dd{margin:0;text-align:end}
+#playsplan .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
+#plays .layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(orientation:portrait){
+ #plays .layoutpage{grid-template:min(38dvh,54vw) minmax(0,1fr)/minmax(0,1fr)}
 }
 #settings .rating{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .rating>span{display:inline-block;width:3ch;text-align:end}

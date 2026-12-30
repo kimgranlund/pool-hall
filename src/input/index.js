@@ -18,6 +18,7 @@ import { bindPage } from './page.js';
 import { bindAdvice } from './advice.js';
 export { bindSound } from './sound.js';
 export { bindLayout } from './photolayout.js';
+export { bindPlays } from './plays.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('../view/index.js').View} InputView */

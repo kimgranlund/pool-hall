@@ -8,6 +8,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
 - `record.test.js`: Player 1's record page: empty, after a won rack and a reload, narrowed by opponent, on a 320 px phone.
 - `photolayout.test.js`: the photo layout check: every doubt cleared by mouse, touch and keys, the confirmed layout, screens from 320 px up, and a match (balls rolling, a computer's turn) unchanged behind it.
+- `plays.test.js`: the plays screen from a confirmed layout: questions, stop, the four strategies with every number counted again from its play-outs, the match untouched, and screens from 320 px up.
 - `savedgame.test.js`: a match, its opponent and its table come back after a reload; a shot link leaves the saved game alone; the rails, castings and ball set come back too.
 - `smoke.test.js`: the opening break of every game: no page errors, the referee answers, every ball is drawn in place.
 - `light.test.js`: the light pass: where shadows fall, how they soften, what they fall on, when it redraws, and a lost context.

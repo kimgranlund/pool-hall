@@ -67,8 +67,8 @@ export function createLayoutView(finish) {
       const set = (/** @type {string} */ id, /** @type {boolean} */ ok) => { /** @type {HTMLButtonElement} */ ($(id)).disabled = !ok; };
       set('#layoutok', !!b?.doubt && b.doubt !== 'same'); set('#layoutremove', !!b); set('#layoutadd', m.missing.length > 0); set('#layoutundo', m.canUndo); set('#layoutreset', m.canUndo);
       for (const n of /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll('#layoutnudge [data-arrow]'))) n.disabled = !b;
-      $('#layoutconfirm').textContent = m.doubts ? `Check next (${m.doubts})` : m.confirmed ? 'Confirmed' : 'Confirm layout';
-      set('#layoutconfirm', !m.confirmed && m.balls.some(o => o.id));
+      $('#layoutconfirm').textContent = m.doubts ? `Check next (${m.doubts})` : m.confirmed ? 'See the plays' : 'Confirm layout';
+      set('#layoutconfirm', m.balls.some(o => o.id));
     },
   };
 }

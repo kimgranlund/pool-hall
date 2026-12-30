@@ -250,4 +250,26 @@ const photos = [
   photo(true, 'photo-pick', 'Ball picked', '#layoutnumbers', 'Drag the ball, or pick its number. It’s right is off while two balls share a number.')
 ];
 
-export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view, ...photos];
+/** The plays screen, opened by confirming the example. nine: with only the balls 9-ball uses. wait: comparing. @param {{ nine?: boolean, wait?: boolean }} how */
+const playsState = (id, label, target, note, { nine = false, wait: go = false } = {}) => ({ group: 'Plays', id, label, target, note, async run({ p, doc, wait, click }) {
+  doc.defaultView.location.hash = '#photo';
+  await wait('#layoutcheck[open] .ball');
+  click('#layoutconfirm'); click('#layoutnumbers [data-id="7"]');
+  while (p.photo().doubts) { click('#layoutconfirm'); click('#layoutok'); }
+  for (const id of nine ? [11, 12, 14] : []) {
+    const i = p.photo().balls.findIndex(b => b.id === id);
+    doc.querySelector(`.layoutmark[data-i="${i}"]`).dispatchEvent(new doc.defaultView.FocusEvent('focusin', { bubbles: true }));
+    click('#layoutremove');
+  }
+  click('#layoutconfirm');
+  await wait('#plays[open] .ball');
+  if (nine) click('#playsgame [value=nine]');
+  if (go) { click('#playsgroup [value=solids]'); click('#playsskill [value=club]'); click('#playsgo'); }
+} });
+const plays = [
+  playsState('plays-ask', 'Questions', '#playsgroup', 'Only what the table cannot show is asked. Compare waits for the balls and the level.'),
+  playsState('plays-fouls', 'Questions in 9-ball', '#playsmine', 'The game is asked when the table fits both. Fouls in a row count in 9-ball alone.', { nine: true }),
+  playsState('plays-wait', 'Comparing', '#playsgo', 'The strokes simulated so far count up. Stop goes back to the questions with the answers kept.', { wait: true })
+];
+
+export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view, ...photos, ...plays];
