@@ -266,6 +266,10 @@
 - A pot is picked from 30 play-outs (`PICK_POT`), not ten: over 200 play-outs each, the better run-out on three fixed layouts
   finished 33 to 40% of racks, and ten often passed it over. With 30, seeds 1 and 2 match all 16 answers and seed 7, not used
   for tuning, 15: "opponent on two fouls" got next shots over the hook, two plans the play-outs could not tell apart.
+- The plays screen's session (`src/app/plays.js`) hands the comparison to the workers in small lots (`inLots`), so stopping it
+  leaves only the lots under way, and the computer player gets its workers back within a second or so. The answer is the same as with whole batches
+  and takes as long. In Chromium on a 4-core cloud machine (three workers) four fixed layouts took 16 to 30 s; no phone was timed.
+  It asks for the player about to shoot only, and plays the opponent at the same level. Fouls in a row are asked in 9-ball alone.
 - Over half the time of a stroke goes on cushion impacts (`resolveCushion`, 2000 steps each). Making that cheaper would change
   the physics, so play-outs are kept few instead.
 
