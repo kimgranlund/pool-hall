@@ -134,6 +134,7 @@ export const components = [
     ['Read the photo again', '#photoretry', 'photo-send', '#photosend'],
     ['Keep a smaller table', '#photonine', 'photo-send', '#photosend'],
     ['Close photo dialog', '#photostop', 'photo-send'],
+    ['Table photo', '#layoutphoto', 'photo-check', '#layoutstage'],
     ['Photo table', '#layoutstage', 'photo-check photo-pick'],
     ['Ball numbers', '#layoutnumbers', 'photo-pick photo-check'],
     ['Move picked ball', '[data-arrow=ArrowRight]', 'photo-pick', '#layoutnudge'],
@@ -252,7 +253,7 @@ export const componentIndex = {
   Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
   Menu: ['More menu'],
   Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Spin panel', 'Replay controls'],
-  'Play area': ['Table', 'Tip pad', 'Photo table', 'Plays table'],
+  'Play area': ['Table', 'Tip pad', 'Photo table', 'Table photo', 'Plays table'],
   Radio: ['Opponent', 'Which game', 'Your balls', 'Your level', 'Cue ball in hand', 'Your fouls', 'Their fouls'],
   Scoreboard: ['Score', 'Final score'],
   'Segmented control': ['Opponent', 'Speed segments'],
@@ -283,7 +284,7 @@ note(['Record dialog','Open your record','Back from the record','Record opponent
   'Open the record from Play and pick an opponent to narrow it. Back returns to the same tab. A table with no results is hidden, and one sentence says so.');
 note(['Read a table photo','Photo dialog','Photo message','Choose a photo','Photo file','Read the photo again','Keep a smaller table','Close photo dialog'],
   'Show the button only where the page can ask Claude. Say what is happening and how long it takes, offer Cancel, and say after a failure what to do next.');
-note(['Photo table','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
+note(['Photo table','Table photo','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
   'The main button steps through the balls in doubt and confirms only when none are left. On a phone the picked ball’s tools take the place of the table’s.');
 note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or change'],
   'Ask only what the table cannot show. The main button compares, stops, then returns to the questions. The answer takes too long to show here: open the game with #photo to see it.');

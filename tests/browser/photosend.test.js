@@ -76,3 +76,29 @@ test('photo sending: the button is there only where the page can ask Claude, and
     }));
   } finally { await browser.close(); await srv.close(); }
 });
+
+test('photo beside the table: rings stand on the photo\'s balls, follow a correction, and a press enlarges the ball picked', async () => {
+  const srv = await serve(), browser = await chromium.launch(), m = marksOf();
+  try {
+    await Promise.all([[1300, 850], [428, 746], [320, 568], [844, 390]].map(async ([width, height]) => {
+      const phone = width < 900, page = await (await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone })).newPage(), at = `${width} x ${height}`;
+      await withClaude(page, m); await openTable(page, srv.url); if (phone) await page.click('#morebtn');
+      await send(page, await fileOf(page, m)); await page.waitForSelector('#layoutphoto .shotring');
+      // where each ring stands, in the photo's own pixels
+      const rings = () => page.evaluate(w => { const c = document.querySelector('#layoutphoto canvas').getBoundingClientRect(), k = c.width/w; return [...document.querySelectorAll('.shotring')].map(e => { const r = e.getBoundingClientRect(); return { x: (r.x + r.width/2 - c.x)/k, y: (r.y + r.height/2 - c.y)/k, k }; }); }, m.w);
+      const first = await rings(); m.balls.forEach((b, i) => assert.ok(Math.hypot(first[i].x - b.x, first[i].y - b.y) < 0.25*b.d, `${at}: ball ${b.id}`));
+      const fits = await page.evaluate(() => { const rs = ['#layoutphoto', '#layouttable', '.layoutpanel'].map(s => document.querySelector(s).getBoundingClientRect()); return rs.every((a, i) => a.left >= 0 && a.top >= 0 && a.right <= innerWidth && a.bottom <= innerHeight && rs.every((b, j) => i === j || a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1)); });
+      assert.ok(fits, `${at}: photo, table and panel are whole and apart`);
+      // the same way round: the ring order across the photo is the ball order across the table
+      const mark = i => page.locator(`.layoutmark[data-i="${i}"]`).boundingBox(), a = await mark(0), b = await mark(2);
+      assert.equal(Math.sign(b.x - a.x), Math.sign(first[2].x - first[0].x), `${at}: the table lies as the photo does`);
+      await page.click('#layoutconfirm'); await page.click('#layoutphoto');
+      assert.equal(await page.getAttribute('#layoutphoto', 'aria-pressed'), 'true');
+      const box = await page.locator('#layoutphoto').boundingBox(), ring = await page.locator('.shotring[data-picked]').boundingBox();
+      assert.ok(Math.hypot(ring.x + ring.width/2 - box.x - box.width/2, ring.y + ring.height/2 - box.y - box.height/2) < 2 && ring.width > 40, `${at}: the picked ball is large and in the middle`);
+      await page.click('#layoutnudge [data-arrow=ArrowRight]'); const moved = await rings(); assert.ok(moved[4].x - first[4].x > 0.5, `${at}: the ring follows the ball`);
+      await page.click('#layoutphoto'); assert.ok((await rings())[0].k < moved[0].k); await page.click('#layoutclose');
+      assert.equal(await page.locator('#layoutphoto canvas').count(), 0, 'the photo is let go');
+    }));
+  } finally { await browser.close(); await srv.close(); }
+});

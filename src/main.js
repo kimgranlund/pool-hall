@@ -18,8 +18,9 @@ import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
 import { bindInput, bindLayout, bindPhotoSend, bindPlays, bindSound } from './input/index.js';
-import { claudeOn, readPhoto, solvePhoto } from './app/photoread.js';
+import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
+import { placeIn } from './app/photosolve.js';
 import { createPlays } from './app/plays.js';
 import { silence } from './app/sound.js';
 import { createAudio } from './audio/index.js';
@@ -82,7 +83,7 @@ const sendPhoto = bindPhotoSend({
   claude: claudeOn(/** @type {any} */ (window).claude), read: readPhoto,
   solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
   opening: () => ai.drop(),   // the frames stop, but a shot it is already working out would still be played
-  done: ({ layout }) => photo.open(createLayoutCheck(layout), LAYOUT_BED),
+  done: ({ layout, pose, marks, picture: p }) => photo.open(createLayoutCheck(layout), LAYOUT_BED, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) }),
 });
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
