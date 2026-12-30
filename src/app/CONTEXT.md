@@ -229,6 +229,11 @@
   inside a cushion or its neighbour. That is above the reading's own error, 0.17 of a width at the 90th percentile on
   14 broadcast photos (truth worked out with the same camera model; phone photos were not tested). Anything further, a low confidence (`SURE`, chosen, not measured) or a number used twice is
   flagged, and `confirm` refuses until each is looked at. A ball that loses its number to another is flagged too.
+- `photosolve.js` never lets the reader say which sight or rail a mark is, or how long the table is. It tries every way
+  to name the pockets, pairs the marks with the places a table has, and takes the size whose balls come out as wide as
+  they were marked. The sights' distance behind the nose is solved for, not assumed: it came out near 55 mm on bar tables and 90 mm on
+  9 ft ones. On the 22 test pictures' hand-read marks it gives the same places as the first solver, in Python
+  (median 0.07 and 0.04 ball widths on 14 broadcast photos and 8 renders).
 
 ## Traps
 

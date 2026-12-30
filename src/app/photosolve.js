@@ -1,0 +1,200 @@
+// From pixels to places: takes what was marked in a photo of a table (pockets, sights, cushion noses, balls), solves
+// where the camera stood, and gives each ball its place on the bed (src/app/CONTEXT.md).
+
+import { DEFAULT_PARAMS } from '../physics/index.js';
+
+/** @typedef {import('../contracts').PhotoMarks} PhotoMarks */
+/** @typedef {import('../contracts').PhotoLayout} PhotoLayout */
+/** @typedef {import('../contracts').TableSize} TableSize */
+/** @typedef {{ x: number, y: number }} Px */
+/** @typedef {[number, number, number]} V3 */
+/** rotation vector, translation, log of the focal length over the picture's width, lens bend, sights behind the nose */
+/** @typedef {number[]} Pose */
+/** A solved photo. error: how far the sights land from where they were marked, px of a 1920 px wide picture (rms); ratio:
+ *  marked over expected ball width at this size; sights: how many the pose explains, of how many marked.
+ * @typedef {{ pose: Pose, error: number, ratio: number, sights: number, marked: number, size: TableSize }} Solved */
+/** Why a photo gave no layout. */
+/** @typedef {'pockets' | 'fit'} Refusal */
+
+const { R } = DEFAULT_PARAMS;
+/** Heights above the cloth, m: the nose, and the rail's top at a sight (assumed: just above the nose). */
+const NOSE = 0.0363, SIGHT = 0.0405;
+/** How far the sights sit behind the nose, m: about 55 mm on bar tables, 90 mm on 9 ft ones, so it is solved for. */
+const BEHIND = 0.08, BEHIND_SD = 0.025;
+/** The bed lengths a table is sold by, nose to nose, m. */
+const LENGTHS = /** @type {const} */ ({ '7ft': 1.93, '8ft': 2.235, '9ft': 2.54 });
+/** A fit worse than this is refused, px of a 1920 px wide picture. Chosen, not measured. */
+export const WORST_FIT = 8;
+
+/** Pockets clockwise as seen from above, x along and y across: where the opening's middle is, on the cloth. */
+/** @param {number} L @returns {{ kind: 'corner' | 'side', x: number, y: number }[]} */
+const pocketsOn = (L, W = L/2) => [
+  { kind: 'corner', x: -0.03, y: -0.03 }, { kind: 'corner', x: -0.03, y: W + 0.03 }, { kind: 'side', x: L/2, y: W + 0.055 },
+  { kind: 'corner', x: L + 0.03, y: W + 0.03 }, { kind: 'corner', x: L + 0.03, y: -0.03 }, { kind: 'side', x: L/2, y: -0.055 },
+];
+/** The 18 sights of a table L long. @param {number} L @param {number} off @returns {V3[]} */
+const sightsOn = (L, off, W = L/2) => [
+  ...[1, 2, 3].flatMap(i => /** @type {V3[]} */ ([[-off, W*i/4, SIGHT], [L + off, W*i/4, SIGHT]])),
+  ...[1, 2, 3, 5, 6, 7].flatMap(i => /** @type {V3[]} */ ([[L*i/8, -off, SIGHT], [L*i/8, W + off, SIGHT]])),
+];
+
+// ---------------------------------------------------------------- small algebra
+
+/** Solves A x = b by elimination with pivoting; null when singular. @param {number[][]} A @param {number[]} b */
+function linear(A, b) {
+  const n = b.length, m = A.map((r, i) => [...r, b[i]]);
+  for (let i = 0; i < n; i++) {
+    let p = i; for (let r = i + 1; r < n; r++) if (Math.abs(m[r][i]) > Math.abs(m[p][i])) p = r;
+    if (Math.abs(m[p][i]) < 1e-14) return null;
+    [m[i], m[p]] = [m[p], m[i]];
+    for (let r = i + 1; r < n; r++) { const f = m[r][i]/m[i][i]; for (let c = i; c <= n; c++) m[r][c] -= f*m[i][c]; }
+  }
+  const x = Array(n).fill(0);
+  for (let i = n - 1; i >= 0; i--) x[i] = (m[i][n] - x.reduce((s, v, c) => c > i ? s + m[i][c]*v : s, 0))/m[i][i];
+  return x;
+}
+/** Least squares with a damped step and a soft loss, so one bad mark cannot pull the camera. The derivative is numeric.
+ *  @param {(q: number[]) => number[]} f @param {number[]} q0 @param {number} [steps] */
+function descend(f, q0, steps = 60) {
+  const cost = (/** @type {number[]} */ r) => r.reduce((s, v) => s + 2*(Math.sqrt(1 + v*v) - 1), 0), n = q0.length;
+  let q = q0, r = f(q), c = cost(r), damp = 1e-3;
+  for (let k = 0; k < steps && Number.isFinite(c); k++) {
+    const J = q.map((v, i) => { const h = 1e-6*Math.max(1, Math.abs(v)), p = f(q.map((u, j) => j === i ? u + h : u)); return p.map((u, j) => (u - r[j])/h); });
+    const w = r.map(v => 1/Math.sqrt(1 + v*v)), g = J.map(a => -a.reduce((s, v, j) => s + w[j]*v*r[j], 0));
+    const H = J.map(a => J.map(b => a.reduce((s, v, j) => s + w[j]*v*b[j], 0)));
+    let moved = false;
+    for (let t = 0; t < 8 && !moved; t++) {
+      const d = linear(H.map((row, i) => row.map((v, j) => i === j ? v*(1 + damp) + 1e-12 : v)), g);
+      const to = d && q.map((v, i) => v + d[i]), r2 = to && f(to), c2 = r2 ? cost(r2) : Infinity;
+      if (to && r2 && c2 < c) { moved = true; const gain = c - c2; q = to; r = r2; c = c2; damp = Math.max(damp/5, 1e-9); if (gain < 1e-9*(1 + c)) return { q, cost: c }; }
+      else damp *= 6;
+    }
+    if (!moved) break;
+  }
+  return { q, cost: n ? c : Infinity };
+}
+
+// ---------------------------------------------------------------- the camera
+
+/** @param {Pose} p @returns {number[][]} */
+function turn(p) {
+  const t = Math.hypot(p[0], p[1], p[2]); if (t < 1e-12) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const [x, y, z] = [p[0]/t, p[1]/t, p[2]/t], s = Math.sin(t), c = Math.cos(t), d = 1 - c;
+  return [[c + x*x*d, x*y*d - z*s, x*z*d + y*s], [y*x*d + z*s, c + y*y*d, y*z*d - x*s], [z*x*d - y*s, z*y*d + x*s, c + z*z*d]];
+}
+/** Pixels from the picture's middle, and the distance in front of the lens. @param {Pose} p @param {number} w @param {V3} X */
+function see(p, w, [x, y, z], M = turn(p)) {
+  const c = M.map((r, i) => r[0]*x + r[1]*y + r[2]*z + p[3 + i]), u = c[0]/c[2], v = c[1]/c[2], f = Math.exp(p[6])*w*(1 + p[7]*(u*u + v*v));
+  return { x: f*u, y: f*v, far: c[2] };
+}
+/** The point at height z behind a pixel (from the picture's middle). @param {Pose} p @param {number} w @param {Px} at @param {number} z */
+function ground(p, w, at, z, M = turn(p)) {
+  const f = Math.exp(p[6])*w, dx = at.x/f, dy = at.y/f; let u = dx, v = dy;
+  for (let i = 0; i < 12; i++) { const b = 1 + p[7]*(u*u + v*v); u = dx/b; v = dy/b; }
+  const eye = [0, 1, 2].map(j => -(M[0][j]*p[3] + M[1][j]*p[4] + M[2][j]*p[5])), ray = [0, 1, 2].map(j => u*M[0][j] + v*M[1][j] + M[2][j]);
+  const t = (z - eye[2])/ray[2]; return { x: eye[0] + t*ray[0], y: eye[1] + t*ray[1] };
+}
+/** The flat map from the table to pixels, through four or more places. @param {Px[]} from @param {Px[]} to */
+function flat(from, to) {
+  const rows = from.flatMap((a, i) => { const b = to[i]; return [[a.x, a.y, 1, 0, 0, 0, -b.x*a.x, -b.x*a.y, b.x], [0, 0, 0, a.x, a.y, 1, -b.y*a.x, -b.y*a.y, b.y]]; });
+  const A = Array.from({ length: 8 }, (_, i) => Array.from({ length: 8 }, (_, j) => rows.reduce((s, r) => s + r[i]*r[j], 0)));
+  return linear(A, A.map((_, i) => rows.reduce((s, r) => s + r[i]*r[8], 0)));
+}
+/** A camera that nearly gives this flat map, for a focal length. @param {number[]} h @param {number} lf @param {number} w @returns {Pose | null} */
+function poseOf(h, lf, w) {
+  const f = Math.exp(lf)*w; let a = [h[0]/f, h[3]/f, h[6]], b = [h[1]/f, h[4]/f, h[7]], t = [h[2]/f, h[5]/f, 1];
+  const n = (Math.hypot(...a) + Math.hypot(...b))/2, unit = (/** @type {number[]} */ v) => { const m = Math.hypot(...v); return v.map(x => x/m); };
+  const cross = (/** @type {number[]} */ p, /** @type {number[]} */ q) => [p[1]*q[2] - p[2]*q[1], p[2]*q[0] - p[0]*q[2], p[0]*q[1] - p[1]*q[0]];
+  t = t.map(v => v/n); a = unit(a); const c = unit(cross(a, b)); b = cross(c, a);
+  const M = [0, 1, 2].map(i => [a[i], b[i], c[i]]), angle = Math.acos(Math.max(-1, Math.min(1, (M[0][0] + M[1][1] + M[2][2] - 1)/2)));
+  const axis = [M[2][1] - M[1][2], M[0][2] - M[2][0], M[1][0] - M[0][1]], m = Math.hypot(...axis); if (m < 1e-9) return null;
+  return [...axis.map(v => v/m*angle), ...t, lf, 0];
+}
+
+// ---------------------------------------------------------------- which mark is which
+
+/** Ways to name the marked pockets, taken clockwise: each a list of places in pocketsOn. Half turns of the table look the
+ *  same, so only one of each two is tried. @param {number} n @returns {number[][]} */
+function namings(n) {
+  /** @type {number[][]} */ const out = [];
+  const pick = (/** @type {number[]} */ got, /** @type {number} */ from) => { if (got.length === n) out.push(got); else for (let i = from; i < 6; i++) pick([...got, i], i + 1); };
+  pick([], 0);
+  return out.flatMap(c => c.map((_, s) => [...c.slice(s), ...c.slice(0, s)])).filter(c => c[0] < 3);
+}
+/** Pairs marks with expected places, nearest first, each used once. `clear` keeps only a mark whose next nearest place is
+ *  twice as far: far sights crowd together, and one paired a step along its rail drags the camera with it.
+ *  @param {Px[]} marks @param {Px[]} places @param {number} reach */
+function pairs(marks, places, reach, clear = false) {
+  const all = marks.flatMap((m, i) => places.map((p, j) => ({ i, j, d: Math.hypot(m.x - p.x, m.y - p.y) }))).filter(q => q.d < reach).sort((a, b) => a.d - b.d);
+  const I = new Set(), J = new Set();
+  const sole = (/** @type {{ i: number, j: number, d: number }} */ q) => !clear || all.every(o => o.i !== q.i || o.j === q.j || o.d > 2*q.d);
+  return all.filter(q => sole(q) && !I.has(q.i) && !J.has(q.j) && I.add(q.i) && J.add(q.j));
+}
+/** How far a point is from the nearest nose line. @param {Px} g @param {number} L */
+const railDistance = (g, L) => { const d = [g.x, L/2 - g.y, L - g.x, g.y]; return d.reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a); };
+
+/**
+ * Where the camera stood, for each size the table may have. The size is the one whose balls come out as wide as they
+ * were marked: a smaller table with the same picture has bigger balls.
+ * @param {PhotoMarks} marks @returns {Solved | Refusal}
+ */
+export function solveCamera(marks) {
+  const { w } = marks, scale = 1920/Math.max(w, marks.h), mid = (/** @type {Px} */ p) => ({ x: p.x - w/2, y: p.y - marks.h/2 });
+  const pk = marks.pockets.map(p => ({ ...mid(p), kind: p.kind })), sights = marks.sights.map(mid), nose = marks.nose.map(mid);
+  if (pk.length < 4 || pk.length > 6) return 'pockets';
+  const cx = pk.reduce((s, p) => s + p.x, 0)/pk.length, cy = pk.reduce((s, p) => s + p.y, 0)/pk.length;
+  pk.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));   // y runs down, so this is clockwise
+
+  /** The best pose for a table L long. @param {number} L */
+  const poseFor = L => {
+    const pockets = pocketsOn(L);
+    const starts = namings(pk.length).flatMap(names => {
+      const from = names.map(i => pockets[i]), h = flat(from, pk); if (!h) return [];
+      const at = (/** @type {Px} */ p) => { const d = h[6]*p.x + h[7]*p.y + 1; return { x: (h[0]*p.x + h[1]*p.y + h[2])/d, y: (h[3]*p.x + h[4]*p.y + h[5])/d, d }; };
+      const places = sightsOn(L, BEHIND).map(([x, y]) => at({ x, y })); if (places.some(p => p.d <= 0)) return [];
+      const off = from.reduce((s, p, i) => { const q = at(p); return s + Math.hypot(q.x - pk[i].x, q.y - pk[i].y)*scale; }, 0)/pk.length;
+      const wrong = from.filter((p, i) => p.kind !== pk[i].kind).length, near = pairs(sights, places, 60/scale);
+      return [{ names, h, places, score: near.reduce((s, q) => s + q.d*scale, 0) + 60*(sights.length - near.length) + 4*off + 40*wrong }];
+    }).sort((a, b) => a.score - b.score).slice(0, 4);
+
+    /** @type {{ pose: Pose, cost: number, error: number, sights: number } | null} */ let best = null;
+    for (const s of starts) for (const lf of [Math.log(0.6), 0, Math.log(1.8)]) {
+      const first = poseOf(s.h, lf, w); if (!first) continue;
+      let q = [...first, BEHIND], near = pairs(sights, s.places, 60/scale, true), cost = Infinity;
+      for (const reach of [40, 20, 10, 10]) {
+        const bend = near.length >= 12, pair = near;
+        ({ q, cost } = descend(p => {
+          const M = turn(p), X = sightsOn(L, p[8]); /** @type {number[]} */ const e = [];
+          for (const n of pair) { const v = see(p, w, X[n.j], M); e.push((v.x - sights[n.i].x)*scale/2, (v.y - sights[n.i].y)*scale/2); }
+          s.names.forEach((n, i) => { const v = see(p, w, [pockets[n].x, pockets[n].y, 0], M); e.push((v.x - pk[i].x)*scale/15, (v.y - pk[i].y)*scale/15); });
+          for (const n of nose) e.push(railDistance(ground(p, w, n, NOSE, M), L)/0.012);
+          e.push((p[8] - BEHIND)/BEHIND_SD, p[7]*(bend ? 3 : 100), (p[6] - 0.1)*0.3);
+          return e;
+        }, q));
+        const pose = q, M = turn(q); near = pairs(sights, sightsOn(L, q[8]).map(X => see(pose, w, X, M)), reach/scale, reach > 10);
+      }
+      const M = turn(q), eye = -(M[0][2]*q[3] + M[1][2]*q[4] + M[2][2]*q[5]);
+      if (!(eye > 0) || !(q[5] > 0)) continue;
+      cost += 8*(sights.length - near.length);
+      if (!best || cost < best.cost) best = { pose: q, cost, sights: near.length, error: near.length ? Math.sqrt(near.reduce((t, n) => t + (n.d*scale)**2, 0)/near.length) : Infinity };
+    }
+    return best;
+  };
+
+  const fits = /** @type {TableSize[]} */ (['9ft', '8ft', '7ft']).flatMap(size => {
+    const f = poseFor(LENGTHS[size]); if (!f) return [];
+    const M = turn(f.pose), widths = marks.balls.filter(b => b.d > 0).map(b => {
+      const g = ground(f.pose, w, mid(b), R, M); return b.d/(2*R*Math.exp(f.pose[6])*w/see(f.pose, w, [g.x, g.y, R], M).far);
+    }).sort((a, b) => a - b);
+    return [{ ...f, size, ratio: widths[widths.length >> 1] ?? 1, marked: sights.length }];
+  });
+  if (!fits.length) return 'fit';
+  const at = fits.reduce((a, b) => Math.abs(Math.log(b.ratio)) < Math.abs(Math.log(a.ratio)) ? b : a);
+  return at.sights < 6 || at.sights < 0.6*sights.length || at.error > WORST_FIT ? 'fit' : at;
+}
+
+/** The layout, in metres on a table of the solved size. @param {PhotoMarks} marks @param {Solved} at @returns {PhotoLayout} */
+export function layoutOf(marks, at) {
+  const M = turn(at.pose);
+  return { size: at.size, balls: marks.balls.map(b => ({ id: b.id, ...ground(at.pose, marks.w, { x: b.x - marks.w/2, y: b.y - marks.h/2 }, R, M), sure: b.sure })) };
+}
