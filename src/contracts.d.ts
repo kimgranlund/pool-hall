@@ -511,3 +511,19 @@ export type PreviewPaths = { cue: [number, number][]; obj: [number, number][] | 
 
 export type ShotTool = 'aim' | 'spin' | 'angle' | 'power' | 'call';
 export interface ToolState { tool: ShotTool; fine: boolean; }
+
+// ---------------------------------------------------------------- photo advisor
+
+/** A real table's nominal length. The game plays on a 9 ft one only. */
+export type TableSize = '7ft' | '8ft' | '9ft';
+/** One ball as read from a photo. x and y are metres along and across that table's own bed, from the noses as in
+ *  BallState, but a photo cannot say which end is the head: x may run from either. `sure` is the reader's confidence in the
+ *  number and the place, 0 to 1. Two balls may carry the same id: a reader can mistake one for the other. */
+export interface PhotoBall { id: number; x: number; y: number; sure: number; }
+/** What reading a photo of a table gives, before a person has looked at it (app/photolayout.js). A reader that cannot
+ *  place the table well (its sights fit badly) refuses the photo: no ball's `sure` can say that all of them are off. */
+export interface PhotoLayout { size: TableSize; balls: PhotoBall[]; }
+/** A layout a person has checked and confirmed: each id once, no two balls overlapping, every ball resting on the
+ *  slate with regulation pockets. Which end is the head is still open, so ask before anything uses the head string.
+ *  Advice takes this and never a PhotoLayout. Without id 0 the cue ball is in hand. */
+export interface CheckedLayout { checked: true; size: '9ft'; balls: { id: number; x: number; y: number }[]; }

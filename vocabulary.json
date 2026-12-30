@@ -451,6 +451,14 @@
       "scopeNote": "Not the light map: the ambient light and the three lamps, painted once, which set how bright the cloth is and cast no shadow.",
       "scheme": "pool",
       "evidence": ["src/view/light.js#createLightPass", "src/view/scene.js#keyLight"]
+    },
+    {
+      "id": "photo-layout",
+      "prefLabel": "photo layout",
+      "definition": "The balls on a real table as read from a photo of it: each ball's number, place and how sure the reading is.",
+      "scopeNote": "It becomes a checked layout only when the player confirms it; advice is given on a checked layout alone.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#PhotoLayout", "src/contracts.d.ts#CheckedLayout", "src/app/photolayout.js#createLayoutCheck"]
     }
   ]
 }

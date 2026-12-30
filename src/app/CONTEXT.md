@@ -222,6 +222,14 @@
   next, 3rd, and 4th shots at all"): the same run the leave was valued by, from where the exact stroke stops. The search starts from one fixed seed, so a table always gets the same answer and asking twice is not a second
   opinion. Not offered in drills or lessons: the search does not know their rings and marked pockets.
 
+- A layout read from a photo (`photolayout.js`, Kim's photo advisor goal, 2026-12-30) is checked by a person before anything
+  uses it, and the types say so: the reader gives a `PhotoLayout`, advice takes the `CheckedLayout` that `confirm` returns. It holds its
+  own balls and never touches the controller, so a match in progress cannot change while a photo is checked.
+- Corrections of up to `NEAR` (a quarter of a ball's width) are made on opening without asking: a ball read slightly
+  inside a cushion or its neighbour. That is above the reading's own error, 0.17 of a width at the 90th percentile on
+  14 broadcast photos (truth worked out with the same camera model; phone photos were not tested). Anything further, a low confidence (`SURE`, chosen, not measured) or a number used twice is
+  flagged, and `confirm` refuses until each is looked at. A ball that loses its number to another is flagged too.
+
 ## Traps
 
 - `src/app/shotcode.js` is a Kim path (`docs/merging.md`). Anything that moves where a link's balls stop needs a
