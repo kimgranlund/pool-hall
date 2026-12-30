@@ -46,7 +46,9 @@
 - The golden tests allow a ball's orientation, and nothing else, a rounding tolerance (Kim, 2026-12-23, issue #174): Apple chips
   round `Math.sin` and `cos` differently, and orientation only draws the ball. Re-record on x64, as CI runs.
 - The headless suites cover physics, rules, the controller, the pure input rules and the worker protocol (driven
-  through `handle`); anything that needs a page (the DOM, real workers, the frame loop) is a browser suite.
+  through `handle`); anything that needs a page (the DOM, real workers, the frame loop) is a browser suite. Play-outs are the one exception: they
+  take seconds of physics, so their tests run on Node's worker threads (`tools/ai-node-pool.js`) as the tools do, and check
+  that the workers, not this thread, did it.
 
 - [Table cuts](browser/table-cut.test.js) checks the rendered paths through browser hit testing. Probe
   both sides of the slate edge and both cushion layers so a circle covering an uncut bed fails. Check the

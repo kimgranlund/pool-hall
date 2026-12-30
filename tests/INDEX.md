@@ -33,6 +33,8 @@ App
 - `sound.test.js`: sound events: a contact's speed against the speed the shot was set up with, through both ports; the break the same through each, under the cap; a replay sounds what live play did, at any rate.
 - `shotcode.test.js`: shot links round-trip exactly and replay the shot; `VERSION` agrees with the fixture (a Kim path).
 - `advisor.test.js`: Ask a pro (`src/app/ai/advisor.js`): the answer pots the called ball, leaves the stroke alone, and drops when the table changes.
+- `playahead.test.js`: play-outs: the same from a seed on any thread, better players make more, and a stroke is aimed again when its ball moves.
+- `compare-layouts.js`: the fixed layouts and their written answers.
 - `ai.test.js`: the computer player's geometry, search and driver.
 - `ai-shots.test.js`: combinations, two-rail kicks and one-pocket position play, each with a control that turns it off.
 - `ai-hangers.test.js`: a ball hanging in a pocket's jaws: potted when plain, dropped with another ball at every level, in the games where it counts.

@@ -231,6 +231,16 @@
   14 broadcast photos (truth worked out with the same camera model; phone photos were not tested). Anything further, a low confidence (`SURE`, chosen, not measured) or a number used twice is
   flagged, and `confirm` refuses until each is looked at. A ball that loses its number to another is flagged too.
 
+- Play-outs (`src/app/ai/playahead.js`, Kim's photo advisor goal, 2026-12-30) answer for a person at a real table, so
+  their odds must be that person's. `ERRORS` holds the stroke error by skill: `club` is the computer's, each level aims twice
+  as well as the one below, and all four are set by hand.
+- In a play-out both players choose with `quickShot`, a narrow search, since each play-out needs up to seven choices.
+  It tries lines to other pockets when the likeliest one does not go in: without that a pro failed with one ball left beside a
+  rail and ball in hand. A kick is aimed with three times the error (`KICK_ERROR`,
+  chosen), because the search would otherwise know exactly how a cushion throws the ball.
+- Over half the time of a stroke goes on cushion impacts (`resolveCushion`, 2000 steps each). Making that cheaper would change
+  the physics, so play-outs are kept few instead.
+
 ## Traps
 
 - `src/app/shotcode.js` is a Kim path (`docs/merging.md`). Anything that moves where a link's balls stop needs a

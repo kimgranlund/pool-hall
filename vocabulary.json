@@ -459,6 +459,22 @@
       "scopeNote": "It becomes a checked layout only when the player confirms it; advice is given on a checked layout alone.",
       "scheme": "pool",
       "evidence": ["src/contracts.d.ts#PhotoLayout", "src/contracts.d.ts#CheckedLayout", "src/app/photolayout.js#createLayoutCheck"]
+    },
+    {
+      "id": "play-out",
+      "prefLabel": "play-out",
+      "definition": "One simulated continuation from a table: a stroke, then what both players do after it, each stroke struck with the player's error. Rates in the play comparison are counts of play-outs.",
+      "scopeNote": "Not a replay, which shows a shot that was played, nor a run, which is one player's balls in a row.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#PlayTrial", "src/app/ai/playahead.js#playTrial"]
+    },
+    {
+      "id": "hook",
+      "prefLabel": "hook",
+      "definition": "A safety that leaves the opponent no clear path to a ball they may hit first, played to win ball in hand.",
+      "scheme": "pool",
+      "related": ["safety", "ball-in-hand"],
+      "evidence": ["src/app/ai/playahead.js#hiddenFrom"]
     }
   ]
 }
