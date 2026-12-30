@@ -527,3 +527,40 @@ export interface PhotoLayout { size: TableSize; balls: PhotoBall[]; }
  *  slate with regulation pockets. Which end is the head is still open, so ask before anything uses the head string.
  *  Advice takes this and never a PhotoLayout. Without id 0 the cue ball is in hand. */
 export interface CheckedLayout { checked: true; size: '9ft'; balls: { id: number; x: number; y: number }[]; }
+
+/** How well a player strikes, for the simulated error of every stroke (app/ai/playahead.js `ERRORS`). */
+export type SkillKey = 'beginner' | 'club' | 'strong' | 'pro';
+/** What a photo cannot show, asked of the person. Everything is about the player to shoot (seat 0 of the simulation). */
+export interface PlaySituation {
+  game: 'eight' | 'nine';
+  /** the shooter's group in 8-ball; null: open table, and always null in 9-ball */
+  group: Group | null;
+  /** ball in hand anywhere; needed when the layout has no cue ball. Behind the head string is not offered: a photo
+   *  cannot say which end is the head */
+  inHand: boolean;
+  /** consecutive fouls, shooter then opponent; the third loses in 9-ball */
+  fouls: [number, number];
+  skill: SkillKey;
+  /** null: the same as the shooter's */
+  opponent: SkillKey | null;
+}
+/** A stroke to try: where the cue ball is put first (ball in hand) or null, the stroke, and what it is played for (`pocket` null: a safety). */
+export interface PlayStroke extends ShotInput { place: [number, number] | null; ball: number | null; pocket: number | null; }
+/** One stroke of a simulated play-out, as the rules settled it. */
+export interface TrialShot {
+  seat: Seat;
+  ball: number | null; pocket: number | null;
+  /** the shooter stays at the table, or has won */
+  kept: boolean;
+  foul: FoulKind | null;
+  /** the next player sees no part of a ball they may hit first (false after a foul, a kept turn or the end) */
+  hidden: boolean;
+  /** the next player has a pot worth trying, or ball in hand (false after a kept turn or the end) */
+  open: boolean;
+}
+/** One simulated play-out: this visit, the opponent's, and the shooter's next one, or less when the rack ends. `seed` replays it exactly. */
+export interface PlayTrial { seed: number; winner: Seat | null; shots: TrialShot[]; }
+/** What is counted over a batch of play-outs; each is defined once, in `EVENTS` (app/ai/rates.js). */
+export type TrialEvent = 'win' | 'loss' | 'out' | 'kept' | 'two' | 'three' | 'scratch' | 'hidden' | 'closed' | 'replyFoul' | 'replyKept' | `ends:${number}`;
+/** A rate as counted: `hits` of `of` rows of batch `batch` had `event`. Never a bare number, so it can always be counted again. */
+export interface Rate { batch: string; event: TrialEvent; hits: number; of: number; }

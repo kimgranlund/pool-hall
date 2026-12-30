@@ -24,6 +24,7 @@ Benches and comparisons
 - `ai-straight-run.js`: straight pool's end of rack: balls run, and how often a run goes on past the rerack, for a paired comparison of two checkouts.
 - `ai-daily.js`: how hard the tables of the day are: the computer player clears each day's table alone and prints its visits: `node tools/ai-daily.js 2027-01-01 14 club 4 2`.
 - `ai-node-worker.js`: the AI worker for Node, used by `ai-bench.js`.
+- `ai-node-pool.js`: a pool of those workers, for tools and tests.
 
 Rendering
 - `perf-break.js`: frame cost of a break under phone emulation, per CSS variant: `node tools/perf-break.js base,cv 3`.

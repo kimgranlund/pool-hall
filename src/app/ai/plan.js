@@ -81,8 +81,8 @@ function gameOpts(s) {
   return { pockets: m.game === 'onepocket' && p != null ? [p] : undefined, banks: m.game === 'bank' || m.game === 'straight' || m.game === 'onepocket', directs: m.game !== 'bank' };
 }
 
-/** Where to put the cue ball with ball in hand: behind easy pots, a little off straight for position. @param {AiState} s @param {LevelDef} L */
-function placements(s, L) {
+/** Where to put the cue ball with ball in hand: behind easy pots, a little off straight for position. @param {AiState} s @param {Pick<LevelDef, 'places'>} L */
+export function placements(s, L) {
   const { R, L: TL, W } = s.params, zone = placementZone(s.match, s.params), legal = GAMES[s.match.game].legalFirst(s.match, s.balls);
   const opt = gameOpts(s), others = s.balls.filter(b => b.on && b.id !== 0);
   /** @type {{ at: [number, number], p: number }[]} */ const out = [];
@@ -111,7 +111,7 @@ function placements(s, L) {
 }
 
 /** Cue speed that sends the object ball about to the pocket. */
-const baseSpeed = (/** @type {number} */ d, /** @type {number} */ e, /** @type {number} */ cut, /** @type {boolean} */ bank) =>
+export const baseSpeed = (/** @type {number} */ d, /** @type {number} */ e, /** @type {number} */ cut, /** @type {boolean} */ bank) =>
   Math.min(MAX_V, Math.max(0.9, 0.7 + 0.75*d + 1.1*(e*(bank ? 1.4 : 1))/Math.max(Math.cos(cut), 0.35)));
 
 /** Pots and banks from one cue position. @param {AiState} s @param {LevelDef} L @param {[number, number] | null} place @param {BallState[]} balls */
@@ -337,13 +337,9 @@ function withCue(s, place) {
   return s.balls.map(b => b.id === 0 ? { ...b, x: place[0], y: place[1], on: true, pocket: null } : b);
 }
 
-/**
- * Choose a stroke for the shooter in `s` (match.turn).
- * @param {AiState} s @param {Level} level @param {EvalBatch} evalBatch @param {Rng} rng
- * @returns {Promise<Plan>}
- */
-export async function plan(s, level, evalBatch, rng) {
-  const L = LEVELS[level], m = s.match, inHand = m.inHand !== 'none';
+/** Every stroke worth trying for the shooter in `s`, none simulated yet. @param {AiState} s @param {LevelDef} L @returns {Cand[]} */
+export function candidates(s, L) {
+  const m = s.match, inHand = m.inHand !== 'none';
   /** @type {Cand[]} */ let tasks;
   if (m.brk && HARD_BREAK.includes(m.game)) tasks = breakTasks(s);
   else {
@@ -357,6 +353,16 @@ export async function plan(s, level, evalBatch, rng) {
     tasks = [{ place: null, phi: Math.atan2(o.y - c.y, o.x - c.x), theta: 0, a: 0, b: 0, V: 2.5, picks: { ball: id ?? null, pocket: null }, refine: null, noise: [], tag: { shot: 'fallback' } }];
   }
   for (const t of tasks) t.ahead = L.ahead;
+  return tasks;
+}
+
+/**
+ * Choose a stroke for the shooter in `s` (match.turn).
+ * @param {AiState} s @param {Level} level @param {EvalBatch} evalBatch @param {Rng} rng
+ * @returns {Promise<Plan>}
+ */
+export async function plan(s, level, evalBatch, rng) {
+  const L = LEVELS[level], tasks = candidates(s, L);
   const first = steadied(tasks, await evalBatch(s, tasks));
   const order = finalists(tasks, first, Math.max(1, L.finalists));
   /** @type {Plan[]} */ let best = [];
