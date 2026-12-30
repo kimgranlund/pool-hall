@@ -10,30 +10,41 @@ import { DEFAULT_PARAMS } from '../physics/index.js';
 /** @typedef {[number, number, number]} V3 */
 /** rotation vector, translation, log of the focal length over the picture's width, lens bend, sights behind the nose */
 /** @typedef {number[]} Pose */
-/** A solved photo. error: how far the sights land from where they were marked, px of a 1920 px wide picture (rms); ratio:
- *  marked over expected ball width at this size; sights: how many the pose explains, of how many marked.
- * @typedef {{ pose: Pose, error: number, ratio: number, sights: number, marked: number, size: TableSize }} Solved */
+/** A solved photo. error: how far the sights lie from where the pose puts them, px of a 1920 px wide picture (rms); ratio: the balls'
+ *  width against a 9 ft table's; sights: how many agree with the pose, of those inside the picture (or marked, without one).
+ * @typedef {{ pose: Pose, error: number, ratio: number, sights: number, inside: number, size: TableSize }} Solved */
+/** What can be measured in the picture itself (photosights.js). sights: those near where a pose puts them, px from the
+ *  middle, j their place in sightsOn; width: how wide the balls are against the widths wanted.
+ * @typedef {{ sights: (pose: Pose, L: number, reach: number) => { x: number, y: number, j: number }[], width: (balls: Px[], want: number[]) => number }} Look */
 /** Why a photo gave no layout. */
 /** @typedef {'pockets' | 'fit'} Refusal */
 
 const { R } = DEFAULT_PARAMS;
 /** Heights above the cloth, m: the nose, and the rail's top at a sight (assumed: just above the nose). */
-const NOSE = 0.0363, SIGHT = 0.0405;
+const NOSE = 0.0363;
+export const SIGHT = 0.0405;
 /** How far the sights sit behind the nose, m: about 55 mm on bar tables, 90 mm on 9 ft ones, so it is solved for. */
 const BEHIND = 0.08, BEHIND_SD = 0.025;
 /** The bed lengths a table is sold by, nose to nose, m. */
 const LENGTHS = /** @type {const} */ ({ '7ft': 1.93, '8ft': 2.235, '9ft': 2.54 });
 /** A fit worse than this is refused, px of a 1920 px wide picture. Chosen, not measured. */
 export const WORST_FIT = 8;
+/** The share of the sights inside the picture that must be found where the pose puts them. Between the two wrong poses among
+ *  the 22 test pictures (0.53 and 0.61) and the worst right one (0.70). */
+const ENOUGH = 0.65;
+/** Ball widths against a 9 ft table's, above which the table is an 8 ft or a 7 ft one. On the test pictures 9 ft tables came
+ *  out at 0.90 to 1.08 and 7 ft ones at 1.16 to 1.28; there was no 8 ft one, so 7 or 8 is a guess. */
+const SMALLER = 1.12, SMALLEST = 1.15;
 
-/** Pockets clockwise as seen from above, x along and y across: where the opening's middle is, on the cloth. */
+/** Pockets clockwise as seen from above, x along and y across: where the opening's middle looks to be. It is
+ *  at the height of the rail's top: a reader marks the hole's rim, not the slate under it. */
 /** @param {number} L @returns {{ kind: 'corner' | 'side', x: number, y: number }[]} */
 const pocketsOn = (L, W = L/2) => [
   { kind: 'corner', x: -0.03, y: -0.03 }, { kind: 'corner', x: -0.03, y: W + 0.03 }, { kind: 'side', x: L/2, y: W + 0.055 },
   { kind: 'corner', x: L + 0.03, y: W + 0.03 }, { kind: 'corner', x: L + 0.03, y: -0.03 }, { kind: 'side', x: L/2, y: -0.055 },
 ];
 /** The 18 sights of a table L long. @param {number} L @param {number} off @returns {V3[]} */
-const sightsOn = (L, off, W = L/2) => [
+export const sightsOn = (L, off, W = L/2) => [
   ...[1, 2, 3].flatMap(i => /** @type {V3[]} */ ([[-off, W*i/4, SIGHT], [L + off, W*i/4, SIGHT]])),
   ...[1, 2, 3, 5, 6, 7].flatMap(i => /** @type {V3[]} */ ([[L*i/8, -off, SIGHT], [L*i/8, W + off, SIGHT]])),
 ];
@@ -77,13 +88,13 @@ function descend(f, q0, steps = 60) {
 // ---------------------------------------------------------------- the camera
 
 /** @param {Pose} p @returns {number[][]} */
-function turn(p) {
+export function turn(p) {
   const t = Math.hypot(p[0], p[1], p[2]); if (t < 1e-12) return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const [x, y, z] = [p[0]/t, p[1]/t, p[2]/t], s = Math.sin(t), c = Math.cos(t), d = 1 - c;
   return [[c + x*x*d, x*y*d - z*s, x*z*d + y*s], [y*x*d + z*s, c + y*y*d, y*z*d - x*s], [z*x*d - y*s, z*y*d + x*s, c + z*z*d]];
 }
 /** Pixels from the picture's middle, and the distance in front of the lens. @param {Pose} p @param {number} w @param {V3} X */
-function see(p, w, [x, y, z], M = turn(p)) {
+export function see(p, w, [x, y, z], M = turn(p)) {
   const c = M.map((r, i) => r[0]*x + r[1]*y + r[2]*z + p[3 + i]), u = c[0]/c[2], v = c[1]/c[2], f = Math.exp(p[6])*w*(1 + p[7]*(u*u + v*v));
   return { x: f*u, y: f*v, far: c[2] };
 }
@@ -95,7 +106,7 @@ function ground(p, w, at, z, M = turn(p)) {
   const t = (z - eye[2])/ray[2]; return { x: eye[0] + t*ray[0], y: eye[1] + t*ray[1] };
 }
 /** The flat map from the table to pixels, through four or more places. @param {Px[]} from @param {Px[]} to */
-function flat(from, to) {
+export function flat(from, to) {
   const rows = from.flatMap((a, i) => { const b = to[i]; return [[a.x, a.y, 1, 0, 0, 0, -b.x*a.x, -b.x*a.y, b.x], [0, 0, 0, a.x, a.y, 1, -b.y*a.x, -b.y*a.y, b.y]]; });
   const A = Array.from({ length: 8 }, (_, i) => Array.from({ length: 8 }, (_, j) => rows.reduce((s, r) => s + r[i]*r[j], 0)));
   return linear(A, A.map((_, i) => rows.reduce((s, r) => s + r[i]*r[8], 0)));
@@ -134,11 +145,10 @@ function pairs(marks, places, reach, clear = false) {
 const railDistance = (g, L) => { const d = [g.x, L/2 - g.y, L - g.x, g.y]; return d.reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a); };
 
 /**
- * Where the camera stood, for each size the table may have. The size is the one whose balls come out as wide as they
- * were marked: a smaller table with the same picture has bigger balls.
- * @param {PhotoMarks} marks @returns {Solved | Refusal}
+ * Where the camera stood, and the table's size.
+ * @param {PhotoMarks} marks @param {Look} [look] @returns {Solved | Refusal}
  */
-export function solveCamera(marks) {
+export function solveCamera(marks, look) {
   const { w } = marks, scale = 1920/Math.max(w, marks.h), mid = (/** @type {Px} */ p) => ({ x: p.x - w/2, y: p.y - marks.h/2 });
   const pk = marks.pockets.map(p => ({ ...mid(p), kind: p.kind })), sights = marks.sights.map(mid), nose = marks.nose.map(mid);
   if (pk.length < 4 || pk.length > 6) return 'pockets';
@@ -153,44 +163,53 @@ export function solveCamera(marks) {
       const at = (/** @type {Px} */ p) => { const d = h[6]*p.x + h[7]*p.y + 1; return { x: (h[0]*p.x + h[1]*p.y + h[2])/d, y: (h[3]*p.x + h[4]*p.y + h[5])/d, d }; };
       const places = sightsOn(L, BEHIND).map(([x, y]) => at({ x, y })); if (places.some(p => p.d <= 0)) return [];
       const off = from.reduce((s, p, i) => { const q = at(p); return s + Math.hypot(q.x - pk[i].x, q.y - pk[i].y)*scale; }, 0)/pk.length;
-      const wrong = from.filter((p, i) => p.kind !== pk[i].kind).length, near = pairs(sights, places, 60/scale);
-      return [{ names, h, places, score: near.reduce((s, q) => s + q.d*scale, 0) + 60*(sights.length - near.length) + 4*off + 40*wrong }];
+      return [{ names, h, score: off + 40*from.filter((p, i) => p.kind !== pk[i].kind).length }];
     }).sort((a, b) => a.score - b.score).slice(0, 4);
 
     /** @type {{ pose: Pose, cost: number, error: number, sights: number } | null} */ let best = null;
-    for (const s of starts) for (const lf of [Math.log(0.6), 0, Math.log(1.8)]) {
-      const first = poseOf(s.h, lf, w); if (!first) continue;
-      let q = [...first, BEHIND], near = pairs(sights, s.places, 60/scale, true), cost = Infinity;
+    for (const s of starts) {
+      /** @param {{ x: number, y: number, j: number }[]} pair @param {number[]} from */
+      const fit = (pair, from) => descend(p => {
+        const M = turn(p), X = sightsOn(L, p[8]); /** @type {number[]} */ const e = [];
+        for (const n of pair) { const v = see(p, w, X[n.j], M); e.push((v.x - n.x)*scale/2, (v.y - n.y)*scale/2); }
+        s.names.forEach((n, i) => { const v = see(p, w, [pockets[n].x, pockets[n].y, SIGHT], M); e.push((v.x - pk[i].x)*scale/12, (v.y - pk[i].y)*scale/12); });
+        for (const n of nose) e.push(railDistance(ground(p, w, n, NOSE, M), L)/0.012);
+        e.push((p[8] - BEHIND)/BEHIND_SD, p[7]*(pair.length >= 12 ? 3 : 100), (p[6] - 0.1)*0.3);
+        return e;
+      }, from);
+      // the pockets and noses alone first: they are few and far apart, so none can be taken for its neighbour
+      const first = [Math.log(0.6), 0, Math.log(1.8)].flatMap(lf => { const q = poseOf(s.h, lf, w); return q ? [fit([], [...q, BEHIND])] : []; }).sort((a, b) => a.cost - b.cost)[0];
+      if (!first) continue;
+      let { q, cost } = first;
+      /** @type {{ x: number, y: number, j: number }[]} */
+      let near = [];
       for (const reach of [40, 20, 10, 10]) {
-        const bend = near.length >= 12, pair = near;
-        ({ q, cost } = descend(p => {
-          const M = turn(p), X = sightsOn(L, p[8]); /** @type {number[]} */ const e = [];
-          for (const n of pair) { const v = see(p, w, X[n.j], M); e.push((v.x - sights[n.i].x)*scale/2, (v.y - sights[n.i].y)*scale/2); }
-          s.names.forEach((n, i) => { const v = see(p, w, [pockets[n].x, pockets[n].y, 0], M); e.push((v.x - pk[i].x)*scale/15, (v.y - pk[i].y)*scale/15); });
-          for (const n of nose) e.push(railDistance(ground(p, w, n, NOSE, M), L)/0.012);
-          e.push((p[8] - BEHIND)/BEHIND_SD, p[7]*(bend ? 3 : 100), (p[6] - 0.1)*0.3);
-          return e;
-        }, q));
-        const pose = q, M = turn(q); near = pairs(sights, sightsOn(L, q[8]).map(X => see(pose, w, X, M)), reach/scale, reach > 10);
+        const pose = q, M = turn(q), X = sightsOn(L, q[8]).map(X => see(pose, w, X, M));
+        near = look ? look.sights(pose, L, reach) : pairs(sights, X, reach/scale, reach > 10).map(n => ({ ...sights[n.i], j: n.j }));
+        ({ q, cost } = fit(near, q));
       }
-      const M = turn(q), eye = -(M[0][2]*q[3] + M[1][2]*q[4] + M[2][2]*q[5]);
-      if (!(eye > 0) || !(q[5] > 0)) continue;
-      cost += 8*(sights.length - near.length);
-      if (!best || cost < best.cost) best = { pose: q, cost, sights: near.length, error: near.length ? Math.sqrt(near.reduce((t, n) => t + (n.d*scale)**2, 0)/near.length) : Infinity };
+      const M = turn(q), pose = q, eye = -(M[0][2]*q[3] + M[1][2]*q[4] + M[2][2]*q[5]); if (!(eye > 0) || !(q[5] > 0)) continue;
+      const X = sightsOn(L, q[8]).map(X => see(pose, w, X, M)), off = near.map(n => Math.hypot(n.x - X[n.j].x, n.y - X[n.j].y)*scale), good = off.filter(d => d < 6);
+      cost += 8*((look ? 18 : sights.length) - good.length);
+      if (!best || cost < best.cost) best = { pose: q, cost, sights: good.length, error: good.length ? Math.sqrt(good.reduce((t, d) => t + d*d, 0)/good.length) : Infinity };
     }
     return best;
   };
 
-  const fits = /** @type {TableSize[]} */ (['9ft', '8ft', '7ft']).flatMap(size => {
-    const f = poseFor(LENGTHS[size]); if (!f) return [];
-    const M = turn(f.pose), widths = marks.balls.filter(b => b.d > 0).map(b => {
-      const g = ground(f.pose, w, mid(b), R, M); return b.d/(2*R*Math.exp(f.pose[6])*w/see(f.pose, w, [g.x, g.y, R], M).far);
-    }).sort((a, b) => a - b);
-    return [{ ...f, size, ratio: widths[widths.length >> 1] ?? 1, marked: sights.length }];
-  });
-  if (!fits.length) return 'fit';
-  const at = fits.reduce((a, b) => Math.abs(Math.log(b.ratio)) < Math.abs(Math.log(a.ratio)) ? b : a);
-  return at.sights < 6 || at.sights < 0.6*sights.length || at.error > WORST_FIT ? 'fit' : at;
+  /** The balls' widths against what this pose expects: over 1 when the table is shorter than L. @param {number[]} pose */
+  const widthOf = pose => {
+    const M = turn(pose), want = marks.balls.map(b => { const g = ground(pose, w, mid(b), R, M); return 2*R*Math.exp(pose[6])*w/see(pose, w, [g.x, g.y, R], M).far; });
+    if (look) return look.width(marks.balls, want);
+    const got = marks.balls.map((b, i) => b.d/want[i]).filter(v => v > 0).sort((a, b) => a - b); return got[got.length >> 1] ?? 1;
+  };
+  // the same picture fits a table of any length, but only one with balls this wide
+  let size = /** @type {TableSize} */ ('9ft'), at = poseFor(LENGTHS[size]); if (!at) return 'fit';
+  const ratio = widthOf(at.pose);
+  if (ratio > SMALLER) { size = ratio > SMALLEST ? '7ft' : '8ft'; at = poseFor(LENGTHS[size]); if (!at) return 'fit'; }
+
+  const M = turn(at.pose), { pose } = at, inside = look ? sightsOn(LENGTHS[size], pose[8]).filter(X => { const p = see(pose, w, X, M); return Math.abs(p.x) < w/2 && Math.abs(p.y) < marks.h/2; }).length : sights.length;
+  if (at.sights < 6 || at.sights < ENOUGH*inside || at.error > WORST_FIT) return 'fit';
+  return { pose, error: at.error, ratio, sights: at.sights, inside, size };
 }
 
 /** The layout, in metres on a table of the solved size. @param {PhotoMarks} marks @param {Solved} at @returns {PhotoLayout} */

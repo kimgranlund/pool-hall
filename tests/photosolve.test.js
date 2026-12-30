@@ -1,6 +1,7 @@
 // Photo to places: the marks are made here by a camera written apart from the solver's own, so a shared slip shows.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { lookIn } from '../src/app/photosights.js';
 import { layoutOf, solveCamera } from '../src/app/photosolve.js';
 import { seeded } from '../src/rng.js';
 
@@ -49,4 +50,27 @@ test('photosolve: marks a few pixels out, two sights invented and a pocket missi
 test('photosolve: too few pockets, or marks that fit no table, are refused', () => {
   const few = photo(2.54, VIEWS['from an end']); few.pockets.length = 3; assert.equal(solveCamera(few), 'pockets');
   const rnd = seeded(9), none = photo(2.54, VIEWS['from an end']); none.sights = none.sights.map(() => ({ x: rnd()*w, y: rnd()*h })); assert.equal(solveCamera(none), 'fit');
+});
+
+/** The picture itself, as plain as it can be: light discs for the sights and balls on a dark ground. @param {PhotoMarks} m */
+function picture(m) {
+  const data = new Uint8Array(w*h).fill(60);
+  /** @param {{ x: number, y: number }} c @param {number} r @param {number} v */
+  const disc = (c, r, v) => { for (let y = Math.ceil(c.y - r); y <= c.y + r; y++) for (let x = Math.ceil(c.x - r); x <= c.x + r; x++) if (x >= 0 && y >= 0 && x < w && y < h && Math.hypot(x - c.x, y - c.y) <= r) data[y*w + x] = v; };
+  for (const s of m.sights) disc(s, 4, 190); for (const b of m.balls) disc(b, b.d/2, 220);
+  return { data, w, h };
+}
+
+test('photosights: with no sight marked and the pockets some pixels out, the picture gives the sights, the places and the size', () => {
+  for (const [size, L, off] of /** @type {const} */ ([['9ft', 2.54, 0.09], ['7ft', 1.93, 0.055]])) {
+    const eye = VIEWS['from an end'].map(v => v*L/2.54), g = picture(photo(L, eye, 0, off)), marks = photo(L, eye, 8, off), exact = photo(L, eye, 0, off);
+    const read = { ...marks, sights: [], balls: exact.balls.map(b => ({ ...b, d: 0 })) }, s = solveCamera(read, lookIn(g, [], seeded(1)));
+    assert.ok(typeof s === 'object', `${size}: ${s}`); assert.equal(s.size, size); assert.ok(s.sights >= 16, `${s.sights} sights`);
+    assert.ok(worst(layoutOf(read, s), L) < 0.15, `${size}: ${worst(layoutOf(read, s), L)}`);
+  }
+});
+
+test('photosights: a picture with nothing where the sights should be is refused, not guessed', () => {
+  const marks = photo(2.54, VIEWS['from an end'], 4), blank = { data: new Uint8Array(w*h).fill(60), w, h };
+  assert.equal(solveCamera({ ...marks, sights: [] }, lookIn(blank, [], seeded(1))), 'fit');
 });
