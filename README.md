@@ -8,7 +8,7 @@ rules, the computer opponent and how sure we are of each claim. The page is publ
 (`docs/merging.md`, The public page).
 
 The write-up is `doc.html` (a page of its own; under the table, `index.html` has a short page for players); the rest of this file says how to work on the code.
-AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses. `icon.svg` is the favicon, the two-disc mark on an ink tile, and `social-preview.png` the link preview (`docs/brand.md`).
+AGENTS.md says where each kind of fact is defined (types, terms, fouls, figures); `vocabulary.json` fixes which word to use for each pool term; `tokens.json` holds the design tokens (colours, fonts, corners, text sizes) the page's CSS uses. `icon.svg` is the favicon, the two-disc mark on an ink tile, and `social-preview.png` the link preview, and `thumbnail.jpg` the picture on claude.ai (`docs/brand.md`).
 
 ## Layout
 
