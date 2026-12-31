@@ -325,6 +325,85 @@ assist"), on by default on phones, if Kim wants practice without it.
 cushion (the cue is off screen, so the stroke comes from Pull to shoot); a long thin cut (the lever reaches within 0.05° of the potting
 line); the cue ball by the near end (a pull toward the thumb still loads, and the controls do not cover the cue ball).
 
+## 11. Glass ring, live line and the photo's plan (explore-variants rounds 1 and 2, Kim, 31 Dec 2026)
+
+Kim judged 16 working mocks, then one phone that joined the picks with two choices left open, and chose to build. The pages Kim
+saw, both saved answers and the working phone are in the project files, explore/photo-and-menu (round-1.html,
+round-2.html, feedback.round-1.json, feedback.round-2.json, app.js). Build from the working phone; this section holds what it cannot say.
+
+**What goes where** (Kim's roles)
+
+| Place | Its job | Holds |
+|---|---|---|
+| Menu, top left | The game as a whole | Back to your match (from a photo), New game, Table of the day, Practice and lessons, Read a table photo, Your record, Settings last |
+| Toolbar, bottom | This match, or this plan | Match: Undo, Redo, Replay, Ask a pro. Plan: Watch it, Try it, Plans |
+| Ring, at the finger | This shot | English, aim left, aim right, speed, and the middle |
+| Live line, top right | The conversation | What is happening or was last said; a tap opens the chat downward. Absent in a match |
+
+**The ring.** The middle answers whatever is used: Pull to shoot at rest; a gauge in mph while pulling (a press on the middle or
+on the speed sign, any direction, with today's distances); the turn and how much of the ball is hit after an aim arrow; the cue
+ball's face, to tap or drag, after the English sign. Letting go shoots, and back at the start calls it off.
+
+**The photo.** The table fills itself in as the balls are found. An unclear ball asks where it lies, with pictures of the balls to
+choose from, each named for a screen reader. Then the game, level and cue ball, filled in from last time, over three actions:
+**Watch it, Try it, Plans**. An action pressed before the plans are worked out opens when they are. The same steps and answers stand in the chat.
+
+**Watching.** One film of all the shots, cut into a block per ball, that can be dragged, paused and slowed to half speed, with a switch between plans over it.
+
+**Trying.** The real ring, one thing at a time: speed, then English, then aim. What is not yet the player's is set. The plan's
+speed is a mark on the gauge, its tip a ring on the cue ball, its end a ring on the cloth. A good shot offers the next step, and a miss says what was off.
+
+**Clear glass.** A lens, not a blur: an SVG displacement map worked out from the shape of the edge (Snell's law), red, green and blue
+bent slightly apart, the rim lit from the table's key light. Safari ignores an SVG filter in `backdrop-filter` (WebKit bug 245510),
+so the filter runs on a copy of the table inside the pane. Glass shows only while the balls are still. Text panels (menu, chat, film,
+Plans) are darker and only blurred. Without `filter` support, with reduced transparency or with forced colours, a pane is solid.
+
+**Their words**
+
+- Ring: "a good use-case for using Liquid Glass UI. The round shape can be a UI control that everything can be done from. I can click and drag the speed, and get a gauge in the center, if I tap `<o` or `o>` then I just get a quick feedback of that, and then english of course places the english UI and I can tap or click and drag on it."
+- Menu, chat and toolbar: "I like this UI the most, with intentional placement of Menu, Chat and Toolbar". Line: "I prefer this way of surfacing up the chat and active conversation we might be in"; at the top: "excellent use of space".
+- Photo: "this feels very good. Use balls instead of "The 9" and "The 1"". Conversation: "I like this to be part of the Chat experience somehow".
+- Film: "I like this interaction paradigm the most". Two plans: "it is nice to be able to toggle between the two somehow".
+- Practice: "I like that I get some feedback and direction"; "I like this, but use the real game UI controls and interaction for power etc".
+- The joined phone: "I like the chat/conversation convergence and use of space here. Getting into the Watch it mode was a bit unintuitive. There should be a clear [ Watch it | Try/Play it | Scenarios/plans ] CTA instead of "Show me the plays"."
+- Overall: "Make sure the Clear glass uses actual most modern best in class Liquid Glass HTML/CSS/SVG implementation".
+
+**Rejected:** no ring with a deeper toolbar; what you tap decides; working on the photo itself. **Not chosen, moved by the page or
+without a note:** the line above the toolbar; speed on a dial round the rim. **Not judged:** chat beside the toolbar; everything along
+the bottom; tap through like a story; shoot first, then compare.
+
+**Decided alone** (Kim has not confirmed these): Ask a pro in the toolbar; no Fine button, as an arrow's tap is the finest step;
+Call and Push out join only when the rules allow them; the words Watch it, Try it and Plans; three practice steps and when one is passed;
+what the middle says after an aim arrow; all sizes, tints and bend strengths. **Not on the page:** the cue angle for jump shots
+(proposed: beside the face in the ring's middle), the computer layout, a photo with several unclear balls.
+
+**Depends on:** the lens drawing on a real iPhone, and its frame cost. **Reopen when** it does not draw there, or a pull drops frames: frosted glass is the fallback Kim saw.
+
+| # | Case | Expected | How to see it |
+|---|---|---|---|
+| 1 | Ordinary: tap bare cloth in a match | A glass ring round the finger, the table bent under its rim, "Pull to shoot" in the middle | A 9-ball match at 440 x 956 |
+| 2 | Crowded: open the ring over a full rack | Icons keep 3:1 and text 4.5:1 against a white ball behind them | Before the break, tap beside the rack |
+| 3 | Pull from the middle, and from the speed sign | The gauge fills and shows mph; letting go shoots | Case 1, press and drag |
+| 4 | Ending without a shot | Back at the start says Cancel, and nothing moves | Case 3, drag back |
+| 5 | Tap an aim arrow; hold it | 0.05° a tap and what is hit, in the middle; holding repeats | Case 1 |
+| 6 | English | The face in the middle; a tap or drag moves the tip; the sign again closes it | Case 1 |
+| 7 | One unclear ball | Pictures of the likely balls beside it; the choice also stands in the chat | `#photo`, its made-up example |
+| 8 | Watch it, Try it, Plans pressed before the plans are ready | Each opens by itself once they are | Case 7, then each in turn |
+| 9 | Film: end, drag back, other plan | Stops on the last frame, follows the finger, starts the other plan from its first shot | Case 8, Watch it |
+| 10 | Practice: made, missed, cue ball potted | The next step; what was off; that it went in | Case 8, Try it |
+| 11 | Chat opened and closed at each step | The same steps and answers as on the table, and the line returns | Cases 7 to 10 |
+| 12 | Sizes: 375 x 667, 428 x 746, 428 x 926 | Nothing covers anything else or runs off the screen | Cases 1 to 11 |
+| 13 | Reduced transparency; forced colours | Solid panes, everything readable | Case 1 with each setting |
+
+**Build order** (each one PR or a few, none over about 300 lines):
+
+- 11a. The lens, on today's ring (`src/view/`, `styles/`).
+- 11b. The ring's four items and its middle (`src/input/`, `src/view/`). After 11a.
+- 11c. The menu, with New game and Settings, and the match toolbar. After 11b, which touches the same files.
+- 11d. The photo on the table, the live line and the chat, and the three actions.
+- 11e. The film. After 11d.
+- 11f. Practice in steps on the ring. After 11b and 11d.
+
 ## Order of work (each step one PR)
 
 The bleed layout is on by default on phones (Kim, 16 Dec 2026). Settings > View > "Table fills a phone screen" turns it off,
