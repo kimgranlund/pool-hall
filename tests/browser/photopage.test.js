@@ -10,7 +10,7 @@ import { serve } from './serve.js';
 const phone = (width, height) => ({ viewport: { width, height }, hasTouch: true, isMobile: true });
 const scene = (page, s) => page.waitForSelector(`#photopage[data-scene=${s}]`, { timeout: 90000 });
 const does = act => `:is(#pagefoot, #pagepop) [data-do="${act}"]:visible`;
-const marks = page => page.evaluate(() => [...document.querySelectorAll('#photopage .layoutmark')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; }));
+const marks = page => page.evaluate(() => [...document.querySelectorAll('#pagetable .layoutmark')].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; }));
 /** One 9 left near a pocket: the quickest comparison, with a run-out and a safety to try. */
 const LAST = { size: '9ft', balls: [{ id: 0, x: 1.5, y: 0.75, sure: 1 }, { id: 9, x: 2.1, y: 0.95, sure: 1 }] };
 async function open(browser, url, size, layout) {
@@ -22,14 +22,14 @@ async function open(browser, url, size, layout) {
 }
 /** What is wrong with the page as it stands: a control off the screen, cut short or under another one, or the ball asked about under the choices. */
 const faults = page => page.evaluate(() => {
-  const seen = e => e.checkVisibility({ visibilityProperty: true }) && !e.closest('#pagetable'), box = e => e.getBoundingClientRect(), out = [];
+  const seen = e => e.checkVisibility({ visibilityProperty: true }) && !e.closest('#pagetable, .pageglass'), box = e => e.getBoundingClientRect(), out = [];
   const bs = [...document.querySelectorAll('#photopage button, #photopage input')].filter(seen), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
   const parts = [...document.querySelectorAll('#pageback, #pageline, #pagechat, #pagepop, #pagefoot')].filter(seen);
   for (const e of [...parts, ...bs.filter(b => !b.closest('#pagelog'))]) { const r = box(e); if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight && !e.closest('#pagefoot')) out.push(`${e.id || e.textContent} off screen`); }
   for (const b of bs) { if (!b.closest('.pageplan') && b.scrollWidth > b.clientWidth + 1) out.push(`${b.textContent} cut short`); if (box(b).height < 43.5 || box(b).width < 43.5) out.push(`${b.id || b.textContent} small`); }
   bs.forEach((a, i) => { for (const b of bs.slice(i + 1)) if (a.closest('#pagelog') === b.closest('#pagelog') && hit(box(a), box(b))) out.push(`${a.id || a.textContent} on ${b.id || b.textContent}`); });
   parts.forEach((a, i) => { for (const b of parts.slice(i + 1)) if (hit(box(a), box(b))) out.push(`${a.id} on ${b.id}`); });
-  const ball = document.querySelector('#photopage .layoutmark[aria-pressed=true]'), pop = document.querySelector('#pagepop'); if (ball && seen(pop) && hit(box(ball), box(pop))) out.push('the choices cover their ball');
+  const ball = document.querySelector('#pagetable .layoutmark[aria-pressed=true]'), pop = document.querySelector('#pagepop'); if (ball && seen(pop) && hit(box(ball), box(pop))) out.push('the choices cover their ball');
   const foot = document.querySelector('#pagefoot'); if (foot.scrollWidth > foot.clientWidth) out.push('the panel runs off the side');
   return out;
 });

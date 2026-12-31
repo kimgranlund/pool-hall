@@ -90,6 +90,12 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   of a square box, as WebKit draws nothing for pixels and engines differ on other boxes. Reduced transparency and forced colours keep the solid ring.
   Parts on the glass are smoked glass (`--glass-spot` with `--shadow-bead`), never a flat fill or an accent outline (Kim, 2026-12-31).
   The accent is only for the speed being loaded.
+  Not yet seen on a real iPhone.
+- On the photo page (`pageglass.js`) the back button, the live line and the bar of three plan buttons are glass. A pane copies only
+  the parts of the table near it, and only when one of those changed: copying the whole table on every move of a dragged ball took
+  the main thread from 30 to 176 ms a move at a 4x slowdown. The balls to choose from stay frosted, as they follow the ball
+  being dragged and a lens that moves costs three times the drag. The film has no glass, since its balls roll. Behind words the
+  table is softened by 3 px, so that a ball under the line is not read as part of it (4.5:1 or better on white balls).
 - Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
 - The ring's middle (`ringmiddle.js`) changes its words every frame while an arrow is held. Write a changing text into its text node (`data`),
   not `textContent`: replacing the node set the stylesheet's `:has()` rules off, 6 ms of style a frame at a 4x slowdown.
