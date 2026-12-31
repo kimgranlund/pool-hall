@@ -26,5 +26,6 @@ folder disagree.
 - `finish.js`: the rails, castings and ball set in Settings, and the `poolhall.finish` record that keeps them.
 - `lessons.js`: the first-run lessons' hints, built from `bindings.js`: each lesson's callout rows and the lit key strip's caps, for a desk, a keyboard alone or a touch screen.
 - `onboarding.js`: the first-run flow's input: opens the screen picked at entry, wires the welcome, lesson and setup buttons, presses the strip's caps, follows the device in hand, and moves from lesson to lesson to the setup.
-- `page.js`: the page below the game: today's table, the game and drill tiles (each opens Choose a game with it picked) and the keys the shooting tips name.
-- `player.js`: the game screen's own chrome: full-screen player mode, the Keys legend, the toolbar's spin, playback speed and shot-link buttons, the replay controls.
+- `menu.js`: the full-bleed phone layout's Menu, top left: New game, today's table, practice, a table photo, the record and Settings.
+- `page.js`: the page below the game, and the two openers the Menu shares with it (`openShelf`, `playToday`): today's table, the game and drill tiles (each opens Choose a game with it picked) and the keys the shooting tips name.
+- `player.js`: the game screen's own chrome: full-screen player mode, the Keys legend, the toolbar's spin, playback speed and shot-link buttons, the replay controls, and the four match controls grouped in the full-bleed toolbar.

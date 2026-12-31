@@ -58,7 +58,7 @@ Thumb fits them this way:
 
 ## The toolbar as built
 
-- Seven buttons stay in the bar on a phone: Settings, Full screen | Spin, Replay | Undo, Redo, More. They are 48 px where
+- Seven buttons stay in the bar on a phone (the full-bleed layout has only the match's four, since 31 Dec 2026): Settings, Full screen | Spin, Replay | Undo, Redo, More. They are 48 px where
   the screen allows and never under 44 (a 360 px phone, a 375 px tall phone on its side).
 - More shows where the bar cannot hold all thirteen: a landscape window under 900 px wide (its table column is
   too narrow), an upright screen up to 650 px, and a landscape window 520 px high or less. It is a native popover (`popover`,

@@ -197,10 +197,7 @@ export function reviewInteractions() {
       recipe.run = async ctx => {
         await prepare(ctx);
         if (!ctx.phone) return;
-        ctx.click('#fullbtn');
-        await ctx.wait('.game:not([data-bleed]) #morebtn');
         if (ctx.doc.querySelector('#spinbtn').ariaPressed === 'true') ctx.click('#spinbtn');
-        ctx.click('#morebtn');
       };
     }
     $('steps').dataset.view = view;

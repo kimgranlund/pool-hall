@@ -148,8 +148,8 @@ test('full bleed: on by default on a phone; the Settings choice turns it off, an
     assert.ok((await state(page)).bleed, 'on by default');
     assert.ok(await page.isChecked('#bleedset'));
     const pick = async (/** @type {boolean} */ on) => {
-      if ((await state(page)).bleed) await page.keyboard.press('h');   // in full bleed the toolbar shows after a tap or H
-      await page.click('#settingsbtn'); await settingTab(page, '#bleedset'); await page.setChecked('#bleedset', on); await page.click('#closesettings'); await page.waitForTimeout(200);
+      if ((await state(page)).bleed) { await page.keyboard.press('h'); await page.click('#menubtn'); await page.click('[data-menu=settings]'); }   // in full bleed the Menu shows after a tap or H
+      else await page.click('#settingsbtn'); await settingTab(page, '#bleedset'); await page.setChecked('#bleedset', on); await page.click('#closesettings'); await page.waitForTimeout(200);
     };
     await pick(false);
     assert.equal((await state(page)).bleed, false, 'off from Settings');
@@ -1118,7 +1118,7 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
           const all = [...document.querySelectorAll('#gamebar .ic, #shotring .ic, #pullbtn, #stroke-actions button')].filter(b => b.getClientRects().length);
           return all.map(b => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); return { id: b.id, l: r.left, t: r.top, r: r.right, b: r.bottom, hit: hit?.closest('button')?.id }; });
         });
-        assert.equal(seen.length, 10, 'four round the ring, the pull, and five in the bar: ' + seen.map(b => b.id));
+        assert.equal(seen.length, 9, 'four round the ring, the pull, and the match\'s four in the bar: ' + seen.map(b => b.id));
         for (const b of seen) {
           assert.ok(b.l >= 0 && b.t >= 0 && b.r <= w && b.b <= h && b.b - b.t >= 44, `${w}: ${b.id} on screen`);
           assert.equal(b.hit, b.id, `${w}: nothing covers ${b.id}`);

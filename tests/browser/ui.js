@@ -29,7 +29,15 @@ export async function settingTab(page, sel) {
   await page.click(`#settings [role=tab][aria-controls="${id}"]`);
 }
 /** @param {import('playwright').Page} page @param {string} game */
-export async function pickGame(page, game) { await inSettings(page, async () => { await page.selectOption('#game', game); }); await page.waitForTimeout(120); }
+export async function pickGame(page, game) {
+  if (await page.locator('.game[data-bleed]').count()) {   // the full-bleed phone starts a game from the Menu
+    await page.click('#menubtn');
+    await page.click('[data-menu=new]');
+    await page.click(`#obsetup [data-game="${game}"]`);
+    await page.click('#obsetup [data-ob=start]');
+  } else await inSettings(page, async () => { await page.selectOption('#game', game); });
+  await page.waitForTimeout(120);
+}
 
 /** @param {import('playwright').Page} page @param {string} sel */
 export async function centre(page, sel) { const b = await page.locator(sel).boundingBox(); return { x: b.x + b.width/2, y: b.y + b.height/2 }; }

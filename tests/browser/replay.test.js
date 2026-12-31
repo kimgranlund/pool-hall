@@ -211,8 +211,9 @@ test('copy refused after a legal break: Push out clears the entire manual-copy p
       });
       await page.waitForSelector('#push:not([hidden])', { state: 'attached' });
       await page.keyboard.press('h');
-      await page.tap('#morebtn');
-      await page.tap('#sharebtn');
+      // The replay panel is this layout's way to the link, and Push out waits while it plays. Press the hidden
+      // toolbar button for the case where both show.
+      await page.$eval('#sharebtn', button => button.click());
       await page.waitForSelector('#sharelink');
       const button = page.locator('#push');
       const check = async () => {

@@ -21,7 +21,7 @@ export const components = [
     ['Welcome action', '[data-ob=begin]', 'welcome welcome-back'],
     ['Choose a game', '#obwelcome [data-ob=skip]', 'welcome welcome-back'],
     ['Device hints', '[data-ob=device]', 'welcome welcome-keys', '.obdev'],
-    ['Settings', '#settingsbtn', 'toolbar'],
+    ['Settings', '#settingsbtn', 'play-standard'],
     ['Game', '#game', 'settings-play play-drill play-goal'],
     ['Sound', '#sound', 'view-sound view-muted', '.ui-switch:has(#sound)'],
     ['Opponent', '[data-opp] input:checked', 'setup setup-eight setup-ten setup-bank', '.obseg', true],
@@ -68,6 +68,7 @@ export const components = [
     ['Lessons dialog', '#lessonlist', 'lesson-list'],
     ['Back to Play', '#lessonsback', 'lesson-list'],
     ['Start all lessons', '#lessonsall', 'lesson-list'],
+    ['Practice alone', '#drillsbtn', 'lesson-list', '.set:has(#drillsbtn)'],
     ['Start one lesson', '[data-start-lesson]', 'lesson-list', '.set:has([data-start-lesson])'],
     ['Open your record', '#recordbtn', 'settings-play'],
     ['Record dialog', '#recordpage', 'record-page'],
@@ -87,6 +88,7 @@ export const components = [
     ['Volume', '#volume', 'view-sound view-muted'],
     ['Test strike', '#teststrike', 'view-sound view-muted'],
     ['Phone layout', '#bleedset', 'settings view-bleed', '.ui-switch:has(#bleedset)', true],
+    ['Full screen switch', '#playerset', 'view-menu', '.ui-switch:has(#playerset)', true],
     ['Key list', '#keyhelp', 'settings-controls settings-keys'],
     ['Touch help', '#touchhelp', 'settings-controls', '#touchhelp', true]
   ]],
@@ -107,21 +109,29 @@ export const components = [
     ['Cue metrics', '#cuecard tr.hand', 'rack-break rack-game rack-jump rack-straight', '#cuecard']
   ]],
   ['Toolbar', [
-    ['Game controls', '#gamebar', 'toolbar play-ring play-standard play-more play-hidden play-running play-speed-05 replay-seek-500 replay-stopped'],
+    ['Game controls', '#gamebar', 'toolbar play-ring play-menu play-standard play-more play-hidden play-running play-speed-05 replay-seek-500 replay-stopped'],
+    ['Menu button', '#menubtn', 'play-ring', '#menubtn', true],
+    ['Menu', '#gamemenu', 'play-menu', '#gamemenu', true],
+    ['New game from the Menu', '[data-menu=new]', 'play-menu', '[data-menu=new]', true],
+    ['Table of the day from the Menu', '[data-menu=daily]', 'play-menu', '[data-menu=daily]', true],
+    ['Practice from the Menu', '[data-menu=practice]', 'play-menu', '[data-menu=practice]', true],
+    ['Table photo from the Menu', '[data-menu=photo]', 'play-menu', '[data-menu=photo]', true],
+    ['Record from the Menu', '[data-menu=record]', 'play-menu', '[data-menu=record]', true],
+    ['Settings from the Menu', '[data-menu=settings]', 'play-menu', '[data-menu=settings]', true],
     ['Controls button', '#ctrlbtn', 'choice-hidden', '#ctrlbtn', true],
     ['Tap hint', '#taphint', 'play-hint', '#taphint', true],
-    ['Full screen', '#fullbtn', 'play-more toolbar play-standard'],
-    ['More', '#morebtn', 'toolbar play-more', '#morebtn', true],
+    ['Full screen', '#fullbtn', 'play-standard'],
+    ['More', '#morebtn', 'play-standard play-more', '#morebtn', true],
     ['More menu', '#moremenu', 'play-more'],
     ['Spin', '#spinbtn', 'toolbar spin-follow-1'],
     ['Nudge left / right', '#nudgel', 'toolbar aim-fine', '.nudge'],
     ['Ask a pro', '#askbtn', 'toolbar play-more play-running'],
     ['Read a table photo', '#photobtn', 'photo-send', '#photobtn', true],
-    ['Keys', '#keysbtn', 'toolbar play-more play-keys'],
+    ['Keys', '#keysbtn', 'play-more play-keys'],
     ['Key legend', '#legend', 'play-keys'],
     ['How to play', '.writeup-link', 'welcome'],
     ['Speed', '#speedbtn', 'play-speed-05 play-speed-1 play-speed-025 play-speed-01'],
-    ['Copy shot link', '#sharebtn', 'replay-ready play-more replay-copy replay-refused'],
+    ['Copy shot link', '#sharebtn', 'replay-ready play-more'],
     ['Restart', '#restart', 'play-more play-running play-restart'],
     ['Undo', '#undo', 'play-both toolbar play-restart play-undo'],
     ['Redo', '#redo', 'play-both toolbar play-undo play-redo']
@@ -218,6 +228,7 @@ export const components = [
     ['Replay steps', '[data-skip=ArrowRight]', 'replay-seek-500 replay-seek-0 replay-seek-1000 replay-playing', '.replay-steps'],
     ['Speed segments', '.rates [aria-pressed=true]', 'replay-seek-500 replay-seek-0 replay-seek-1000', '.rates'],
     ['Link feedback', '#sharenote', 'replay-refused replay-link replay-copy replay-invalid'],
+    ['Copy shot link from Replay', '#replayshare', 'replay-playing', '#replayshare', true],
     ['Retry copy', '#retryshare', 'replay-refused'],
     ['Dismiss', '#dismissshare', 'replay-refused replay-copy replay-invalid']
   ]],
@@ -254,12 +265,12 @@ export const components = [
 
 // Index reusable components by their names in the live gallery. A single
 // example can demonstrate more than one component.
-const switches = ['Sound', 'Pool hall ambience', 'Setup ambience', 'Aim guide', 'Trace', 'Dots', 'Phone layout'];
+const switches = ['Sound', 'Pool hall ambience', 'Setup ambience', 'Aim guide', 'Trace', 'Dots', 'Phone layout', 'Full screen switch'];
 export const componentIndex = {
   Button: [
     'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
-    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Watch shot by shot', 'Watch the shot before', 'Watch it again', 'Watch another shot', 'Keys', 'Speed', 'Copy shot link',
+    'Controls button', 'Menu button', 'New game from the Menu', 'Table of the day from the Menu', 'Practice from the Menu', 'Table photo from the Menu', 'Record from the Menu', 'Settings from the Menu', 'Copy shot link from Replay', 'Practice alone', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Watch shot by shot', 'Watch the shot before', 'Watch it again', 'Watch another shot', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Pull to shoot', 'Shot ring', 'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
@@ -272,7 +283,7 @@ export const componentIndex = {
   Card: ['Welcome card', 'Choice card', 'Result card'],
   Checkbox: switches,
   Dial: ['Angle dial'],
-  Dialog: ['Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Photo dialog', 'Choice card', 'Result card'],
+  Dialog: ['Menu', 'Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Photo dialog', 'Choice card', 'Result card'],
   Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
   Input: ['Selected link', 'Game log', 'Your question', 'Table question'],
@@ -439,7 +450,7 @@ for (const [label,text] of Object.entries({
   'Device hints': 'The inline Change hints action keeps a 44 px target inside the hint.',
   'Speed segments': 'Switch between 1×, ½× and ¼× without moving the playhead. A 1 px border and 4 px inset leave 38 px faces and 44 px tall targets.',
   'Sound': 'A 30 px switch track is centred in a 48 px target.',
-  'Game controls': 'Keep related actions together. On the edge-to-edge phone table a tap on bare cloth opens the same eight as a ring around the finger, with Pull to shoot in the middle. In full bleed, eight buttons share the row at 390 px and the aim pair sits above it at 320 px. Turn the phone sideways for a vertical toolbar. More holds the actions that no longer fit.',
+  'Game controls': 'Keep related actions together. On the edge-to-edge phone table a tap on bare cloth opens the shot’s ring around the finger, and the toolbar keeps to the match: Undo, Redo, Replay and Ask a pro. Opened from the Controls button, with no ring, it also has Spin and the aim pair, which sits above the row at 320 px. Turn the phone sideways for a vertical toolbar. More holds the actions that no longer fit.',
   'Game': 'The border counts toward the 18 px label edge. The 30 px caret slot leaves 9 px on each side.',
   'Settings dialog': 'The header and body provide the 24 px inset. At 370 px and below the side insets narrow to 12 px.',
   'Pull to shoot': 'Phone full bleed only. Drag from it in any direction. Its gauge fills and shows the cue ball’s speed as power loads. Desktop uses the power bar.',
@@ -456,7 +467,7 @@ export const absent = {
   'Controls button': 'Desktop keeps the toolbar in view.',
   'Tap hint': 'The hint belongs to the full-bleed phone layout.',
   'Touch help': 'The fine-pointer layout uses the key list.',
-  'Keys': 'Full bleed hides Keys. Leave player mode to reach it through More.',
+  'Keys': 'Full bleed hides Keys. Turn off Full screen in Settings, then open More.',
   'How to play': 'The upright phone hides the left column.',
   'Trays and dots': 'See Potted balls for the phone treatment.',
   'Potted balls': 'See Trays and dots for the desktop treatment.'

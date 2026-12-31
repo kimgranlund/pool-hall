@@ -192,9 +192,9 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     await phone.keyboard.press('Tab'); await handle.focus();
     assert.ok((await handle.boundingBox()).height >= 44);
     await phone.keyboard.press('Enter');
-    await phone.waitForSelector('#settingsbtn:focus');
+    await phone.waitForSelector('#menubtn:focus');
     const targets = await phone.locator('#gamebar button:visible').evaluateAll(bs => bs.map(b => b.getBoundingClientRect()));
-    assert.equal(targets.length, 8);
+    assert.equal(targets.length, 7);   // the match's four, and without a ring the shot's three
     for (const r of targets) assert.ok(r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= 390, JSON.stringify(r));
     assert.equal(await spin.getAttribute('aria-label'), 'Spin and cue angle');
     assert.equal(await spin.getAttribute('aria-expanded'), 'false');
@@ -204,19 +204,14 @@ test('toolbar: every button is named and big enough; the score line reads; shot 
     assert.equal(await spin.getAttribute('aria-expanded'), 'true');
     await phone.keyboard.press('Escape');
     assert.equal(await spin.getAttribute('aria-expanded'), 'false');
-    await phone.keyboard.press('h');
-    await phone.tap('#morebtn');
-    await phone.keyboard.press('h');
-    assert.equal(await phone.locator('#moremenu:popover-open').count(), 0, 'hiding Controls dismisses More even after a tap');
     const aim = () => phone.evaluate(() => window.__pool.model().stroke.phi);
     const beforeAim = await aim();
     await phone.keyboard.press('ArrowLeft');
     assert.notEqual(await aim(), beforeAim, 'the hidden toolbar releases shot keys');
     await phone.keyboard.press('h');
-    await phone.locator('#morebtn').press('ArrowDown');
-    assert.ok(await phone.locator('#moremenu #fullbtn:focus').count(), 'full bleed moves player mode into the first row');
-    await phone.locator('#moremenu #fullbtn').tap();
-    await phone.waitForSelector('.game:not([data-bleed])');
+    await phone.tap('#menubtn'); await phone.tap('[data-menu=settings]'); await phone.tap('#tab-view');
+    await phone.locator('#settings label:has(#playerset)').last().tap();
+    await phone.waitForSelector('.game:not([data-bleed])', { state: 'attached' }); await phone.tap('#closesettings');
     assert.equal(await spin.getAttribute('aria-pressed'), 'false', 'standard view retains its panel preference');
     assert.equal(await spin.getAttribute('aria-expanded'), null);
     await ctx.close();
