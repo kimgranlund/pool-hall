@@ -332,6 +332,8 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .endstats{margin:12px 0 10px;font-size:var(--text-s);line-height:var(--caption-line)}
 #endnext{scroll-margin-block-end:calc(var(--control-h) + var(--row-pad))}
 #statguide{text-align:left}
+.endstats #endnotes{margin-top:var(--row-pad);text-align:left}
+.endstats .endcap{margin-bottom:0}
 #statguide p{margin:var(--caption-gap) 0 0}
 .endcap{margin:0 0 var(--row-pad);font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 .endxp{margin:0 0 6px;font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}

@@ -96,7 +96,7 @@ try {
     'power-medium': '#shoot:enabled',
     'replay-seek-500': '[data-skip=ArrowRight]',
     'ref-jumped': '.ball[data-id="2"][data-returned]',
-    'result': '#statvalues th[scope=row]'
+    'result': '#statfold'
   };
   const seen = new Set();
   for (const id of ids) {
@@ -144,18 +144,18 @@ try {
       }
     }
     if (id === 'result') {
-      // Only a short landscape phone folds the stats in a disclosure.
+      // The stats wait in a disclosure on every screen.
       const phone = page.locator('#moment-host [data-device=phone]');
       const live = phone.frameLocator('iframe');
       await phone.locator('.review-rotate').click();
-      const fold = live.locator('summary#statfold').filter({ hasText:/^Match stats$/ });
+      const fold = live.locator('summary#statfold').filter({ hasText:/^Match details$/ });
       await fold.click();
       seen.add(await fold.getAttribute('id'));
       await live.locator('#statvalues').waitFor();
       await phone.locator('.review-resize').click();
       assert.equal(await phone.locator('iframe').evaluate(f => f.contentWindow.innerHeight), 320);
       await phone.locator('.review-rotate').click();
-      assert.equal(await fold.isVisible(), false);
+      assert.ok(await fold.isVisible());
     }
     if (ids.indexOf(id) % 20 === 0) console.log(id);
   }

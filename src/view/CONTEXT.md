@@ -29,12 +29,12 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - On Welcome and Resume, use aria-disabled during a shot so the focused action keeps keyboard focus. The status line explains the wait and input guards both actions.
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
 
-- Keep result actions on one line. The description above the actions explains who breaks and which score carries forward. Match stats use player and row headers. Use flat disclosures inside the result card so opening a section never turns its heading into a filled button. Keep the guide immediately below the table. Only short landscape screens fold the table itself.
+- Keep result actions on one line. Match stats use player and row headers. Use flat disclosures inside the result card so opening a section never turns its heading into a filled button. A match's card shows the winner, the deciding shot, the score and the actions; the stats, the points earned, who breaks and which score carries forward wait folded under Match details, closed for each new result (Kim, 2026-12-31: "the end-of-game cards are too busy"). A drill's card has two such lines at most and keeps them in view. The buttons still name those lines as their description, so a screen reader hears them closed.
 - Disabling a focused picker drops keyboard focus. Move focus to the selected Settings tab first and leave it there when the shot ends.
 - Use game.showRacks for game and rack units across setup, score and results. Format score signs only for display. Keep the game log description separate from the button name so the action stays in the accessible name.
 
 - Aiming and calling are separate actions. Keep the Call goal and explicit picks visible together, including after a miss. Reserve enough cloth to select the ball on narrow screens.
-- Result actions explain whether the next game keeps the score and who breaks. Only offer a second reset when it produces a different outcome. Match stats use credited balls, which can differ from the balls that fell.
+- Match details explains whether the next game keeps the score and who breaks. Only offer a second reset when it produces a different outcome. Match stats use credited balls, which can differ from the balls that fell.
 
 - Render the race as text on both layouts. Use games for 14.1 totals and explain bank debt beside the score. The thinking indicator remains visible in full bleed. Only a returned ball listed by the referee receives a temporary outline. The next press removes it. The Equipment sample renders a static corner at the visible size of its container.
 

@@ -310,13 +310,6 @@ export function bindPanel(c, view, sh) {
   $('#endstats').addEventListener('keydown', e => {
     if (e.target instanceof HTMLElement && e.target.matches('summary') && (e.key === ' ' || e.key === 'Enter')) e.stopPropagation();
   });
-  const short = matchMedia('(max-height:520px) and (orientation:landscape)');
-  function sizeStats() {
-    $('#statfold').hidden = !short.matches;
-    $('#endstats').toggleAttribute('open', !short.matches);
-  }
-  short.addEventListener('change', sizeStats);
-  sizeStats();
   $('#endnext').addEventListener('click', () => { c.nextRack(); view.clearTrace(); });
   $('#endundo').addEventListener('click', () => sh.history(false));
   $('#endnew').addEventListener('click', () => {
