@@ -115,3 +115,29 @@ test('shot link: a shot played with a cue rack shaft (index past the first four)
   assert.equal(d.cue, 'hickory');
   const r = replayShot(d); assert.ok(r.same && !r.older, `worst ${r.worst}`);
 });
+
+/** A 9-ball break on a table of this size, recorded. @param {import('../src/contracts').TableSize} size @returns {ShotTape} */
+function sizedTape(size) {
+  const Ps = PP.withTableSize(P, size), tb = PP.buildTable(Ps, PP.POCKETS.tv), w = PP.createWorld({ params: Ps, table: tb, balls: newGame('nine', { params: Ps, rng: seeded(7) }, tb).balls });
+  PP.strike(Ps, must(w.balls.find(b => b.id === 0)), { phi: 0.004, theta: 0, a: 0.1, b: -0.2, V: 9 });
+  const struck = w.balls.map(PP.cloneBall), /** @type {ShotChunk[]} */ chunks = [], /** @type {ShotEnd[]} */ ends = [];
+  runShot(w, c => { chunks.push(c); if (c.end) ends.push(c.end); });
+  return { params: Ps, table: tb, balls: struck, chunks, end: must(ends.at(-1)), pockets: 'tv' };
+}
+/** The code's fourth byte, the pockets and the table size. @param {string} code */
+const bedByte = code => { const bits = [...code.slice(PREFIX.length, PREFIX.length + 7)].map(ch => 'abcdefghijklmnopqrstuvwxyz234567'.indexOf(ch).toString(2).padStart(5, '0')).join(''); return parseInt(bits.slice(24, 32), 2); };
+
+test('shot link: a shot on a smaller table names its size and plays the same again; read as 9 ft it would not', () => {
+  for (const size of /** @type {const} */ (['7ft', '8ft'])) {
+    const d = decodeShot(encodeShot(sizedTape(size), 'tv')), r = replayShot(d);
+    assert.deepEqual([d.size, d.pockets, r.tape.params.L], [size, 'tv', PP.TABLE_SIZES[size].L]);
+    assert.ok(r.same && !r.older, `${size}: worst ${r.worst}`);
+    assert.equal(replayShot({ ...d, size: '9ft' }).same, false, 'control');
+  }
+});
+test('shot link: a 9 ft code is written as before there were sizes, and a smaller table\'s is one an earlier page refuses', () => {
+  const pockets = Object.keys(PP.POCKETS).length;
+  assert.equal(bedByte(encodeShot(breakTape(), 'tv')), Object.keys(PP.POCKETS).indexOf('tv'));
+  assert.equal(decodeShot(encodeShot(breakTape(), 'tv')).size, '9ft');
+  for (const size of /** @type {const} */ (['7ft', '8ft'])) assert.ok(bedByte(encodeShot(sizedTape(size), 'tv')) >= pockets, size);
+});

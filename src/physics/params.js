@@ -11,6 +11,8 @@
 /** @typedef {import('../contracts').CueBuild} CueBuild */
 /** @typedef {import('../contracts').PocketCut} PocketCut */
 /** @typedef {import('../contracts').PocketKey} PocketKey */
+/** @typedef {import('../contracts').TableSize} TableSize */
+/** @typedef {import('../contracts').Bed} Bed */
 
 /** Cloth presets (OpenBilliards params.rs ClothPreset, docs/research/cloth-calibration.md). */
 /** @type {Readonly<Record<ClothKey, Cloth>>} */
@@ -81,6 +83,20 @@ export const POCKETS = Object.freeze({
   protight: Object.freeze({ name: 'Pro tight', corner: 3.75, side: 4.25 }),
 });
 
+/**
+ * Table sizes: the bed between the cushion noses, twice as long as wide. Append only: a shot link stores a size by its
+ * index here, and 9 ft must stay first, because links made before there were sizes read as 0.
+ * Dr Dave Alciatore lists all three (drdavepoolinfo.com/faq/table/sizes/). Bar tables differ by maker: he gives 74 to 78 in
+ * for a 7 ft one, so 76 is the middle of a range. His 8 ft is the home table; the 92 x 46 in "pro 8" that the WPA calls
+ * 8 ft is not offered. Rails, balls and pockets are the same on every size: no measurement of a bar table's is used.
+ */
+/** @type {Readonly<Record<TableSize, Bed>>} */
+export const TABLE_SIZES = Object.freeze({
+  '9ft': Object.freeze({ name: '9 ft', L: 2.54, W: 1.27, basis: 'known: WPA, 100 x 50 in' }),
+  '8ft': Object.freeze({ name: '8 ft', L: 88*0.0254, W: 44*0.0254, basis: 'known: Alciatore, 88 x 44 in, the usual home table' }),
+  '7ft': Object.freeze({ name: '7 ft', L: 76*0.0254, W: 38*0.0254, basis: 'inferred: 76 x 38 in, the middle of Alciatore\'s range for bar tables (74-78 in long)' }),
+});
+
 const R = 0.028575, m = 0.170097;
 
 /** @type {Params} */
@@ -116,7 +132,8 @@ export const DEFAULT_PARAMS = Object.freeze({
   eTip: 0.75,           // leather tip restitution (Alciatore: 0.71-0.75; the hard tip, see TIPS)
   endMass: 0.008,       // effective cue end mass for squirt, kg (standard shaft, see CUES)
   miscue: 0.5,          // max tip offset / R before miscue (tip friction ~0.6, Cross 2021 bound)
-  L: 2.54, W: 1.27,     // 9 ft playing surface (WPA)
+  L: TABLE_SIZES['9ft'].L, W: TABLE_SIZES['9ft'].W,
+  size: '9ft',
   cloth: 't860',
   cue: 'standard',
   tip: 'hard',
@@ -130,6 +147,16 @@ export function withCloth(params, key) {
   const c = CLOTHS[key];
   if (!c) throw new Error(`unknown cloth ${key}`);
   return Object.freeze({ ...params, muS: c.muS, muR: c.muR, spinDecel: c.spinDecel, cloth: key });
+}
+
+/**
+ * A new Params with another table's bed. Build its table again with `buildTable`: a `Table` does not follow its params.
+ * @param {Params} params @param {TableSize} size @returns {Params}
+ */
+export function withTableSize(params, size) {
+  const b = TABLE_SIZES[size];
+  if (!b) throw new Error(`unknown table size ${size}`);
+  return Object.freeze({ ...params, L: b.L, W: b.W, size });
 }
 
 /**

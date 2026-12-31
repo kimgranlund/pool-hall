@@ -10,6 +10,7 @@ Physics
 - `golden.test.js`: the bit-for-bit lock on the physics against `fixtures/`, with a rounding tolerance on ball orientation only (a Kim path).
 - `events.test.js`: the event solver against the fixed-substep stepper, and its root finder.
 - `pockets.test.js`: pocket presets: straight shots drop, a ball at a jaw point rattles out.
+- `table-size.test.js`: the 7, 8 and 9 ft beds against their published lengths, the same pockets on each, and every game's rack set and broken inside the bed.
 - `shot.test.js`: a shot simulated ahead and played back through the worker port ends bit for bit as in-thread.
 
 Rules and matches

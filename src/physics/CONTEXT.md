@@ -58,3 +58,6 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
   a rounding tolerance (`Q_TOL`) and hold everything else bit for bit. That the rest also matches on arm64 is observed for the
   recorded scenarios, not guaranteed: a new scenario or a re-record can differ there in a position too.
 - A figure `doc.html` quotes comes from `tools/figures.js`; `npm run verify` fails until `npm run docs` recomputes it.
+- Table sizes (`TABLE_SIZES`, Kim, 2026-12-31) change only `L` and `W`; code reads those from its params, never 2.54 or 1.27.
+  Rails, pockets and cloth stay the 9 ft table's, because no bar table's were found measured. "7 ft" is a class, not a
+  length: makers' beds run from 74 to 78 in, so 76 in is a choice. 8 ft is the 88 in home table, not the WPA's 92 in one.

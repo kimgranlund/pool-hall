@@ -4,7 +4,7 @@ The why and the traps are in `CONTEXT.md` beside this file. `node tools/check-co
 folder disagree.
 
 - `index.js`: the public surface most callers use. Some reach a module directly: the app imports `shot.js`, the rules `ball.js`, the tools `events.js` and `shot.js`.
-- `params.js`: the constants and presets (cloths, cues, tips, pockets); `Params` are frozen, and `withCloth` and its siblings build a new value.
+- `params.js`: the constants and presets (cloths, cues, tips, pockets, table sizes); `Params` are frozen, and `withCloth` and its siblings build a new value.
 - `ball.js`: ball state, motion states (sliding, rolling, spinning, in the air) and free motion over a time step.
 - `table.js`: table geometry: cushion noses, jaw facings with rounded tips, pocket drop zones.
 - `collide.js`: the collision models (ball and ball, frozen clusters, ball and cushion) and the cue strike.

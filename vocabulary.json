@@ -517,6 +517,15 @@
       "definition": "Something to avoid or know about a recommended shot, with the counts behind it: a spin or speed that fails, a scratch risk, tight position (the next shot is missed often), or a simpler shot. A plan is fragile when it fails once balls lie slightly off where the photo put them.",
       "scheme": "pool",
       "evidence": ["src/contracts.d.ts#Caution", "src/app/ai/cautions.js#cautionsFor"]
+    },
+    {
+      "id": "table-size",
+      "prefLabel": "table size",
+      "altLabel": ["bed size"],
+      "definition": "A table's nominal length: 7 ft (a bar table), 8 ft (the usual home table) or 9 ft (the tournament table). It sets the bed between the cushion noses; pockets, rails and balls are the same on all three.",
+      "scopeNote": "The nominal length is not the bed's: a 9 ft bed is 100 in long, an 8 ft one 88 and a 7 ft one 76.",
+      "scheme": "pool",
+      "evidence": ["src/contracts.d.ts#TableSize", "src/physics/params.js#TABLE_SIZES"]
     }
   ]
 }
