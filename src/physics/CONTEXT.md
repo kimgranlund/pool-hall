@@ -8,7 +8,7 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
 - Physics imports nothing outside `src/physics/` (`tests/boundaries.test.js`). Most callers use
   `src/physics/index.js`; `src/physics/INDEX.md` names the ones that import a module directly.
 - SI units throughout. World frame: x along the table, y across it, z up toward the viewer (`src/physics/ball.js`).
-- `Params` are frozen. A cloth or cue change builds a new value (a pocket change builds a new `Table`); nothing
+- `Params` are frozen. A cloth, table size or cue change builds a new value (a pocket change builds a new `Table`); nothing
   mutates one, so the play, preview and AI worlds can share it.
 - The event solver and the stepper run the same collision functions (`src/physics/collide.js`); they differ only in how they find
   the next contact. `tests/events.test.js` holds their end positions together within a set tolerance, and `node tools/solver-compare.js`
@@ -58,6 +58,6 @@ Read `.claude/rules/physics.md` before any change that makes a shot play differe
   a rounding tolerance (`Q_TOL`) and hold everything else bit for bit. That the rest also matches on arm64 is observed for the
   recorded scenarios, not guaranteed: a new scenario or a re-record can differ there in a position too.
 - A figure `doc.html` quotes comes from `tools/figures.js`; `npm run verify` fails until `npm run docs` recomputes it.
-- Table sizes (`TABLE_SIZES`, Kim, 2026-12-31) change only `L` and `W`; code reads those from its params, never 2.54 or 1.27.
+- Table sizes (`TABLE_SIZES`, Kim, 2026-12-31) change only `L` and `W`; code reads those from its params, never 2.54 or 1.27 (`src/app/photosolve.js` still keeps lengths of its own, until photos learn the 8 ft table).
   Rails, pockets and cloth stay the 9 ft table's, because no bar table's were found measured. "7 ft" is a class, not a
   length: makers' beds run from 74 to 78 in, so 76 in is a choice. 8 ft is the 88 in home table, not the WPA's 92 in one.

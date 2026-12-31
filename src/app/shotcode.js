@@ -84,6 +84,8 @@ function reader(bytes) {
 }
 /** Index of `key` in a preset table, or an error. @param {object} table @param {string} key */
 const indexOf = (table, key) => { const i = Object.keys(table).indexOf(key); if (i < 0) throw new Error(`unknown preset ${key}`); return i; };
+/** An index that shares its byte with another. @param {number} i */
+const half = i => { if (i > 15) throw new Error(`preset index ${i} does not fit half a byte`); return i; };
 /** @template T @param {Record<string, unknown>} table @param {number} i @returns {T} */
 const keyAt = (table, i) => { const k = Object.keys(table)[i]; if (k == null) throw new Error(`unknown preset index ${i}`); return /** @type {T} */ (/** @type {unknown} */ (k)); };
 
@@ -93,7 +95,7 @@ const keyAt = (table, i) => { const k = Object.keys(table)[i]; if (k == null) th
  */
 export function encodeShot(tape, pockets) {
   const w = writer(), P = tape.params;
-  w.u8(VERSION); w.u8(indexOf(CLOTHS, P.cloth)); w.u8(indexOf(CUES, P.cue)); w.u8(indexOf(POCKETS, pockets) + 16*indexOf(TABLE_SIZES, P.size)); w.u8(tape.balls.length);
+  w.u8(VERSION); w.u8(indexOf(CLOTHS, P.cloth)); w.u8(indexOf(CUES, P.cue)); w.u8(half(indexOf(POCKETS, pockets)) + 16*half(indexOf(TABLE_SIZES, P.size))); w.u8(tape.balls.length);
   for (const b of tape.balls) {
     const moving = b.on && !!(b.vx || b.vy || b.wx || b.wy || b.wz), air = b.on && !!(b.z || b.vz);
     w.u8(b.id); w.u8((b.on ? 1 : 0) | (moving ? 2 : 0) | (air ? 4 : 0));

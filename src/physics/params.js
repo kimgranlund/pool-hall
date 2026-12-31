@@ -1,5 +1,5 @@
 // Physical constants. Sources in the write-up (Alciatore FAQ, pooltool defaults, WPA specs).
-// Params are frozen and owned by a world; changing cloth builds a new value.
+// Params are frozen and owned by a world; changing the cloth, table size or cue builds a new value.
 
 /** @typedef {import('../contracts').Params} Params */
 /** @typedef {import('../contracts').Cloth} Cloth */

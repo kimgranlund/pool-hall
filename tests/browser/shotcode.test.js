@@ -5,6 +5,12 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from './serve.js';
 import { openTable } from './ui.js';
+import * as PP from '../../src/physics/index.js';
+import { runShot } from '../../src/physics/shot.js';
+import { newGame } from '../../src/rules/index.js';
+import { seeded } from '../../src/rng.js';
+import { encodeShot } from '../../src/app/shotcode.js';
+import { B } from '../../src/view/scene.js';
 
 test('share: a shot link opens as a replay of the same shot in a new page', async () => {
   const srv = await serve(), browser = await chromium.launch();
@@ -67,5 +73,28 @@ test('share: Copy link puts the shot link on the clipboard, and an opened link s
       assert.match(await other.locator('#sharenote').textContent(), /shared shot/);
       // The workers can still be loading: closing now would fail their route.fetch after the test.
     } finally { await other.unrouteAll({ behavior: 'wait' }); }
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('share: a shot from a 7 ft table is drawn on a 7 ft table, and the live game comes back on its own', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1000, height: 1100 } });
+    await openTable(page, srv.url); await page.evaluate(() => { window.__pool.ai.setLevel(null); window.__pool.controller.newGame('eight'); });
+    // a break of the live game's own balls and pockets, in a column as wide as the table: only the bed tells the two apart
+    const ids = await page.evaluate(() => window.__pool.model().balls.map(b => b.id)), P = PP.withTableSize(PP.DEFAULT_PARAMS, '7ft'), table = PP.buildTable(P);
+    const rack = newGame('eight', { params: P, rng: seeded(5) }, table).balls, w = PP.createWorld({ params: P, table, balls: ids.map(id => rack.find(b => b.id === id)) });
+    PP.strike(P, w.balls.find(b => b.id === 0), { phi: 0.003, theta: 0, a: 0, b: 0, V: 8 });
+    const balls = w.balls.map(PP.cloneBall), chunks = []; runShot(w, c => chunks.push(c));
+    const code = encodeShot({ params: P, table, balls, chunks, end: chunks.at(-1).end }, 'regulation');
+    // the drawn ball's radius over the drawn table's length tells which bed is out
+    const drawn = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const s = document.querySelector('.ball[data-id="0"]').parentElement.style, w = parseFloat(s.width); done({ w, r: parseFloat(s.getPropertyValue('--r'))/w }); }))));
+    const is = (at, size) => Math.abs(at.r - PP.DEFAULT_PARAMS.R/(PP.TABLE_SIZES[size].L + 2*B)) < 1e-4;
+    const live = await drawn(); assert.ok(is(live, '9ft'), 'the live 9 ft table');
+    assert.ok(await page.evaluate(c => { const r = window.__pool.replay.open(c); window.__pool.replay.pause(); return r?.same ?? r; }, code), 'the shot plays the same');
+    const shared = await drawn(); assert.equal(shared.w, live.w, 'control: as wide as the live table, so its size on screen cannot tell them apart');
+    assert.ok(is(shared, '7ft'), 'the shared 7 ft table');
+    await page.evaluate(() => window.__pool.replay.stop()); assert.ok(is(await drawn(), '9ft'), 'the live table again');
   } finally { await browser.close(); await srv.close(); }
 });

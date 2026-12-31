@@ -1,5 +1,5 @@
 // The three table sizes: the bed's measures against their sources, the same pockets and rails on every size, and every
-// game's rack set, broken and refereed inside the bed.
+// game's rack set and broken inside the bed.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as PP from '../src/physics/index.js';

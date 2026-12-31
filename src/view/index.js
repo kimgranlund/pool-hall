@@ -215,10 +215,10 @@ export function createView(els) {
   const opens = st => st.msg === `${st.players[st.turn].name} breaks.`;
   /** @param {string} msg @param {boolean} [quiet] spoken only: news the table already shows */
   function setStatus(msg, quiet = false) { lastStatus = msg; lastQuiet = quiet; writeStatus(pocketText(msg), quiet); }
-  /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, table cut, ball set
+  /** What a full rebuild depends on: the column (it places the trays and a turned table), size, turn, the table's bed and cut, ball set
    *  and the ids on the table. The size part waits while a pointer is down; the rest rebuilds at once. @param {Model} m */
   const sizeKey = (/** @type {Model} */ m) => { const f = fit(m); return [f.bleed ? `${vp.w}x${f.height}` : `${box.w}x${box.h}`, trayGap(), trayLabel(), f.w, f.rot, !!f.bleed].join('|'); };
-  const contentKey = (/** @type {Model} */ m) => [m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|');
+  const contentKey = (/** @type {Model} */ m) => [m.params.size, m.table.cfg.name, opts.set, m.balls.map(b => b.id).join()].join('|');
   let builtSize = '', builtContent = '', builtBleed = false, builtVp = '';
   let tableBottom = 0, cueEdge = '';
 
