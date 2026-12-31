@@ -8,6 +8,7 @@ import { bindKeys } from './keys.js';
 import { bindPanel } from './panel.js';
 import { bindPull } from './pull.js';
 import { bindRing } from './ring.js';
+import { bindPractice } from './practice.js';
 import { bindLog, bindPlayer, bindReplay } from './player.js';
 import { bindControls } from './controls.js';
 import { capAt, helpHtml, learnKey, legendHtml } from './bindings.js';
@@ -30,6 +31,9 @@ export { openPicture } from './photopicture.js';
 /** @typedef {import('./gestures.js').Mods} Mods */
 /** @typedef {import('../contracts').ToolState} ToolState */
 /**
+ * @typedef {'again' | 'next' | 'watch' | 'plans' | 'chat' | 'leave'} PracticeTo what a press in guided practice asks for
+ */
+/**
  * @typedef {object} Shared
  * @property {() => boolean} replaying
  * @property {(redo: boolean) => void} history
@@ -44,14 +48,17 @@ export { openPicture } from './photopicture.js';
  * @property {() => ToolState} tool
  * @property {() => void} acted   a press on the table did something (aimed, called, placed, began a stroke): it is no tap,
  *   and in the full-bleed layout the controls get out of the way
+ * @property {(at: { x: number, y: number } | null) => void} openRing   full bleed: show the controls, with the shot's ring round a point or without it
+ * @property {(to: PracticeTo) => void} practise
  */
 
 /**
  * @param {HTMLElement} tableEl @param {Controller} c @param {InputView} view @param {{ platform?: string, userAgent?: string }} nav
  * @param {import('./onboarding.js').FlowPorts} [flow] the first-run onboarding, when the page keeps one
  * @param {import('./advice.js').AdvicePort} [advice] Ask a pro, when the page has it
+ * @param {(to: PracticeTo) => void} [practise] what guided practice's buttons do
  */
-export function bindInput(tableEl, c, view, nav, flow, advice) {
+export function bindInput(tableEl, c, view, nav, flow, advice, practise = () => {}) {
   // A shot key can trigger :focus-visible without moving focus.
   addEventListener('keydown', e => {
     if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey) document.documentElement.dataset.nav = 'keys';
@@ -111,6 +118,8 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
     lock(t) { locked = t; },
     tool: () => tool,
     acted: () => {},
+    openRing: () => {},
+    practise,
   };
   // the help list and the legend are written from the bindings table, before the platform's key names go in
   const help = document.getElementById('keyhelp'), legend = document.getElementById('legend');
@@ -127,6 +136,7 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.getModifierState?.('AltGraph') || e.getModifierState?.('CapsLock') || e.isComposing) return;
     learn([[e.code, e.key]]);
   }, true);
+  const updatePractice = bindPractice(c, view, sh);   // before the rest, so a judged shot's tap and a sign that is set go no further
   bindKeys(c, view, sh);
   const updateAim = bindControls(tableEl, c, sh, view);   // before the table's own listener, so a press is seen as a possible tap first
   bindTable(tableEl, c, view, sh);
@@ -142,6 +152,7 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   const updateAdvice = bindAdvice(view, sh, advice);
   return (/** @type {ReturnType<Controller['model']>} */ model) => {
     updateAim(model);
+    updatePractice(model);
     updatePull(model);
     updateReplay?.(model.mode === 'aim');
     updateAdvice(model);

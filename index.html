@@ -52,7 +52,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 </dialog>
 <!-- full bleed only: a stroke that needs no room behind the cue ball (src/input/pull.js) -->
 <button id="pullbtn" hidden class="ui-button" data-variant="secondary">
- <svg class="gauge" viewBox="0 0 134 134" aria-hidden="true"><circle cx="67" cy="67" r="56" pathLength="360" stroke-dasharray="270 360"/><circle class="load" cx="67" cy="67" r="56" pathLength="360"/></svg>
+ <svg class="gauge" viewBox="0 0 134 134" aria-hidden="true"><circle cx="67" cy="67" r="56" pathLength="360" stroke-dasharray="270 360"/><circle class="load" cx="67" cy="67" r="56" pathLength="360"/><circle class="want" cx="67" cy="67" r="56" pathLength="360" stroke-dasharray="4 356"/></svg>
  <span class="label">Pull to shoot</span><span class="ballhit" aria-hidden="true"><i></i></span><span class="note"></span>
 </button>
 <!-- full bleed only: this shot's controls, round the finger that tapped the cloth, with the button above in the middle (src/input/ring.js) -->
@@ -64,7 +64,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
  <div id="ringface" class="ui-play-area" data-variant="tip" role="group" aria-label="Cue tip on the ball">
   <input class="vh" id="ringx" type="range" aria-label="Tip left or right" min="-0.5" max="0.5" step="0.005" value="0">
   <input class="vh" id="ringy" type="range" aria-label="Tip up or down" aria-orientation="vertical" min="-0.5" max="0.5" step="0.005" value="0">
-  <i class="lim"></i><i id="ringdot" class="ui-play-area__point"></i>
+  <i class="lim"></i><i id="ringwant" hidden></i><i id="ringdot" class="ui-play-area__point"></i>
  </div>
 </div>
 <p id="taphint" class="ui-callout" data-variant="tip" hidden>Tap the table for controls</p>
@@ -75,6 +75,16 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
  <button type="button" id="photoshoot" class="ui-button" data-variant="primary">Shoot</button>
  <button type="button" id="photoplays" class="ui-button" data-variant="secondary">Other plays</button>
  <button type="button" id="photoleave" class="ui-button" data-variant="secondary">Back to match</button>
+</div>
+<!-- that shot practised step by step on a full-bleed phone: the coach's line and what to do next (src/view/practice.js) -->
+<div id="practice" role="group" aria-label="Practise this shot" hidden>
+ <button type="button" id="practiceback" class="ui-button" data-variant="icon" data-icon="undo" data-to="leave" aria-label="Back to your match"></button>
+ <button type="button" id="practiceline" class="ui-button" data-variant="secondary" data-to="chat"><span><b></b><small></small></span><i class="talkicon" aria-hidden="true"></i></button>
+ <p id="practicesay" class="vh" role="status"></p>
+ <div id="practicefoot">
+  <button type="button" id="practicenext" class="ui-button" data-variant="primary" data-to="next" hidden></button>
+  <div class="pagethree"><button type="button" class="ui-button" data-variant="secondary" data-icon="stepShot" data-to="again">Again</button><button type="button" class="ui-button" data-variant="secondary" data-icon="replay" data-to="watch">Watch it</button><button type="button" class="ui-button" data-variant="secondary" data-icon="stepRepeat" data-to="plans">Plans</button></div>
+ </div>
 </div>
 <aside class="left" aria-label="About">
  <a class="writeup-link ui-link" data-variant="block" href="#writeup">How to play ↓</a>

@@ -181,3 +181,7 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - On a phone the plays wait lists only the steps still to come and the check before them (`#playssteps` in `styles/game.css`): all twelve
   pushed the one under way off the screen. The whole list is under the answer.
 - Its rings come from the layout through the solved camera, not from Claude's marks, so a ring off its ball shows an error in the place too.
+- Guided practice draws with what the game has: the plan with the pro's marks, its places with the drill's ring, the player's own path with the trace.
+  Its line and buttons are blurred, not liquid glass, and hidden while balls roll: a backdrop filter over moving balls is redrawn every frame.
+- Practice fills the screen even when the match was not in player mode, since only that layout has the ring. `plays.js` sets `data-player` for it and takes it away
+  again, without asking the browser for full screen.

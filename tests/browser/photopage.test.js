@@ -95,8 +95,8 @@ test('photo page: Plans pressed early opens by itself, every figure is counted, 
     // the other plan starts from its first shot, and back
     const switchTo = async k => { await page.tap(does(`show:${k}`)); const f = await film(); assert.ok(f.t < 0.8 && f.step === 0 && !f.paused); assert.equal(await plan(), k); }; await switchTo(c.recommended); await switchTo(other); await plain();
     const [table, foot, line] = await page.evaluate(() => ['#pagetable', '#pagefoot', '#pageline'].map(s => document.querySelector(s).getBoundingClientRect().toJSON())); assert.ok(table.top >= line.bottom && table.bottom <= foot.top, 'the whole table is in sight while a shot is played'); await page.tap(does('film:end')); await scene(page, 'plan');
-    await page.tap(does('act:try')); assert.ok(!await page.isVisible('#photopage') && await page.isVisible('#photobar'));
-    await page.tap('#photoplays'); await scene(page, 'plan'); assert.equal(await page.evaluate(() => window.__pool.plays().ready.shown), other, 'the same plan, not worked out again'); assert.equal(await page.getAttribute('#photopage', 'data-sheet'), 'plans');
-    await page.tap(does('act:try')); await page.tap('#photoleave'); assert.equal(await page.evaluate(() => window.__pool.plays().ready), null, 'let go with the photo'); assert.deepEqual(errors, []);
+    await page.tap(does('act:try')); assert.ok(!await page.isVisible('#photopage') && await page.isVisible('#practice'));
+    await page.tap('#practicefoot [data-to=plans]'); await scene(page, 'plan'); assert.equal(await page.evaluate(() => window.__pool.plays().ready.shown), other, 'the same plan, not worked out again'); assert.equal(await page.getAttribute('#photopage', 'data-sheet'), 'plans');
+    await page.tap(does('act:try')); await page.tap('#practiceback'); assert.equal(await page.evaluate(() => window.__pool.plays().ready), null, 'let go with the photo'); assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

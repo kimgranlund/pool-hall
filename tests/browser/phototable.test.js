@@ -72,11 +72,12 @@ test('photo table: play a suggestion, reset, try another, and the match in progr
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('photo table: on phones the bar, the whole table and the stroke controls are on screen', async () => {
+test('photo table: on phones without the full-bleed layout the bar, the whole table and the stroke controls are on screen', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     await Promise.all([[320, 568], [428, 746], [844, 390]].map(async ([width, height]) => {
       const { page } = await open(browser, srv.url, { viewport: { width, height }, hasTouch: true, isMobile: true });
+      await page.evaluate(() => { const b = document.getElementById('bleedset'); if (b.checked) b.click(); });   // on the full-bleed phone the shot is practised instead (practice.test.js)
       await advise(page); if (width > height) await page.click('#playsgo'); await page.waitForTimeout(200);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}.png` });
       const off = await page.evaluate(() => [...document.querySelectorAll('#table, #photobar button')].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(e => e.id));

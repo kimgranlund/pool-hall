@@ -112,7 +112,7 @@ export function buildOverlay(root, M, m, onScreen = null, pocketText = text => t
   const ov = el('overlay', root);
   const headLine = el('headline', ov);
   headLine.style.cssText = `left:${M.X(m.params.L/4)}px;top:${M.Y(m.params.W)}px;height:${m.params.W*M.k}px`;
-  const drillRing = el('drillring', ov); drillRing.style.display = 'none';
+  const drillRing = el('drillring', ov), leftRing = el('drillring', ov); drillRing.style.display = leftRing.style.display = 'none';
   const guideLine = el('guide', ov), objLine0 = el('guide obj nothrow', ov), objLine = el('guide obj', ov), ghost = el('ghost', ov), callRing = el('callring', ov);
   const pmarks = m.table.pockets.map(p => {
     const e = el('pmark ui-marker', root), d = 2*p.r*M.k*1.05; e.title = pocketText(p.name); e.dataset.pocket = String(p.i);
@@ -131,7 +131,7 @@ export function buildOverlay(root, M, m, onScreen = null, pocketText = text => t
   // the pro's shot goes over the player's own lines, so the two can be lined up
   const pro = proMarks(ov);
   const traceDots = Array.from({ length: TRACE_DOTS }, () => { const d = el('trace', ov); d.style.display = 'none'; return d; });
-  return { root, ov, preview, pro, drillRing, drillKey: '', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), cueLine: /** @type {import('./light.js').CueLine | null} */ (null) };
+  return { root, ov, preview, pro, drillRing, leftRing, drillKey: '|', headLine, guideLine, objLine, objLine0, ghost, callRing, pmarks, traceDots, traceIdx: 0, cueEl: /** @type {HTMLElement | null} */ (null), pod: /** @type {Pod | null} */ (null), cueLine: /** @type {import('./light.js').CueLine | null} */ (null) };
 }
 /** @typedef {ReturnType<typeof buildOverlay>} Overlay */
 
@@ -173,7 +173,7 @@ export function paintEquipment(table, model) {
  */
 export function renderOverlay(o, M, m, opts) {
   paintEquipment(o.root, m);
-  const live = m.mode !== 'run', ct = m.callType, st = m.match;
+  const trial = m.practice, live = m.mode !== 'run', ct = m.callType, st = m.match;
   // One-pocket offers the two foot corners until the breaker chooses one.
   const dp = st.drill?.pocket ?? null;
   o.pmarks.forEach((e, i) => {
@@ -182,11 +182,14 @@ export function renderOverlay(o, M, m, opts) {
     e.style.display = live && (ct !== 'none' || marked) ? '' : 'none';
     e.classList.toggle('on', m.picks.pocket === i || marked);
   });
-  // a drill's ring, where the cue ball should stop: placed once per layout
-  const t = st.drill?.target ?? null, tk = t ? `${t.x},${t.y},${t.r},${M.k}` : '';
+  // the ring where the cue ball should stop, a drill's or a practised plan's, and the one for a safety's object ball: placed once per layout
+  const rings = /** @type {const} */ ([[o.drillRing, st.drill?.target ?? trial?.end], [o.leftRing, trial?.left]]), tk = rings.map(([, t]) => t ? `${t.x},${t.y},${t.r},${M.k}` : '').join('|');
   if (tk !== o.drillKey) {
-    o.drillKey = tk; o.drillRing.style.display = t ? '' : 'none';
-    if (t) { const d = 2*t.r*M.k; Object.assign(o.drillRing.style, { width: d + 'px', height: d + 'px', transform: `translate3d(${M.X(t.x) - d/2}px,${M.Y(t.y) - d/2}px,0)` }); }
+    o.drillKey = tk;
+    for (const [e, t] of rings) {
+      e.style.display = t ? '' : 'none';
+      if (t) { const d = 2*t.r*M.k; Object.assign(e.style, { width: d + 'px', height: d + 'px', transform: `translate3d(${M.X(t.x) - d/2}px,${M.Y(t.y) - d/2}px,0)` }); }
+    }
   }
   const calledId = m.picks.ball ?? (ct === 'ball' ? m.aim.hit : null);
   const cb = live && ct !== 'none' ? m.balls.find(b => b.id === calledId && b.on) : undefined;
@@ -195,13 +198,13 @@ export function renderOverlay(o, M, m, opts) {
   o.headLine.style.display = live && (st.inHand === 'kitchen' || st.inHand === 'kitchen-rerack') ? '' : 'none';
   // cue
   const c = m.balls.find(b => b.id === 0), cueEl = /** @type {HTMLElement} */ (o.cueEl);
-  const show = live && !!c && c.on && st.winner == null;
+  const show = live && !!c && c.on && st.winner == null && !trial?.result;
   cueEl.style.display = show ? '' : 'none';
   o.cueLine = null;
   o.guideLine.style.display = o.objLine.style.display = o.ghost.style.display = show && opts.guide ? '' : 'none';
   if (!show || !opts.guide) o.objLine0.style.display = 'none';
   drawPaths(o.preview, M, show ? m.preview ?? null : null);
-  drawPro(o.pro, M, show ? m.advice?.advice ?? null : null);
+  drawPro(o.pro, M, trial ? trial.shot : show ? m.advice?.advice ?? null : null);   // a practised plan stays, to compare the shot with
   if (!show || !c) return;
   const k = M.k, dx = Math.cos(m.stroke.phi), dy = Math.sin(m.stroke.phi);
   const th = m.stroke.theta, len = CUE_LEN*Math.cos(th);   // drawn from above: the cue's footprint
