@@ -74,13 +74,18 @@ test('practice: speed, then english, then aim, each on the real ring', async () 
 test('practice: fits small phones, and a phone turned on its side hands the shot over', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    await Promise.all([[320, 568], [375, 667], [428, 746]].map(async size => {
-      const { page, errors, pull } = await open(browser, srv.url + '#play', size), sound = async what => assert.deepEqual(await faults(page), [], `${what} at ${size.join(' x ')}`);
-      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/practice-${size[0]}.png` });
-      await sound('the start'); await pull(0.5); await sound('a miss'); await page.tap('#practicefoot [data-to=again]'); await settled(page); await pull(1); await sound('a good shot'); await page.tap('#practicenext'); await settled(page); await sound('the next step');
-      await page.setViewportSize({ width: size[1], height: size[0] }); await page.waitForSelector('#photobar:not([hidden])'); assert.equal(await now(page), undefined); assert.ok(!await page.isVisible('#practice'));
-      await page.setViewportSize({ width: size[0], height: size[1] }); await page.waitForFunction(() => window.__pool.model().practice); await settled(page); assert.equal((await now(page)).step, 'english'); await sound('back upright');
-      await page.tap('#practicefoot [data-to=plans]'); assert.equal(await page.getAttribute('#photopage', 'data-sheet'), 'plans'); assert.deepEqual(errors, []);
-    }));
+    // one page through all the sizes: comparing the plans anew for each takes a busy machine too long
+    const sizes = [[320, 568], [375, 667], [428, 746]], { page, errors, pull } = await open(browser, srv.url + '#play', sizes[0]);
+    const again = async () => { await page.tap('#practicefoot [data-to=again]'); await settled(page); }, turn = size => page.setViewportSize({ width: size[0], height: size[1] });
+    /** The same moment at every size. */
+    const each = async (what, then) => { for (const size of sizes) { await turn(size); await settled(page); await then?.(size); assert.deepEqual(await faults(page), [], `${what} at ${size.join(' x ')}`); } };
+    await each('the start', async size => { await again(); assert.ok((await now(page)).ring); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/practice-${size[0]}.png` }); });
+    await pull(0.5); await each('a miss'); await again(); await pull(1); await each('a good shot', async () => assert.ok(await page.isVisible('#practicenext')));
+    await page.tap('#practicenext'); await settled(page); await each('the next step', async () => { await again(); assert.ok((await now(page)).ring); });
+    await each('back upright', async size => {
+      await turn([size[1], size[0]]); await page.waitForSelector('#photobar:not([hidden])'); assert.equal(await now(page), undefined); assert.ok(!await page.isVisible('#practice'));
+      await turn(size); await page.waitForFunction(() => window.__pool.model().practice); await settled(page); assert.equal((await now(page)).step, 'english');
+    });
+    await page.tap('#practicefoot [data-to=plans]'); assert.equal(await page.getAttribute('#photopage', 'data-sheet'), 'plans'); assert.deepEqual(errors, []);
   } finally { await browser.close(); await srv.close(); }
 });

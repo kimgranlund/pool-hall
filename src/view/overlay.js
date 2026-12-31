@@ -112,7 +112,7 @@ export function buildOverlay(root, M, m, onScreen = null, pocketText = text => t
   const ov = el('overlay', root);
   const headLine = el('headline', ov);
   headLine.style.cssText = `left:${M.X(m.params.L/4)}px;top:${M.Y(m.params.W)}px;height:${m.params.W*M.k}px`;
-  const drillRing = el('drillring', ov), leftRing = el('drillring', ov); drillRing.style.display = leftRing.style.display = 'none';
+  const drillRing = el('drillring', ov), leftRing = el('leftring', ov); drillRing.style.display = leftRing.style.display = 'none';
   const guideLine = el('guide', ov), objLine0 = el('guide obj nothrow', ov), objLine = el('guide obj', ov), ghost = el('ghost', ov), callRing = el('callring', ov);
   const pmarks = m.table.pockets.map(p => {
     const e = el('pmark ui-marker', root), d = 2*p.r*M.k*1.05; e.title = pocketText(p.name); e.dataset.pocket = String(p.i);
