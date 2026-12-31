@@ -357,16 +357,17 @@ export function candidates(s, L) {
   return tasks;
 }
 
+/** Choose a stroke for the shooter in `s` (match.turn). @param {AiState} s @param {Level} level @param {EvalBatch} evalBatch @param {Rng} rng @returns {Promise<Plan>} */
+export const plan = async (s, level, evalBatch, rng) => (await search(s, level, evalBatch, rng)).play;
 /**
- * Choose a stroke for the shooter in `s` (match.turn).
- * @param {AiState} s @param {Level} level @param {EvalBatch} evalBatch @param {Rng} rng
- * @returns {Promise<Plan>}
+ * The stroke chosen, and every finalist with the value and rate last found for it, best value first (Ask a pro offers others from them).
+ * @param {AiState} s @param {Level} level @param {EvalBatch} evalBatch @param {Rng} rng @returns {Promise<{ play: Plan, struck: Plan[] }>}
  */
-export async function plan(s, level, evalBatch, rng) {
+export async function search(s, level, evalBatch, rng) {
   const L = LEVELS[level], tasks = candidates(s, L);
   const first = steadied(tasks, await evalBatch(s, tasks));
   const order = finalists(tasks, likely(tasks, first), Math.max(1, L.finalists));
-  /** @type {Plan[]} */ let best = [];
+  /** @type {Plan[]} */ let best = [], /** @type {Plan[]} */ struck = [];
   const fin = order.map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(planSigma(L, tasks[i].V), L.samples, rng) }));
   const second = L.samples > 1 ? await evalBatch(s, fin) : order.map(i => first[i]);
   best = fin.map((t, i) => ({ place: t.place, phi: t.phi, theta: t.theta, a: t.a, b: t.b, V: t.V, picks: t.picks, value: second[i].mean, kept: second[i].kept, kind: kindOf(tasks[order[i]]), tag: t.tag }));
@@ -382,6 +383,7 @@ export async function plan(s, level, evalBatch, rng) {
     const judge = (/** @type {TaskResult[]} */ rs, /** @type {number[]} */ ks) => ks.map((k, j) => ({ ...best[top[k]], value: rs[j].mean, kept: rs[j].kept, se: sd(rs[j].values)/Math.sqrt(rs[j].values.length), k }));
     const all = top.map((i, k) => k);
     let now = judge(await strike(2*L.samples, all), all).sort((a, b) => b.value - a.value);
+    const seen = new Map(now.map(p => [p.k, p]));
     // a pot short of sure and a safety too close to call on those strokes (a pot's strokes either keep the table or
     // give it away, so its value swings most): both are struck `DUEL` times the samples again, judged on those alone
     const c = /** @type {typeof now[number]} */ (choose(now)), sf = now.find(p => p.kind === 'safety');
@@ -389,12 +391,14 @@ export async function plan(s, level, evalBatch, rng) {
       // the duel settles it: only the pair and any sure pot (which `choose` prefers anyway) stay in the running, so a
       // plan judged on fewer strokes cannot win because the pair came out low
       const two = [c.k, sf.k], again = judge(await strike(DUEL*L.samples, two), two);
+      for (const p of again) seen.set(p.k, p);
       now = [...again, ...now.filter(p => !two.includes(p.k) && p.kind === 'pot' && p.kept >= SURE)];
     }
+    struck = [...[...seen.values()].map(({ se, k, ...p }) => p), ...best.filter((p, i) => !top.includes(i))];
     best = now.map(({ se, k, ...p }) => p);   // the choice is among the re-struck; it replaces any `deepen` lookahead too
   }
   best.sort((a, b) => b.value - a.value);
-  return choose(best);
+  return { play: choose(best), struck: (struck.length ? struck : best).sort((a, b) => b.value - a.value) };
 }
 
 /**

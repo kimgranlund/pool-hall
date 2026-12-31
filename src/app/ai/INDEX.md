@@ -7,7 +7,8 @@
 - `plan.js`: the shot search: candidates from geometry, scored by `evaluate`, pots weighed by their make chance (`likely`), finalists kept varied (`finalists`), the best replayed with at least a real player's stroke error (`REAL`); levels and `HARD_BREAK`; pot or safety decided last by `choose`; break-outs of problem balls and straight pool's break shot (`breakoutTasks`); shots on and into a hanging ball (`hangerTasks`); one-pocket's break (`onePocketBreak`).
 - `pool.js`: runs `evaluate` over a batch, on a pool of AI workers or in slices on this thread when none starts.
 - `driver.js`: plays one seat through the controller's own commands, as a person would.
-- `advisor.js`: Ask a pro: the shot the pro level would play for the person at the table, with its paths; reads the controller and never sets the stroke.
+- `advisor.js`: Ask a pro: the plays the pro level offers the person at the table (its own first), each with its paths; reads the controller and never sets the stroke.
+- `choices.js`: the plays Ask a pro offers beside its own (a safety, an easier pot, a pot to go for) and what was measured for each.
 - `situation.js`: a confirmed photo layout plus the answers a photo cannot give, as a table to play from; refuses what does not fit.
 - `playahead.js`: play-outs: one stroke, then both players' visits after it, struck with each one's error (`ERRORS`) and settled by the rules, from a seed; also a stroke aimed again for moved balls (`reaim`).
 - `rates.js`: what is counted over play-outs (`EVENTS`) and the counting.

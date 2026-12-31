@@ -12,7 +12,8 @@ import { previewPaths } from '../preview.js';
 import { pullFor } from './driver.js';
 import { leaveOpts, playOut } from './evaluate.js';
 import { aimPoint, planRun } from './geometry.js';
-import { LEVELS, plan } from './plan.js';
+import { LEVELS, search } from './plan.js';
+import { choices } from './choices.js';
 
 /** @typedef {import('../../contracts').Seat} Seat */
 /** @typedef {import('./driver.js').Controller} Controller */
@@ -23,16 +24,19 @@ import { LEVELS, plan } from './plan.js';
  * place: the same spot when it must first be put there (ball in hand), else null. power: fraction of the strongest
  * stroke. launch: cue-ball speed with a centre hit, m/s. ghost: where the aim line first meets a ball or a cushion, as the
  * player's own guide draws it. paths: the cue ball and the first ball it hits, struck exactly. next: the pots planned after
- * this one, up to three; empty when it leaves none, null when the shot is not a pot or ends the rack.
+ * this one, up to three; empty when it leaves none, null when the shot is not a pot or ends the rack. role and why: which of
+ * the plays offered it is, and what speaks for it (choices.js).
  * @typedef {{ kind: 'pot' | 'safety' | 'break', shot: Tag['shot'], ball: number | null, pocket: number | null,
  *   at: [number, number], place: [number, number] | null, phi: number, a: number, b: number, V: number, power: number, launch: number,
- *   ghost: { x: number, y: number }, paths: import('../../contracts').PreviewPaths, next: NextShot[] | null }} Advice
+ *   ghost: { x: number, y: number }, paths: import('../../contracts').PreviewPaths, next: NextShot[] | null,
+ *   role: import('./choices.js').Role, why: import('./choices.js').Why }} Advice
  */
 /**
  * A pot planned after the pro's shot: the ball and pocket, where the cue ball is to lie for it, the aim point, and the
  * ball's way to the pocket. @typedef {{ ball: number, pocket: number, from: [number, number], ghost: [number, number], way: [number, number][] }} NextShot
  */
-/** idle: nothing asked, or hidden; failed: the search threw. @typedef {{ phase: 'idle' | 'thinking' | 'failed', advice: null } | { phase: 'ready', advice: Advice }} AdvisorState */
+/** idle: nothing asked, or hidden; failed: the search threw. `plays` are what the pro offers, its own first; `advice` is the one shown.
+ * @typedef {{ phase: 'idle' | 'thinking' | 'failed', advice: null, plays?: undefined } | { phase: 'ready', advice: Advice, plays: Advice[] }} AdvisorState */
 
 /**
  * The pots the pro plans after stroke `p`, from where that stroke, played exactly, leaves the balls: the same run
@@ -58,6 +62,22 @@ function nextShots(s, p) {
   return out;
 }
 
+/** A play as the page shows it. @param {import('./evaluate.js').AiState} s0 @param {import('./plan.js').Plan} p @param {boolean} brk @returns {Omit<Advice, 'role' | 'why'>} */
+function advise(s0, p, brk) {
+  const s = { ...s0, balls: s0.balls.map(cloneBall) }, cue = s.balls.find(b => b.id === 0); if (!cue) throw new Error('no cue ball');
+  if (p.place) Object.assign(cue, { x: p.place[0], y: p.place[1], on: true, pocket: null });
+  const at = /** @type {[number, number]} */ ([cue.x, cue.y]);
+  return {
+    kind: p.kind === 'pot' || p.kind === 'break' ? p.kind : 'safety', shot: p.tag.shot, ball: p.picks.ball, pocket: p.picks.pocket,
+    at, place: s.match.inHand !== 'none' ? at : null, phi: p.phi, a: p.a, b: p.b, V: p.V,
+    power: pullFor(p.V, brk)/PULL_MAX, launch: centreBallSpeed(s.params, p.V),
+    ghost: aimQuery(s.params, s.balls, p.phi).ghost,
+    // a break run to rest is the slowest shot there is, and its long paths say little
+    paths: previewPaths(s.params, s.table, s.balls, { phi: p.phi, theta: p.theta, a: p.a, b: p.b, V: p.V }, brk ? 'short' : 'full'),
+    next: nextShots(s, p),
+  };
+}
+
 /** @type {AdvisorState} */ const IDLE = Object.freeze({ phase: 'idle', advice: null });
 
 /**
@@ -69,7 +89,7 @@ export function createAdvisor(c, opts) {
   const person = opts.person ?? (() => true), seed = opts.seed ?? 2026;
   /** @type {AdvisorState} */ let state = IDLE;
   /** The table `state` or `kept` is about. */ let about = '';
-  /** The answer for that table, kept while hidden. @type {Advice | null} */ let kept = null;
+  /** The answer for that table, kept while hidden. @type {Extract<AdvisorState, { phase: 'ready' }> | null} */ let kept = null;
   let gen = 0;
 
   /** The cue a level stroke is played with now, whatever cue angle is set. @param {ReturnType<Controller['model']>} m */
@@ -88,21 +108,11 @@ export function createAdvisor(c, opts) {
     const s = structuredClone({ params: withCueBuild(m.params, cueFor(m)), table: m.table, balls: m.balls.map(cloneBall), match: m.match });
     state = { phase: 'thinking', advice: null };
     try {
-      const p = await plan(s, 'pro', opts.evalBatch, seeded(seed));
-      if (g !== gen) return;
-      const cue = s.balls.find(b => b.id === 0); if (!cue) throw new Error('no cue ball');
-      if (p.place) Object.assign(cue, { x: p.place[0], y: p.place[1], on: true, pocket: null });
-      const at = /** @type {[number, number]} */ ([cue.x, cue.y]);
-      kept = {
-        kind: p.kind === 'pot' || p.kind === 'break' ? p.kind : 'safety', shot: p.tag.shot, ball: p.picks.ball, pocket: p.picks.pocket,
-        at, place: m.match.inHand !== 'none' ? at : null, phi: p.phi, a: p.a, b: p.b, V: p.V,
-        power: pullFor(p.V, brk)/PULL_MAX, launch: centreBallSpeed(s.params, p.V),
-        ghost: aimQuery(s.params, s.balls, p.phi).ghost,
-        // a break run to rest is the slowest shot there is, and its long paths say little
-        paths: previewPaths(s.params, s.table, s.balls, { phi: p.phi, theta: p.theta, a: p.a, b: p.b, V: p.V }, brk ? 'short' : 'full'),
-        next: nextShots(s, p),
-      };
-      state = { phase: 'ready', advice: kept };
+      const rng = seeded(seed), found = await search(s, 'pro', opts.evalBatch, rng); if (g !== gen) return;
+      const offered = await choices(s, found, opts.evalBatch, rng); if (g !== gen) return;
+      const plays = offered.map(({ role, plan, why }) => ({ ...advise(s, plan, brk), role, why }));
+      kept = { phase: 'ready', advice: plays[0], plays };
+      state = kept;
     } catch (e) {
       if (g !== gen) return;
       console.warn('ask a pro failed:', e); state = { phase: 'failed', advice: null };
@@ -117,8 +127,13 @@ export function createAdvisor(c, opts) {
       if (state.phase === 'thinking') return true;
       const k = key(); if (k !== about) drop();
       if (state.phase === 'ready') { state = IDLE; return true; }
-      if (kept) { state = { phase: 'ready', advice: kept }; return true; }
+      if (kept) { state = kept; return true; }
       about = k; void think(); return true;
+    },
+    /** Show another of the plays offered. @param {Advice['role']} role */
+    show(role) {
+      const a = kept?.plays.find(p => p.role === role);
+      if (kept && a && state.phase === 'ready' && a !== state.advice) state = kept = { ...kept, advice: a };
     },
     /** Call once per frame: drops the answer once a shot runs or the table changes. */
     tick() {

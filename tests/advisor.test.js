@@ -8,6 +8,7 @@ import { createAdvisor } from '../src/app/ai/advisor.js';
 import { evalLocal } from '../src/app/ai/pool.js';
 import { playOut } from '../src/app/ai/evaluate.js';
 import { adviceText } from '../src/view/hud.js';
+import { SURER, pick } from '../src/app/ai/choices.js';
 
 const P = PP.DEFAULT_PARAMS, table = PP.buildTable(P, PP.POCKETS.regulation);
 const corner = table.pockets.find(p => p.kind === 'corner' && p.x > P.L/2 && p.y > P.W/2);
@@ -90,10 +91,10 @@ test('ask a pro: no answer on the computer\'s turn or in a drill, and a failed s
 });
 
 test('ask a pro: the words say pot, bank, combination, kick, move or break, the power and the spin', () => {
-  const base = { kind: 'pot', shot: 'direct', ball: 3, pocket: 3, power: 0.434, a: 0, b: -0.45, place: null, paths: { objId: 3 } };
-  const say = over => adviceText({ phase: 'ready', advice: { ...base, ...over } }, table);
-  assert.equal(say({}), "Pro's shot: pot the 3 in the top-right corner pocket. 43% power, draw.");
-  assert.match(say({ shot: 'bank', a: 0.3, b: 0.15 }), /: bank the 3 in .* follow and right spin\.$/);
+  const base = { kind: 'pot', shot: 'direct', ball: 3, pocket: 3, power: 0.434, a: 0, b: -0.45, place: null, paths: { objId: 3 }, role: 'best', why: { rate: 0.82, wins: false, hides: null, left: null, instead: null } };
+  const say = (over, others = []) => { const advice = { ...base, ...over }; return adviceText({ phase: 'ready', advice, plays: [advice, ...others] }, table); };
+  assert.equal(say({}), 'Best play: pot the 3 in the top-right corner pocket. 43% power, draw. It works about 8 times in 10.');
+  assert.match(say({ shot: 'bank', a: 0.3, b: 0.15 }), /: bank the 3 in .* follow and right spin\. It works/);
   assert.match(say({ shot: 'combo', paths: { objId: 2 } }), /: pot the 3 off the 2 in /);
   assert.match(say({ kind: 'safety', shot: 'safety', pocket: null, b: 0 }), /: safety off the 3\. .*centre hit\.$/);
   assert.match(say({ kind: 'safety', shot: 'sweep', pocket: null }), /: safety, kick at the 3\./);
@@ -101,5 +102,35 @@ test('ask a pro: the words say pot, bank, combination, kick, move or break, the 
   assert.match(say({ kind: 'break', shot: 'break', ball: null, pocket: null, place: [0.6, 0.6] }), /: break\. .* Place the cue ball in the ring\.$/);
   assert.match(say({ next: [{ ball: 4, pocket: 3 }, { ball: 9, pocket: 1 }] }), new RegExp(`Then the 4 ${table.pockets[3].name}, the 9 ${table.pockets[1].name}\\.$`));
   assert.match(say({ next: [] }), /No clear pot after it\.$/);
+  // why: from the counted strokes, and only what was measured
+  const why = o => ({ why: { ...base.why, ...o } }), safety = { kind: 'safety', shot: 'safety', pocket: null };
+  assert.match(say(why({ wins: true, rate: 0.41 })), /It wins the rack about 4 times in 10\.$/);
+  assert.match(say(why({ rate: 0.99 })), /almost every time/); assert.match(say(why({ rate: 0.1 })), /about 1 time in 10/); assert.match(say(why({ rate: 0.02 })), /almost never/);
+  assert.match(say({}, [{ role: 'easy' }]), /Harder than the easier pot, but it leaves a better table\.$/);
+  assert.match(say({ ...safety, ...why({ hides: true, left: 0, instead: 0.2 }) }), /^Best play: safety off the 3\. .*no straight way to hit their ball\. The best pot works only about 2 times in 10\.$/);
+  assert.match(say({ ...safety, role: 'safe', ...why({ hides: false, left: 0.4 }) }), /^Safety off the 3\. .*leaves them only a hard pot\.$/);
+  assert.match(say({ role: 'pot' }), /^Go for it: pot the 3 .* If it misses, the table is theirs\.$/);
+  assert.match(say({ role: 'easy' }), /^Easier pot: pot the 3 /);
   assert.equal(adviceText({ phase: 'idle', advice: null }, table), '');
+});
+
+test('ask a pro: it offers its own play first, then a safety and a clearly surer pot, or a pot to go for when it plays safe', () => {
+  const plan = (kind, value, kept) => ({ kind, value, kept }), roles = (play, struck) => pick(play, struck).map(c => c.role);
+  const pot = plan('pot', 100, 0.6), safe = plan('safety', 20, 0), worse = plan('safety', 5, 0);
+  assert.deepEqual(roles(pot, [pot, safe, worse]), ['best', 'safe']); assert.equal(pick(pot, [pot, safe, worse])[1].plan, safe, 'the better safety');
+  assert.deepEqual(roles(pot, [pot, safe, plan('pot', 60, 0.6 + SURER + 0.01)]), ['best', 'safe', 'easy']);
+  assert.deepEqual(roles(pot, [pot, safe, plan('pot', 60, 0.6 + SURER - 0.01)]), ['best', 'safe'], 'control: not surer enough');
+  assert.deepEqual(roles(safe, [safe, plan('pot', 0, 0.2), worse]), ['best', 'pot']);
+  assert.deepEqual(roles(plan('break', 0, 0), [safe, pot]), ['best']);
+});
+
+test('ask a pro: another play can be shown, is a play of its own with a counted reason, and stays shown when hidden and asked again', async () => {
+  const c = setUp(), a = createAdvisor(c, { evalBatch: evalLocal });
+  a.show('safe'); assert.equal(a.state().phase, 'idle', 'nothing to show before an answer');
+  a.ask(); const { advice, plays } = await settled(a);
+  assert.deepEqual([advice.role, plays[0], plays[1].role], ['best', advice, 'safe']);
+  assert.ok(advice.why.rate > 0.7 && plays[1].kind === 'safety' && plays[1].why.left != null && plays[1].paths.cue.length > 1);
+  a.show('safe'); assert.equal(a.state().advice, plays[1]); assert.equal(a.state().plays, plays);
+  a.show('pot'); assert.equal(a.state().advice, plays[1], 'a play not offered changes nothing');
+  a.ask(); assert.equal(a.state().phase, 'idle'); a.ask(); assert.equal(a.state().advice, plays[1]);
 });

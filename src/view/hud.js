@@ -330,15 +330,32 @@ export function powerText(p) {
 }
 
 const KICKS = ['kick', 'kick2', 'sweep'];
+/** The plays Ask a pro offers, as its buttons name them. @type {Record<import('../app/ai/choices.js').Role, string>} */
+export const PLAY_NAMES = { best: 'Best play', safe: 'Safety', pot: 'Go for it', easy: 'Easier pot' };
+/** How often a play works, in tenths: 40 strokes cannot say more. @param {number} r */
+const often = r => { const n = Math.round(r*10); return n >= 10 ? 'almost every time' : n < 1 ? 'almost never' : `about ${n} ${n === 1 ? 'time' : 'times'} in 10`; };
+/** Why the pro offers this play, from what was measured (`Why` in app/ai/choices.js). @param {Extract<import('../app/ai/advisor.js').AdvisorState, { phase: 'ready' }>} s @returns {string} */
+function reason({ advice: a, plays }) {
+  const w = a.why;
+  if (a.kind === 'break') return '';
+  if (a.kind === 'pot') {
+    const does = w.wins ? `It wins the rack ${often(w.rate)}.` : `It works ${often(w.rate)}.`;
+    if (a.role === 'pot') return ` ${does} If it misses, the table is theirs.`;
+    return ` ${does}${a.role === 'best' && !w.wins && plays.some(p => p.role === 'easy') ? ' Harder than the easier pot, but it leaves a better table.' : ''}`;
+  }
+  const leaves = w.hides ? ' Played well, it leaves them no straight way to hit their ball.' : w.left == null ? ''
+    : ` Played well, it leaves them ${w.left < 0.05 ? 'no pot' : w.left < 0.6 ? 'only a hard pot' : 'a pot, but no better safety was found'}.`;
+  return `${leaves}${w.instead == null ? '' : ` The best pot works ${w.instead < 0.5 ? 'only ' : ''}${often(w.instead)}.`}`;
+}
 /**
- * The pro's shot in words: what to play, how hard, with what spin, and the pots planned after it (Ask a pro).
+ * The pro's play in words: what to play, how hard, with what spin, why, and the pots planned after it (Ask a pro).
  * @param {import('../app/ai/advisor.js').AdvisorState} s @param {import('../contracts').Table} table @returns {string}
  */
 export function adviceText(s, table) {
   if (s.phase === 'thinking') return 'Asking a pro…';
   if (s.phase === 'failed') return 'The pro could not work out a shot. Ask again.';
-  const a = s.advice; if (!a) return '';
-  const first = a.paths.objId, ball = a.ball ?? first;
+  if (s.phase !== 'ready') return '';
+  const a = s.advice, first = a.paths.objId, ball = a.ball ?? first;
   const pocket = a.pocket == null ? '' : ` in the ${table.pockets[a.pocket].name} pocket`;
   const what = a.kind === 'break' || a.shot === 'break' ? 'break'
     : a.shot === 'move' ? `safety, send the ${ball} toward the ${a.pocket == null ? 'pocket' : table.pockets[a.pocket].name}`
@@ -347,7 +364,8 @@ export function adviceText(s, table) {
     : `${a.shot === 'bank' ? 'bank' : 'pot'} the ${ball}${pocket}`;
   const spin = [a.b > SPIN_SHOWN ? 'follow' : a.b < -SPIN_SHOWN ? 'draw' : '', a.a > SPIN_SHOWN ? 'right spin' : a.a < -SPIN_SHOWN ? 'left spin' : ''].filter(Boolean).join(' and ');
   const then = !a.next ? '' : a.next.length ? ` Then ${a.next.map(n => `the ${n.ball} ${table.pockets[n.pocket].name}`).join(', ')}.` : ' No clear pot after it.';
-  return `Pro's shot: ${what}. ${Math.round(a.power*100)}% power, ${spin || 'centre hit'}.${a.place ? ' Place the cue ball in the ring.' : ''}${then}`;
+  const title = a.role === 'safe' ? `S${what.slice(1)}` : `${PLAY_NAMES[a.role]}: ${what}`;
+  return `${title}. ${Math.round(a.power*100)}% power, ${spin || 'centre hit'}.${a.place ? ' Place the cue ball in the ring.' : ''}${reason(s)}${then}`;
 }
 /** Tip offsets under this, as a fraction of the ball's radius, read as a centre hit. */
 const SPIN_SHOWN = 0.08;

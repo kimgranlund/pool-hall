@@ -99,7 +99,7 @@ test('Opponent radios and replay speed buttons share the Segmented control style
   const rules = audit.rows.filter(row => row.file === 'styles/components/segmented-control.css' &&
     row.layer === 'components');
   for (const fragment of ['.ui-segmented__item','.ui-segmented__input','data-variant=standard',
-    'data-variant=borderless','data-variant=compact','data-variant=icons',':checked','aria-pressed=true',
+    'data-variant=borderless','data-variant=fit','data-variant=compact','data-variant=icons',':checked','aria-pressed=true',
     ':hover',':active',':focus-visible',':disabled']) {
     assert.ok(rules.some(row => row.selector.replaceAll(/["']/g,'').includes(fragment)),fragment);
   }
@@ -109,7 +109,7 @@ test('Opponent radios and replay speed buttons share the Segmented control style
   assert.deepEqual(copies.map(row => row.file + ' ' + row.selector),[]);
 
   const tracks = html.match(/<div\b[^>]*class="[^"]*\bui-segmented\b[^"]*"[^>]*>/g) || [];
-  for (const [hook,variant] of [['obseg','borderless'],['rates','standard']]) {
+  for (const [hook,variant] of [['obseg','borderless'],['rates','standard'],['proplays','fit']]) {
     const track = tracks.find(tag => tag.includes(hook));
     assert.ok(track?.includes('data-variant="' + variant + '"'),hook);
   }
@@ -119,7 +119,9 @@ test('Opponent radios and replay speed buttons share the Segmented control style
   assert.equal(labels.length,4);
   assert.equal(radios.length,labels.length);
   assert.equal(speeds.length,3);
-  for (const tag of [...labels,...speeds]) assert.match(tag,/class="[^"]*\bui-segmented__item\b/,tag);
+  const plays = html.match(/<button\b[^>]*data-play=[^>]*>/g) || [];
+  assert.equal(plays.length,4);
+  for (const tag of [...labels,...speeds,...plays]) assert.match(tag,/class="[^"]*\bui-segmented__item\b/,tag);
   for (const tag of radios) {
     assert.match(tag,/class="[^"]*\bui-segmented__input\b/,tag);
     assert.match(tag,/type="radio"/,tag);
@@ -153,7 +155,7 @@ test('Button shares sizes, variants and states while other controls keep their o
   const buttons = html.match(/<button\b[^>]*>/g) || [];
   const variants = new Set();
   for (const tag of buttons) {
-    const independent = /\b(?:data-game|data-rate)="|role="tab"/.test(tag);
+    const independent = /\b(?:data-game|data-rate|data-play)="|role="tab"/.test(tag);
     const classes = tag.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/) || [];
     assert.equal(classes.includes('ui-button'),!independent,tag);
     if (!independent) {

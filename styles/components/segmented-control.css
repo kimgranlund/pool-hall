@@ -33,7 +33,7 @@
     position: absolute;
     inset: calc(-1 * var(--seg-pad) / 2);
   }
-  :where(.ui-segmented[data-variant=standard]) .ui-segmented__item::before {
+  :where(.ui-segmented:is([data-variant=standard], [data-variant=fit])) .ui-segmented__item::before {
     inset-block: calc(1px - var(--seg-pad));
   }
   .ui-segmented__input {
@@ -44,6 +44,14 @@
     margin: 0;
     opacity: 0;
     cursor: inherit;
+  }
+
+  /* Each item is as wide as its words, for a row that shares its line. */
+  .ui-segmented[data-variant=fit] { grid-auto-columns: auto; }
+  .ui-segmented:where([data-variant=fit]) .ui-segmented__item {
+    padding-inline: var(--row-pad);
+    font-size: var(--text-s);
+    white-space: nowrap;
   }
 
   /* Letters and icons use square faces and a 6 px gap. */
