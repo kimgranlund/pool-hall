@@ -191,6 +191,16 @@ export const playStates = [
     ctx.p.controller.fire();
   }),
 
+  aim('play-pro', 'Ask a pro', 'The pro says its best play and why, and draws it. The row under the words, or beside them, picks another play.', '#proplays', async ctx => {
+    await reveal(ctx);
+    // Three balls keep the search short.
+    const c = ctx.p.controller, s = c.snapshot(), at = { 0: [1.5, .5], 1: [2, .8], 9: [.7, .9] };
+    c.restore({ ...s, balls: s.balls.map(b => at[b.id] ? { ...b, x: at[b.id][0], y: at[b.id][1] } : { ...b, on: false, pocket: 0 }), match: { ...s.match, brk: false, inHand: 'none', turn: 0 } });
+    await ctx.wait('#askbtn:enabled');
+    ctx.click('#askbtn');
+    await ctx.wait('#proplays:not([hidden])');
+  }),
+
   aim('aim-straight', 'Straight on', 'The dashed guide stops at the ghost ball. Select an object ball, then a pocket to aim a cut.', '.ghost'),
   aim('aim-cut', 'Cut with throw', 'The faint line shows the line of centres. The stronger line includes throw at the current cue speed.', '.guide.nothrow', ({ p }) => p.controller.setAim(.03)),
   aim('aim-wrong', 'Wrong first ball', 'The cue ball misses the 1. A dashed red ghost marks the illegal contact. A screen reader also hears the first ball named.', '.ghost.bad', ({ p }) => p.controller.setAim(.06)),

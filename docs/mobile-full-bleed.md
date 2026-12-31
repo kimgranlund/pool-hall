@@ -373,7 +373,7 @@ middle are smoked beads with a lit edge, one in use lights up from within, and y
 without a note:** the line above the toolbar; speed on a dial round the rim. **Not judged:** chat beside the toolbar; everything along
 the bottom; tap through like a story; shoot first, then compare.
 
-**Decided alone** (Kim has not confirmed these): Ask a pro in the toolbar; no Fine button, as an arrow's tap is the finest step;
+**Decided alone** (Kim has not confirmed these): Ask a pro in the toolbar, its choice of plays under its words and not above the toolbar; no Fine button, as an arrow's tap is the finest step;
 Call and Push out join only when the rules allow them; the words Watch it, Try it and Plans; three practice steps and when one is passed;
 what the middle says after an aim arrow; all sizes, tints and bend strengths. **Not on the page:** the cue angle for jump shots
 (proposed: beside the face in the ring's middle), the computer layout, a photo with several unclear balls.

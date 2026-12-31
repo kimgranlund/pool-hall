@@ -233,7 +233,10 @@
   spin, power and call, so the shot stays theirs. It is the `pro` level's plan, struck exactly, from the player's own
   cue. After a pot it also gives the next three (`next`, `planRun` in geometry.js; Kim, 2026-12-24 Pacific: "does not consider
   next, 3rd, and 4th shots at all"): the same run the leave was valued by, from where the exact stroke stops. The search starts from one fixed seed, so a table always gets the same answer and asking twice is not a second
-  opinion. Not offered in drills or lessons: the search does not know their rings and marked pockets.
+  opinion. It offers a choice (Kim, 2026-12-31: "always gives a few options and user can choose"; `choices.js`): its own play, the best safety, and a pot at
+  least `SURER` likelier when there is one, or, when it plays safe itself, the best pot to go for. They come from the finalists the search
+  already had, not from `comparePlays`, which takes 13 s or more. Each is struck `RATE` times afresh at the planning error, so its rate is not the lucky
+  one that picked it. The reason says only what was measured: that rate, and what one well-struck safety leaves. Not offered in drills or lessons: the search does not know their rings and marked pockets.
 
 - A layout read from a photo (`photolayout.js`, Kim's photo advisor goal, 2026-12-30) is checked by a person before anything
   uses it, and the types say so: the reader gives a `PhotoLayout`, advice takes the `CheckedLayout` that `confirm` returns. It holds its

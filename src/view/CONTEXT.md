@@ -10,6 +10,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   ghost ball onto the pro's ring. The ring is where the aim line meets the ball (`aimQuery`, as the guide's ghost is), not
   where squirt and swerve bring the cue ball. The pots planned after it are fainter, with 2nd, 3rd and 4th where the cue
   ball is to lie: words, not numbers, because a yellow disc with a 3 on it reads as a ball. The words go to the status line, which says pockets as the table is turned.
+  Its plays (`#proplays`) are part of the words, not of the toolbar, which is for the match: on an edge-to-edge phone the row hangs under the pill, since a
+  row above the toolbar hid the shot at the foot of the table; elsewhere it sits beside the words, as the band is too low to stack them.
 - The plays screen's words (`playtext.js`) are lists of parts: plain words, which never hold a digit, and values taken whole
   from the comparison, so no number reaches the page without its source beside it (`data-from`, `data-batch`, `data-event`).
   `tests/browser/plays.test.js` counts each one again. A new sentence passes its rate as a part, never as text.

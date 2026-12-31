@@ -383,6 +383,11 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .game:not([data-bleed]) .info:has(#push:not([hidden])){flex-direction:row;gap:var(--row-pad)}
 .game:not([data-bleed]) .info:has(#push:not([hidden])) #status{flex-shrink:1;min-width:0}
 #push{flex:none}
+/* Ask a pro's plays sit beside its words: the band is too low for both one above the other. */
+.game:not([data-bleed]) .info:has(#proplays:not([hidden])){flex-direction:row;gap:var(--row-pad)}
+.game:not([data-bleed]) .info:has(#proplays:not([hidden])) #status{flex:0 1 auto;min-width:0;max-height:100%;overflow-y:auto;scrollbar-width:none;text-align:start}
+@media(max-height:500px){.game:not([data-bleed]) .info:has(#proplays:not([hidden])) #status{font-size:var(--text-s);line-height:var(--caption-line)}}
+#proplays{flex:none}
 #push.armed:not(:active){background:var(--armed-face);border-color:var(--accent);color:var(--ink)}
 #hint{margin:0}   /* the target ball and what to do next: for screen readers only (Kim, 2026-12-15: "we don't need the text") */
 /* the toolbar (the Thumb geometry, docs/geometry.md): 48 px icon buttons in a pill, in groups (view | shot and replay |
@@ -1166,7 +1171,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 @media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed]:not([data-face=open]) .right{transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>#thinking{pointer-events:none;background:var(--glass-card);border-radius:var(--radius-pill);padding:var(--caption-gap) var(--row-pad)}
-.game[data-bleed] .info>:not(#push,#thinking){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.game[data-bleed] .info>:not(#push,#thinking,#proplays){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .pot{display:none}
 /* full bleed: each player's potted balls as dots under the name (no trays here), and a static shade behind the score line and toolbar */
 .game[data-bleed] #scoreline{height:auto;align-items:start}
@@ -1186,6 +1191,10 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .game[data-bleed] .info>#status:not(:empty){top:calc(var(--message-edge) + 8px + var(--score-height) + 6px)}
 .game[data-bleed]:where(:not([data-controls=shown]):has(#taphint:not([hidden]))) .info>#status:not(:empty){
  top:calc(var(--message-edge) + 16px + var(--caption-line) + 12px + 6px)}
+/* Ask a pro's plays hang under its words, so the two cover one part of the table and the foot, where the thumb aims, stays clear. */
+.game[data-bleed] .info:has(>#proplays:not([hidden])){display:flex;flex-direction:column;align-items:center;gap:var(--caption-gap);top:calc(var(--message-edge) + 8px + var(--score-height) + 6px);bottom:auto;overflow:visible}
+.game[data-bleed]:not([data-controls=shown]):has(#taphint:not([hidden])) .info:has(>#proplays:not([hidden])){top:calc(var(--message-edge) + 16px + var(--caption-line) + 12px + 6px)}
+.game[data-bleed]:is([data-controls=shown],[data-say]):not(:has(#endcard:not([hidden]))) .info:has(>#proplays:not([hidden]))>#status:not(:empty):not([data-in-choice]){position:static}
 /* The referee takes the larger free edge beyond both the cue and the spin controls. */
 .game[data-bleed][data-face-message=top] :is(#taphint,#status):not([hidden]){top:max(env(safe-area-inset-top),8px)}
 .game[data-bleed][data-face-message=bottom] :is(#taphint,#status):not([hidden]){top:auto;bottom:max(env(safe-area-inset-bottom),8px)}
