@@ -315,6 +315,12 @@
   computer player, saving, the game log). Equipment set and games started while the photo's table is out go to the match.
 - Both seats there hold `pl-house`, the cue whose build is `DEFAULT_PARAMS`', since the plans are worked out with it. With the
   player's own cue the same stroke would not go where the plan drew it. No points, results, replays or log entries come from it.
+- Guided practice (`practice.js`, Kim, 2026-12-31) refuses commands in `phototable.js`, not in the buttons: what is still set for the player cannot
+  be changed by a key, a drag or a slider either, and the match's controller knows nothing of it. A command added to the controller that changes a
+  stroke needs its line in `PART` or `SET` there. A shot is good when the plan's ball is down in the plan's pocket (for a safety: up, and near where the plan leaves it) with no
+  foul and the cue ball within 0.23 m of the plan's place; when the shot wins the rack its place does not count. 0.23 m, and the differences worth saying, come from the mock
+  Kim chose and are not confirmed on a phone. A plan struck in the centre of the cue ball has no english step. The tip starts in the
+  centre and the aim starts full at the first ball, turned 3° away where that would already be the plan's aim.
 - After the first shot the rack goes on by the rules with a person in both seats. The computer player does not take the other one.
 - Over half the time of a stroke goes on cushion impacts (`resolveCushion`, 2000 steps each). Making that cheaper would change
   the physics, so play-outs are kept few instead.
