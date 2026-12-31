@@ -16,6 +16,7 @@ folder disagree.
 - `photolayout.js`: the photo layout check: its table in the game's finish, the marks on balls that need a look, the number picker and what the panel says.
 - `photoshot.js`: the photo beside that table: cropped to the table, a ring where each ball of the layout shows in it, enlarged round a ball by a press.
 - `plays.js`: the plays screen over the photo check: its questions, the wait, the four strategies and the chosen one's first shot on the table; the chat under them; and the bar over the game's table while that shot is played.
+- `planview.js`: a plan drawn on a still table, written out with every value's source, and the talk about it: what the plays screen is made of.
 - `playtext.js`: the plays screen's words, each value kept with where it came from.
 - `steps.js`: the steps from a photo to the best play as a list, an icon, a name and a score each; the photo dialog, the plays wait and the answer each show one.
 - `stilltable.js`: a table with balls at rest inside a dialog, fitted and turned to its room; the photo layout check draws on it.

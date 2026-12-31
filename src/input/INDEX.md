@@ -18,6 +18,7 @@ folder disagree.
 - `photosend.js`: sending a photo of a real table: its button, choosing the file, progress, cancelling, and what each failure says.
 - `photopicture.js`: the chosen photo, upright and scaled: the pieces and numbered cells Claude is sent, and its grey bytes.
 - `photolayout.js`: the photo layout check's input: drag, nudge, relabel, add, remove, undo and confirm in its dialog.
+- `photoballs.js`: moving the balls read from a photo: a press picks one, a drag or an arrow key moves it.
 - `plays.js`: the plays screen's input: the answers, compare and stop, which strategy is shown, back to the balls, the chat's box and buttons, and playing the shot: its bar over the table.
 - `record.js`: opens and closes Player 1's record and picks the opponent it shows.
 - `finish.js`: the rails, castings and ball set in Settings, and the `poolhall.finish` record that keeps them.

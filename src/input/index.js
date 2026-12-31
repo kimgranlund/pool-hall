@@ -20,6 +20,7 @@ export { bindSound } from './sound.js';
 export { bindLayout } from './photolayout.js';
 export { bindPlays } from './plays.js';
 export { bindPhotoSend } from './photosend.js';
+export { openPicture } from './photopicture.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('../view/index.js').View} InputView */
