@@ -425,7 +425,7 @@ label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-ins
 }
 /* a phone on its side is shorter than seven rows: two columns, fine aim and Ask a pro first */
 @media(max-height:400px) and (orientation:landscape){
- #moremenu:popover-open{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto)}
+ #moremenu:popover-open{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,auto)}
  #moremenu:popover-open .nudge{grid-row:span 2}
 }
 /* spin, cue angle and power stay out of sight until asked for: the spin button pins them, holding the stroke key shows the
@@ -774,7 +774,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .game[data-photo] :is(#settingsbtn,#replaybtn,#sharebtn,#restart,#endcard,#endshow,#obcall,#obstrip,#obwelcome,#taphint){display:none}
 /* the same shot practised on a full-bleed phone: the coach's line and the buttons come and go with the ring; the match's own chrome is away */
 .game[data-practice][data-bleed]{padding-top:0}
-.game[data-practice]:is(.game) :is(.toolbar,#gamebar,#menubtn,#scoreline,#status,#taphint,#firstcontact,#push,#placecue,#callball){display:none}
+.game[data-practice]:is(.game) :is(.toolbar,#gamebar,#menubtn,#coachtop,#scoreline,#status,#taphint,#firstcontact,#push,#placecue,#callball){display:none}
 .game[data-bleed]:not([data-controls=shown]) #practice{visibility:hidden}
 #practiceback,#practiceline,#practicefoot{position:fixed;z-index:4;border:1px solid var(--edge);background:var(--glass-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--shadow-pod)}
 #practiceback,#practiceline{top:max(var(--row-pad),env(safe-area-inset-top))}
@@ -941,9 +941,9 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
    slide, visibility switching at the end so hidden controls take no presses and no focus */
 /* Keep the score ID out of the right column selector. Its weight would
    hide the open spin face while the toolbar is tucked away. */
-.game[data-bleed] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed] .right{position:fixed;z-index:3;opacity:0;visibility:hidden}
-.game[data-bleed][data-controls] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed][data-controls] .right{transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
-.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed][data-controls=shown] .right{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+.game[data-bleed] :is(.toolbar,#scoreline,#menubtn,#coachtop),.game[data-bleed] .right{position:fixed;z-index:3;opacity:0;visibility:hidden}
+.game[data-bleed][data-controls] :is(.toolbar,#scoreline,#menubtn,#coachtop),.game[data-bleed][data-controls] .right{transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
+.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,#menubtn,#coachtop),.game[data-bleed][data-controls=shown] .right{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
 /* Push out stays above the toolbar (and the replay row, when one shows) */
 .game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
 .game[data-bleed][data-controls=shown]:has(#replay[data-active]) .info{bottom:calc(100% - var(--nose-bottom) + 72px + var(--replay-height,0px) + var(--caption-gap))}
@@ -1095,10 +1095,12 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
  }
 }
 /* the Menu button and its sheet, which drops from it: darker glass, only blurred */
-#menubtn{display:none}
-#menubtn,#gamemenu[open]{border:1px solid var(--edge);background:var(--glass-pod)}
-.game[data-bleed] #menubtn{display:inline-grid;left:var(--row-pad);top:var(--menu-top);transform:translateY(-8px);color:var(--ink)}
-.game[data-bleed][data-controls=shown] #menubtn{transform:none}
+#menubtn,#coachtop{display:none}
+:is(#menubtn,#coachtop),#gamemenu[open]{border:1px solid var(--edge);background:var(--glass-pod)}
+.game[data-bleed] #menubtn{left:var(--row-pad)}
+.game[data-bleed] #coachtop{right:var(--row-pad)}
+.game[data-bleed] :is(#menubtn,#coachtop:not([hidden])){display:inline-grid;top:var(--menu-top);transform:translateY(-8px);color:var(--ink)}
+.game[data-bleed][data-controls=shown] :is(#menubtn,#coachtop){transform:none}
 .game{--menu-top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top,0px) + 8px))}
 #gamemenu{inset:calc(var(--menu-top) + var(--control-h) + var(--caption-gap)) auto auto var(--row-pad);margin:0;padding:0;box-sizing:border-box;width:min(300px,calc(100vw - 2*var(--row-pad)));
  max-height:calc(100dvh - var(--menu-top) - var(--control-h) - 2*var(--row-pad));overflow-y:auto;border-radius:var(--radius-l);color:var(--ink);box-shadow:var(--shadow-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
@@ -1109,11 +1111,45 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #gamemenu svg{flex:none;width:var(--icon)}
 #gamemenu small{display:block;font-weight:400;font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 #menuwait{margin:var(--caption-gap) var(--row-pad) 0;font:400 var(--text-m)/var(--control-line) var(--font-ui)}
-@media(prefers-reduced-transparency:reduce),(forced-colors:active){#menubtn,#gamemenu[open]{background:var(--bg2);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#menubtn,#coachtop,#gamemenu[open]{background:var(--bg2);-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* Settings opened from the Menu leaves out what the Menu holds, and has the way out of full screen */
 #settings[data-from=menu] .in-menu,#settings:not([data-from=menu]) .menu-only,.game:not([data-bleed]) #replayshare{display:none}
 #settings[data-from=menu] #p2wrap{border-top:0}
 .game[data-bleed] #scoreline{left:calc(2*var(--row-pad) + var(--control-h));right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
+.game[data-bleed]:has(#coachtop:not([hidden])) #scoreline{right:calc(2*var(--row-pad) + var(--control-h))}
+/* the coach's chat: beside the table on a wide window, which makes room for it, and elsewhere a sheet over the upper part. It holds text, so it is only blurred */
+#agent:not([hidden]){position:fixed;z-index:20;inset:max(var(--row-pad),env(safe-area-inset-top)) max(var(--row-pad),env(safe-area-inset-right)) auto max(var(--row-pad),env(safe-area-inset-left));height:min(64dvh,calc(var(--room,100dvh) - 2*var(--row-pad)));box-sizing:border-box;
+ padding:var(--row-pad);border:1px solid var(--edge);border-radius:var(--radius-l);display:flex;flex-direction:column;gap:var(--caption-gap);background:var(--glass-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--shadow-pod);color:var(--ink);font:400 var(--text-body)/var(--reading-line) var(--font-ui)}
+#agent[data-rolling]{-webkit-backdrop-filter:none;backdrop-filter:none}
+#agent header{display:flex;align-items:center;gap:var(--caption-gap);padding-inline-start:var(--row-pad)}
+#agentl{flex:1;margin:0;font:600 var(--text-l)/var(--control-line) var(--font-ui);outline:none}
+#agentlog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-inline:var(--row-pad)}
+#agent :is(p,small){margin:0}
+#agentstart:not([hidden]),#agenttalk,.agentsaid,.agentplays{display:grid;align-content:start;gap:var(--row-pad)}
+.agentsaid{justify-items:start;overflow-wrap:anywhere}
+.agentsaid[data-who=you]{justify-self:end;max-width:90%;padding:var(--caption-gap) var(--row-pad);border-radius:var(--radius-s);background:var(--face)}
+.agentpic{display:block;max-width:100%;max-height:160px;border-radius:var(--radius-s)}
+.agentbuttons,#agentpics:not([hidden]){display:flex;flex-wrap:wrap;gap:var(--caption-gap)}
+.agentplays{width:100%}
+.agentplays .ui-button{display:grid;justify-items:start;gap:var(--seg-pad);height:auto;padding:var(--row-pad);border-radius:var(--radius-m);white-space:normal;text-align:start}
+.agentplays small{font-size:var(--text-m);font-weight:400;line-height:var(--control-line)}
+.agentplays span{font-size:var(--text-m);color:var(--accent)}
+.agentsaid [inert]{opacity:.5}
+#agent .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
+#agentpics .ui-button{position:relative;height:auto;padding:0}
+#agentpics .agentpic{height:64px}
+#agentpics svg{position:absolute;inset:4px 4px auto auto;width:20px;border-radius:var(--radius-pill);background:var(--bg2)}
+#agentform{display:flex;gap:var(--caption-gap)}
+#agentform .ui-button{flex:none}
+#agentform .ui-input{flex:1;min-width:0}
+#agent [hidden]{display:none}
+@media(hover:hover) and (pointer:fine){#agent .touch-only{display:none}}
+@media(min-width:901px) and (min-height:521px){
+ #agent:not([hidden]){left:auto;width:360px;height:auto;bottom:var(--row-pad)}
+ .game:has(#agent:not([hidden])){padding-right:calc(360px + 2*var(--row-pad))}
+}
+@media(orientation:landscape) and (max-height:520px){#agent:not([hidden]){left:auto;width:min(380px,48%);height:calc(var(--room,100dvh) - 2*var(--row-pad))}}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#agent{background:var(--bg2);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(orientation:portrait) and (max-width:355px),(orientation:landscape) and (max-height:355px){
  .game:not([data-bleed]) .toolbar{--tool-w:44px;--tool-h:44px;--bar-rule:transparent;gap:0;padding:var(--bar-gap)}
  .game:not([data-bleed]) #moremenu:popover-open{gap:0}
@@ -1186,7 +1222,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 /* A pending choice or result owns the space until the player hides it. */
 .game[data-bleed]:has(#tablewrap:not(.endmin) #endcard:not([hidden]),#tablewrap:not(.choicemin) #choicecard:not([hidden])) :is(#ctrlbtn,#taphint){display:none}
 .game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--message-edge) + 16px);z-index:2;pointer-events:none}
-@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed]:not([data-face=open]) .right{transform:none}}
+@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,#menubtn,#coachtop),.game[data-bleed]:not([data-face=open]) .right{transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>#thinking{pointer-events:none;background:var(--glass-card);border-radius:var(--radius-pill);padding:var(--caption-gap) var(--row-pad)}
 .game[data-bleed] .info>:not(#push,#thinking,#proplays){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

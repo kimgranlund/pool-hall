@@ -339,6 +339,7 @@ round-2.html, feedback.round-1.json, feedback.round-2.json, app.js). Build from 
 | Toolbar, bottom | This match, or this plan | Match: Undo, Redo, Replay, Ask a pro. Plan: Watch it, Try it, Plans |
 | Ring, at the finger | This shot | English, aim left, aim right, speed, and the middle |
 | Live line, top right | The conversation | What is happening or was last said; a tap opens the chat downward. Absent in a match |
+| Coach, top right in a match | A talk about anything | A round button, also a row in the Menu (Kim, 31 December 2026: "make it easy to enter chat coach mode from the main ui / menu system"). A sheet opens over the upper part; take or choose a photo comes first |
 
 **The ring.** The middle answers whatever is used: Pull to shoot at rest; a gauge in mph while pulling (a press on the middle or
 on the speed sign, any direction, with today's distances); the turn and how much of the ball is hit after an aim arrow; the cue

@@ -14,7 +14,7 @@ export function bindMenu(c, view, sh, flow) {
   const row = (/** @type {string} */ name) => /** @type {HTMLElement} */ (menu.querySelector(`[data-menu=${name}]`));
 
   $('menubtn').addEventListener('click', () => {
-    row('photo').hidden = $('photobtn').hidden;   // shown once this page can ask Claude
+    row('photo').hidden = $('photobtn').hidden; row('coach').hidden = $('coachbtn').hidden;   // shown once this page can ask Claude
     row('daily').hidden = !c.model().daily;
     wait.hidden = true;
     menu.showModal();
@@ -25,6 +25,7 @@ export function bindMenu(c, view, sh, flow) {
     new() { const { game, drill } = c.model().match; openShelf(c, view, sh, flow, !drill ? /** @type {import('./onboarding.js').SetupPick['game']} */ (game) : drill.key.startsWith('lesson-') ? undefined : `drill:${/** @type {'stop'} */ (drill.key)}`); },
     daily: () => playToday(c, view, sh, flow),
     practice: () => $('lessonsbtn').click(),
+    coach: () => $('coachtop').click(),
     photo: () => $('photobtn').click(),
     record: () => $('recordbtn').click(),
     // what the menu holds itself stays out of Settings when it is opened from here

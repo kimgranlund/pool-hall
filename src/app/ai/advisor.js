@@ -130,10 +130,19 @@ export function createAdvisor(c, opts) {
       if (kept) { state = kept; return true; }
       about = k; void think(); return true;
     },
-    /** Show another of the plays offered. @param {Advice['role']} role */
+    /** The answer for the table as it stands, worked out if need be, for the coach's chat. @param {AbortSignal} signal @returns {Promise<Extract<AdvisorState, { phase: 'ready' }>>} */
+    async plays(signal) {
+      if (!canAsk()) throw new Error('The pro can only be asked in a game, on a person’s turn, with the balls still.');
+      if (state.phase !== 'ready' && state.phase !== 'thinking') this.ask();
+      while (state.phase === 'thinking') { await new Promise(r => { setTimeout(r, 60); }); signal.throwIfAborted(); }
+      if (state.phase !== 'ready') throw new Error(state.phase === 'failed' ? 'The pro could not work out a shot.' : 'The table changed while the pro was thinking.');
+      return state;
+    },
+    /** Show another of the plays offered, also when the answer was hidden. False when it is not about this table any more. @param {Advice['role']} role */
     show(role) {
-      const a = kept?.plays.find(p => p.role === role);
-      if (kept && a && state.phase === 'ready' && a !== state.advice) state = kept = { ...kept, advice: a };
+      const a = kept?.plays.find(p => p.role === role); if (!kept || !a || !canAsk() || key() !== about) return false;
+      if (a !== kept.advice) kept = { ...kept, advice: a };
+      state = kept; return true;
     },
     /** Call once per frame: drops the answer once a shot runs or the table changes. */
     tick() {

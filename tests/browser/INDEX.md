@@ -9,6 +9,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
 - `record.test.js`: Player 1's record page: empty, after a won rack and a reload, narrowed by opponent, on a 320 px phone.
+- `agent.test.js`: the coach’s chat: opened in the middle of a match from each way in with the match left alone, the pro’s plays under an answer, stopping, and a picture of a real table sent, asked about and handed to the photo reader.
 - `photosend.test.js`: sending a photo: read, placed and opened for checking with the match waiting, a smaller table, the twelve steps in the dialog, going on when part of the table is not shown, each failure, cancelling, the button only where the page can ask Claude, and the photo beside the table with its rings.
 - `pageglass.test.js`: the photo page's glass: the copy lies over the table and changes only with what is under it, which bars have it when, and solid with forced colours.
 - `photopage.test.js`: the phone's photo page: the table filling itself in, a ball named by its picture, an action pressed early, the plans, the chat, the film dragged by a finger and switched to another plan, a shot tried; nothing off the screen or covered at four phone sizes.

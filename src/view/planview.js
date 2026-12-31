@@ -64,7 +64,7 @@ export function createPlanWords(pocket) {
 }
 
 /** Why Claude gave no answer, by the chat's or claude.ai's code. @type {Readonly<Record<string, string>>} */
-const NO_ANSWER = {
+export const NO_ANSWER = {
   stopped: 'Stopped.', words: 'Claude’s answer did not match the simulations, so it is not shown. Try asking in another way.',
   not_granted: 'Claude was not allowed to answer. Reload the page to be asked again.', rate_limited: 'Your Claude account has reached its usage limit. Try again later.',
   session_expired: 'Your Claude sign-in has ended. Sign in again, then reload the page.', refused: 'Claude would not answer that. Ask something else about the table.',

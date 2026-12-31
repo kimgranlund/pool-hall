@@ -27,10 +27,10 @@ test('menu: it opens over the table with Settings last, every part on screen, an
       const box = (/** @type {string} */ s) => page.locator(s).boundingBox().then(b => /** @type {{ x: number, y: number, width: number, height: number }} */ (b));
       const btn = await box('#menubtn'), score = await box('#scoreline'); assert.ok(btn.x >= 0 && btn.width >= 44 && btn.x + btn.width <= score.x, `${at}: the score clears the Menu button`);
 
-      await page.evaluate(() => { document.querySelector('#photobtn').hidden = false; });   // as where the page can ask Claude
+      await page.evaluate(() => { for (const id of ['#photobtn', '#coachbtn']) document.querySelector(id).hidden = false; });   // as where the page can ask Claude
       await page.tap('#menubtn');
       const rows = await page.$$eval('#gamemenu button', bs => bs.map(b => { const r = b.getBoundingClientRect(); return { name: b.querySelector('span').firstChild.textContent, h: r.height, in: r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth }; }));
-      assert.deepEqual(rows.map(r => r.name), ['New game', 'Table of the day', 'Practice and lessons', 'Read a table photo', 'Your record', 'Settings'], at);
+      assert.deepEqual(rows.map(r => r.name), ['New game', 'Ask the coach', 'Table of the day', 'Practice and lessons', 'Read a table photo', 'Your record', 'Settings'], at);
       assert.ok(rows.every(r => r.in && r.h >= 48), `${at}: ${JSON.stringify(rows)}`);
       const phi = () => page.evaluate(() => window.__pool.model().stroke.phi), before = await phi();
       await page.keyboard.press('ArrowLeft'); assert.equal(await phi(), before, 'no shot key reaches the table');

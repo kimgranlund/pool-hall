@@ -65,6 +65,13 @@
   More there: speed is in Settings, Copy shot link is in the replay panel, restarting is New game, then Start. The other layouts keep
   the full toolbar with More, which Kim has not judged. The four buttons move in the document, so Tab order follows the eye, and
   comment markers put them back when the layout ends.
+- The coach (`agent.js`) opens from the phone's top right corner, the Menu and the toolbar (More on a phone), because Kim may be in the
+  middle of a game here or playing on a real table (31 December 2026). It is no dialog: the match stays in sight and is not touched, and the
+  game's keys rest only while the chat has the focus. "Take a photo" comes first on a touch screen. The camera is the phone's own
+  (`capture`), so the page needs no camera permission; a live webcam would need one more capability on claude.ai.
+- A button under a reply presses the control the page already has (`PRESS`), so an action is wired once and its own guards hold: a new game
+  still opens Choose a game, and the match is given up only at Start. A picture goes on to the photo reader as the player chose it, not as
+  the smaller copy Claude was sent, and the question goes with it to the chat about the plays.
 - Settings opened from the Menu carries `data-from="menu"`: it leaves out the rows the Menu holds and shows the Full screen switch,
   the way out of player mode there. Opened any other way it is unchanged.
 - The H key and the Controls button open the full-bleed toolbar with no tap to put a ring round, so the bar then also has spin

@@ -187,3 +187,6 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   Its line and buttons are blurred, not liquid glass, and hidden while balls roll: a backdrop filter over moving balls is redrawn every frame.
 - Practice fills the screen even when the match was not in player mode, since only that layout has the ring. `plays.js` sets `data-player` for it and takes it away
   again, without asking the browser for full screen.
+- The coach's chat (`agent.js`) sits beside the table on a wide window, which makes room for it, and is a sheet over the upper 64% elsewhere, so
+  that the cue ball and the toolbar stay in reach. Text is only ever `textContent`. A screen reader hears an answer once, whole, from `#agentsay`,
+  and only the last reply's buttons can be pressed, since older ones are about a table that has moved on.

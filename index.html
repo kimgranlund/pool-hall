@@ -39,9 +39,11 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar" class="ui-button" data-variant="secondary">Controls</button>
 <!-- full bleed only: the game as a whole. The toolbar below keeps to this match (src/input/menu.js) -->
 <button id="menubtn" type="button" aria-haspopup="dialog" aria-label="Menu" class="ui-button" data-variant="icon" data-icon="menu"></button>
+<button id="coachtop" type="button" aria-label="Coach" aria-expanded="false" aria-controls="agent" class="ui-button" data-variant="icon" data-icon="chat" hidden></button>
 <dialog id="gamemenu" class="ui-dialog" aria-label="Menu">
  <div>
   <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="new" data-icon="restart"><span>New game<small>Pick a game, or restart this one</small></span></button>
+  <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="coach" data-icon="chat" aria-controls="agent" hidden><span>Ask the coach<small>Show a photo, or ask anything</small></span></button>
   <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="daily" data-icon="stepBest"><span>Table of the day</span></button>
   <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="practice" data-icon="pass"><span>Practice and lessons</span></button>
   <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="photo" data-icon="photo"><span>Read a table photo</span></button>
@@ -258,6 +260,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   <button id="nudger" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Turn the aim right 0.05°" data-icon="right" data-variant="icon"></button>
  </div>
   <button id="askbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Ask a pro" aria-pressed="false" disabled data-icon="ask" data-variant="icon"><small class="word">Ask a pro</small></button>
+  <button id="coachbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Coach" aria-expanded="false" aria-controls="agent" hidden data-icon="chat" data-variant="icon"></button>
   <button id="photobtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Read a table photo" hidden data-icon="photo" data-variant="icon"></button>
   <button id="keysbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Keys" aria-expanded="false" aria-controls="legend" data-icon="keys" data-variant="icon"></button>
   <button id="speedbtn" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Live speed 1×" data-icon="speed" data-variant="icon"><span class="badge" aria-hidden="true"></span></button>
@@ -270,6 +273,25 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   <button id="morebtn" class="ic ui-button ui-toolbar__item ui-menu__trigger ui-toolbar__overflow" popovertarget="moremenu" aria-label="More" data-icon="more" data-variant="icon"></button>
  </div>
 </nav>
+<!-- the coach's chat, beside the table or over its upper part; the match goes on under it (src/view/agent.js) -->
+<section id="agent" aria-labelledby="agentl" hidden>
+ <header><h2 id="agentl" tabindex="-1">Coach</h2><button type="button" id="agentnew" class="ui-button" data-variant="quiet" data-do="new" hidden>New chat</button><button type="button" class="ui-button" data-variant="icon" data-icon="close" data-do="close" aria-label="Close the coach"></button></header>
+ <div id="agentlog" tabindex="0" role="group" aria-label="Your talk with the coach">
+  <div id="agentstart">
+   <p data-pictures>Playing on a real table? Show me a picture of it. Your match here stays as it is.</p>
+   <div class="agentbuttons" data-pictures><button type="button" class="ui-button touch-only" data-variant="primary" data-do="pictures:take">Take a photo</button><button type="button" class="ui-button" data-variant="secondary" data-do="pictures:choose">Choose a photo</button></div>
+   <p>Or ask about this match, the rules or your stroke.</p>
+   <div class="agentbuttons"><button type="button" class="ui-button" data-variant="secondary" data-do="say:What should I play?">What should I play?</button><button type="button" class="ui-button" data-variant="secondary" data-do="say:Explain the rules of this game.">Explain the rules</button></div>
+   <p class="note">Claude answers on your own Claude account and may ask you first. Pool Hall does not keep your pictures.</p>
+  </div>
+  <div id="agenttalk"></div>
+ </div>
+ <p id="agentsay" class="vh" role="status"></p>
+ <p id="agentnote" class="note" role="status" hidden></p>
+ <div id="agentpics" role="group" aria-label="Pictures to send" hidden></div>
+ <form id="agentform"><button type="button" class="ui-button touch-only" data-variant="icon" data-icon="photo" data-do="pictures:take" data-pictures aria-label="Take a photo"></button><button type="button" class="ui-button" data-variant="icon" data-icon="plus" data-do="pictures:choose" data-pictures aria-label="Add pictures"></button><input type="text" id="agentbox" class="ui-input" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-label="Your question"><button id="agentgo" class="ui-button" data-variant="secondary">Ask</button></form>
+ <input type="file" id="agenttake" accept="image/*" capture="environment" aria-label="Take a photo" hidden><input type="file" id="agentchoose" accept="image/*" multiple aria-label="Choose pictures" hidden>
+</section>
 </main>
 <!-- the setup shelf that ends the onboarding (concept G): every game and drill as a tile, the opponent, the match length; Start stays in view on a phone -->
 <dialog id="obsetup" class="ui-dialog" data-variant="fullscreen" aria-labelledby="obsetuptitle" hidden>

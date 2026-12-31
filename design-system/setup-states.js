@@ -255,6 +255,9 @@ const photo = (pick, id, label, target, note) => ({ ...onSide, group: 'Photo lay
   if (pick) click('#layoutconfirm');
 } });
 const photos = [
+  { ...onSide, group: 'Coach', id: 'coach', label: 'Ask the coach', target: '#agent', note: 'The buttons that open it show only where the page can ask Claude. This guide shows it anyway. The match stays as it is.', async run({ doc, wait }) {
+    const b = doc.querySelector('#coachbtn'); b.hidden = false; b.click(); await wait('#agent:not([hidden])');
+  } },
   { ...onSide, group: 'Photo layout', id: 'photo-send', label: 'Choose a photo', target: '#photosend', note: 'The button shows only where the page can ask Claude. This guide shows it anyway. The match behind waits.', async run({ doc, wait }) {
     const b = doc.querySelector('#photobtn'); b.hidden = false; b.click(); await wait('#photosend[open]');
   } },
