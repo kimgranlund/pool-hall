@@ -246,6 +246,10 @@ export const matchStates = [
   choice('choice-run', 'Next run', 'Prepared line-up miss. The end of a run offers just one action.', c => drill(c, 'lineup')),
 
   result('result', 'Rack won', 'The game plays the last shot from a prepared position. Next rack carries the score forward. Undo shot restores the 9.', finish),
+  result('result-details', 'Match details', 'Prepared final shot. The stats, the points earned and the next break unfold under the score.', async (c, ctx) => {
+    await finish(c, ctx);
+    ctx.click('#statfold');
+  }, '#statvalues'),
   result('result-hidden', 'Result hidden', 'Prepared final shot. Hide the result to see the table. Select Show result to reopen the card.', async (c, ctx) => {
     await finish(c, ctx);
     ctx.click('#endhide');

@@ -237,10 +237,10 @@ export const components = [
     ['Attempt count', '#attempt', 'choice-drill'],
     ['Hide choices', '#choicehide', 'choice choice-restored'],
     ['Show choices', '#choiceshow', 'choice-hidden'],
-    ['Result card', '#endcard', 'result result-match result-hidden result-restored result-drill result-lineup result-daily result-open result-fouls result-points-1 result-points-3'],
+    ['Result card', '#endcard', 'result result-details result-match result-hidden result-restored result-drill result-lineup result-daily result-open result-fouls result-points-1 result-points-3'],
     ['Final score', '#endscore', 'result result-match result-open'],
-    ['Match stats', '#endstats', 'result result-match'],
-    ['Experience earned', '#endxp', 'result result-match'],
+    ['Match stats', '#endstats', 'result-details result result-match'],
+    ['Experience earned', '#endxp', 'result-details'],
     ['Share result', '#endshare', 'result-daily'],
     ['Result to copy', '#endsharetext', 'result-daily-copy', '#endsharetext', true],
     ['Next action', '#endnext', 'result result-match result-drill result-points-3 after-undo after-next after-new after-rematch after-again after-match'],
@@ -358,7 +358,7 @@ note(['Copy shot link'],
 note(['Match stats'],
   'Count balls credited to each player and shots with at least one credited ball. Show the best run in balls.');
 note(['Next action'],
-  'Keep the main result action full width. Show the score and next breaker above the buttons.');
+  'Keep the main result action full width. Show the score above it. The next breaker waits under Match details.');
 note(['Opponent'],
   'Choose Person, Club, Strong or Pro. The arrow keys move the selection within the group. Each 40 px face has a 44 px target.');
 note(['Match stepper'],

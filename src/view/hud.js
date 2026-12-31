@@ -185,6 +185,9 @@ function renderEnd(m, game) {
   /** @param {string} big @param {string} small @param {boolean} win */
   const cell = (big, small, win) => { const s = el('s', sc); s.classList.toggle('w', win); el('', s, 'b').textContent = big; el('', s, 'span').textContent = small; };
   sc.classList.toggle('one', !!d); $('#endstats').hidden = !!d;
+  // A match keeps its stats, points and what comes next folded away; a drill has two lines at most, so they stay in view.
+  const notes = $('#endnotes');
+  if (d) { if (notes.closest('details')) $('#endstats').after(notes); } else if (!notes.closest('details')) $('#statguide').before(notes);
   // A rematch alternates the break. When Player 1 is next, New match would do the same thing.
   // The table of the day has its Share button instead; Settings still changes the game.
   fresh.hidden = !!day || (!d && m.over && st.breaker === 1);
@@ -239,7 +242,7 @@ function renderEnd(m, game) {
   const shownKey = `${racks}|${d ? d.tries : ''}`;
   if (card.dataset.shown !== shownKey) {   // first render of this result: put focus on the next step
     card.dataset.shown = shownKey;
-    $('#endstats').toggleAttribute('open', $('#statfold').hasAttribute('hidden'));
+    $('#endstats').removeAttribute('open');
     $('#statguide').removeAttribute('open');
     $('#endsharenote').hidden = $('#endsharetext').hidden = true;   // what the last result's share said
     // Let a short card scroll its primary action into view before Enter can advance.

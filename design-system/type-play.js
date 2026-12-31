@@ -55,12 +55,12 @@ export const playType = [
   ['Results', 'Rack count', 'result', '#endscore .s b'],
   ['Results', 'Player name', 'result', '#endscore .s span'],
   ['Results', 'Score separator', 'result', '#endscore i'],
-  ['Results', 'Column heading', 'result', '#endstats .h'],
-  ['Results', 'Statistic label', 'result', '#statvalues th[scope=row]'],
-  ['Results', 'Statistic value', 'result', '#endstats .n'],
-  ['Results', 'Experience points', 'result', '#endxp'],
-  ['Results', 'Stats guide', 'result', '#statguide > summary'],
+  ['Results', 'Column heading', 'result-details', '#endstats .h'],
+  ['Results', 'Statistic label', 'result-details', '#statvalues th[scope=row]'],
+  ['Results', 'Statistic value', 'result-details', '#endstats .n'],
+  ['Results', 'Experience points', 'result-details', '#endxp'],
+  ['Results', 'Stats guide', 'result-details', '#statguide > summary'],
   ['Results', 'Primary action', 'result', '#endnext'],
-  ['Results', 'Action consequence', 'result', '#endcap'],
+  ['Results', 'Action consequence', 'result-details', '#endcap'],
   ['Results', 'Secondary action', 'result', '#endundo']
 ];

@@ -39,8 +39,8 @@ export const changes = [
     check: 'In portrait Player mode, turn on Phone layout and tap the cue ball. With Phone layout off, use Show spin, cue angle and power on the toolbar.'
   },
   {
-    ids: competitiveResults, title: 'Read match stats by player',
-    check: 'Find Player 2’s fouls. Stats guide explains the rows. Select Rotate phone, then open Match stats to see the same values in landscape.'
+    ids: competitiveResults + ' result-details', title: 'Read match stats by player',
+    check: 'Open Match details and find Player 2’s fouls. Stats guide explains the rows. Select Rotate phone to see the same values in landscape.'
   },
   {
     ids: 'play-goal', title: 'Read the 14.1 target',
@@ -51,8 +51,8 @@ export const changes = [
     check: 'Inspect the 14.1 penalty on the scoreboard. The score and progress read “−2” and “−2 of 50”.'
   },
   {
-    ids: xp, title: 'Keep XP with the amount',
-    check: 'Narrow the result and check that the gain, total and next unlock each wrap with their XP unit.'
+    ids: xp + ' result-details', title: 'Keep XP with the amount',
+    check: 'Open Match details. Narrow the result and check that the gain, total and next unlock each wrap with their XP unit.'
   },
   {
     ids: equipment, title: 'Compare cue ratings',
