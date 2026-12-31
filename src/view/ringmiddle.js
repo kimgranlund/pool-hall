@@ -6,6 +6,8 @@ import { SETS, colorOf } from './scene.js';
 /** How much of the gauge's circle its arc covers, degrees. */
 const SWEEP = 270;
 const MPH = 2.237;
+/** The width of a plan's mark on the gauge, degrees; and how near it the load reads as right, a share of full power. */
+const MARK = 4, CLOSE = 0.035;
 
 /**
  * How full the aim hits its first ball, and on which side: 1 is straight through its centre, 0 a graze.
@@ -29,7 +31,8 @@ let looked = '';
 /**
  * @param {HTMLElement} btn the button in the middle
  * @param {{ show: 'pull' | 'load' | 'speed' | 'aim', power: { V: number, launch: number, fraction: number }, turn: number,
- *   hit: ReturnType<typeof hitOf> }} s  `turn` is how far the arrows have turned the aim, radians, left positive
+ *   hit: ReturnType<typeof hitOf>, want?: number }} s  `turn` is how far the arrows have turned the aim, radians, left positive;
+ *   `want` is the share of full power a practised plan has, marked on the gauge
  * @param {keyof typeof SETS} set the balls in play
  */
 export function renderRingMiddle(btn, s, set) {
@@ -50,7 +53,10 @@ export function renderRingMiddle(btn, s, set) {
   }
   const mph = s.power.V ? s.power.launch*MPH : 0, off = s.show === 'load' && !s.power.V;
   put(label, off ? 'Cancel' : mph.toFixed(mph && mph < 10 ? 1 : 0));
-  put(note, off ? '' : 'mph');
+  const over = s.want == null || !s.power.V ? null : s.power.fraction - s.want;
+  put(note, off ? '' : over == null ? 'mph' : Math.abs(over) < CLOSE ? s.show === 'load' ? 'let go' : 'right there' : over < 0 ? 'a bit more' : 'too much');
+  const want = q('.want'), at = s.want == null ? '' : (MARK/2 - s.want*SWEEP).toFixed(1);
+  if ((want.getAttribute('stroke-dashoffset') ?? '') !== at) { if (at) want.setAttribute('stroke-dashoffset', at); else want.removeAttribute('stroke-dashoffset'); }
   const dash = `${(Math.min(1, s.power.fraction)*SWEEP).toFixed(1)} 360`, load = q('.load');
   if (load.getAttribute('stroke-dasharray') !== dash) load.setAttribute('stroke-dasharray', dash);
 }

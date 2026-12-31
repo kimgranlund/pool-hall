@@ -117,6 +117,8 @@ export function bindControls(tableEl, c, sh, view) {
   const btn = document.getElementById('ctrlbtn'), hint = document.getElementById('taphint');
   const bleeding = () => game.hasAttribute('data-bleed');
   const shown = () => game.dataset.controls === 'shown';
+  /** Guided practice has its own line and buttons in place of the score and the bar. */
+  const practising = () => game.hasAttribute('data-practice');
   /** @param {boolean} on */
   const set = on => {
     if (on === shown()) return;
@@ -135,6 +137,7 @@ export function bindControls(tableEl, c, sh, view) {
   const ringAt = (x, y) => {
     const m = c.model();
     if (m.mode !== 'aim' || m.match.choice || m.match.winner != null || sh.replaying() || game.dataset.onboard) return null;
+    if (practising()) return ringPlace({ x, y }, { w: innerWidth, top: (document.getElementById('practiceline')?.getBoundingClientRect().bottom ?? 0) + 8, bottom: (document.getElementById('practicefoot')?.getBoundingClientRect().top ?? innerHeight) - 12 });
     const score = document.getElementById('scoreline')?.getBoundingClientRect();
     // Push out, Place cue ball and Call sit over the bar, one 48 px row. A nudge can bring Call up later
     const row = m.callType === 'ball' || document.querySelector('#push:not([hidden]), #placecue:not([hidden])') ? 60 : 0;
@@ -325,6 +328,7 @@ export function bindControls(tableEl, c, sh, view) {
   /** A tap on the table that is no cue ball and no open face: aim at a ball, cut it to a pocket, or nothing. @returns {boolean} whether it aimed */
   const aimTap = (/** @type {number} */ x, /** @type {number} */ y) => {
     const m = c.model(), cue = c.cuePos(); if (m.mode !== 'aim' || !cue) return false;
+    if (m.practice && !m.practice.free.aim) return false;
     const id = ballAt(x, y);
     if (id != null) {
       const b = m.balls.find(b => b.id === id);
@@ -346,9 +350,14 @@ export function bindControls(tableEl, c, sh, view) {
     if (hint && !hint.hidden) { hint.hidden = true; try { localStorage.setItem(HINT_SEEN, '1'); } catch { /* storage refused: the hint returns next visit */ } }
     closeFace(); cancel();
     delete game.dataset.say;   // the referee's pill (src/view/index.js) has been seen
-    if (!shown()) { ring(tap ? ringAt(tap.x, tap.y) : null); game.toggleAttribute('data-shotbar', !tap); }   // without a tap there is no ring, so the bar holds the shot's buttons too
+    // without a tap there is no ring, so the bar holds the shot's buttons too; practice has no bar, so its ring opens on the table
+    if (!shown()) {
+      const at = tap ?? (practising() ? { x: innerWidth/2, y: innerHeight/2 } : null);
+      ring(at && ringAt(at.x, at.y)); game.toggleAttribute('data-shotbar', !at);
+    }
     set(!shown());
   };
+  sh.openRing = at => { closeFace(); ring(at && ringAt(at.x, at.y)); set(true); };
   // leaving full bleed forgets the state: the controls start hidden next time, without a fade on entering
   new MutationObserver(() => { if (!bleeding()) { closeFace(); ring(null); } if (!bleeding() && game.dataset.controls) { delete game.dataset.controls; btn?.setAttribute('aria-expanded', 'false'); } })
     .observe(game, { attributes: true, attributeFilter: ['data-bleed'] });
@@ -393,7 +402,7 @@ export function bindControls(tableEl, c, sh, view) {
     if (placing()) {
       if (dropCue(c, view, view.toWorld(e.clientX, e.clientY), true)) arm(false);
     } else if (faceOpen()) closeFace();
-    else if (p.ball) {
+    else if (p.ball && !practising()) {
       if (bleeding()) openFace();
       else if (spinLesson() && (e.pointerType === 'touch' || game.scrollHeight > game.clientHeight)) {
         // On a turned phone the dial lives below the table. Honour the

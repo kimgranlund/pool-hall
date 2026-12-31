@@ -327,8 +327,8 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 #endhow{margin:0;color:var(--ink);font-size:var(--text-m);line-height:var(--control-line)}
 .endscore{margin:var(--row-pad) 0 2px}
 /* match stats under the score: a label, then one column per player */
-/* a drill's target: where the cue ball should stop */
-.drillring{border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
+/* a drill's target: where the cue ball should stop; .leftring is a practised safety's, for its object ball */
+:is(.drillring,.leftring){border-radius:50%;border:2px dashed var(--accent);box-shadow:var(--keyline),var(--glow-accent);pointer-events:none}
 .endstats{margin:12px 0 10px;font-size:var(--text-s);line-height:var(--caption-line)}
 #endnext{scroll-margin-block-end:calc(var(--control-h) + var(--row-pad))}
 #statguide{text-align:left}
@@ -394,7 +394,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 [data-icon] svg,.tile .rack svg{display:block;pointer-events:none}
 label[for=pockets] svg{vertical-align:middle;margin-inline-end:var(--control-inset)}
 :is(#fullbtn,#obfull) .out,[data-player] :is(#fullbtn,#obfull) .in{display:none}[data-player] :is(#fullbtn,#obfull) .out{display:inline}
-#replaybtn .stop,#replaybtn[aria-pressed=true] .play{display:none}#replaybtn[aria-pressed=true] .stop{display:inline}
+#replaybtn .stop,#practicefoot .stop,#replaybtn[aria-pressed=true] .play{display:none}#replaybtn[aria-pressed=true] .stop{display:inline}
 #speedbtn .badge{position:absolute;right:4px;bottom:4px;font:700 var(--text-xs)/1 var(--font-display);font-stretch:88%;font-variant-numeric:tabular-nums;color:var(--accent)}
 /* the More group: a plain group in the bar (the popover's own box and hiding undone) until the narrow query folds it */
 #morebtn{display:none;anchor-name:--more}
@@ -767,6 +767,20 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 /* a phone held upright: the shot comes ready set, so the spin and power controls start put away (src/view/plays.js) and give the table their room */
 @media(orientation:portrait) and (max-width:900px){.game[data-photo][data-shot=closed] :is(.right,#stroke-actions){display:none}}
 .game[data-photo] :is(#settingsbtn,#replaybtn,#sharebtn,#restart,#endcard,#endshow,#obcall,#obstrip,#obwelcome,#taphint){display:none}
+/* the same shot practised on a full-bleed phone: the coach's line and the buttons come and go with the ring; the match's own chrome is away */
+.game[data-practice][data-bleed]{padding-top:0}
+.game[data-practice]:is(.game) :is(.toolbar,#gamebar,#menubtn,#scoreline,#status,#taphint,#firstcontact,#push,#placecue,#callball){display:none}
+.game[data-bleed]:not([data-controls=shown]) #practice{visibility:hidden}
+#practiceback,#practiceline,#practicefoot{position:fixed;z-index:4;border:1px solid var(--edge);background:var(--glass-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--shadow-pod)}
+#practiceback,#practiceline{top:max(var(--row-pad),env(safe-area-inset-top))}
+#practiceback{left:var(--row-pad);color:var(--ink)}
+#practiceline{left:calc(2*var(--row-pad) + var(--control-h));right:var(--row-pad);justify-content:start;text-align:start;height:auto;padding-block:var(--seg-pad);border-radius:var(--radius-l)}
+#practiceline>span{display:grid;flex:1;min-width:0;white-space:normal}
+#practiceline small{font:400 var(--text-s)/var(--caption-line) var(--font-ui);color:var(--tool-ink)}
+#practicefoot{inset:auto var(--row-pad) max(var(--row-pad),env(safe-area-inset-bottom));display:grid;gap:var(--bar-pad);padding:var(--bar-pad);border-radius:var(--radius-l)}
+#practicefoot .pagethree{gap:var(--bar-pad)}
+#practicefoot .ui-button{border-radius:calc(var(--radius-l) - var(--bar-pad))}
+.game[data-practice] #shotring [aria-disabled=true]{opacity:.38}
 @media(orientation:portrait){
  #plays .layoutpage{grid-template:min(38dvh,54vw) minmax(0,1fr)/minmax(0,1fr)}
 }
@@ -1143,6 +1157,10 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #ringface>*{position:absolute}
 #ringdot{width:20px;height:20px;margin:-10px}
 #ringdot.bad{background:var(--danger)}
+/* a practised plan's marks: its speed on the gauge, its tip on the cue ball */
+.gauge .want{stroke:var(--ivory);stroke-width:16;stroke-linecap:butt}
+.gauge .want:not([stroke-dashoffset]){display:none}
+#ringwant{width:28px;height:28px;margin:-14px;box-sizing:border-box;border:2px dashed var(--bg);border-radius:50%;pointer-events:none}
 /* the power steps, for a hand that cannot drag, come with the speed sign */
 .game[data-bleed][data-ring][data-controls=shown] #stroke-actions{display:none}
 .game[data-bleed][data-ring][data-mid=speed][data-controls=shown] #stroke-actions{inset:calc(var(--ring-y) + 122px) auto auto clamp(139px,var(--ring-x),100vw - 139px);translate:-50% 0;display:flex;justify-content:center;width:max-content;margin:0;border-radius:var(--radius-pill)}

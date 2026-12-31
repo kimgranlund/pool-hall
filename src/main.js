@@ -80,7 +80,7 @@ const view = createView({ table: tableEl, wrap, trays: document.getElementById('
 const link = location.hash.startsWith('#shot-') || location.hash.startsWith('#day-') || location.hash === '#play' || location.hash === '#photo';
 const updateControls = bindInput(tableEl, c, view, navigator, { record: onboarding, demonstrate: key => replay.demonstrate(recordExample(key)), setOpponent: l => ai.setLevel(l),
   first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) },
-  { ask: () => advisor.ask(), canAsk: m => advisor.canAsk(m) });
+  { ask: () => advisor.ask(), canAsk: m => advisor.canAsk(m) }, to => practise(to));
 
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
 const audio = createAudio();
@@ -127,17 +127,27 @@ function tryPlan() {
   const p = plays.chosen(); if (!p) return;
   if (photoPage.isOpen()) photoPage.aside(); else playsPage.close();
   replay.stop(); view.clearTrace();
-  photoTable.play(p.s, p.plan); view.plays.bar(photoTable.state()); document.getElementById('photoshoot')?.focus();
+  // the phone's ring guides the shot; elsewhere it is handed over as set
+  photoTable.play(p.s, p.plan, photoPage.waits() && view.canBleed()); view.plays.bar(photoTable.state(), !!c.model().practice); document.getElementById('photoshoot')?.focus();
 }
+/** What a press in guided practice does. @param {import('./input/index.js').PracticeTo} to */
+function practise(to) {
+  if (to === 'leave') { leavePhoto(); return; }
+  if (to === 'again') photoTable.reset(); else if (to === 'next') photoTable.next(); else { backToPlans(to, view.practice.said()); return; }
+  view.clearTrace();
+}
+function leavePhoto() { photoTable.leave(); photoPage.drop(); view.clearTrace(); }
+/** From the photo's table to its plans on the phone's page. @param {Parameters<typeof photoPage.back>} to */
+function backToPlans(...to) { photoTable.leave(); view.plays.bar(null); view.clearTrace(); ai.drop(); photoPage.back(...to); }
 const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
   play: tryPlan,
   shoot() { if (photoTable.state()?.set) c.fire(); else { photoTable.reset(); view.clearTrace(); } },
   others() {
     if (!checking) return;
-    if (photoPage.waits()) { photoTable.leave(); view.plays.bar(null); view.clearTrace(); ai.drop(); photoPage.back(); return; }
+    if (photoPage.waits()) { backToPlans(); return; }
     openPhoto(...checking); void plays.compare(); playsPage.open();   // the same question, so its answer is still there
   },
-  leave() { photoTable.leave(); photoPage.drop(); view.clearTrace(); },
+  leave: leavePhoto,
 }, { chat: playChat, can: talk });
 const photoFlow = createPhotoFlow({ reading, plays, storage, changed: () => photoPage.draw(), tryIt: tryPlan });
 const photoPage = bindPhotoPage(photoFlow, view.photoPage, { reading, plays, chat: playChat, can: talk, bed: LAYOUT_BED, opening: () => ai.drop(), step: () => steps.model().find(s => s.state === 'now')?.name ?? '' });
@@ -171,7 +181,8 @@ const frame = (/** @type {number} */ dt) => {
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   openDay();   // before the first watch, so a day link only looked at leaves the saved game alone
   const away = photoTable.state();   // the match waits while a suggested shot is played
-  view.plays.bar(away);
+  if (away && photoPage.waits()) photoTable.guide(view.canBleed());   // the phone was turned, or its layout switched in Settings
+  view.plays.bar(away, !!c.model().practice);
   if (!away) savedGame.watch(game.model(), ai.level(), game.snapshot);
   const shown = replay.frame(c.model(), dt);
   if (!shown) { if (!away) ai.tick(); advisor.tick(); preview.update(c, performance.now()); }   // they wait while a replay plays

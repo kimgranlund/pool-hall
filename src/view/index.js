@@ -15,6 +15,7 @@ import { renderRecord } from './record.js';
 import { createLayoutView } from './photolayout.js';
 import { createPhotoPageView } from './photopage.js';
 import { createPlaysView } from './plays.js';
+import { createPracticeView } from './practice.js';
 import { createStepsView } from './steps.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
@@ -165,9 +166,9 @@ export function createView(els) {
   const scrub = /** @type {HTMLInputElement | null} */ (document.querySelector('#scrub'));   // enabled during a replay
   /** @type {{ w: number, h: number } | null} */ let replayBox = null;
   let vp = { w: typeof innerWidth === 'number' ? innerWidth : 0, h: typeof innerHeight === 'number' ? innerHeight : 0 };
-  // a shot played from a photo has a bar over the table, so it keeps the standard layout
-  const bleeding = () => bleedFlag && !game?.hasAttribute('data-photo') && !!bleedQ?.matches && document.documentElement.hasAttribute('data-player')
-    && vp.w > 0 && vp.w <= PHONE_COLUMN && vp.h/vp.w >= BLEED_ASPECT;
+  const canBleed = () => bleedFlag && !!bleedQ?.matches && vp.w > 0 && vp.w <= PHONE_COLUMN && vp.h/vp.w >= BLEED_ASPECT;
+  // a shot handed over from a photo has a bar over the table, so it keeps the standard layout; a practised one is on the ring
+  const bleeding = () => canBleed() && (game?.hasAttribute('data-practice') || !game?.hasAttribute('data-photo') && document.documentElement.hasAttribute('data-player'));
   // in full bleed a size change waits while a pointer is down (iOS collapsing its toolbar mid-drag must not rebuild the table
   // under the finger). Pointers by id, forgotten when the window loses focus or is hidden, so a lost pointerup (a context
   // menu, a system gesture) cannot hold a rebuild for good
@@ -307,7 +308,7 @@ export function createView(els) {
       }
       for (const b of m.balls) { const v = views.get(b.id); if (v) renderBall(v, b, Mp, m.table, LAMPS, m.simDt, false, light); }
       if (trays && trayLayout) trays.render(m, SETS[opts.set], trayLayout);
-      if (opts.trace && m.cuePath.length) addTrace(o, Mp, m.cuePath);
+      if ((opts.trace || m.practice) && m.cuePath.length) addTrace(o, Mp, m.cuePath);
       renderOverlay(o, Mp, m, { guide: opts.guide });
       const opened = glass?.sync();
       if (pass) { if (pass.draw({ balls: m.balls, cue: o.cueLine }, opened)) glass?.shadows(pass.canvas); } else if (barShadow && light) plainCue(barShadow, Mp, light, o.cueLine);
@@ -386,6 +387,10 @@ export function createView(els) {
     layout: createLayoutView(() => opts),
     /** The plays screen over it. */
     plays: createPlaysView(() => opts),
+    /** Guided practice of one of its shots on the full-bleed phone. */
+    practice: createPracticeView(),
+    /** Whether this screen fits the full-bleed layout and may use it; the match also needs player mode. */
+    canBleed,
     /** The phone's photo page, in place of both. */
     photoPage: createPhotoPageView(() => opts),
     /** The steps from a photo to those plays: while it is read, while they are compared, and under the answer. */
@@ -415,7 +420,7 @@ export function createView(els) {
     },
     /** What the ring's middle says. @param {HTMLElement} btn @param {import('../app/controller.js').Model} m @param {'pull' | 'load' | 'speed' | 'aim'} show
      *  @param {{ V: number, launch: number, fraction: number }} power @param {number} turn how far the arrows turned the aim, radians */
-    ringMiddle(btn, m, show, power, turn) { renderRingMiddle(btn, { show, power, turn, hit: hitOf(m.aim, m.stroke.phi, m.params.R) }, opts.set); },
+    ringMiddle(btn, m, show, power, turn) { renderRingMiddle(btn, { show, power, turn, hit: hitOf(m.aim, m.stroke.phi, m.params.R), want: m.practice?.want.fraction }, opts.set); },
     /** Whether the table is drawn turned on its side. */
     rotated() { return rot; },
     /** What a drag on the table does now: the table's cursor, the pod and the legend follow it. @param {ToolState} t */

@@ -158,7 +158,7 @@ export function createPhotoPageView(finish) {
     const { scene, check, named, plays: p } = f, at = $('#pagesaid'), ready = p?.ready ?? null, open = f.sheet === 'chat', log = $('#pagelog'), before = log.scrollHeight;
     $('#pagechat').hidden = !open; if (!open) return;
     $('#pagehow').hidden = !shotOn && scene !== 'read';
-    put(at, JSON.stringify([scene, f.reading.text, check?.balls, check?.selected, named, p?.phase, p?.answers, ready?.shown, ready?.tried.length, still.rotated(), finish().set]), () => {
+    put(at, JSON.stringify([scene, f.reading.text, check?.balls, check?.selected, named, p?.phase, p?.answers, ready?.shown, ready?.tried.length, f.tried, still.rotated(), finish().set]), () => {
       if (scene === 'pick' || scene === 'ask' || scene === 'read') { say(at, f.reading.text); return; }
       say(at, `I found ${count(check?.balls.length ?? 0)}.`);
       if (named.length) { const mine = el('pagemine', at); mine.setAttribute('aria-label', `You said: ${named.map(ballName).join(', ')}`); mine.setAttribute('role', 'img'); for (const id of named) mine.append(ballPicture(id, set(), 32)); }
@@ -167,6 +167,7 @@ export function createPhotoPageView(finish) {
       if (scene === 'game') { say(at, 'Is this your game?'); questions(at, f); }
       if (scene === 'work') say(at, playsText(/** @type {NonNullable<typeof p>} */ (p)));
       if (ready && p) writePlan(el('pageplantext', at), ready, p.now);
+      if (f.tried) say(at, `Your try: ${f.tried}`);
       if (scene === 'game' || ready) actions(at, !p?.games.length);
     });
     $('#pagetalk').hidden = !ready; if (ready) talk.render(c, ready);

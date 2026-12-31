@@ -68,8 +68,8 @@ export function bindPhotoPage(flow, view, { reading, plays, chat, can, step, bed
     open(check, photo) { picture = photo ?? null; show(picture); flow.open(check); },
     /** Out of the way of the game's table, to come back to. */
     aside() { kept = true; dlg.close(); },
-    /** Back from a try, at the plans. */
-    back() { kept = false; show(picture); flow.back(); },
+    /** Back from a try. @param {Parameters<PhotoFlow['back']>} to */
+    back(...to) { kept = false; show(picture); flow.back(...to); },
     waits: () => kept,
     /** The player went back to the match instead. */
     drop() { if (kept) end(); },

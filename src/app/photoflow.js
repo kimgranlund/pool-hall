@@ -12,7 +12,7 @@
 /** @typedef {'watch' | 'try' | 'plans'} Action */
 /** @typedef {'game' | 'group' | 'skill' | 'hand' | 'mine' | 'theirs'} Field */
 /** likely: the balls the picked one may be, itself first; named: those the player has named; next: an action that waits for the plays.
- * @typedef {{ scene: Scene, sheet: Sheet, reading: import('./photoreading.js').ReadingModel, check: LayoutModel | null, likely: number[], named: readonly number[],
+ * @typedef {{ scene: Scene, sheet: Sheet, reading: import('./photoreading.js').ReadingModel, check: LayoutModel | null, likely: number[], named: readonly number[], tried: string | null,
  *   fields: Field[], plays: PlaysModel | null, next: Action | null }} FlowModel */
 
 export const ANSWERS_KEY = 'poolhall.photo';
@@ -42,6 +42,7 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
   /** @type {Action | null} */ let next = null;
   /** Which comparison the action waits for: one stopped ends after the next has begun. */ let turn = 0;
   /** @type {number[]} */ let named = [];
+  /** What the coach said last, while the player is away from a try to talk; closing the chat goes back to it. @type {string | null} */ let tried = null;
 
   const scene = () => {
     if (!check) { const { state } = reading.model(); return state === 'choose' ? 'pick' : state === 'busy' ? 'read' : 'ask'; }
@@ -63,7 +64,7 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
   const moveOn = () => { if (check && !check.next()) check.select(null); sheet = null; settle(); };
   /** @param {Action} a */
   const run = a => {
-    next = null; sheet = null;
+    next = null; sheet = null; tried = null;
     if (a === 'watch') plays.film(); else if (a === 'try') tryIt(); else sheet = 'plans';
     changed();
   };
@@ -76,8 +77,8 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
     begin() { check = null; sheet = next = null; named = []; reading.begin(true); },
     /** The balls to look over. @param {LayoutCheck} c */
     open(c) { check = c; sheet = next = null; named = []; plays.ask(); plays.answer({ ...kept(), inHand: false, fouls: [0, 0] }); if (c.model().selected == null) c.next(); settle(); },
-    /** Back on the page after a try, at the plans. */
-    back() { sheet = 'plans'; void plays.compare(); changed(); },
+    /** Back on the page after a try: at the plans, the film, or the chat, which holds what the coach said. @param {Action | 'chat'} [to] @param {string} [said] */
+    back(to = 'plans', said) { sheet = to === 'chat' ? 'chat' : 'plans'; tried = said ?? null; void plays.compare(); if (to === 'watch') run('watch'); else changed(); },
     /** The balls, while they may be picked and moved. */
     balls: () => { const s = scene(); return s === 'check' || s === 'game' ? check : null; },
     settle,
@@ -115,16 +116,16 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
       changed();
     },
     /** A plan by its key, a strategy's or a what-if's; while a film is on, that plan's film from its first shot. @param {string} k */
-    show(k) { const on = !!plays.model()?.watch; plays.show(k); if (on) plays.film(); sheet = null; changed(); },
+    show(k) { const on = !!plays.model()?.watch; plays.show(k); if (on) plays.film(); sheet = tried = null; changed(); },
     /** Back to what the photo cannot show and to the balls; it stops a comparison under way. */
-    ask() { next = null; sheet = null; plays.ask(); changed(); },
+    ask() { next = null; sheet = tried = null; plays.ask(); changed(); },
     /** @param {Sheet} s */
-    toggle(s) { sheet = sheet === s ? null : s; changed(); },
-    end() { check = null; sheet = next = null; plays.ask(); reading.end(); },
+    toggle(s) { if (s === 'chat' && sheet === s && tried) { run('try'); return; } sheet = sheet === s ? null : s; changed(); },
+    end() { check = null; sheet = next = tried = null; plays.ask(); reading.end(); },
     /** @returns {FlowModel} */
     model() {
       const m = check?.model() ?? null, p = m?.confirmed ? plays.model() : null;
-      return { scene: scene(), sheet, reading: reading.model(), check: m, likely: m?.selected != null ? likelyBalls(m.balls, m.selected, named) : [], named, fields: p ? fields(p) : [], plays: p, next };
+      return { scene: scene(), sheet, reading: reading.model(), check: m, likely: m?.selected != null ? likelyBalls(m.balls, m.selected, named) : [], named, tried, fields: p ? fields(p) : [], plays: p, next };
     },
   };
 }

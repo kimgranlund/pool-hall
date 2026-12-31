@@ -51,6 +51,7 @@ export function createPlaysView(finish) {
   }
 
   /** The bar as last drawn. */ let barred = '';
+  /** Where the page was scrolled to when practice took the whole screen from a match that was not in player mode. @type {number | null} */ let lent = null;
   /** Whether the match had its shot controls out, while a photo's table on an upright phone has put them away. @type {{ shot: string | undefined } | null} */ let own = null;
 
   return {
@@ -64,13 +65,15 @@ export function createPlaysView(finish) {
       if (m.ready) talk.render(chat, m.ready);
       text('#playschatgo', chat.phase === 'idle' ? 'Ask' : 'Stop');
     },
-    /** The bar over the table while a suggested shot is played; null puts it away. @param {import('../app/phototable.js').PhotoShot | null} p */
-    bar(p) {
-      const key = p ? p.strategy + p.set : ''; if (key === barred) return; barred = key;
-      const game = $('.game'), was = game.hasAttribute('data-photo'); game.toggleAttribute('data-photo', !!p);
+    /** The bar over the table while a suggested shot is played; null puts it away. Guided practice has its own line and buttons instead. @param {import('../app/phototable.js').PhotoShot | null} p @param {boolean} [guided] */
+    bar(p, guided = false) {
+      const key = p ? p.strategy + p.set + guided : ''; if (key === barred) return; barred = key;
+      const game = $('.game'), was = game.hasAttribute('data-photo'); game.toggleAttribute('data-photo', !!p); game.toggleAttribute('data-practice', !!p && guided);
+      const root = document.documentElement;
+      if (p && guided) { if (lent == null && !root.hasAttribute('data-player')) { lent = scrollY; root.setAttribute('data-player', ''); } } else if (lent != null) { root.removeAttribute('data-player'); scrollTo(0, lent); lent = null; }
       if (p && !was && matchMedia('(orientation:portrait) and (max-width:900px)').matches) { own = { shot: game.dataset.shot }; game.dataset.shot = 'closed'; }
       if (!p && own) { if (own.shot == null) delete game.dataset.shot; else game.dataset.shot = own.shot; own = null; }
-      $('#photobar').hidden = !p; if (!p) return;
+      $('#photobar').hidden = !p || guided; if (!p) return;
       $('#photoname').textContent = NAME[p.strategy]; $('#photoshoot').textContent = p.set ? 'Shoot' : 'Reset shot';
     },
     /** @param {PlaysModel} m */
