@@ -12,7 +12,8 @@ import { DEFAULT_PARAMS } from '../physics/index.js';
 /** @typedef {number[]} Pose */
 /** A solved photo. error: how far the sights lie from where the pose puts them, px of a 1920 px wide picture (rms); ratio: the balls'
  *  width against a 9 ft table's, null when it could not be measured and the size is only assumed; sights: how many agree with the pose, of those inside the picture (or marked, without one).
- * @typedef {{ pose: Pose, error: number, ratio: number | null, sights: number, inside: number, size: TableSize }} Solved */
+ *  rough: too few sights bear the pose out to trust it.
+ * @typedef {{ pose: Pose, error: number, ratio: number | null, sights: number, inside: number, size: TableSize, rough: boolean }} Solved */
 /** What can be measured in the picture itself (photosights.js). sights: those near where a pose puts them, px from the
  *  middle, j their place in sightsOn; width: how wide the balls are against the widths wanted, or null.
  * @typedef {{ w: number, h: number, sights: (pose: Pose, L: number, reach: number) => { x: number, y: number, j: number }[], width: (balls: Px[], want: number[]) => number | null }} Look */
@@ -26,10 +27,15 @@ export const RAIL_TOP = 0.0405;
 const BEHIND = 0.08, BEHIND_SD = 0.025;
 /** The bed lengths a table is sold by, nose to nose, m. */
 const LENGTHS = /** @type {const} */ ({ '7ft': 1.93, '9ft': 2.54 });
-/** A fit worse than this is refused, px of a 1920 px wide picture: 1.9 at most on the test pictures. */
+/** How far a pocket's mark, px of a 1920 px wide picture, and a nose's, m, may be out. A reader can mark every nose on the
+ *  wrong line (the cushion's shadow), or every pocket inside its rim, so when the sights do not bear the first pose out, each kind is doubted in turn. */
+const TRIES = /** @type {const} */ ([[12, 0.012], [12, 0.12], [48, 0.012]]);
+/** A fit worse than this is only rough, px of a 1920 px wide picture: 1.9 at most on the test pictures. */
 const WORST_FIT = 4;
+/** The same for a pose found by doubting marks, which has more ways to be wrong: 1.9 at most when right, 2.6 for a wrong one. */
+const WORST_DOUBTED = 2.2;
 /** The share of the sights inside the picture that must be found where the pose puts them. Between the two wrong poses among
- *  the 22 test pictures (0.53 and 0.61) and the worst right one (0.70). */
+ *  the 22 test pictures (0.53 and 0.61) and the worst right one (0.67). */
 const ENOUGH = 0.65;
 /** Ball widths against a 9 ft table's, above which the table is a smaller one. On the test pictures 9 ft tables came out
  *  at 0.90 to 1.08 and 7 ft ones at 1.16 to 1.28. That spread is too wide to tell 7 from 8 ft, so an 8 ft table comes out as 7 ft. */
@@ -157,8 +163,8 @@ export function solveCamera(marks, look, nine = false) {
   const cx = pk.reduce((s, p) => s + p.x, 0)/pk.length, cy = pk.reduce((s, p) => s + p.y, 0)/pk.length;
   pk.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));   // y runs down, so this is clockwise
 
-  /** The best pose for a table L long. @param {number} L */
-  const poseFor = L => {
+  /** The best pose for a table L long. @param {number} L @param {readonly [number, number]} slack of a pocket's mark, px, and of a nose's, m */
+  const poseFor = (L, [slackP, slackN]) => {
     const pockets = pocketsOn(L);
     const starts = namings(pk.length).flatMap(names => {
       const from = names.map(i => pockets[i]), h = flat(from, pk); if (!h) return [];
@@ -174,8 +180,8 @@ export function solveCamera(marks, look, nine = false) {
       const fit = (pair, from) => descend(p => {
         const M = turn(p), X = sightsOn(L, p[8]); /** @type {number[]} */ const e = [];
         for (const n of pair) { const v = see(p, w, X[n.j], M); e.push((v.x - n.x)*scale/2, (v.y - n.y)*scale/2); }
-        s.names.forEach((n, i) => { const v = see(p, w, [pockets[n].x, pockets[n].y, RAIL_TOP], M); e.push((v.x - pk[i].x)*scale/12, (v.y - pk[i].y)*scale/12); });
-        for (const n of nose) e.push(railDistance(ground(p, w, n, NOSE, M), L)/0.012);
+        s.names.forEach((n, i) => { const v = see(p, w, [pockets[n].x, pockets[n].y, RAIL_TOP], M); e.push((v.x - pk[i].x)*scale/slackP, (v.y - pk[i].y)*scale/slackP); });
+        for (const n of nose) e.push(railDistance(ground(p, w, n, NOSE, M), L)/slackN);
         e.push((p[8] - BEHIND)/BEHIND_SD, p[7]*(pair.length >= 12 ? 3 : 100), (p[6] - 0.1)*0.3);
         return e;
       }, from);
@@ -204,14 +210,23 @@ export function solveCamera(marks, look, nine = false) {
     if (look) return look.width(marks.balls, want);
     const got = marks.balls.map((b, i) => b.d/want[i]).filter(v => v > 0).sort((a, b) => a - b); return got[got.length >> 1] ?? null;
   };
-  // the same picture fits a table of any length, but only one with balls this wide
-  let size = /** @type {'7ft' | '9ft'} */ ('9ft'), at = poseFor(LENGTHS[size]); if (!at) return 'fit';
-  const ratio = nine ? null : widthOf(at.pose);
-  if (ratio != null && ratio > SMALLER) { size = '7ft'; at = poseFor(LENGTHS[size]); if (!at) return 'fit'; }
+  /** One try at the whole photo. @param {readonly [number, number]} slack @param {number} worst @returns {Solved | null} */
+  const attempt = (slack, worst) => {
+    // the same picture fits a table of any length, but only one with balls this wide
+    let size = /** @type {'7ft' | '9ft'} */ ('9ft'), at = poseFor(LENGTHS[size], slack); if (!at) return null;
+    const ratio = nine ? null : widthOf(at.pose);
+    if (ratio != null && ratio > SMALLER) { size = '7ft'; at = poseFor(LENGTHS[size], slack); if (!at) return null; }
 
-  const M = turn(at.pose), { pose } = at, inside = look ? sightsOn(LENGTHS[size], pose[8]).filter(X => { const p = see(pose, w, X, M); return Math.abs(p.x) < w/2 && Math.abs(p.y) < marks.h/2; }).length : sights.length;
-  if (at.sights < 6 || at.sights < ENOUGH*inside || at.error > WORST_FIT) return 'fit';
-  return { pose: facing(pose, w, LENGTHS[size]), error: at.error, ratio, sights: at.sights, inside, size };
+    const M = turn(at.pose), { pose } = at, inside = look ? sightsOn(LENGTHS[size], pose[8]).filter(X => { const p = see(pose, w, X, M); return Math.abs(p.x) < w/2 && Math.abs(p.y) < marks.h/2; }).length : sights.length;
+    return { pose: facing(pose, w, LENGTHS[size]), error: at.error, ratio, sights: at.sights, inside, size, rough: at.sights < 6 || at.sights < ENOUGH*inside || at.error > worst };
+  };
+  /** @type {Solved | null} */ let best = null;
+  for (const slack of TRIES) {
+    const s = attempt(slack, slack === TRIES[0] ? WORST_FIT : WORST_DOUBTED);
+    if (s && !s.rough) return s;
+    if (s && (!best || s.sights/Math.max(6, s.inside) > best.sights/Math.max(6, best.inside))) best = s;
+  }
+  return best ?? 'fit';
 }
 
 /** A half turn of the table looks the same in the photo. Of the two poses, the one whose x runs right or up in the picture,
