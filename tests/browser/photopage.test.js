@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { count } from '../../src/app/ai/rates.js';
+import { DEFAULT_PARAMS, TABLE_SIZES } from '../../src/physics/index.js';
+import { B } from '../../src/view/scene.js';
 import { fileOf, marksOf, withClaude } from './claude.js';
 import { serve } from './serve.js';
 
@@ -98,5 +100,31 @@ test('photo page: Plans pressed early opens by itself, every figure is counted, 
     await page.tap(does('act:try')); assert.ok(!await page.isVisible('#photopage') && await page.isVisible('#practice'));
     await page.tap('#practicefoot [data-to=plans]'); await scene(page, 'plan'); assert.equal(await page.evaluate(() => window.__pool.plays().ready.shown), other, 'the same plan, not worked out again'); assert.equal(await page.getAttribute('#photopage', 'data-sheet'), 'plans');
     await page.tap(does('act:try')); await page.tap('#practiceback'); assert.equal(await page.evaluate(() => window.__pool.plays().ready), null, 'let go with the photo'); assert.deepEqual(errors, []);
+  } finally { await browser.close(); await srv.close(); }
+});
+
+/** The size of the bed a table is drawn as: its balls' radius against its length on screen. */
+const drawn = (page, table) => page.evaluate(t => { const s = document.querySelector(t).style; return parseFloat(s.getPropertyValue('--r'))/parseFloat(s.width); }, table);
+const share = size => DEFAULT_PARAMS.R/(TABLE_SIZES[size].L + 2*B);
+
+test('photo page: a smaller table asks its size, is drawn at it, and its shot is tried on the same bed while the match keeps its own', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const marks = marksOf(TABLE_SIZES['8ft'].L), one = async () => {
+      const { page, errors } = await open(browser, srv.url, [375, 667]); await withClaude(page, marks);
+      await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await page.tap('#morebtn'); await page.tap('#photobtn'); await scene(page, 'pick');
+      await page.setInputFiles('#pagechoose', await fileOf(page, marks)); await scene(page, 'ask'); assert.match(await page.innerText('#pagefoot'), /Which size is this table/); assert.deepEqual(await faults(page), []);
+      assert.deepEqual(await page.locator('#pagefoot [data-do^="size:"]').allInnerTexts(), ['7 ft', '8 ft', '9 ft']);
+      await page.tap(does('size:8ft')); await scene(page, 'check'); assert.ok(Math.abs(await drawn(page, '#pagetable') - share('8ft')) < 1e-4, 'drawn on an 8 ft bed'); assert.equal(await page.evaluate(() => window.__asked.length), 2, 'Claude is not asked again');
+      assert.deepEqual(errors, []);
+    }, two = async () => {
+      const { page, errors } = await open(browser, srv.url, [428, 746], { size: '7ft', balls: [{ id: 0, x: 1.1, y: 0.55, sure: 1 }, { id: 9, x: 1.6, y: 0.7, sure: 1 }] });
+      await page.goto(srv.url + '#photo'); await scene(page, 'game'); assert.ok(Math.abs(await drawn(page, '#pagetable') - share('7ft')) < 1e-4);
+      await page.tap(does('act:try')); await page.waitForFunction(() => window.__pool.model().practice, null, { timeout: 90000 }); await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => window.__pool.model().params.size), '7ft'); assert.ok(Math.abs(await drawn(page, '#table') - share('7ft')) < 1e-4, 'the try is drawn on a 7 ft bed');
+      await page.tap('#practiceback'); await page.waitForTimeout(100); assert.equal(await page.evaluate(() => window.__pool.model().params.size), '9ft'); assert.ok(Math.abs(await drawn(page, '#table') - share('9ft')) < 1e-4);
+      assert.deepEqual(errors, []);
+    };
+    await Promise.all([one(), two()]);
   } finally { await browser.close(); await srv.close(); }
 });

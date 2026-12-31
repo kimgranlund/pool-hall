@@ -1,6 +1,6 @@
 // The layout read from a photo, checked by hand: what is flagged, what each correction does, and what confirm refuses.
 import { DEFAULT_PARAMS as P, createWorld, makeBall, step } from '../src/physics/index.js';
-import { LAYOUT_TABLE, createLayoutCheck, rests } from '../src/app/photolayout.js';
+import { bedOf, createLayoutCheck, rests } from '../src/app/photolayout.js';
 import { seeded } from '../src/rng.js';
 import { check } from './helpers.js';
 
@@ -42,8 +42,8 @@ check('a ball read a little inside a cushion is set on it; read far outside it i
   return [near.model().balls[0].y === R && doubts(near) === '' && doubts(far) === 'place'];
 });
 check('a ball hanging in a pocket mouth keeps its place; one past the slate edge or in a jaw does not rest', () => {
-  const p = LAYOUT_TABLE.pockets[0], at = (/** @type {number} */ d) => ({ x: p.mx + p.ax*d, y: p.my + p.ay*d }), hang = at(p.shelf*0.9), c = open(ball(9, hang.x, hang.y));
-  return [hang.x < R && rests(hang) && c.model().balls[0].x === hang.x && !rests(at(p.shelf*1.1)) && !rests({ x: 0.01, y: 0.07 }) && !rests({ x: 0.07, y: 0.01 })];
+  const NINE = bedOf('9ft'), p = NINE.table.pockets[0], at = (/** @type {number} */ d) => ({ x: p.mx + p.ax*d, y: p.my + p.ay*d }), hang = at(p.shelf*0.9), c = open(ball(9, hang.x, hang.y));
+  return [hang.x < R && rests(hang, NINE) && c.model().balls[0].x === hang.x && !rests(at(p.shelf*1.1), NINE) && !rests({ x: 0.01, y: 0.07 }, NINE) && !rests({ x: 0.07, y: 0.01 }, NINE)];
 });
 check('a drag stops beside a ball in the way and one undo takes the whole drag back', () => {
   const c = open(ball(1, 1, 0.6), ball(2, 2, 0.6)); c.select(0); c.begin();
@@ -66,8 +66,12 @@ check('a ball pressed against a cushion by its neighbour still finds the room be
   return [doubts(c) === ',' && b.y >= R && Math.hypot(a.x - b.x, a.y - b.y) >= W && Math.abs(b.x - 1) < 0.03, JSON.stringify(b)];
 });
 check('no cue ball is ball in hand; no object ball cannot be confirmed', () => [open(ball(4, 1, 0.5)).confirm() !== null && open(ball(0, 1, 0.5)).confirm() === null]);
-check('another table size, a number off the rack, a broken place or no balls is refused', () => [
-  throws(() => createLayoutCheck({ size: '7ft', balls: [ball(1, 1, 0.5)] })) && throws(() => open(ball(16, 1, 0.5))) && throws(() => open(ball(1, NaN, 0.5))) && throws(() => open())]);
+check('an unknown table size, a number off the rack, a broken place or no balls is refused', () => [
+  throws(() => createLayoutCheck({ size: /** @type {any} */ ('6ft'), balls: [ball(1, 1, 0.5)] })) && throws(() => open(ball(16, 1, 0.5))) && throws(() => open(ball(1, NaN, 0.5))) && throws(() => open())]);
+check('a layout from a 7 ft table is held to its own bed, and confirmed at its size', () => {
+  const c = createLayoutCheck({ size: '7ft', balls: [ball(0, 0.5, 0.5), ball(9, 1.9, 0.5), ball(3, 2.2, 0.8)] }), L = c.bed.params.L, m = c.model().balls;
+  c.select(2); c.move(1, 0.3); return is([L, m[1].x < L - R + 1e-9, m[2].doubt, m[2].x < L, c.confirm()?.size], [1.9304, true, 'place', true, '7ft']);
+});
 /** Checked apart from the module: the engine leaves the ball on the table, and it is a radius clear of every cushion and jaw. @param {{ id: number, x: number, y: number }} b */
 const stays = b => {
   const w = createWorld({ params: P, balls: [makeBall(1, b.x, b.y)] }), t = w.table;

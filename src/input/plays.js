@@ -3,7 +3,7 @@
 
 /** @typedef {import('../app/plays.js').Plays} Plays */
 
-/** @param {import('../view/plays.js').PlaysView} view @param {Plays} plays @param {import('../view/stilltable.js').Bed} bed the table the layout lies on
+/** @param {import('../view/plays.js').PlaysView} view @param {Plays} plays @param {() => import('../view/stilltable.js').Bed} bed the table the layout lies on
  * @param {{ play: () => void, shoot: () => void, others: () => void, leave: () => void }} on play: put the plan shown on the photo's table; then the bar there: shoot (or set the shot up again), the other plays, back to the match
  * @param {{ chat: import('../app/playchat.js').PlayChat, can: Promise<unknown> }} talk can: whether this page can ask Claude; without it there is no chat */
 export function bindPlays(view, plays, bed, on, { chat, can }) {
@@ -47,5 +47,5 @@ export function bindPlays(view, plays, bed, on, { chat, can }) {
   return { draw,
     /** A frame of the stroke being watched; what is heard, or null when nothing moved. @param {number} dt */
     frame(dt) { if (!dlg.open) return null; const heard = plays.frame(dt), m = heard && plays.model(); if (m) view.watch(m); return heard; },
-    /** Down to the table: this screen and the layout check under it. */ close() { for (const d of [dlg, dlg.ownerDocument.querySelector('#layoutcheck')]) /** @type {HTMLDialogElement} */ (d).close(); }, open() { view.use(bed); if (!dlg.open) dlg.showModal(); body.scrollTop = 0; draw(); } };
+    /** Down to the table: this screen and the layout check under it. */ close() { for (const d of [dlg, dlg.ownerDocument.querySelector('#layoutcheck')]) /** @type {HTMLDialogElement} */ (d).close(); }, open() { view.use(bed()); if (!dlg.open) dlg.showModal(); body.scrollTop = 0; draw(); } };
 }

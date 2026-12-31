@@ -36,12 +36,13 @@ test('photo sending: a photo is read, placed and opened for checking, and the ma
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('photo sending: a smaller table is not taken for a 9 ft one until the player says so', async () => {
+test('photo sending: a table that measures smaller asks which size it is, and is checked at the size the player says', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const page = await browser.newPage(); await withClaude(page, marksOf(1.93)); await openTable(page, srv.url);
-    await send(page, await fileOf(page, marksOf(1.93))); await says(page, /smaller than 9 ft/);
-    assert.ok(!await page.isVisible('#layoutcheck')); await page.click('#photonine'); await page.waitForSelector('#layoutcheck[open] .ball');
+    await send(page, await fileOf(page, marksOf(1.93))); await says(page, /Which size is this table/);
+    assert.ok(!await page.isVisible('#layoutcheck')); await page.click('#photosize [value="7ft"]'); await page.waitForSelector('#layoutcheck[open] .ball');
+    const e = await page.evaluate(() => window.__pool.photo().balls[2]), off = (x, y) => Math.hypot(e.x - x*1.93, e.y - y*1.93); assert.ok(Math.min(off(0.75, 0.125), off(0.25, 0.375)) < 0.02, `${e.x}, ${e.y}`);
     assert.equal(await page.evaluate(() => window.__asked.length), 2, 'Claude is not asked again');
   } finally { await browser.close(); await srv.close(); }
 });

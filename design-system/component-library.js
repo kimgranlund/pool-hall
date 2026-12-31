@@ -152,7 +152,7 @@ export const components = [
     ['Choose a photo', '#photopick', 'photo-send'],
     ['Photo file', '#photofile', 'photo-send', '#photosend'],
     ['Read the photo again', '#photoretry', 'photo-send', '#photosend'],
-    ['Keep a smaller table', '#photonine', 'photo-send', '#photosend'],
+    ['Table size in a photo', '#photosize', 'photo-send', '#photosend'],
     ['No ball out of view', '#photoall', 'photo-send', '#photosend'],
     ['Add a ball out of view', '#photosome', 'photo-send', '#photosend'],
     ['Close photo dialog', '#photostop', 'photo-send'],
@@ -282,7 +282,7 @@ export const componentIndex = {
   Button: [
     'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
-    'Controls button', 'Menu button', 'New game from the Menu', 'Table of the day from the Menu', 'Practice from the Menu', 'Table photo from the Menu', 'Record from the Menu', 'Settings from the Menu', 'Copy shot link from Replay', 'Practice alone', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Coach', 'Coach, top corner', 'Coach from the Menu', 'Pictures to send', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Watch shot by shot', 'Watch the shot before', 'Watch it again', 'Watch another shot', 'Keys', 'Speed', 'Copy shot link',
+    'Controls button', 'Menu button', 'New game from the Menu', 'Table of the day from the Menu', 'Practice from the Menu', 'Table photo from the Menu', 'Record from the Menu', 'Settings from the Menu', 'Copy shot link from Replay', 'Practice alone', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Coach', 'Coach, top corner', 'Coach from the Menu', 'Pictures to send', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Table size in a photo', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Watch shot by shot', 'Watch the shot before', 'Watch it again', 'Watch another shot', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Pull to shoot', 'Shot ring', 'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
@@ -334,7 +334,7 @@ note(['Start all lessons','Start one lesson'],
   'Start from Aim or choose a lesson by name. Keep progress beside the lesson title.');
 note(['Record dialog','Open your record','Back from the record','Record opponent','Record results'],
   'Open the record from Play and pick an opponent to narrow it. Back returns to the same tab. A table with no results is hidden, and one sentence says so.');
-note(['Read a table photo','Photo dialog','Photo message','Choose a photo','Photo file','Read the photo again','Keep a smaller table','No ball out of view','Add a ball out of view','Close photo dialog'],
+note(['Read a table photo','Photo dialog','Photo message','Choose a photo','Photo file','Read the photo again','Table size in a photo','No ball out of view','Add a ball out of view','Close photo dialog'],
   'Show the button only where the page can ask Claude. A reading that is weak, or a table partly out of view, goes on after one question. Say after a failure what to do next.');
 note(['Photo steps','Comparison steps','How this was worked out'],
   'Name every step from the photo to the best play. Score a step only from what it measured, and use a word where nothing was. The list under an answer says what each score counts.');

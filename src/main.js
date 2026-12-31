@@ -19,7 +19,7 @@ import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
 import { bindAgent, canDo, bindInput, bindLayout, bindPhotoPage, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
 import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
-import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
+import { EXAMPLE_LAYOUT, bedOf, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { agentLine, createAgentChat, tableWords } from './app/agent.js';
 import { createPlays } from './app/plays.js';
@@ -140,7 +140,7 @@ function practise(to) {
 function leavePhoto() { photoTable.leave(); photoPage.drop(); view.clearTrace(); }
 /** From the photo's table to its plans on the phone's page. @param {Parameters<typeof photoPage.back>} to */
 function backToPlans(...to) { photoTable.leave(); view.plays.bar(null); view.clearTrace(); ai.drop(); photoPage.back(...to); }
-const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
+const playsPage = bindPlays(view.plays, plays, () => bedOf(plays.model()?.layout.size ?? '9ft'), {
   play: tryPlan,
   shoot() { if (photoTable.state()?.set) c.fire(); else { photoTable.reset(); view.clearTrace(); } },
   others() {
@@ -151,8 +151,8 @@ const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
   leave: leavePhoto,
 }, { chat: playChat, can: talk });
 const photoFlow = createPhotoFlow({ reading, plays, storage, changed: () => photoPage.draw(), tryIt: tryPlan });
-const photoPage = bindPhotoPage(photoFlow, view.photoPage, { reading, plays, chat: playChat, can: talk, bed: LAYOUT_BED, opening: () => ai.drop(), step: () => steps.model().find(s => s.state === 'now')?.name ?? '' });
-/** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[2]]} Opened */
+const photoPage = bindPhotoPage(photoFlow, view.photoPage, { reading, plays, chat: playChat, can: talk, bed: bedOf('9ft'), opening: () => ai.drop(), step: () => steps.model().find(s => s.state === 'now')?.name ?? '' });
+/** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[1]]} Opened */
 /** The photo's layout as last opened, to come back to its plays. @type {Opened | null} */ let checking = null;
 /** Check a photo's balls. The match is put back first, and waits behind. @param {Opened} opened */
 function openPhoto(...opened) {
@@ -160,7 +160,7 @@ function openPhoto(...opened) {
   ai.drop();   // the frames stop, but a shot it is already working out would still be played
   if (opened[1]) steps.start('check'); else steps.back('open');
   checking = opened;
-  if (photoPage.wanted()) photoPage.open(...opened); else photo.open(opened[0], LAYOUT_BED, opened[1]);
+  if (photoPage.wanted()) photoPage.open(...opened); else photo.open(opened[0], opened[1]);
 }
 // Ask a pro: the same search, on the same workers, for a seat a person plays
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });

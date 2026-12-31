@@ -107,3 +107,10 @@ test('play-outs: a pot is aimed again when its ball has moved, and is gone when 
   assert.equal(playTrial(moved, { ...exact, stroke: again }).winner, 0);
   assert.equal(reaim(LONG, t, table([[0, 0.9, 0.5], [9, 1.9, 0.9], [3, 1.4, 0.7]])), null);
 });
+
+test('play-outs: a layout from a smaller table is played on its own bed', () => {
+  for (const [size, L] of /** @type {const} */ ([['7ft', 1.9304], ['8ft', 2.2352], ['9ft', 2.54]])) {
+    const s = stateFor({ checked: true, size, balls: [{ id: 0, x: 0.5, y: 0.5 }, { id: 9, x: 1.5, y: 0.6 }] }, { game: 'nine', group: null, inHand: false, fouls: [0, 0], skill: 'club', opponent: null });
+    assert.equal(s.params.L, L); assert.ok(Math.abs(Math.max(...s.table.pockets.map(p => p.mx)) - L) < 0.05);
+  }
+});

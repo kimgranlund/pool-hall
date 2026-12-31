@@ -12,11 +12,11 @@ export function bindPhotoSend(reading, { claude, opening, elsewhere }) {
 
   const draw = () => {
     if (!dlg.open) return;
-    const m = reading.model(), busy = m.state === 'busy', nine = m.state === 'nine', more = m.state === 'more';
+    const m = reading.model(), busy = m.state === 'busy', size = m.state === 'size', more = m.state === 'more';
     $('#photosay').textContent = m.text; dlg.toggleAttribute('data-busy', busy);
-    $('#photopick').hidden = busy || more; $('#photopick').textContent = m.chosen ? 'Choose another photo' : 'Choose a photo'; $('#photopick').dataset.variant = nine ? 'secondary' : 'primary';
+    $('#photopick').hidden = busy || more; $('#photopick').textContent = m.chosen ? 'Choose another photo' : 'Choose a photo'; $('#photopick').dataset.variant = size ? 'secondary' : 'primary';
     const asks = more && $('#photoall').hidden; $('#photoall').hidden = $('#photosome').hidden = !more; if (asks) $('#photoall').focus();
-    $('#photoretry').hidden = !m.retry; $('#photonine').hidden = !nine; $('#photostop').textContent = busy ? 'Cancel' : 'Close';
+    $('#photoretry').hidden = !m.retry; $('#photosize').hidden = !size; $('#photostop').textContent = busy ? 'Cancel' : 'Close';
     if (busy === time.hidden) {
       time.hidden = !busy; clearInterval(clock);
       const tick = () => { const s = Math.round((performance.now() - m.since)/1000); time.textContent = `${s} second${s === 1 ? '' : 's'}`; };
@@ -28,7 +28,7 @@ export function bindPhotoSend(reading, { claude, opening, elsewhere }) {
   $('#photopick').addEventListener('click', () => file.click());
   file.addEventListener('change', () => { const f = file.files?.[0]; file.value = ''; if (f && dlg.open) void reading.choose(f); });   // emptied, so that the same file can be chosen again
   $('#photoretry').addEventListener('click', reading.retry);
-  $('#photonine').addEventListener('click', reading.nine);
+  $('#photosize').addEventListener('click', e => { const b = /** @type {HTMLElement} */ (e.target).closest('button'); if (b) reading.size(/** @type {import('../contracts').TableSize} */ (b.value)); });
   for (const [id, more] of /** @type {const} */ ([['#photoall', false], ['#photosome', true]])) $(id).addEventListener('click', () => reading.answer(more));
   $('#photostop').addEventListener('click', () => { if (reading.cancel()) $('#photopick').focus(); else dlg.close(); });
   dlg.addEventListener('close', () => { reading.end(); dlg.removeAttribute('data-busy'); time.hidden = true; clearInterval(clock); });

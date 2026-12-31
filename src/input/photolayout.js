@@ -29,8 +29,8 @@ export function bindLayout(view, confirmed) {
   new ResizeObserver(draw).observe(stage);
 
   return {
-    /** @param {LayoutCheck} c @param {import('../view/stilltable.js').Bed} table @param {import('../view/photoshot.js').Shot} [photo] what the layout was read from */
-    open(c, table, photo) { for (const d of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll('dialog[open]'))) d.close(); check = c; letGo(); view.use(table, photo ?? null); dlg.showModal(); draw(); },
+    /** @param {LayoutCheck} c @param {import('../view/photoshot.js').Shot} [photo] what the layout was read from */
+    open(c, photo) { for (const d of /** @type {NodeListOf<HTMLDialogElement>} */ (document.querySelectorAll('dialog[open]'))) d.close(); check = c; letGo(); view.use(c.bed, photo ?? null); dlg.showModal(); draw(); },
     isOpen: () => dlg.open,
     model: () => check?.model() ?? null,
   };

@@ -454,7 +454,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
  <input type="file" id="photofile" accept="image/*" aria-label="Photo of the table" hidden>
  <div class="ui-dialog__actions">
   <p id="phototime" hidden></p>
-  <button type="button" id="photonine" class="ui-button" data-variant="primary">Go on as 9 ft</button>
+  <span id="photosize" role="group" aria-label="Table size" hidden><button type="button" value="7ft" class="ui-button" data-variant="primary">7 ft</button><button type="button" value="8ft" class="ui-button" data-variant="primary">8 ft</button><button type="button" value="9ft" class="ui-button" data-variant="primary">9 ft</button></span>
   <button type="button" id="photopick" autofocus class="ui-button" data-variant="primary"></button>
   <button type="button" id="photoretry" class="ui-button" data-variant="secondary">Try again</button>
   <button type="button" id="photoall" class="ui-button" data-variant="primary">No, go on</button>

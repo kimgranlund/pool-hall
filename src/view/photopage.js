@@ -114,12 +114,12 @@ export function createPhotoPageView(finish) {
         return;
       }
       switch (scene) {
-        case 'pick': { title('Read a table photo'); say(at, 'Get four pockets and every ball in the picture, on a 9 ft table.'); const b = row(at); button(b, 'photo:take', 'Take a photo', { variant: 'primary' }); button(b, 'photo:choose', 'Choose one'); say(at, 'Claude reads it on your own Claude account and may ask you first. Pool Hall does not keep the photo.', 'note'); break; }
+        case 'pick': { title('Read a table photo'); say(at, 'Get four pockets and every ball in the picture. 7, 8 and 9 ft tables all work.'); const b = row(at); button(b, 'photo:take', 'Take a photo', { variant: 'primary' }); button(b, 'photo:choose', 'Choose one'); say(at, 'Claude reads it on your own Claude account and may ask you first. Pool Hall does not keep the photo.', 'note'); break; }
         case 'read': button(row(at), 'cancel', 'Cancel'); break;
         case 'ask': {
           say(at, r.text); const b = row(at);
           if (r.state === 'more') { button(b, 'answer:no', 'No, go on', { variant: 'primary' }); button(b, 'answer:yes', 'Yes, I’ll add one'); break; }
-          if (r.state === 'nine') button(b, 'nine', 'Go on as 9 ft', { variant: 'primary' });
+          if (r.state === 'size') for (const s of /** @type {const} */ (['7', '8', '9'])) button(b, `size:${s}ft`, `${s} ft`, { variant: 'primary' });
           if (r.retry) button(b, 'retry', 'Try again', { variant: 'primary' });
           button(b, 'photo:choose', 'Choose another photo'); break;
         }
