@@ -69,7 +69,7 @@ Run `npm run verify` and `node design-system/check.js` from the repo root. The l
 
 ## Iconography
 
-- The [gallery](iconography.html#iconography) has one drawing per subject. [Game icons](../src/view/icons.js) own the 28 drawings with live placements, their renderer and their sizes. The [library](icon-library.js) adds 27 other drawings and usage notes. Keep guide code out of the game so the site still runs from index.html and src/ alone.
+- The [gallery](iconography.html#iconography) has one drawing per subject. [Game icons](../src/view/icons.js) own the 40 drawings with live placements, their renderer and their sizes. The [library](icon-library.js) adds 27 other drawings and usage notes. Keep guide code out of the game so the site still runs from index.html and src/ alone.
 - The viewBox, stroke and CSS size are independent. Keep the 24-unit Hide card X in its 20 px slot. Project the 32-unit grid onto that source so the diagonals keep their optical weight. Inspect tight gaps on both grounds before changing the fit. A round cap inside a filled circle must fit with its entire radius.
 - Derive single files and the sprite from clean SVGs. Keep [construction layers](icon-grid.js) separate. Use the existing States chapter for live examples so both devices exercise production controls.
 - Run `node design-system/icons-check.js` to check the game and guide together and `node design-system/check.js` for the full reference, including all 55 exports.

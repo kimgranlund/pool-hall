@@ -29,7 +29,7 @@ import { previewPaths } from './preview.js';
  *   reply: { ball: number | null, pocket: number | null, cushion: boolean } | null }} ShownShot
  */
 /** A play the player asked about, simulated; shot: null when there is no such play. @typedef {{ key: string, result: import('../contracts').WhatIf, shot: ShownShot | null }} Tried */
-/** tried: the what-ifs so far; shown: a strategy, or one of those by its key. @typedef {{ comparison: PlayComparison, shots: Partial<Record<StrategyKey, ShownShot>>, tried: readonly Tried[], shown: string }} Ready */
+/** strokes: how many the search looked at first; tried: the what-ifs so far; shown: a strategy, or one of those by its key. @typedef {{ comparison: PlayComparison, strokes: number, shots: Partial<Record<StrategyKey, ShownShot>>, tried: readonly Tried[], shown: string }} Ready */
 /**
  * What the page draws. games: those this layout can be; needs: what is still to be said. now: the plan on show, null for one that is not on. played: strokes simulated so far.
  * @typedef {{ layout: CheckedLayout, games: ('eight' | 'nine')[], answers: Answers, needs: ('game' | 'group' | 'skill')[], cueMissing: boolean,
@@ -112,9 +112,9 @@ export function shownShot(s, plan) {
 }
 
 /**
- * @param {{ runner: Runner, size: () => number, changed?: () => void }} opts size: how many workers run a batch; changed: told when the model moves on by itself
+ * @param {{ runner: Runner, size: () => number, changed?: () => void, step?: NonNullable<Parameters<typeof comparePlays>[3]>['step'], answered?: (r: Ready) => void, stopped?: () => void }} opts size: how many workers run a batch; changed: told when the model moves on by itself; step: what the comparison begins; answered: its answer is on the page; stopped: it was given up
  */
-export function createPlays({ runner, size, changed = () => {} }) {
+export function createPlays({ runner, size, changed = () => {}, step = () => {}, answered = () => {}, stopped = () => {} }) {
   /** @type {CheckedLayout | null} */ let layout = null;
   /** Kept from one layout to the next. @type {Answers} */ let answers = { game: null, group: null, inHand: false, fouls: [0, 0], skill: null };
   /** @type {PlaysModel['phase']} */ let phase = 'asking';
@@ -134,7 +134,7 @@ export function createPlays({ runner, size, changed = () => {} }) {
     // three fouls in a row lose the rack in 9-ball alone, so 8-ball is not asked
     return { game: a.game, group: a.game === 'eight' && a.group !== 'open' ? a.group : null, inHand: a.inHand, fouls: a.game === 'nine' ? a.fouls : [0, 0], skill: a.skill, opponent: null };
   };
-  const stop = () => { run?.stop(); run = null; };
+  const stop = () => { if (run) { run.stop(); run = null; stopped(); } };
 
   return {
     /** A layout to advise on. The answers already given stay. @param {CheckedLayout} l */
@@ -146,17 +146,17 @@ export function createPlays({ runner, size, changed = () => {} }) {
     /** Compare the plays, or show the answer already found for the same question. False while something is still to be said. */
     async compare() {
       const l = layout, q = situation(); if (!l || !q || phase === 'working') return false;
-      const key = JSON.stringify([l, q]); if (ready && about === key) { phase = 'ready'; return true; }
+      const key = JSON.stringify([l, q]); if (ready && about === key) { phase = 'ready'; answered(ready); return true; }
       const mine = run = inLots(runner, Math.max(1, size()), n => { played += n; changed(); });
-      phase = 'working'; played = 0; ready = null;
+      phase = 'working'; played = 0; ready = null; let strokes = 0;
       try {
-        const comparison = await comparePlays(l, q, mine.runner), s = stateFor(l, q);
+        const comparison = await comparePlays(l, q, mine.runner, { step: (k, n) => { if (k === 'shots') strokes = n ?? 0; if (run === mine) step(k, n); } }), s = stateFor(l, q);
         if (run !== mine) return false;
-        ready = { comparison, tried: [], shown: comparison.recommended, shots: Object.fromEntries(comparison.strategies.flatMap(r => r.on ? [[r.strategy, shownShot(s, r.plan)]] : [])) };
-        about = key; phase = 'ready';
+        ready = { comparison, strokes, tried: [], shown: comparison.recommended, shots: Object.fromEntries(comparison.strategies.flatMap(r => r.on ? [[r.strategy, shownShot(s, r.plan)]] : [])) };
+        about = key; phase = 'ready'; answered(ready);
       } catch (e) {
         if (run !== mine) return false;   // stopped, or another one has started
-        console.warn('play comparison failed:', e); phase = 'failed';
+        console.warn('play comparison failed:', e); phase = 'failed'; stopped();
       }
       run = null; changed();
       return phase === 'ready';

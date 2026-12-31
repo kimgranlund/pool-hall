@@ -155,4 +155,6 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The photo stands beside its table while the layout is checked (`photoshot.js`, 2026-12-30), and the table lies the same way round:
   a table that runs away from the camera stands upright beside the photo, one seen from a side lies flat under it. Bigger but
   turned a quarter from the photo, as the first try had it, the two could not be compared at a glance.
+- On a phone the plays wait lists only the steps still to come and the check before them (`#playssteps` in `styles/game.css`): all twelve
+  pushed the one under way off the screen. The whole list is under the answer.
 - Its rings come from the layout through the solved camera, not from Claude's marks, so a ring off its ball shows an error in the place too.

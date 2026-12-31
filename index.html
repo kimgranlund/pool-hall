@@ -375,12 +375,15 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <dialog id="photosend" class="ui-dialog" data-variant="confirmation" aria-labelledby="photosendtitle">
  <h2 id="photosendtitle">Read a table photo</h2>
  <p id="photosay" role="status"></p>
- <p id="phototime" hidden></p>
+ <ol id="photosteps" class="steplist" aria-label="Steps" tabindex="0"></ol>
  <input type="file" id="photofile" accept="image/*" aria-label="Photo of the table" hidden>
  <div class="ui-dialog__actions">
+  <p id="phototime" hidden></p>
+  <button type="button" id="photonine" class="ui-button" data-variant="primary">Go on as 9 ft</button>
   <button type="button" id="photopick" autofocus class="ui-button" data-variant="primary"></button>
   <button type="button" id="photoretry" class="ui-button" data-variant="secondary">Try again</button>
-  <button type="button" id="photonine" class="ui-button" data-variant="secondary">It’s a 9 ft table</button>
+  <button type="button" id="photoall" class="ui-button" data-variant="primary">No, go on</button>
+  <button type="button" id="photosome" class="ui-button" data-variant="secondary">Yes, I’ll add one</button>
   <button type="button" id="photostop" class="ui-button" data-variant="secondary"></button>
  </div>
 </dialog>
@@ -427,6 +430,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
    <h2 id="playstitle"></h2>
    <div class="playsbody" tabindex="-1">
     <p id="playssay" role="status"></p>
+    <ol id="playssteps" class="steplist" aria-label="Steps"></ol>
     <p id="playscount" aria-hidden="true"></p>
     <div id="playsask">
      <div class="playsrow" id="playsgame"><h3 id="playsgamel">Game</h3><div class="ui-segmented" data-variant="standard" role="radiogroup" aria-labelledby="playsgamel"><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playsgame" value="eight">8-ball</label><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playsgame" value="nine">9-ball</label></div></div>
@@ -437,6 +441,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
      <div class="playsrow" id="playstheirs"><h3 id="playstheirsl">Their fouls in a row</h3><div class="ui-segmented" data-variant="standard" role="radiogroup" aria-labelledby="playstheirsl"><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playstheirs" value="0">None</label><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playstheirs" value="1">One</label><label class="ui-segmented__item"><input class="ui-segmented__input" type="radio" name="playstheirs" value="2">Two</label></div></div>
     </div>
     <div id="playsanswer"><div id="playsstrategies" role="group" aria-label="Strategies"></div><div id="playsplan"></div></div>
+    <details id="playshow"><summary>How this was worked out</summary><ol class="steplist" data-means></ol></details>
     <section id="playschat" aria-labelledby="playschatl" hidden>
      <h3 id="playschatl">Ask about these plays</h3>
      <div id="playschatlog" role="log"></div>

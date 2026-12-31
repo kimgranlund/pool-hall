@@ -86,8 +86,8 @@ export function tableIn(m) {
 const SMALL = 0.35;
 
 /**
- * Everything marked in the photo. `step` hears what is being done. Rejects with PhotoError, or with whatever `ask` rejects with.
- * @template B @param {Photo<B>} photo @param {Ask<B>} ask @param {(step: 'places' | 'closer' | 'names') => void} [step] @returns {Promise<PhotoMarks>}
+ * Everything marked in the photo. `step` hears what begins, and with 'names' what was found. Rejects with PhotoError, or with whatever `ask` rejects with.
+ * @template B @param {Photo<B>} photo @param {Ask<B>} ask @param {(step: 'places' | 'closer' | 'names', found?: PhotoMarks) => void} [step] @returns {Promise<PhotoMarks>}
  */
 export async function readPhoto(photo, ask, step = () => {}) {
   step('places');
@@ -97,7 +97,7 @@ export async function readPhoto(photo, ask, step = () => {}) {
   if (near.w*near.h < SMALL*photo.w*photo.h) { step('closer'); m = await places(photo, near, ask); }
   if (!m.balls.length) throw new PhotoError('balls');
 
-  step('names');
+  step('names', m);
   const ds = m.balls.map(b => b.d).filter(d => d > 0).sort((a, b) => a - b), mid = ds[ds.length >> 1] || photo.w/60;
   const wide = m.balls.map(b => Math.max(mid/3, Math.min(mid*3, b.d || mid)));   // one wild width would lose the ball from its cell
   const [table, cells] = await Promise.all([photo.piece(tableIn(m)), photo.cells(m.balls.map((b, i) => ({ x: b.x, y: b.y, half: 1.3*wide[i] })))]);

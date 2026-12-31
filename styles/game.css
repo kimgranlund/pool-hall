@@ -524,6 +524,32 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
    corner is the panel's less its padding, so they nest concentric. Controls are 48 px pills; the shared Tabs track
    extends each hit area to 44 px. */
 #photosend :is(h2,p){margin:0}
+/* while a photo is read, the dialog is a card: its title, the steps, and a foot with the time and Cancel */
+#photosend[data-busy]{width:min(460px,calc(100vw - 32px));padding:0;gap:0;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#photosend[data-busy] h2{padding:var(--row-pad) var(--panel-pad);border-bottom:1px solid var(--line);font-size:var(--text-l);line-height:var(--title-line)}
+#photosend[data-busy] #photosay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#photosend[data-busy] .steplist{padding:var(--row-pad) var(--panel-pad);overflow-y:auto;overscroll-behavior:contain}
+#photosend[data-busy] .ui-dialog__actions{display:flex;align-items:center;justify-content:space-between;margin:0;padding:var(--caption-gap) var(--panel-pad);border-top:1px solid var(--line)}
+#photosend[data-busy] .ui-button{flex:none}
+#photosend:not([data-busy]) .steplist,#plays:not([data-phase=working]) #playssteps,#plays:not([data-phase=ready]) #playshow{display:none}
+#phototime{font:400 var(--text-m)/var(--control-line) var(--font-ui);font-variant-numeric:tabular-nums;color:var(--mute)}
+.steplist{list-style:none;margin:0;padding:0;font:600 var(--text-m)/var(--control-line) var(--font-ui)}
+.steplist li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:var(--row-pad);min-height:34px;color:var(--mute)}
+.steplist svg{justify-self:center}
+.steplist[data-means] li{padding-block:5px}
+.steplist small{display:block;font:400 var(--text-s)/var(--caption-line) var(--font-ui)}
+.steplist [data-state=now]{color:var(--ivory)}
+.steplist [data-state=waiting] :is(svg,.stepname){opacity:.6}
+.stepscore{font-variant-numeric:tabular-nums;text-align:end}
+.steplist [data-state=now] svg{animation:stepnow 1.2s ease-in-out infinite alternate}
+@keyframes stepnow{from{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.steplist [data-state=now] svg{animation:none}}
+@media(max-height:560px) and (min-width:600px){
+ #photosend[data-busy]{width:min(640px,calc(100vw - 32px))}
+ #photosend[data-busy] .steplist{display:grid;grid-template-rows:repeat(6,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:var(--panel-pad)}
+}
+@media(max-width:640px),(max-height:560px){#playssteps:has([data-step=open]) [data-state=done]:not([data-step=check],[data-step=shots],[data-step=playouts]){display:none}}
+#playshow summary{cursor:pointer;padding-block:var(--row-pad);font-size:var(--text-m);line-height:var(--control-line);font-weight:600}
 #settings,#lessonlist,#recordpage{width:min(760px,94vw);max-height:88vh}
 #lessonlist,#recordpage{width:min(480px,94vw);max-height:88dvh}
 #recordpage thead th{white-space:normal;vertical-align:bottom}

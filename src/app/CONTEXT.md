@@ -244,6 +244,11 @@
   from, so there are two rings now. And noses marked on the cushion's shadow outvoted everything else, so when the sights do not bear a pose
   out, `TRIES` doubts the noses, then the pockets. With marks shaken the way a reader's are, the first photo went from about half refused to
   nearly none; on the 22 test pictures one more solves and none got worse. A pose the sights do not bear out is returned as `rough`.
+- A rough pose, or a table partly out of the photo, goes on to the check after one question: are there balls the photo does not show
+  (Kim, 2026-12-31)? A refusal is left for what gives no places at all. `outOfView` works the hidden share out from the solved camera.
+- Each of the twelve steps (`photosteps.js`, Kim, 2026-12-31) is scored from what it measured, and shows a word where nothing was. They
+  are not one scale: 90% sure of the numbers and 72% of the diamonds found are different things, so `MEANS` says what each
+  counts and no total is made of them. Claude's own sureness is its word, not a measured rate.
 - A pocket is marked at the rim of its hole, so it is placed at rail height. At cloth height the marks sat 24 px off, at rail height 7.
 - The sights' distance behind the nose is solved for: near 55 mm on bar tables and 90 mm on 9 ft ones.
 - The table's size comes from the balls' width in the picture. It tells 9 ft from smaller on all 20 solved pictures, but not 7 from 8 ft,

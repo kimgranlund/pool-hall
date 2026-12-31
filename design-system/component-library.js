@@ -129,10 +129,13 @@ export const components = [
   ['Photo layout', [
     ['Photo dialog', '#photosend', 'photo-send'],
     ['Photo message', '#photosay', 'photo-send'],
+    ['Photo steps', '#photosteps', 'photo-steps'],
     ['Choose a photo', '#photopick', 'photo-send'],
     ['Photo file', '#photofile', 'photo-send', '#photosend'],
     ['Read the photo again', '#photoretry', 'photo-send', '#photosend'],
     ['Keep a smaller table', '#photonine', 'photo-send', '#photosend'],
+    ['No ball out of view', '#photoall', 'photo-send', '#photosend'],
+    ['Add a ball out of view', '#photosome', 'photo-send', '#photosend'],
     ['Close photo dialog', '#photostop', 'photo-send'],
     ['Table photo', '#layoutphoto', 'photo-check', '#layoutstage'],
     ['Photo table', '#layoutstage', 'photo-check photo-pick'],
@@ -151,6 +154,8 @@ export const components = [
   ['Plays', [
     ['Plays table', '#playsstage', 'plays-ask'],
     ['Plays message', '#playssay', 'plays-ask plays-wait'],
+    ['Comparison steps', '#playssteps', 'plays-wait'],
+    ['How this was worked out', '#playshow summary', 'plays-chat', '#playshow'],
     ['Which game', '#playsgame', 'plays-fouls'],
     ['Your balls', '#playsgroup', 'plays-ask'],
     ['Your level', '#playsskill', 'plays-ask'],
@@ -236,7 +241,7 @@ export const componentIndex = {
   Button: [
     'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
-    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'Close photo dialog', 'Keys', 'Speed', 'Copy shot link',
+    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Pull to shoot', 'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
@@ -255,7 +260,7 @@ export const componentIndex = {
   Input: ['Selected link', 'Game log', 'Your question'],
   Keycap: ['Lesson keys', 'Key legend'],
   Link: ['How to play'],
-  List: ['Key list', 'Touch help'],
+  List: ['Key list', 'Touch help', 'Photo steps', 'Comparison steps'],
   Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
   Menu: ['More menu'],
   Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Spin panel', 'Replay controls'],
@@ -288,8 +293,10 @@ note(['Start all lessons','Start one lesson'],
   'Start from Aim or choose a lesson by name. Keep progress beside the lesson title.');
 note(['Record dialog','Open your record','Back from the record','Record opponent','Record results'],
   'Open the record from Play and pick an opponent to narrow it. Back returns to the same tab. A table with no results is hidden, and one sentence says so.');
-note(['Read a table photo','Photo dialog','Photo message','Choose a photo','Photo file','Read the photo again','Keep a smaller table','Close photo dialog'],
-  'Show the button only where the page can ask Claude. Say what is happening and how long it takes, offer Cancel, and say after a failure what to do next.');
+note(['Read a table photo','Photo dialog','Photo message','Choose a photo','Photo file','Read the photo again','Keep a smaller table','No ball out of view','Add a ball out of view','Close photo dialog'],
+  'Show the button only where the page can ask Claude. A reading that is weak, or a table partly out of view, goes on after one question. Say after a failure what to do next.');
+note(['Photo steps','Comparison steps','How this was worked out'],
+  'Name every step from the photo to the best play. Score a step only from what it measured, and use a word where nothing was. The list under an answer says what each score counts.');
 note(['Photo table','Table photo','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
   'The main button steps through the balls in doubt and confirms only when none are left. On a phone the picked ball’s tools take the place of the table’s.');
 note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or play','Shoot or reset','Other plays','Back to match'],
