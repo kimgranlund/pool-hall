@@ -31,6 +31,7 @@ folder disagree.
 - `phototable.js`: a suggested shot played on the photo's table: its own controller in front of the match's, set up, reset and put away, and the one controller the page talks to.
 - `practice.js`: guided practice of a suggested shot: the step the player is on (speed, english, aim), what is set for them, the marks to hit, whether a shot was good and what was off.
 - `playchat.js`: the chat about the plays: asks Claude, has a play simulated when it was not, and shows only replies that pass the check.
+- `agent.js`: the agent chat: a talk with Claude about the match, pool and the player's pictures, with the pro's plays and a fixed list of buttons as its tools, and the check on odds.
 - `playfacts.js`: every fact Claude may use about the plays, as the prompt gives it, and the check that its words hold no number of their own.
 - `photosolve.js`: from marks in a photo (pockets, sights, noses, balls, in pixels) to the camera, the table's size and each ball's place, or why not.
 - `photosights.js`: what the solver measures in the picture itself: the sights near where a pose puts them, and how wide the balls are.
