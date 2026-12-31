@@ -300,6 +300,12 @@
 - Watching a plan (`playwatch.js`, Kim, 2026-12-31) plays every stroke of its line, the opponent's reply too, as the plan means it: nobody errs, so
   a shot that goes in here is not a promise that it goes in half the time. The rates beside it say that. Each stroke starts from the table `playOut`
   leaves, not from where the picture stopped, because the rules may put a ball back.
+- On an upright phone the way from a photo to its plays is one page over one table (`photoflow.js`, Kim, 2026-12-31;
+  `docs/mobile-full-bleed.md` section 11), and the scene is worked out from the reading, the balls and the plays, never stored, so it
+  cannot disagree with them. A ball is confirmed by being named; there is no confirm button. The answers a photo cannot give are filled in from
+  last time (`poolhall.photo`; at first 9-ball, open table, club player) and shown above the actions, since a wrong default seen is a tap and a
+  question asked every time is four. Where the cue ball lies and fouls in a row belong to one table, so they are not remembered.
+- Watch it, Try it and Plans can be asked for before the plays are worked out: that starts the comparison, and the action opens by itself at the end.
 - A suggested shot is played on a second controller (`phototable.js`), not by saving and restoring the match's: the match is
   never touched, so its undo steps, half-played shot, points, record and saved copy need no list of things to put back. The page
   holds one `controller` whose commands go to the table that is out; `main.js` uses `game` where only the match will do (the
