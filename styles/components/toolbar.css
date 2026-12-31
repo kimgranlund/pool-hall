@@ -139,6 +139,12 @@
     top: calc(50% - cos(var(--at) * 45deg) * 91px - var(--control-h)/2);
   }
 
+  /* On clear glass the host draws the pane, and each icon keeps a soft dark spot, so it reads over a white ball. */
+  :where([data-glass]) .ui-toolbar:where([data-layout=ring]) { background: none; border-color: transparent; }
+  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item:where(:not([aria-pressed=true],[aria-expanded=true],:focus-visible,:active,:popover-open *)) {
+    background: radial-gradient(closest-side,var(--glass-spot) 45%,transparent);
+  }
+
   /* A detached pair has its own visible surface on narrow phones. */
   @media (max-width: 389px) {
     .ui-toolbar:where(:has(> .ui-toolbar__pair :is(:focus-visible,[data-look=focus]))) { outline: none; }

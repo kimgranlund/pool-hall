@@ -22,6 +22,8 @@
     --dial-tick:#687a84;
     --glass-pod:oklch(0.1582 0.0072 258.37 / 0.84);
     --glass-legend:oklch(0.1582 0.0072 258.37 / 0.9);
+    --glass-lens:oklch(0.1582 0.0072 258.37 / 0.32);
+    --glass-spot:oklch(0.1582 0.0072 258.37 / 0.55);
     --glass-card:oklch(0.2449 0.016 252.43 / 0.96);
     --scrim:oklch(0.1582 0.0072 258.37 / 0.72);
     --scrim-table:oklch(0.1582 0.0072 258.37 / 0.68);

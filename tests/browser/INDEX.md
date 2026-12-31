@@ -3,6 +3,7 @@
 Run with `npm run test:browser` (the preinstalled Chromium; never `playwright install`). `tests/CONTEXT.md` covers
 this folder too. `node tools/check-context.js` fails when this list and the folder disagree.
 
+- `ringglass.test.js`: the controls ring's glass bends a copy of the table that follows it, goes with the ring, and stays solid with forced colours.
 - `serve.js`: the static server the suites and the profilers load the page from.
 - `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
