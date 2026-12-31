@@ -1,9 +1,10 @@
 // The phone's photo page (docs/mobile-full-bleed.md section 11): the table fills the screen, the live line at the top says
 // what is happening and opens the chat, and what there is to do lies in a panel at the foot or beside the ball it is
-// about. Drawn when something changes; only a plan being watched moves per frame.
+// about. Drawn when something changes; only a plan being watched moves per frame. The short bars are liquid glass (pageglass.js).
 
 import { ballName, ballPicture } from './ballpicture.js';
 import { drawIcon, icons } from './icons.js';
+import { createPageGlass } from './pageglass.js';
 import { createShot } from './photoshot.js';
 import { createPlanTable, createPlanWords, createTalk } from './planview.js';
 import { NAME, headline, notOnText, shortText } from './playtext.js';
@@ -58,6 +59,7 @@ export function createPhotoPageView(finish) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
   const stage = $('#pagestage'), root = $('#pagetable'), { still, draw, pocket } = createPlanTable(root, stage, finish), { write, writePlan } = createPlanWords(pocket);
   const talk = createTalk($('#pagetalk'), write), shot = createShot($('#pagephoto')), pop = $('#pagepop'), line = $('#pageline');
+  const glass = createPageGlass(root, stage, [$('#pageback'), line, $('#pagefoot')]);
   /** @type {HTMLElement[]} */ const marks = [];
   $('#pageline .talkicon').append(drawIcon(icons.ask));
   const set = () => SETS[finish().set];
@@ -222,7 +224,7 @@ export function createPhotoPageView(finish) {
         const heard = $('#pagenow b').textContent; if ($('#pagesay').textContent !== heard) $('#pagesay').textContent = heard;
       }
       $('#pagephoto').hidden = sheet !== 'photo'; if (sheet === 'photo' && check) shot.render(check);
-      chat(m); beside(f); film(f.plays?.watch);
+      chat(m); beside(f); film(f.plays?.watch); glass.sync(scene !== 'watch' && sheet !== 'photo');
     },
     /** While a photo is read its balls come one by one; a plan being watched moves. @param {number} dt @param {import('../app/plays.js').PlaysModel | null} moved */
     frame(dt, moved) {
