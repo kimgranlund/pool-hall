@@ -297,6 +297,9 @@
   leaves only the lots under way, and the computer player gets its workers back within a second or so. The answer is the same as with whole batches
   and takes as long. In Chromium on a 4-core cloud machine (three workers) four fixed layouts took 16 to 30 s; no phone was timed.
   It asks for the player about to shoot only, and plays the opponent at the same level. Fouls in a row are asked in 9-ball alone.
+- Watching a plan (`playwatch.js`, Kim, 2026-12-31) plays every stroke of its line, the opponent's reply too, as the plan means it: nobody errs, so
+  a shot that goes in here is not a promise that it goes in half the time. The rates beside it say that. Each stroke starts from the table `playOut`
+  leaves, not from where the picture stopped, because the rules may put a ball back.
 - A suggested shot is played on a second controller (`phototable.js`), not by saving and restoring the match's: the match is
   never touched, so its undo steps, half-played shot, points, record and saved copy need no list of things to put back. The page
   holds one `controller` whose commands go to the table that is out; `main.js` uses `game` where only the match will do (the

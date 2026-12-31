@@ -64,6 +64,13 @@ test('plays: questions, stop, answer; every number on the page is counted from i
       assert.equal(await page.locator('#playstable .proline:visible').count() > 0, s.on, `${s.strategy}: drawn only when it is on`);
       if (s.on) assert.ok(at.values.some(v => v.from === 'launch') && at.values.filter(v => v.from === 'rate').length > 4);
     }
+    // the plan played on this table: the 9 rolls in, and going back draws the plan again
+    await page.click('[data-strategy=run-out]'); const lies = () => page.locator('#playstable .ball').evaluateAll(l => l.map(e => e.style.transform)), still = await lies();
+    await page.click('#watchstart'); assert.match(await page.innerText('#watchsay'), /^Shot 1 of 1\s+Pot the 9 in the .* pocket\.$/); assert.ok(!await page.isVisible('#playsgo'));
+    await page.waitForFunction(() => window.__pool.plays().watch.phase === 'run'); await page.waitForFunction(() => window.__pool.plays().watch.phase === 'done');
+    assert.equal(await page.locator('#playstable .ball.sink').count(), 1); assert.notDeepEqual(await lies(), still); assert.ok(await page.isDisabled('#watchnext') && await page.isDisabled('#watchback'));
+    await page.click('#watchagain'); assert.equal(await page.evaluate(() => window.__pool.plays().watch.phase), 'aim'); assert.equal(await page.locator('#playstable .ball.sink').count(), 0);
+    await page.click('#playsback'); assert.equal(await page.evaluate(() => window.__pool.plays().watch), null); assert.deepEqual(await lies(), still); assert.equal(await page.evaluate(() => window.__pool.plays().phase), 'ready');
     // control: a number written into the page, a changed one and one with a made-up source are each caught
     const at = await said(page), rate = at.values.findIndex(v => v.from === 'rate');
     assert.equal(unsourced({ ...at, words: at.words + ' about 62%' }, layout, ready).length, 1);
@@ -94,6 +101,8 @@ test('plays: on phones the title, the table and the buttons stay on screen, and 
       for (const [w, h] of [[320, 568], [844, 390], [428, 746]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100); assert.ok(await fits('#playstable, #playstitle, #playsback, #playsgo'), `the answer at ${w} x ${h}`); }
       await page.locator('#playsplan > :last-child').scrollIntoViewIfNeeded(); assert.ok(await fits('#playsplan > :last-child'));
       assert.ok(await page.locator('#playstable .proring.end:visible').count() > 0, 'a safety shows where the balls stop');
+      await page.click('#watchstart'); await page.click('#watchnext'); assert.match(await page.innerText('#watchsay'), /^Shot 2 of \d+\s+Their reply: /);
+      for (const [w, h] of [[320, 568], [844, 390], [428, 746]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100); assert.ok(await fits('#playstable, #playstitle, #watchsay, #playswatch button, #playsback') && await page.evaluate(() => document.querySelector('.playsbody').clientHeight > 40), `watching at ${w} x ${h}`); }
     }
   } finally { await browser.close(); await srv.close(); }
 });

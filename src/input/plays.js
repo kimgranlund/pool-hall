@@ -25,7 +25,12 @@ export function bindPlays(view, plays, bed, on, { chat, can }) {
     const k = /** @type {HTMLElement} */ (e.target).closest('button')?.dataset.strategy;
     if (k) { plays.show(/** @type {import('../contracts').StrategyKey} */ (k)); draw(); }
   });
-  document.querySelector('#playsback')?.addEventListener('click', () => { if (plays.model()?.phase !== 'ready') { dlg.close(); return; } chat.stop(); plays.ask(); body.scrollTop = 0; draw(); });
+  // the plan played stroke by stroke on this screen's table
+  for (const [id, to] of /** @type {const} */ ([['watchstart', 0], ['watchback', -1], ['watchagain', 0], ['watchnext', 1]])) document.getElementById(id)?.addEventListener('click', () => {
+    const at = plays.model()?.watch?.step ?? 0; plays.watch(at + to); draw();
+    const b = /** @type {HTMLButtonElement} */ (document.getElementById(id)); if (id === 'watchstart' || b.disabled) document.getElementById('watchagain')?.focus();
+  });
+  document.querySelector('#playsback')?.addEventListener('click', () => { if (plays.model()?.watch) { plays.unwatch(); draw(); document.getElementById('watchstart')?.focus(); return; } if (plays.model()?.phase !== 'ready') { dlg.close(); return; } chat.stop(); plays.ask(); body.scrollTop = 0; draw(); });
   const box = /** @type {HTMLInputElement} */ (document.querySelector('#playschatbox')), section = /** @type {HTMLElement} */ (document.querySelector('#playschat'));
   void can.then(c => { section.hidden = !c; });
   document.querySelector('#playschatform')?.addEventListener('submit', e => {
@@ -39,5 +44,8 @@ export function bindPlays(view, plays, bed, on, { chat, can }) {
   for (const [id, act] of Object.entries({ photoshoot: on.shoot, photoplays: on.others, photoleave: on.leave })) document.getElementById(id)?.addEventListener('click', act);
   dlg.addEventListener('close', () => { chat.stop(); plays.ask(); });
   new ResizeObserver(draw).observe(/** @type {HTMLElement} */ (document.querySelector('#playsstage')));
-  return { draw, /** Down to the table: this screen and the layout check under it. */ close() { for (const d of [dlg, dlg.ownerDocument.querySelector('#layoutcheck')]) /** @type {HTMLDialogElement} */ (d).close(); }, open() { view.use(bed); if (!dlg.open) dlg.showModal(); body.scrollTop = 0; draw(); } };
+  return { draw,
+    /** A frame of the stroke being watched; what is heard, or null when nothing moved. @param {number} dt */
+    frame(dt) { if (!dlg.open) return null; const heard = plays.frame(dt), m = heard && plays.model(); if (m) view.watch(m); return heard; },
+    /** Down to the table: this screen and the layout check under it. */ close() { for (const d of [dlg, dlg.ownerDocument.querySelector('#layoutcheck')]) /** @type {HTMLDialogElement} */ (d).close(); }, open() { view.use(bed); if (!dlg.open) dlg.showModal(); body.scrollTop = 0; draw(); } };
 }

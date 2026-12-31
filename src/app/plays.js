@@ -1,11 +1,12 @@
 // The plays screen's session: what a confirmed layout leaves to ask, the play comparison as it runs (counted, and
 // stopped when the player asks), and each plan's first shot worked out for drawing. It never touches the match.
 
-import { aimQuery, centreBallSpeed } from '../physics/index.js';
+import { aimQuery } from '../physics/index.js';
 import { comparePlays } from './ai/compare.js';
 import { playOut } from './ai/evaluate.js';
 import { stateFor } from './ai/situation.js';
 import { whatIf } from './ai/whatif.js';
+import { createPlayWatch, placed, strokeSeen } from './playwatch.js';
 import { previewPaths } from './preview.js';
 
 /** @typedef {import('../contracts').CheckedLayout} CheckedLayout */
@@ -19,21 +20,19 @@ import { previewPaths } from './preview.js';
 /** @typedef {[number, number]} Spot */
 /** What the player has said so far; null where only they can say and have not. @typedef {{ game: 'eight' | 'nine' | null, group: 'solids' | 'stripes' | 'open' | null, inHand: boolean, fouls: [number, number], skill: SkillKey | null }} Answers */
 /**
- * A plan's first shot as drawn and said, struck exactly. first: the ball hit first, null when the aim is into a cushion;
- * full: how much of that ball is hit, 0 to 1, and side: which side of it, seen along the aim. launch: the cue ball's speed, m/s.
+ * A plan's first shot as drawn and said.
  * next: the player's shots after it in the same visit. ends: where the balls it moved stop, for a safety.
  * reply: the opponent's answer to it, off a cushion or not, when the plan has one.
- * @typedef {{ paths: import('../contracts').PreviewPaths, ghost: { x: number, y: number }, place: Spot | null, launch: number,
- *   first: number | null, full: number, side: 'left' | 'right',
+ * @typedef {import('./playwatch.js').StrokeSeen & {
  *   next: { ball: number | null, pocket: number | null, from: Spot, ghost: Spot, way: Spot[] }[], ends: { id: number, x: number, y: number }[],
  *   reply: { ball: number | null, pocket: number | null, cushion: boolean } | null }} ShownShot
  */
 /** A play the player asked about, simulated; shot: null when there is no such play. @typedef {{ key: string, result: import('../contracts').WhatIf, shot: ShownShot | null }} Tried */
 /** strokes: how many the search looked at first; tried: the what-ifs so far; shown: a strategy, or one of those by its key. @typedef {{ comparison: PlayComparison, strokes: number, shots: Partial<Record<StrategyKey, ShownShot>>, tried: readonly Tried[], shown: string }} Ready */
 /**
- * What the page draws. games: those this layout can be; needs: what is still to be said. now: the plan on show, null for one that is not on. played: strokes simulated so far.
+ * What the page draws. games: those this layout can be; needs: what is still to be said. now: the plan on show, null for one that is not on. watch: the stroke of it being played, null while nothing is. played: strokes simulated so far.
  * @typedef {{ layout: CheckedLayout, games: ('eight' | 'nine')[], answers: Answers, needs: ('game' | 'group' | 'skill')[], cueMissing: boolean,
- *   phase: 'asking' | 'working' | 'ready' | 'failed', played: number, ready: Ready | null, now: { plan: PlayPlan, shot: ShownShot } | null }} PlaysModel
+ *   phase: 'asking' | 'working' | 'ready' | 'failed', played: number, ready: Ready | null, now: { plan: PlayPlan, shot: ShownShot } | null, watch: import('./playwatch.js').WatchModel | null }} PlaysModel
  */
 
 /** Most of the player's shots drawn after the first. */
@@ -86,20 +85,14 @@ function shownPlan(r) {
 
 /** A plan's first shot and what follows it, struck exactly from the layout. @param {AiState} s @param {PlayPlan} plan @returns {ShownShot} */
 export function shownShot(s, plan) {
-  const { params, table } = s, at = (/** @type {import('../contracts').BallState[]} */ balls, /** @type {Spot | null} */ to) => to ? balls.map(b => b.id === 0 ? { ...b, x: to[0], y: to[1], on: true, pocket: null } : b) : balls;
-  const t = plan.stroke, start = at(s.balls, t.place), aim = aimQuery(params, start, t.phi), paths = previewPaths(params, table, start, t, 'full');
-  // spin bends the cue ball off the aim line, so between two close balls the one really hit first is the one that counts
-  const hit = aim.hit == null ? undefined : start.find(b => b.id === (paths.objId ?? aim.hit));
-  // how far the ball's centre lies to the right of the aim line, in ball widths: none is a full hit, one a miss
-  const off = hit ? ((hit.x - aim.ghost.x)*Math.sin(t.phi) - (hit.y - aim.ghost.y)*Math.cos(t.phi))/(2*params.R) : 0;
+  const { params, table } = s, t = plan.stroke, start = placed(s.balls, t.place);
   /** @type {ShownShot} */ const shot = {
-    paths, ghost: aim.ghost, place: t.place, launch: centreBallSpeed(params, t.V),
-    first: hit?.id ?? null, full: Math.max(0, 1 - Math.abs(off)), side: off > 0 ? 'left' : 'right', next: [], reply: null,
+    ...strokeSeen(s, start, t), next: [], reply: null,
     ends: t.pocket != null ? [] : plan.rest.filter(b => { const was = start.find(o => o.id === b.id); return !was || Math.hypot(was.x - b.x, was.y - b.y) > params.R; }),
   };
   let now = s;
   for (const [i, { stroke: k, seat }] of plan.line.entries()) {
-    const balls = at(now.balls, k.place), a = aimQuery(params, balls, k.phi);
+    const balls = placed(now.balls, k.place), a = aimQuery(params, balls, k.phi);
     if (seat === 1) { shot.reply = { ball: k.ball, pocket: k.pocket, cushion: a.hit == null }; break; }
     if (i > 0 && shot.next.length < NEXT) {
       const cue = balls.find(b => b.id === 0), way = previewPaths(params, table, balls, k, 'full').obj;
@@ -134,7 +127,8 @@ export function createPlays({ runner, size, changed = () => {}, step = () => {},
     // three fouls in a row lose the rack in 9-ball alone, so 8-ball is not asked
     return { game: a.game, group: a.game === 'eight' && a.group !== 'open' ? a.group : null, inHand: a.inHand, fouls: a.game === 'nine' ? a.fouls : [0, 0], skill: a.skill, opponent: null };
   };
-  const stop = () => { if (run) { run.stop(); run = null; stopped(); } };
+  const watch = createPlayWatch();
+  const stop = () => { watch.stop(); if (run) { run.stop(); run = null; stopped(); } };
 
   return {
     /** A layout to advise on. The answers already given stay. @param {CheckedLayout} l */
@@ -183,14 +177,19 @@ export function createPlays({ runner, size, changed = () => {}, step = () => {},
       return { layout, comparison: r.comparison, launch: Object.fromEntries(Object.entries(r.shots).map(([k, s]) => [k, s.launch])), tried: r.tried.map(t => ({ key: t.key, result: t.result, launch: t.shot?.launch ?? null })), pocket };
     },
     /** Look at another strategy, or a what-if by its key. @param {string} k */
-    show(k) { if (ready) ready = { ...ready, shown: k }; },
+    show(k) { watch.stop(); if (ready) ready = { ...ready, shown: k }; },
     /** The plan shown, with the table it was worked out on, to play it; null while there is none. @returns {{ s: AiState, plan: PlayPlan } | null} */
     chosen() {
       const r = phase === 'ready' ? ready : null, on = r && shownPlan(r);
       return layout && r && on ? { s: stateFor(layout, r.comparison.situation), plan: on.plan } : null;
     },
+    /** Play stroke `i` of the plan shown on the plays screen's own table, from its start. @param {number} i */
+    watch(i) { const p = this.chosen(); if (p) watch.play(p.s, p.plan, i); },
+    unwatch: watch.stop,
+    /** Move the stroke being watched on; what is heard, or null when nothing moved. @param {number} dt */
+    frame: dt => watch.frame(dt),
     /** @returns {PlaysModel | null} */
-    model: () => layout && { layout, games: games(), answers: applied(), needs: needs(), cueMissing: cueMissing(), phase, played, ready: phase === 'ready' ? ready : null, now: phase === 'ready' && ready ? shownPlan(ready) : null },
+    model: () => layout && { layout, games: games(), answers: applied(), needs: needs(), cueMissing: cueMissing(), phase, played, ready: phase === 'ready' ? ready : null, now: phase === 'ready' && ready ? shownPlan(ready) : null, watch: watch.model() },
   };
 }
 /** @typedef {ReturnType<typeof createPlays>} Plays */
