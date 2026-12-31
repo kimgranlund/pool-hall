@@ -137,11 +137,29 @@
     top: calc(50% - cos(var(--at) * 45deg) * 91px - var(--control-h)/2);
   }
 
-  /* On clear glass the host draws the pane, and each icon keeps a soft dark spot, so it reads over a white ball. */
+  /* On clear glass the host draws the pane, and each item is a bead of smoked glass, dark enough to read over a white ball.
+     An item in use lights up from within: a flat fill would look like a sticker on the glass. */
   :where([data-glass]) .ui-toolbar:where([data-layout=ring]) { background: none; border-color: transparent; }
-  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item:where(:not([aria-pressed=true],[aria-expanded=true],:focus-visible,:active)) {
-    background: radial-gradient(closest-side,var(--glass-spot) 45%,transparent);
+  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item {
+    background: none;
+    color: var(--ivory);
+    isolation: isolate;
   }
+  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item::before {
+    content: "";
+    position: absolute;
+    inset: var(--seg-pad);
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--glass-spot);
+    box-shadow: var(--shadow-bead);
+  }
+  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item:where([aria-pressed=true],[aria-expanded=true],:active)::before {
+    background: linear-gradient(var(--glass-lit),var(--glass-lit)),var(--glass-spot);
+    outline: 1.5px solid var(--ivory);
+    outline-offset: -1.5px;
+  }
+  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item:where(:focus-visible)::before { outline: 3px solid var(--focus); }
 
   /* A detached pair has its own visible surface on narrow phones. */
   @media (max-width: 389px) {

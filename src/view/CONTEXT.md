@@ -88,7 +88,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   kept up by a `MutationObserver`, so a new part of the table needs nothing here. It exists only while the ring is open, when
   the balls lie still: do not put a lens over moving balls, as the filter would run again every frame. Its lengths are in parts
   of a square box, as WebKit draws nothing for pixels and engines differ on other boxes. Reduced transparency and forced colours keep the solid ring.
-  Not yet seen on a real iPhone.
+  Parts on the glass are smoked glass (`--glass-spot` with `--shadow-bead`), never a flat fill or an accent outline (Kim, 2026-12-31).
+  The accent is only for the speed being loaded.
 - Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
 - The ring's middle (`ringmiddle.js`) changes its words every frame while an arrow is held. Write a changing text into its text node (`data`),
   not `textContent`: replacing the node set the stylesheet's `:has()` rules off, 6 ms of style a frame at a 4x slowdown.

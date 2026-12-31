@@ -40,7 +40,8 @@ scenes.set('focus', { id:'focus', label:'Table focus', target:'#table',
 
 const tokenScenes = {
   '--glow-accent':'aim-called', '--keyline':'aim-called', '--shadow-knob':'spin-angle-jump',
-  '--shadow-sheet':'result', '--shadow-pod':'aim-fine'
+  '--shadow-sheet':'result', '--shadow-pod':'aim-fine',
+  '--shadow-bead':'play-ring', '--shadow-ball':'play-ring'
 };
 
 const chartTargets = {

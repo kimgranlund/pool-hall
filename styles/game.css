@@ -1082,7 +1082,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #shotring :is(button,#ringface){pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .game[data-bleed][data-ring] .toolbar :is(#spinbtn,.nudge){display:none}   /* the ring has them */
 /* The middle (src/view/ringmiddle.js writes data-show): the words, the gauge, or the ball the aim hits. */
-#pullbtn{display:none;flex-direction:column;gap:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--button-rest:var(--glass-spot);border-color:var(--accent)}
+#pullbtn{display:none;flex-direction:column;gap:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--button-rest:var(--glass-spot);border-color:transparent;box-shadow:var(--shadow-bead)}
 .game[data-bleed][data-ring][data-controls=shown]:not([data-mid=spin]) #pullbtn:not([hidden]),.game[data-bleed] #pullbtn[data-at=ring]:not([hidden]){display:inline-flex;position:fixed;z-index:4;
  left:var(--ring-x);top:var(--ring-y);translate:-50% -50%;width:134px;height:134px;padding:0;border-radius:50%;contain:strict}   /* its words change as the aim turns: the page round it keeps its layout */
 #pullbtn .label{width:4.5em;font-variant-numeric:tabular-nums}
@@ -1090,18 +1090,18 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #pullbtn :is(.gauge,.ballhit){display:none}
 #pullbtn .note{font-size:var(--text-s);line-height:var(--caption-line);white-space:nowrap}
 #pullbtn .note:empty{display:none}
-#pullbtn:is([data-show=load],[data-show=speed]) .gauge{display:block;position:absolute;inset:-1px;fill:none;stroke-width:10;stroke-linecap:round}
+#pullbtn:is([data-show=load],[data-show=speed]) .gauge{display:block;position:absolute;inset:-1px;fill:none;stroke-width:6;stroke-linecap:round}
 #pullbtn:is([data-show=load],[data-show=speed]) .label{font:700 var(--text-l)/1 var(--font-display);font-stretch:88%}
-.gauge circle{stroke:var(--edge);transform:rotate(135deg);transform-origin:center}
+.gauge circle{stroke:var(--glass-lit);transform:rotate(135deg);transform-origin:center}
 .gauge .load{stroke:var(--accent)}
 .gauge .load[stroke-dasharray^="0.0 "]{display:none}
 /* the object ball as the cue ball comes at it: the dashed circle is where the cue ball arrives */
 #pullbtn[data-show=aim] .ballhit:not([hidden]){display:block;position:relative;width:28px;height:28px;margin-block:2px}
 .ballhit i,.ballhit::after{position:absolute;inset:0;border-radius:50%}
-.ballhit i{background:var(--dot)}
+.ballhit i{background:var(--dot);box-shadow:var(--shadow-ball)}
 .ballhit i[data-stripe]{background:linear-gradient(var(--iv) 24%,var(--dot) 24% 76%,var(--iv) 76%)}
 .ballhit::after{content:"";border:1.5px dashed var(--ivory)}
-#ringface{display:none;position:absolute;inset:55px;background:var(--cueball-dots),var(--cueball-face)}
+#ringface{display:none;position:absolute;inset:55px;background:var(--cueball-dots),var(--cueball-face);box-shadow:0 0 0 5px var(--glass-spot),var(--shadow-pod)}
 .game[data-mid=spin] #ringface{display:block}
 #ringface>*{position:absolute}
 #ringdot{width:20px;height:20px;margin:-10px}
@@ -1109,6 +1109,8 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 /* the power steps, for a hand that cannot drag, come with the speed sign */
 .game[data-bleed][data-ring][data-controls=shown] #stroke-actions{display:none}
 .game[data-bleed][data-ring][data-mid=speed][data-controls=shown] #stroke-actions{inset:calc(var(--ring-y) + 122px) auto auto clamp(139px,var(--ring-x),100vw - 139px);translate:-50% 0;display:flex;justify-content:center;width:max-content;margin:0;border-radius:var(--radius-pill)}
+/* under the glass ring the steps are smoked glass too, over a plain blur: the lens is for the ring */
+.game[data-glass] #stroke-actions{--button-rest:var(--glass-lit);background:var(--glass-spot);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);box-shadow:var(--shadow-bead),var(--shadow-pod)}
 .game[data-bleed][data-ring=above][data-mid=speed][data-controls=shown] #stroke-actions{top:calc(var(--ring-y) - 180px)}
 /* The ring's glass (src/view/ringglass.js): a copy of the table, bent by an SVG filter, under a tint and the lit edge. The filter's
    element keeps square corners, as WebKit asks, and the pane round it cuts the circle. */
@@ -1116,7 +1118,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .game[data-bleed][data-ring] .ringglass{display:block;position:fixed;z-index:2;left:calc(var(--ring-x) - 118px);top:calc(var(--ring-y) - 118px);width:236px;height:236px;border-radius:50%;overflow:hidden;box-shadow:var(--shadow-pod);pointer-events:none;opacity:0;transform:scale(.92);transition:opacity .16s,transform .16s}
 .game[data-bleed][data-ring][data-glass] .ringglass{opacity:1;transform:none}
 .ringglass>svg{position:absolute}
-.ringglass>.bent{position:absolute;inset:0;overflow:hidden;filter:url(#ringlens)}
+.ringglass>.bent{position:absolute;inset:0;overflow:hidden;filter:url(#ringlens) saturate(1.2)}
 .ringglass>.bent>div{position:absolute}
 .ringglass .bent *{will-change:auto!important}   /* the filter draws the copy as one picture: layers inside it only cost */
 .ringglass>.shine{position:absolute;inset:0;background:var(--glass-lens) 0/100% 100%}

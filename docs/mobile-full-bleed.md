@@ -356,7 +356,8 @@ speed is a mark on the gauge, its tip a ring on the cue ball, its end a ring on 
 **Clear glass.** A lens, not a blur: an SVG displacement map worked out from the shape of the edge (Snell's law), red, green and blue
 bent slightly apart, the rim lit from the table's key light. Safari ignores an SVG filter in `backdrop-filter` (WebKit bug 245510),
 so the filter runs on a copy of the table inside the pane. Glass shows only while the balls are still. Text panels (menu, chat, film,
-Plans) are darker and only blurred. Without `filter` support, with reduced transparency or with forced colours, a pane is solid.
+Plans) are darker and only blurred. What lies on the glass is glass too (Kim, 31 Dec: "how we use flat colors on it clashes a bit"): buttons and the
+middle are smoked beads with a lit edge, one in use lights up from within, and yellow is left to the speed being loaded. Without `filter` support, with reduced transparency or with forced colours, a pane is solid.
 
 **Their words**
 
