@@ -167,6 +167,8 @@ test('full bleed: on by default on a phone; the Settings choice turns it off, an
 // Check the painted layout in one frame, including the panel border in the inset.
 async function checkPhoneLayout(page, selectors, panelContent) {
   if (panelContent) await page.waitForFunction(() => getComputedStyle(document.querySelector('.right')).opacity === '1', null, { timeout: 2000 });
+  // measure where things come to rest: on a loaded machine a fade can outlast any fixed wait
+  await page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame); await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))); });
   const rects = await page.evaluate(names => Object.fromEntries(names.map(name => {
     const el = document.querySelector(name);
     return [name, el?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().toJSON()];
@@ -617,8 +619,7 @@ test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap l
         if (open === 'ring') { await phone.page.keyboard.press('h'); await phone.page.waitForTimeout(250); }
       }
       // Place cue ball clears the table for the next tap, and leaves its own Cancel
-      await phone.page.tap('#placecue'); await phone.page.waitForTimeout(250);
-      assert.equal(await phone.page.locator('#gamebar').isVisible(), false);
+      await phone.page.tap('#placecue'); await phone.page.waitForSelector('#gamebar', { state: 'hidden', timeout: 2000 });
       assert.equal(await phone.page.textContent('#placecue'), 'Cancel placement'); assert.ok(await phone.page.locator('#placecue').isVisible());
       assert.deepEqual(phone.errors, []);
       await phone.ctx.close();
