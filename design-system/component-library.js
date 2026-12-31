@@ -127,6 +127,12 @@ export const components = [
     ['Nudge left / right', '#nudgel', 'toolbar aim-fine', '.nudge'],
     ['Ask a pro', '#askbtn', 'toolbar play-more play-running'],
     ['The pro\'s plays', '#proplays [aria-pressed=true]', 'play-pro', '#proplays'],
+    ['Coach', '#coachbtn', 'coach'],
+    ['Coach, top corner', '#coachtop', 'play-menu', '#coachtop', true],
+    ['Coach from the Menu', '[data-menu=coach]', 'play-menu', '[data-menu=coach]', true],
+    ['Coach’s chat', '#agent', 'coach'],
+    ['Pictures to send', '#agentpics', 'coach', '#agentform', true],
+    ['Ask the coach', '#agentbox', 'coach', '#agentform'],
     ['Read a table photo', '#photobtn', 'photo-send', '#photobtn', true],
     ['Keys', '#keysbtn', 'play-more play-keys'],
     ['Key legend', '#legend', 'play-keys'],
@@ -274,7 +280,7 @@ export const componentIndex = {
   Button: [
     'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
-    'Controls button', 'Menu button', 'New game from the Menu', 'Table of the day from the Menu', 'Practice from the Menu', 'Table photo from the Menu', 'Record from the Menu', 'Settings from the Menu', 'Copy shot link from Replay', 'Practice alone', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Watch shot by shot', 'Watch the shot before', 'Watch it again', 'Watch another shot', 'Keys', 'Speed', 'Copy shot link',
+    'Controls button', 'Menu button', 'New game from the Menu', 'Table of the day from the Menu', 'Practice from the Menu', 'Table photo from the Menu', 'Record from the Menu', 'Settings from the Menu', 'Copy shot link from Replay', 'Practice alone', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Coach', 'Coach, top corner', 'Coach from the Menu', 'Pictures to send', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Watch shot by shot', 'Watch the shot before', 'Watch it again', 'Watch another shot', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Pull to shoot', 'Shot ring', 'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
@@ -287,10 +293,10 @@ export const componentIndex = {
   Card: ['Welcome card', 'Choice card', 'Result card'],
   Checkbox: switches,
   Dial: ['Angle dial'],
-  Dialog: ['Menu', 'Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Photo dialog', 'Choice card', 'Result card'],
+  Dialog: ['Menu', 'Coach’s chat', 'Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Photo dialog', 'Choice card', 'Result card'],
   Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
-  Input: ['Selected link', 'Game log', 'Your question', 'Table question'],
+  Input: ['Selected link', 'Game log', 'Your question', 'Table question', 'Ask the coach'],
   Keycap: ['Lesson keys', 'Key legend'],
   Link: ['How to play'],
   List: ['Key list', 'Touch help', 'Photo steps', 'Comparison steps'],
@@ -336,6 +342,8 @@ note(['Plays table','Plays message','Which game','Your balls','Your level','Cue 
   'Ask only what the table cannot show. The main button compares, stops, then plays the shot shown on the photo’s table, where the bar shoots, sets the shot up again or goes back. The answer takes too long to show here: open the game with #photo to see it.');
 note(['Watch shot by shot','Watch the shot before','Watch it again','Watch another shot'],
   'Play the plan on its own table, one shot at a time, from Previous, Again and Next shot. Show the aim before the cue ball leaves. Back to the plan ends it.');
+note(['Coach','Coach, top corner','Coach from the Menu','Coach’s chat','Pictures to send','Ask the coach'],
+  'Show the coach only where the page can ask Claude. Opening it never touches the match. Put a photo first where there is a camera. A reply’s buttons press controls the page already has, and only the last reply’s can be pressed.');
 note(['Questions to start with','Your question','Ask or stop'],
   'Show the chat only where the page can ask Claude. List the figures an answer rests on under it, with what each one counts. An answer that does not pass the check is never shown.');
 note(['Photo page table','Leave the photo','Likely balls','Photo page panel','Enlarge the photo','Camera photo','Saved photo'],

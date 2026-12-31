@@ -17,10 +17,11 @@ import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
-import { bindInput, bindLayout, bindPhotoPage, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
+import { bindAgent, canDo, bindInput, bindLayout, bindPhotoPage, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
 import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
+import { agentLine, createAgentChat, tableWords } from './app/agent.js';
 import { createPlays } from './app/plays.js';
 import { createSteps, scores } from './app/photosteps.js';
 import { createPhotoFlow } from './app/photoflow.js';
@@ -116,7 +117,7 @@ const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), sea
 /** Strokes the comparison looks at first. */ let looked = 0;
 const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => { playsPage.draw(); photoPage.draw(); },
   step(k, strokes) { if (k === 'shots') { steps.start('shots'); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
-  answered: r => steps.done({ check: 'Checked', shots: `${r.strokes} tried`, playouts: scores.playouts(r.comparison), best: scores.best(r.comparison) }),
+  answered: r => { if (carried) { const q = carried; carried = ''; setTimeout(() => void playChat.say(q)); } return steps.done({ check: 'Checked', shots: `${r.strokes} tried`, playouts: scores.playouts(r.comparison), best: scores.best(r.comparison) }); },
   stopped: () => steps.back('shots') });
 // the chat about them, on the viewer's own Claude account; hidden where the page cannot ask Claude
 const talk = claudeTalk(/** @type {any} */ (window).claude);
@@ -164,6 +165,17 @@ function openPhoto(...opened) {
 // Ask a pro: the same search, on the same workers, for a seat a person plays
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });
 
+// The coach: a chat about the match, pool and the player's pictures, on the viewer's own Claude account. The match stays as it is under it
+const line = agentLine(/** @type {any} */ (window).claude);
+const coach = createAgentChat({ line, changed: () => coachPanel.draw(), free: p => URL.revokeObjectURL(p.url), can: a => canDo(a, c.model().mode === 'run'),
+  table: () => { const m = c.model(); return tableWords(m, { game: GAMES[m.match.game], opponent: ai.level(), pocket: i => view.pocketName(m.table, i) }); },
+  pro: async signal => view.proWords(await advisor.plays(signal), c.model().table) });
+/** What the player asked about a picture, asked again of its plays once they are worked out. */ let carried = '';
+const coachPanel = bindAgent(coach, view.agent, { line, show: role => advisor.show(role),
+  read(file, question) { document.getElementById('photobtn')?.click(); carried = question; void reading.choose(/** @type {File} */ (file)); } });
+
+document.getElementById('photobtn')?.addEventListener('click', () => { carried = ''; });   // a photo opened without the chat asks nothing
+
 /** A day opened from a link (#day-2026-12-27), waiting for the balls to stop. @type {string | null} */ let linkedDay = null;
 /** Why a day link did not open, said once the table is drawn. */ let refusal = '';
 function openDay() {
@@ -189,7 +201,7 @@ const frame = (/** @type {number} */ dt) => {
   const model = shown ?? { ...c.model(), preview: preview.paths(), advice: advisor.state() };
   view.render(model, GAMES[c.model().match.game], replay.example()?.power ?? c.power());
   if (refusal && model.mode !== 'run') { view.status(refusal); refusal = ''; }   // after the referee's message, which it replaces
-  updateControls(model);
+  updateControls(model); coachPanel.rolls(model.mode === 'run');
   audio.play((shown ?? c.model()).sounds, view.rotated());
 };
 

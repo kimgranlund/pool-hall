@@ -133,4 +133,7 @@ test('ask a pro: another play can be shown, is a play of its own with a counted 
   a.show('safe'); assert.equal(a.state().advice, plays[1]); assert.equal(a.state().plays, plays);
   a.show('pot'); assert.equal(a.state().advice, plays[1], 'a play not offered changes nothing');
   a.ask(); assert.equal(a.state().phase, 'idle'); a.ask(); assert.equal(a.state().advice, plays[1]);
+  // the coach's chat: the same answer, shown again when hidden, and refused once the table has changed
+  a.ask(); assert.equal(await a.plays(new AbortController().signal).then(r => r.plays), plays); a.ask(); assert.ok(a.show('best')); assert.equal(a.state().phase, 'ready');
+  c.newGame('nine'); assert.equal(a.show('best'), false);
 });

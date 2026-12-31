@@ -17,6 +17,7 @@ import { createPhotoPageView } from './photopage.js';
 import { createPlaysView } from './plays.js';
 import { createPracticeView } from './practice.js';
 import { createStepsView } from './steps.js';
+import { createAgentView } from './agent.js';
 
 /** @typedef {import('../app/controller.js').Model} Model */
 /** @typedef {import('../contracts').GameDef} GameDef */
@@ -392,6 +393,7 @@ export function createView(els) {
     /** Whether this screen fits the full-bleed layout and may use it; the match also needs player mode. */
     canBleed,
     /** The phone's photo page, in place of both. */
+    agent: createAgentView(),
     photoPage: createPhotoPageView(() => opts),
     /** The steps from a photo to those plays: while it is read, while they are compared, and under the answer. */
     steps: createStepsView(['#photosteps', '#playssteps', '#playshow ol', '#pagehow ol'].map(s => /** @type {HTMLElement} */ (document.querySelector(s)))),
@@ -453,6 +455,10 @@ export function createView(els) {
     /** @param {string} m */ setMetal(m) { opts.metal = m; root.dataset.metal = m; if (sample) sample.dataset.metal = m; },
     /** Allow the full-bleed phone layout; the next render enters it when the screen fits. @param {boolean} on */
     setBleed(on) { bleedFlag = on; },
+    /** A pocket's name as the table lies on screen. @param {import('../contracts').Table} table @param {number} i */
+    pocketName: (table, i) => pocketText(table.pockets[i].name),
+    /** The pro's plays, each in the words shown on the table. @param {Extract<NonNullable<Model['advice']>, { phase: 'ready' }>} s @param {import('../contracts').Table} table */
+    proWords: (s, table) => s.plays.map(p => ({ role: p.role, words: pocketText(adviceText({ ...s, advice: p }, table)) })),
     /** Whether the full-bleed layout is allowed (it applies only when the screen fits too). */
     bleedAllowed() { return bleedFlag; },
     /** Re-measure the centre column; the next render rebuilds when the fitted size moved by more than 2 px. */

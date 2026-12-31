@@ -25,6 +25,7 @@ export { bindPlays } from './plays.js';
 export { bindPhotoPage } from './photopage.js';
 export { bindPhotoSend } from './photosend.js';
 export { openPicture } from './photopicture.js';
+export { bindAgent, canDo } from './agent.js';
 
 /** @typedef {import('../app/controller.js').Controller} Controller */
 /** @typedef {import('../view/index.js').View} InputView */

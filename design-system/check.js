@@ -1248,9 +1248,9 @@ function rackCheck() {
 async function iconCheck(page, states) {
   rackCheck();
   assert.deepEqual(capOverruns({stroke:2,lines:[[[0,0],[5,5]]],dots:[[4,5,1.5]]}),[[5,5]]);
-  assert.equal(library.length,68);
-  assert.equal(new Set(library.map(i=>i.id)).size,68);
-  assert.equal(Object.keys(icons).length,41);
+  assert.equal(library.length,69);
+  assert.equal(new Set(library.map(i=>i.id)).size,69);
+  assert.equal(Object.keys(icons).length,42);
   for (const {id,state,spec} of library) {
     assert.equal(!!state,!!icons[id],id);
     assert.deepEqual(capOverruns(spec),[],id);
@@ -1267,8 +1267,8 @@ async function iconCheck(page, states) {
     assert.deepEqual(results,library.map(({id,spec})=>[id,spec.size,spec.size,names,true]));
   }
   await page.click('[data-grid=true]');
-  assert.equal(await buttons.locator('.unit-grid:visible').count(),68);
-  assert.equal(await buttons.locator('.keyline:visible').count(),68);
+  assert.equal(await buttons.locator('.unit-grid:visible').count(),69);
+  assert.equal(await buttons.locator('.keyline:visible').count(),69);
   await buttons.first().click();
   await page.check('#icon-points');
   const proof = await page.evaluate(async states=>{
@@ -1307,7 +1307,7 @@ async function iconCheck(page, states) {
     }
     return [sprite.querySelectorAll('symbol').length,errors];
   },states);
-  assert.deepEqual(proof,[68,[]]);
+  assert.deepEqual(proof,[69,[]]);
   await page.uncheck('#icon-keyline');
   await page.uncheck('#icon-lines');
   assert.equal(await page.locator('#icon-art svg :is(.unit-grid,.keyline,.axis):visible').count(),0);
