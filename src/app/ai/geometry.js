@@ -51,6 +51,23 @@ export function makeChance(cut, d, e, kind) {
   return Math.exp(-0.115*D)*(kind === 'bank' ? 0.55 : 1);
 }
 
+/** How far (fractions of R) the spot behind a ball may lie inside a cushion and the pot still be played along the cushion. */
+const RAIL_GIVE = 0.2;
+/**
+ * The way to send a ball at rest on a cushion. A pocket's aim point lies off the cushion's line, so the spot straight
+ * behind such a ball is a little inside the cushion, where no cue ball can be. The cue ball goes as near that spot as the
+ * cushion lets it, and the ball leaves along the line between them, by the cushion into the pocket. A spot further in
+ * than `RAIL_GIVE` is left as it is: that pot is not there. @param {Params} P @param {{ x: number, y: number }} o @param {number} ux @param {number} uy @returns {[number, number]}
+ */
+export function alongRail(P, o, ux, uy) {
+  const { R, L, W } = P, hold = (/** @type {number} */ v, /** @type {number} */ hi) => Math.min(hi - R, Math.max(R, v));
+  const gx = o.x - 2*R*ux, gy = o.y - 2*R*uy, hx = hold(gx, L), hy = hold(gy, W);
+  if ((hx === gx && hy === gy) || Math.hypot(hx - gx, hy - gy) > RAIL_GIVE*R) return [ux, uy];
+  // held to the cushion on one axis, a ball's width away: the other axis follows
+  if (hx === gx) { const y = (o.y - hy)/(2*R); return [Math.sign(ux)*Math.sqrt(1 - y*y), y]; }
+  const x = (o.x - hx)/(2*R); return [x, Math.sign(uy)*Math.sqrt(1 - x*x)];
+}
+
 /**
  * Every direct pot and one-rail bank of ball `obj` from the cue ball at (cx, cy).
  * @param {Params} P @param {Table} table @param {readonly BallState[]} balls @param {number} cx @param {number} cy @param {BallState} obj
@@ -79,9 +96,9 @@ export function potLines(P, table, balls, cx, cy, obj, opt = {}) {
     }
     for (const [ax, ay, bx, by, kind] of routes) {
       const ux0 = ax - obj.x, uy0 = ay - obj.y, ul = Math.hypot(ux0, uy0); if (ul < 1e-6) continue;
-      const ux = ux0/ul, uy = uy0/ul;
+      const [ux, uy] = kind === 'direct' ? alongRail(P, obj, ux0/ul, uy0/ul) : [ux0/ul, uy0/ul];
       const gx = obj.x - 2*R*ux, gy = obj.y - 2*R*uy;
-      if (gx < R || gx > L - R || gy < R || gy > W - R) continue;
+      if (gx < R - 1e-9 || gx > L - R + 1e-9 || gy < R - 1e-9 || gy > W - R + 1e-9) continue;
       const vx = gx - cx, vy = gy - cy, d = Math.hypot(vx, vy); if (d < 1e-6) continue;
       const cut = Math.acos(Math.max(-1, Math.min(1, (vx*ux + vy*uy)/d)));
       if (cut > 1.35) continue;

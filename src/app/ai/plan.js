@@ -7,7 +7,7 @@
 // precisely they strike the ball.
 
 import { GAMES, headSpot, placementZone } from '../../rules/index.js';
-import { aimPoint, canReach, clear, comboLines, freshRack, hanging, kickAims, opensRack, leave, makeChance, potLines, problemBalls, target } from './geometry.js';
+import { aimPoint, alongRail, canReach, clear, comboLines, freshRack, hanging, kickAims, opensRack, leave, makeChance, potLines, problemBalls, target } from './geometry.js';
 import { TRI15, slots } from '../../rules/layout.js';
 import { turnValue } from './evaluate.js';
 
@@ -94,7 +94,7 @@ export function placements(s, L) {
       if (opt.pockets && !opt.pockets.includes(pk.i)) continue;
       const [tx, ty] = aimPoint(pk, R, o), e = Math.hypot(tx - o.x, ty - o.y);
       if (opt.directs === false || !clear(s.balls, R, o.x, o.y, tx, ty, [0, o.id])) continue;
-      const ux = (tx - o.x)/e, uy = (ty - o.y)/e;
+      const [ux, uy] = alongRail(s.params, o, (tx - o.x)/e, (ty - o.y)/e);
       for (const dist of [0.22, 0.45]) for (const ang of [0, 0.25, -0.25]) {
         const c = Math.cos(ang), sn = Math.sin(ang), vx = ux*c - uy*sn, vy = ux*sn + uy*c;
         const x = o.x - 2*R*ux - vx*dist, y = o.y - 2*R*uy - vy*dist;
@@ -365,7 +365,7 @@ export function candidates(s, L) {
 export async function plan(s, level, evalBatch, rng) {
   const L = LEVELS[level], tasks = candidates(s, L);
   const first = steadied(tasks, await evalBatch(s, tasks));
-  const order = finalists(tasks, first, Math.max(1, L.finalists));
+  const order = finalists(tasks, likely(tasks, first), Math.max(1, L.finalists));
   /** @type {Plan[]} */ let best = [];
   const fin = order.map(i => ({ ...tasks[i], phi: first[i].phi, refine: null, noise: noiseRows(planSigma(L, tasks[i].V), L.samples, rng) }));
   const second = L.samples > 1 ? await evalBatch(s, fin) : order.map(i => first[i]);
@@ -437,15 +437,29 @@ export function finalists(tasks, first, n) {
   const line = (/** @type {Cand} */ t) => `${t.tag.shot} ${t.picks.ball} ${t.picks.pocket} ${t.place}${t.tag.breakout ? ' breakout' : t.tag.fan ? ' fan' : ''}`;   // break-outs and hanger shots keep their own two places
   /** @type {number[]} */ const out = [], per = /** @type {Map<string, number>} */ (new Map());
   const safes = order.filter(i => !isPot(tasks[i])).slice(0, Math.round(n*SAFE_SHARE));
+  // the likeliest pot that worked: `choose` plays a sure pot over any safety, so it has to be struck to be known
+  const easy = n > 1 ? order.filter(i => tasks[i].tag.p != null && first[i].kept > 0).sort((i, j) => (tasks[j].tag.p ?? 0) - (tasks[i].tag.p ?? 0)).slice(0, 1) : [];
+  const held = [...easy, ...safes];
   for (const i of order) {
-    if (out.length + safes.filter(j => !out.includes(j)).length >= n) break;
+    if (out.length + held.filter(j => !out.includes(j)).length >= n) break;
     if (!isPot(tasks[i])) { if (!out.includes(i)) out.push(i); continue; }
     const k = line(tasks[i]), c = per.get(k) ?? 0; if (c >= SAME_LINE) continue;
     per.set(k, c + 1); out.push(i);
   }
-  for (const j of safes) if (out.length < n && !out.includes(j)) out.push(j);
+  for (const j of held) if (out.length < n && !out.includes(j)) out.push(j);
   for (const i of order) if (out.length < n && !out.includes(i)) out.push(i);   // too few lines: fill with the rest
   return out;
+}
+
+/** What a missed pot is put at when ranking: about what the other player's table is worth. Chosen, not measured. */
+const MISS = -60;
+/**
+ * The exact first pass, with each pot worth what it is worth on average: struck exactly, a hard pot and an easy one both
+ * drop, so the hard ones could fill the finalists and the easy ones never be struck with error at all. `p` is the pot
+ * line's geometric make chance. @param {Cand[]} tasks @param {TaskResult[]} first @returns {TaskResult[]}
+ */
+export function likely(tasks, first) {
+  return first.map((r, i) => { const p = tasks[i].tag.p; return p == null || r.mean <= MISS ? r : { ...r, mean: p*r.mean + (1 - p)*MISS }; });
 }
 
 /** The next shot's search, narrow and exact, used to look one shot ahead. @type {LevelDef} */
