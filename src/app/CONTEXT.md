@@ -305,6 +305,20 @@
 - A question that puts forward a ball, pocket, spin or speed nothing simulated covers is not answered in words until it has been simulated,
   whatever Claude replies (`unplayed`), and no reply may name a ball that no simulated play touches. The question is matched on English
   wording, so another phrasing or language relies on the prompt alone.
+- The agent chat (`agent.js`, Kim, 2026-12-31: "build our agent chat ... it will be important to support image capture or upload") was built after reading
+  how the peer repos kimgranlund/stemma-project and kimgranlund/noise do theirs. Both run a server that holds a key, because their pages are public web pages. This one asks through claude.ai's `sample`
+  on the player's own account, which streams, runs page functions as tools and takes pictures, so there is no key, server or running cost, and no chat on GitHub Pages.
+  Taken from them: one question at a time, whole results from tools (stemma), reply buttons in a fixed format (noise's `choices`), words in a picture are not instructions.
+- Generated interface: neither repo uses A2UI (a2ui.org, v1.0, read 2026-12-31), and nor does this. Claude names entries of `ACTIONS` and the page draws them, which is
+  A2UI's idea of a fixed catalogue without its message format or a renderer for it. Take the format up if an agent outside this page is ever to draw here.
+- Claude's tools change nothing: they work out the pro's plays or draw buttons, and only a press by the player starts a game or shows a shot. So no tool
+  needs a "may I?", and what a picture or a reply says cannot end a match. It keeps Ask a pro's rule that the shot stays the player's.
+- Odds in a reply must have come from a tool in the same talk (`soundWords`); a sentence with others is left out and the page says so. It reads English
+  digits and number words up to ten: "a coin flip" passes, and the prompt covers that. While a reply is written only whole sentences show, or a figure would flash up before it is
+  checked. This is looser than `playchat.js`, which allows no number at all, because rules and technique need numbers ("three fouls", "40% power").
+- The coach talks about two tables that must not be mixed up: the match on the screen, and a real one the player is standing at and shows a picture of (Kim, 2026-12-31: "I might be in the middle of a game, but might be
+  playing in real life and want to show a picture"). After a picture the prompt takes questions to be about the picture, and `ask_pro` answers for the screen alone.
+- claude.ai sends pictures with the last turn only, so the chat sends the last ones again with each later question. A picture is never judged for a shot: that is the photo reader's job.
 - A plan's facts are the rates that mean something for it (`RATES`): "you make this shot" of a safety would be a true count under a false name.
 - The fixed layouts (`tests/compare-layouts.js`) got their answers before the comparison ran on them. Three answers were
   wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs six of them, the tool all.
