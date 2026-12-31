@@ -379,9 +379,10 @@ export function renderPower(p, m, tool, fineScale) {
 
 /** @param {number} a @param {number} b @param {number} limit @param {readonly number[]} levels */
 export function renderTip(a, b, limit, levels) {
-  const dot = $('#paddot');
-  putStyle(dot, 'left', (50 + a*50) + '%'); putStyle(dot, 'top', (50 - b*50) + '%');
-  dot.classList.toggle('bad', Math.hypot(a, b) > limit);
+  for (const dot of [$('#paddot'), $('#ringdot')]) {
+    putStyle(dot, 'left', (50 + a*50) + '%'); putStyle(dot, 'top', (50 - b*50) + '%');
+    dot.classList.toggle('bad', Math.hypot(a, b) > limit);
+  }
   const side = a < 0 ? 'Left' : 'Right', height = b < 0 ? 'Draw' : 'Follow';
   const level = levels.findIndex(s => Math.abs(Math.hypot(a,b) - s) < 1e-6);
   const preset = !a && !b ? 'Stop' : level < 0 || (a && b) ? '' : a ? side : height;
@@ -394,14 +395,16 @@ export function renderTip(a, b, limit, levels) {
   // Speak fine keyboard steps (0.005 R) even when the compact label rounds to hundredths.
   const x = a ? `${a > 0 ? 'right' : 'left'} ${Math.abs(a).toFixed(3)} R` : 'centred horizontally';
   const y = b ? `${b > 0 ? 'top' : 'bottom'} ${Math.abs(b).toFixed(3)} R` : 'centred vertically';
-  const across = /** @type {HTMLInputElement} */ ($('#tipx')), up = /** @type {HTMLInputElement} */ ($('#tipy'));
   // Range inputs snap to their step. Compare at that precision so arbitrary
   // pointer offsets don't trigger another write on every frame.
   const ax = Math.round(a*200)/200, by = Math.round(b*200)/200;
-  if (across.valueAsNumber !== ax) across.valueAsNumber = ax;
-  if (up.valueAsNumber !== by) up.valueAsNumber = by;
-  putAttr(across, 'aria-valuetext', x + ', ' + y);
-  putAttr(up, 'aria-valuetext', y + ', ' + x);
+  for (const [h, v] of [['#tipx', '#tipy'], ['#ringx', '#ringy']]) {
+    const across = /** @type {HTMLInputElement} */ ($(h)), up = /** @type {HTMLInputElement} */ ($(v));
+    if (across.valueAsNumber !== ax) across.valueAsNumber = ax;
+    if (up.valueAsNumber !== by) up.valueAsNumber = by;
+    putAttr(across, 'aria-valuetext', x + ', ' + y);
+    putAttr(up, 'aria-valuetext', y + ', ' + x);
+  }
 }
 
 /**

@@ -118,6 +118,7 @@ import { LEVER_MAX, LEVER_MIN, cutAim, fullAim, leverRate, leverTurn } from '../
 
 // ---- the controls ring and the two-finger aim (section 10, step 4f)
 import { PAIR_RATE, RING_R, RING_STEPS, SWIPE_FAST, SWIPE_RATE, SWIPE_SLOW, pairTurn, ringPlace, swipeSpeed } from '../src/input/gestures.js';
+import { hitOf } from '../src/view/ringmiddle.js';
 {
   const room = { w: 428, top: 140, bottom: 914 }, open = ringPlace({ x: 214, y: 500 }, room), low = ringPlace({ x: 214, y: 900 }, room);
   check('the controls ring centres on the tap, with the power steps under it, or over it low on the screen', () =>
@@ -128,6 +129,10 @@ import { PAIR_RATE, RING_R, RING_STEPS, SWIPE_FAST, SWIPE_RATE, SWIPE_SLOW, pair
     if (p.x < RING_R || p.x + RING_R > w || p.y - RING_R - up < 140 || p.y + RING_R + down > bottom) off.push(`${w}x${bottom} at ${x},${y}`);
   }
   check('the controls ring and its steps stay on screen wherever the tap is', () => [off.length === 0, off.join(' ') || 'none off']);
+  // aimed along +x at a ball off to one side of the line: its share of a full hit, and right of the aim is -y
+  const R = .0286, share = (/** @type {number} */ y) => hitOf({ hit: 9, ghost: { x: 0, y: 0 }, objDir: [Math.sqrt(4*R*R - y*y), y] }, 0, R);
+  check('how much of the ball the aim hits: all of it, half to the right, and none without a ball', () =>
+    [share(0)?.share === 1 && Math.abs((share(-R)?.share ?? 0) - .5) < 1e-9 && Math.abs((share(-R)?.off ?? 0) - .5) < 1e-9 && hitOf({ hit: null, ghost: { x: 0, y: 0 }, objDir: null }, 0, R) === null, JSON.stringify([share(0), share(-R)])]);
   check('two fingers turn the aim at one rate at every distance, finer than the lever anywhere', () =>
     [[30, 100, 400].every(d => Math.abs(pairTurn(100/d, d) - 100*PAIR_RATE) < 1e-12) && PAIR_RATE < LEVER_MIN, `${PAIR_RATE*180/Math.PI}`]);
   const deg = Math.PI/180;

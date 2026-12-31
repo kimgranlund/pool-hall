@@ -190,7 +190,7 @@ export const PAIR_RATE = 0.01*Math.PI/180;
 /** The turn for one move of the point midway between two fingers. @param {number} turn radians, from aimTurn @param {number} distPx its distance from the cue ball @returns {number} radians */
 export const pairTurn = (turn, distPx) => turn*distPx*PAIR_RATE;
 
-/** The controls ring: its radius, and the row of power steps with it (styles/game.css draws both), points. */
+/** The ring round a tap: its radius, and the row of power steps its speed sign brings (styles/game.css draws both), points. */
 export const RING_R = 118, RING_STEPS = 64;
 /**
  * Where the controls open for a tap: a ring centred on the tap, moved only as far as it must to stay on screen, with the

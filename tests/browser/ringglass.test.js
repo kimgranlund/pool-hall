@@ -28,7 +28,7 @@ test('ring glass: a bent copy of the table that follows it, and goes with the ri
     await page.touchscreen.tap(190, 300); await page.waitForTimeout(400);
     const first = await both(); assert.ok(first.table.length >= 10); assert.deepEqual(first.glass, first.table, 'the copy lies exactly over the table');
     assert.equal(await page.locator('#table').count(), 1, 'the copy takes no id');
-    for (let i = 0; i < 4; i++) await page.locator('#nudgel').tap();
+    for (let i = 0; i < 4; i++) await page.locator('#ringleft').tap();
     const turned = await both(); assert.notDeepEqual(turned.table, first.table, 'the aim turned'); assert.deepEqual(turned.glass, turned.table, 'and the glass with it');
     // the lens draws: without its filter the rim looks different, the middle the same but for the softening
     const clip = { x: 190 - 118, y: 300 - 118, width: 236, height: 236 };

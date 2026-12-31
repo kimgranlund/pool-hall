@@ -130,7 +130,11 @@ async function openLink(ctx, bad) {
 export const playStates = [
   bar('play-hint', 'First visit', 'Desktop keeps the toolbar in sight. Tap bare cloth on the phone to dismiss the first hint and reveal the controls.', pair('#gamebar', '#taphint')),
   bar('toolbar', 'Controls shown', 'Player mode is active. A fresh rack has no shot to replay or share and no history to undo or redo.', '#gamebar', reveal),
-  bar('play-ring', 'Controls around a tap', 'On the edge-to-edge phone table a tap on bare cloth opens the toolbar around the finger, with Pull to shoot in the middle. Desktop keeps the toolbar in sight.', pair('#gamebar', '#pullbtn'), tapCloth),
+  bar('play-ring', 'Controls around a tap', 'On the edge-to-edge phone table a tap on bare cloth opens this shot’s ring around the finger, with Pull to shoot in the middle, and the toolbar. Desktop keeps the toolbar in sight.', pair('#gamebar', '#shotring'), tapCloth),
+  bar('play-ring-spin', 'English in the ring', 'The top sign puts the cue ball in the middle of the ring. Tap or drag on it to move the tip. Desktop sets it in the shot controls.', pair('#sbwrap', '#ringface'), async ctx => {
+    await tapCloth(ctx);
+    if (ctx.phone) ctx.click('#ringspin'); else shotControls(ctx);
+  }),
   bar('play-hidden', 'Controls dismissed', 'Nothing covers the phone table during play. Tap bare cloth to show the score and toolbar again. On desktop press H to focus Settings.', '#table', async ctx => {
     await reveal(ctx);
     if (ctx.phone) ctx.click('#ctrlbtn');

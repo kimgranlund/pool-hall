@@ -6,6 +6,7 @@ import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { createLightPass, plainCue } from './light.js';
 import { createRingGlass } from './ringglass.js';
+import { hitOf, renderRingMiddle } from './ringmiddle.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
 import { adviceText, installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
 import { createTrays } from './tray.js';
@@ -412,6 +413,9 @@ export function createView(els) {
       // turned: a table pixel (px, py) shows at (py, width - px) from the turned box's top left
       return rot ? Mp.toWorld(root.offsetWidth - (cy - rc.top), cx - rc.left) : Mp.toWorld(cx - rc.left, cy - rc.top);
     },
+    /** What the ring's middle says. @param {HTMLElement} btn @param {import('../app/controller.js').Model} m @param {'pull' | 'load' | 'speed' | 'aim'} show
+     *  @param {{ V: number, launch: number, fraction: number }} power @param {number} turn how far the arrows turned the aim, radians */
+    ringMiddle(btn, m, show, power, turn) { renderRingMiddle(btn, { show, power, turn, hit: hitOf(m.aim, m.stroke.phi, m.params.R) }, opts.set); },
     /** Whether the table is drawn turned on its side. */
     rotated() { return rot; },
     /** What a drag on the table does now: the table's cursor, the pod and the legend follow it. @param {ToolState} t */

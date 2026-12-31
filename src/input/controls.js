@@ -121,25 +121,25 @@ export function bindControls(tableEl, c, sh, view) {
   const set = on => {
     if (on === shown()) return;
     // hiding with focus inside the toolbar would drop focus to the page: keep it on the button that brings them back
-    if (!on && document.activeElement?.closest('#gamebar')) btn?.focus();
+    if (!on && document.activeElement?.closest('#gamebar, #shotring')) btn?.focus();
     game.dataset.controls = on ? 'shown' : 'hidden';
     btn?.setAttribute('aria-expanded', String(on));
   };
   const bar = document.getElementById('gamebar');
-  /** The controls as a ring around a tap, or null for the bar at the bottom. The ring stays where it is as it fades out. @param {{ x: number, y: number, steps: string } | null} at */
+  /** The shot's ring around a tap, over the bar at the bottom, or null for the bar alone. The ring stays where it is as it fades out. @param {{ x: number, y: number, steps: string } | null} at */
   const ring = at => {
-    if (at) { game.dataset.ring = at.steps; game.style.setProperty('--ring-x', at.x + 'px'); game.style.setProperty('--ring-y', at.y + 'px'); bar?.setAttribute('data-layout', 'ring'); }
-    else if (game.dataset.ring) { delete game.dataset.ring; bar?.removeAttribute('data-layout'); }
+    if (at) { game.dataset.ring = at.steps; game.style.setProperty('--ring-x', at.x + 'px'); game.style.setProperty('--ring-y', at.y + 'px'); }
+    else delete game.dataset.ring;
   };
   /** Where the ring goes for a tap. Only a player about to shoot gets it: a replay, a choice, a result, a lesson and moving balls keep the bar, whose place their own cards allow for. @param {number} x @param {number} y */
   const ringAt = (x, y) => {
     const m = c.model();
     if (m.mode !== 'aim' || m.match.choice || m.match.winner != null || sh.replaying() || game.dataset.onboard) return null;
     const score = document.getElementById('scoreline')?.getBoundingClientRect();
-    // Push out, Place cue ball and Call sit along the bottom edge, one 48 px row. A nudge can bring Call up later
+    // Push out, Place cue ball and Call sit over the bar, one 48 px row. A nudge can bring Call up later
     const row = m.callType === 'ball' || document.querySelector('#push:not([hidden]), #placecue:not([hidden])') ? 60 : 0;
     const say = document.getElementById('status')?.offsetHeight ?? 0;
-    return ringPlace({ x, y }, { w: innerWidth, top: (score?.bottom ?? 0) + say + 16, bottom: innerHeight - 12 - row });
+    return ringPlace({ x, y }, { w: innerWidth, top: (score?.bottom ?? 0) + say + 16, bottom: Math.min(innerHeight, bar?.getBoundingClientRect().top ?? innerHeight) - 12 - row });
   };
   const faceOpen = () => game.dataset.face === 'open';
   const right = /** @type {HTMLElement | null} */ (document.querySelector('.right'));
@@ -341,7 +341,7 @@ export function bindControls(tableEl, c, sh, view) {
     }
     return false;
   };
-  /** The player asked (a tap, H, the button): toggle, and the first-run hint has done its job. A tap opens the ring around itself; H and the button open the bar. @param {{ x: number, y: number }} [tap] */
+  /** The player asked (a tap, H, the button): toggle, and the first-run hint has done its job. A tap opens the shot's ring around itself with the bar; H and the button open the bar alone. @param {{ x: number, y: number }} [tap] */
   const toggle = tap => {
     if (hint && !hint.hidden) { hint.hidden = true; try { localStorage.setItem(HINT_SEEN, '1'); } catch { /* storage refused: the hint returns next visit */ } }
     closeFace(); cancel();

@@ -90,6 +90,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   of a square box, as WebKit draws nothing for pixels and engines differ on other boxes. Reduced transparency and forced colours keep the solid ring.
   Not yet seen on a real iPhone.
 - Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
+- The ring's middle (`ringmiddle.js`) changes its words every frame while an arrow is held. Write a changing text into its text node (`data`),
+  not `textContent`: replacing the node set the stylesheet's `:has()` rules off, 6 ms of style a frame at a 4x slowdown.
 - During unrestricted placement, use the observed table wrapper height to fit the full-bleed table above Cancel. The same size key controls the drawing and input mapping, and a held pointer defers resizing.
 - On an upright screen the table turns on its side when that fits the box better; aiming maps through the same
   turn (`tests/browser/player-mode.test.js`). A phone 390 px wide or wider turns it even when that draws it up to 40%
