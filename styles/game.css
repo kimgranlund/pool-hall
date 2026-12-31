@@ -332,6 +332,8 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .endstats{margin:12px 0 10px;font-size:var(--text-s);line-height:var(--caption-line)}
 #endnext{scroll-margin-block-end:calc(var(--control-h) + var(--row-pad))}
 #statguide{text-align:left}
+.endstats #endnotes{margin-top:var(--row-pad);text-align:left}
+.endstats .endcap{margin-bottom:0}
 #statguide p{margin:var(--caption-gap) 0 0}
 .endcap{margin:0 0 var(--row-pad);font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
 .endxp{margin:0 0 6px;font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
@@ -665,12 +667,21 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #plays .layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* the phone's photo page (docs/mobile-full-bleed.md section 11): the table fills the screen, and all else floats over it.
    The panels hold text, so they are dark and only blurred */
-#photopage[open]{display:block;overflow:hidden;background:var(--bg)}
+#photopage[open]{display:block;overflow:hidden;background:var(--bg);-webkit-tap-highlight-color:transparent}
 #pagestage{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);user-select:none}
 #photopage:is([data-scene=check],[data-scene=game]) #pagestage{touch-action:none}
 #photopage[data-scene=watch] #pagestage{top:calc(var(--control-h) + var(--row-pad) + max(var(--row-pad),env(safe-area-inset-top)))}
 #pagetable{position:absolute;transform-origin:0 0}
 :is(#pageback,#pageline,#pagechat,#pagepop),#pagefoot:not([data-kind=bare]){position:absolute;border:1px solid var(--edge);background:var(--glass-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--shadow-pod)}
+/* the short bars are liquid glass while the table is still (src/view/pageglass.js): a bent copy of the table under a tint and a lit edge */
+.pageglass{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pageglass>svg{position:absolute}
+.pageglass>div{position:absolute;overflow:hidden;box-shadow:var(--shadow-pod)}
+.pageglass .bent{position:absolute;overflow:hidden}
+.pageglass .bent>div,.pageglass .table{position:absolute;transform-origin:0 0}
+.pageglass .bent *{will-change:auto!important}
+.pageglass .shine{position:absolute;inset:0;background:var(--glass-spot) 0/100% 100%}
+#photopage [data-glass]:is(#pageback,#pageline,#pagefoot){border-color:transparent;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 #pageback,#pageline{top:max(var(--row-pad),env(safe-area-inset-top))}
 #pageback{left:var(--row-pad);color:var(--ink)}
 #pageline{left:calc(2*var(--row-pad) + var(--control-h));right:var(--row-pad);justify-content:start;text-align:start}
@@ -714,6 +725,16 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .pageplan>span:not(.playfig){flex:1;display:grid}
 .pageplan small{font:400 var(--text-s)/var(--caption-line) var(--font-ui);color:var(--mute)}
 #photopage .playfig{font-family:var(--font-display);font-stretch:88%;font-weight:700;font-variant-numeric:tabular-nums}
+.filmplans,.filmcuts{display:flex;gap:var(--seg-pad)}
+.filmplans{overflow-x:auto;scrollbar-width:none;padding:var(--seg-pad);border-radius:var(--radius-l);background:var(--bg)}
+#pagefoot .filmplans .ui-button{flex:1 0 auto;flex-direction:column;gap:0;padding-inline:var(--caption-gap);border-color:transparent;background:transparent;color:var(--ink)}
+#pagefoot .filmplans .ui-button[aria-pressed=true]{background:var(--ivory);color:var(--bg)}
+#pagefoot .filmcuts .ui-button{flex-basis:0;min-width:0;padding:0;border-radius:var(--radius-s)}
+.filmcuts .ui-button[data-reply]{border-style:dashed}
+#pagefoot .filmcuts .ui-button[aria-pressed=true]{border-color:var(--ivory);background:var(--face)}
+#pagefilm{width:100%;margin:0}
+#pagefoot .filmrow{flex-wrap:nowrap}
+#pagefoot .filmrow .ui-button:not([data-variant=icon]){padding-inline:var(--caption-gap)}
 #pagechat:not([hidden]){inset:max(var(--row-pad),env(safe-area-inset-top)) var(--row-pad) auto;margin-top:calc(var(--control-h) + var(--caption-gap));height:64%;box-sizing:border-box;padding:var(--row-pad);border-radius:var(--radius-l);display:flex;flex-direction:column;gap:var(--caption-gap);font:400 var(--text-body)/var(--reading-line) var(--font-ui)}
 #pagechat header{display:flex;align-items:center;justify-content:space-between;padding-inline-start:var(--row-pad)}
 #pagelog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-inline:var(--bar-pad);outline:none}

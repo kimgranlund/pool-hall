@@ -10,7 +10,8 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
 - `record.test.js`: Player 1's record page: empty, after a won rack and a reload, narrowed by opponent, on a 320 px phone.
 - `photosend.test.js`: sending a photo: read, placed and opened for checking with the match waiting, a smaller table, the twelve steps in the dialog, going on when part of the table is not shown, each failure, cancelling, the button only where the page can ask Claude, and the photo beside the table with its rings.
-- `photopage.test.js`: the phone's photo page: the table filling itself in, a ball named by its picture, an action pressed early, the plans, the chat, a shot watched and tried; nothing off the screen or covered at four phone sizes.
+- `pageglass.test.js`: the photo page's glass: the copy lies over the table and changes only with what is under it, which bars have it when, and solid with forced colours.
+- `photopage.test.js`: the phone's photo page: the table filling itself in, a ball named by its picture, an action pressed early, the plans, the chat, the film dragged by a finger and switched to another plan, a shot tried; nothing off the screen or covered at four phone sizes.
 - `claude.js`: a stand-in for claude.ai's page interface and a made-up photo to send it.
 - `photolayout.test.js`: the photo layout check: every doubt cleared by mouse, touch and keys, the confirmed layout, phones on their side, and a match (balls rolling, a computer's turn) unchanged behind it.
 - `plays.test.js`: the plays screen from a confirmed layout: questions, stop, the four strategies with every number counted again from its play-outs, the match untouched, and a phone turned while it is open.

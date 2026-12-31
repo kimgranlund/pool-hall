@@ -29,12 +29,12 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - On Welcome and Resume, use aria-disabled during a shot so the focused action keeps keyboard focus. The status line explains the wait and input guards both actions.
 - Leave the lesson instructions visible but inert during the example setup so the player can see the cue without changing the live lesson.
 
-- Keep result actions on one line. The description above the actions explains who breaks and which score carries forward. Match stats use player and row headers. Use flat disclosures inside the result card so opening a section never turns its heading into a filled button. Keep the guide immediately below the table. Only short landscape screens fold the table itself.
+- Keep result actions on one line. Match stats use player and row headers. Use flat disclosures inside the result card so opening a section never turns its heading into a filled button. A match's card shows the winner, the deciding shot, the score and the actions; the stats, the points earned, who breaks and which score carries forward wait folded under Match details, closed for each new result (Kim, 2026-12-31: "the end-of-game cards are too busy"). A drill's card has two such lines at most and keeps them in view. The buttons still name those lines as their description, so a screen reader hears them closed.
 - Disabling a focused picker drops keyboard focus. Move focus to the selected Settings tab first and leave it there when the shot ends.
 - Use game.showRacks for game and rack units across setup, score and results. Format score signs only for display. Keep the game log description separate from the button name so the action stays in the accessible name.
 
 - Aiming and calling are separate actions. Keep the Call goal and explicit picks visible together, including after a miss. Reserve enough cloth to select the ball on narrow screens.
-- Result actions explain whether the next game keeps the score and who breaks. Only offer a second reset when it produces a different outcome. Match stats use credited balls, which can differ from the balls that fell.
+- Match details explains whether the next game keeps the score and who breaks. Only offer a second reset when it produces a different outcome. Match stats use credited balls, which can differ from the balls that fell.
 
 - Render the race as text on both layouts. Use games for 14.1 totals and explain bank debt beside the score. The thinking indicator remains visible in full bleed. Only a returned ball listed by the referee receives a temporary outline. The next press removes it. The Equipment sample renders a static corner at the visible size of its container.
 
@@ -89,6 +89,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   the balls lie still: do not put a lens over moving balls, as the filter would run again every frame. Its lengths are in parts
   of a square box, as WebKit draws nothing for pixels and engines differ on other boxes. Reduced transparency and forced colours keep the solid ring.
   Not yet seen on a real iPhone.
+- On the photo page (`pageglass.js`) the back button, the live line and the bar of three plan buttons are glass. A pane copies only
+  the parts of the table near it, and only when one of those changed: copying the whole table on every move of a dragged ball took
+  the main thread from 30 to 176 ms a move at a 4x slowdown. The balls to choose from stay frosted, as they follow the ball
+  being dragged and a lens that moves costs three times the drag. The film has no glass, since its balls roll. Behind words the
+  table is softened by 3 px, so that a ball under the line is not read as part of it (4.5:1 or better on white balls).
 - Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
 - The ring's middle (`ringmiddle.js`) changes its words every frame while an arrow is held. Write a changing text into its text node (`data`),
   not `textContent`: replacing the node set the stylesheet's `:has()` rules off, 6 ms of style a frame at a 4x slowdown.
@@ -164,7 +169,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   dialogs, which stay for a phone on its side and wide windows. The table fills the screen and the panels float over it, except while a shot is
   played: then the table shrinks to fit above the panel, because a ball dropping under it would go unseen. The likely balls open beside the
   ball asked about and are placed by measuring both, so they never cover it (`tests/browser/photopage.test.js`).
-- Each part of that page is written again only when its own key changes (`put`), so a redraw does not take the focus or a scrolled chat.
+- Each part of that page is written again only when its own key changes (`put`), so a redraw does not take the focus or a scrolled chat. The film's panel
+  leaves paused, half speed and the place out of its key and changes them in place: a bar made anew drops the finger that is dragging it.
 - The photo stands beside its table while the layout is checked (`photoshot.js`, 2026-12-30), and the table lies the same way round:
   a table that runs away from the camera stands upright beside the photo, one seen from a side lies flat under it. Bigger but
   turned a quarter from the photo, as the first try had it, the two could not be compared at a glance.

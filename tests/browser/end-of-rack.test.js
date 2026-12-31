@@ -27,9 +27,10 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     assert.equal(await page.locator('#endhow').innerText(), 'Player 2 pockets the 9.');
     assert.equal(await page.locator('#endnext').innerText(), 'Next rack');
     assert.equal(await page.locator('#endnew').innerText(), 'New match');
+    for (const id of ['#statvalues', '#endxp', '#endcap', '#statguide']) assert.ok(await page.locator(id).isHidden(), `${id} waits under Match details`);
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'endnext', 'focus goes to the next step');
     assert.match(await page.locator('#endscore').innerText(), /0[\s\S]*Player 1[\s\S]*1[\s\S]*Player 2/);
-    assert.equal(await page.locator('#endcap').innerText(), 'Next rack keeps 0–1. Player 2 breaks next. New match resets the score to 0–0.');
+    assert.equal(await page.locator('#endcap').textContent(), 'Next rack keeps 0–1. Player 2 breaks next. New match resets the score to 0–0.');
     const xp = await page.locator('#endxp').textContent();
     assert.match(xp, /\d\u00a0XP total/);
     assert.doesNotMatch(xp, /\d XP/);
@@ -77,7 +78,7 @@ test('end of a rack: result card, hide and show, next rack, new match; a match t
     assert.match(await page.locator('#endkick').innerText(), /match over/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins');
     assert.equal(await page.locator('#endscore .kick').textContent(), 'Points');
-    assert.equal(await page.locator('#endcap').innerText(), 'Player 2 breaks in a rematch. Player 1 breaks in a new match. Both reset the score and match stats.');
+    assert.equal(await page.locator('#endcap').textContent(), 'Player 2 breaks in a rematch. Player 1 breaks in a new match. Both reset the score and match stats.');
     assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
     assert.equal(await page.locator('#endnew').innerText(), 'New match');
     assert.deepEqual(errors, []);
@@ -110,6 +111,7 @@ test('race to N: the card counts the race and shows the match stats; winning the
     assert.match(await page.locator('#endkick').innerText(), /race to 3/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the rack');
     assert.equal(await page.locator('#endnext').innerText(), 'Next rack');
+    await page.locator('#statfold').press('Enter');
     assert.match(await page.locator('#endcap').innerText(), /Next rack keeps 1–0\./);
     const table = page.getByRole('table', { name: 'Match stats' });
     assert.deepEqual(await table.getByRole('columnheader').allTextContents().then(labels => labels.slice(1)), ['Player 1', 'Player 2']);
@@ -136,10 +138,11 @@ test('race to N: the card counts the race and shows the match stats; winning the
     await finish(page, 0, 'Player 1 pockets the 9.'); await frame(page);
     assert.match(await page.locator('#endkick').innerText(), /match over/i);
     assert.equal(await page.locator('#endtitle').innerText(), 'Player 1 wins the match');
+    assert.ok(await page.locator('#statvalues').isHidden(), 'a new result starts folded');
     assert.match(await page.locator('#endscore').innerText(), /3[\s\S]*Player 1[\s\S]*0[\s\S]*Player 2/);
     assert.equal(await page.locator('#endnext').innerText(), 'Rematch');
     assert.ok(await page.locator('#endnew').isHidden(), 'both actions would let Player 1 break');
-    assert.equal(await page.locator('#endcap').innerText(), 'Rematch resets the score and match stats. Player 1 breaks.');
+    assert.equal(await page.locator('#endcap').textContent(), 'Rematch resets the score and match stats. Player 1 breaks.');
     assert.equal(await page.locator('#restart').getAttribute('aria-label'), 'Rematch');
     await page.keyboard.press('Enter'); await frame(page);
     m = await page.evaluate(() => { const st = window.__pool.model().match; return { race: st.race, racks: st.players.map(p => p.racks), pots: st.players[0].stats.pots, winner: st.winner }; });
@@ -256,12 +259,11 @@ test('phone results: Next rack is in view and Show result clears the score when 
       }), `Next rack is visible at ${width}px`);
       assert.ok(await page.locator('.endacts button:visible').evaluateAll(buttons => buttons.every(b =>
         b.scrollWidth <= b.clientWidth && b.offsetHeight === 48 && !b.querySelector('span'))), 'single-line result actions');
-      if (width > height) {
-        assert.ok(await page.locator('#statvalues').isHidden());
-        await page.tap('#statfold');
-        assert.ok(await page.getByRole('table', { name: 'Match stats' }).isVisible());
-        assert.ok(await page.locator('#statguide p:first-of-type').isHidden());
-      }
+      assert.ok(await page.locator('#statvalues').isHidden());
+      await page.tap('#statfold');
+      assert.ok(await page.getByRole('table', { name: 'Match stats' }).isVisible());
+      assert.ok(await page.locator('#statguide p:first-of-type').isHidden());
+      await page.tap('#statfold');
       if (width < height) {
         await page.tap('#endhide');
         await page.tap('#ctrlbtn');

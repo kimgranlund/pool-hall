@@ -118,7 +118,7 @@ export const matchInteractions = [
     'Choose Next game to carry a race forward with fresh points. A rematch starts the tally over.', 'announce.whole-name testing.real-input'],
   ['Results', 'Start a new match', 'result after-new',
     'Compare Next rack with New match before choosing.', 'Check the score each action would leave, then tap New match.',
-    'The note above the actions explains that Next rack keeps the score and New match resets it to 0–0.',
+    'Match details explains that Next rack keeps the score and New match resets it to 0–0.',
     'Use New match only when both players want to start over. Choose Next rack to protect the lead.', 'testing.real-click testing.coarse-pointer'],
   ['Results', 'Play a rematch', 'result-match after-rematch',
     'Compare the two breakers. Choose Rematch.', 'Tap Rematch, then reset the example and try New match.',

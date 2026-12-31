@@ -185,6 +185,9 @@ export function createPlays({ runner, size, changed = () => {}, step = () => {},
     },
     /** Play stroke `i` of the plan shown on the plays screen's own table, from its start. @param {number} i */
     watch(i) { const p = this.chosen(); if (p) watch.play(p.s, p.plan, i); },
+    /** Play the plan shown as one film, from its first stroke. */
+    film() { const p = this.chosen(); if (p) watch.film(p.s, p.plan); },
+    seek: watch.seek, hold: watch.hold, slow: watch.slow,
     unwatch: watch.stop,
     /** Move the stroke being watched on; what is heard, or null when nothing moved. @param {number} dt */
     frame: dt => watch.frame(dt),

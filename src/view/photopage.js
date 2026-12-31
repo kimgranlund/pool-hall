@@ -1,12 +1,13 @@
 // The phone's photo page (docs/mobile-full-bleed.md section 11): the table fills the screen, the live line at the top says
 // what is happening and opens the chat, and what there is to do lies in a panel at the foot or beside the ball it is
-// about. Drawn when something changes; only a plan being watched moves per frame.
+// about. Drawn when something changes; only a plan being watched moves per frame. The short bars are liquid glass (pageglass.js).
 
 import { ballName, ballPicture } from './ballpicture.js';
 import { drawIcon, icons } from './icons.js';
+import { createPageGlass } from './pageglass.js';
 import { createShot } from './photoshot.js';
 import { createPlanTable, createPlanWords, createTalk } from './planview.js';
-import { NAME, headline, notOnText, watchText } from './playtext.js';
+import { NAME, headline, notOnText, shortText } from './playtext.js';
 import { playsText } from './plays.js';
 import { SETS, el } from './scene.js';
 
@@ -24,6 +25,12 @@ const DOUBT = { same: 'Two balls have this number', unsure: 'Which ball is this?
 /** Seconds between two balls appearing on the table while a photo is read. */
 const EACH = 0.15;
 
+/** The plans there are to play, the best one first, then the plays asked about in the chat. @param {import('../app/plays.js').Ready} r */
+const playable = r => [
+  ...r.comparison.strategies.flatMap(s => s.on ? [{ key: /** @type {string} */ (s.strategy), plan: s.plan, asked: false }] : []).sort((a, b) => Number(b.key === r.comparison.recommended) - Number(a.key === r.comparison.recommended)),
+  ...r.tried.flatMap(t => t.result.on ? [{ key: t.key, plan: t.result.plan, asked: true }] : []),
+];
+
 /** The live line: what is happening, or was last said. @param {PageModel} m @returns {{ wait?: boolean, title: Line, note: Line } | null} */
 export function lineText({ flow: { scene, reading, check, plays: p, next }, chat, can, step }) {
   switch (scene) {
@@ -36,7 +43,7 @@ export function lineText({ flow: { scene, reading, check, plays: p, next }, chat
     }
     case 'game': return { title: [`I found ${count(check?.balls.length ?? 0)}`], note: ['Watch it, try it, or see the plans'] };
     case 'work': return { wait: true, title: ['Playing the shots out'], note: [next === 'watch' ? 'Then you can watch it' : next === 'try' ? 'Then you can try it' : 'Half a minute, or a little more'] };
-    case 'watch': { const w = p?.watch; if (!w) return null; const says = watchText(w); return { title: says.say, note: says.how }; }
+    case 'watch': { const w = p?.watch; if (!w) return null; const says = shortText(w); return { title: says.say, note: says.how }; }
     case 'plan': {
       const asked = chat.entries.findLast(e => e.from === 'you');
       if (chat.phase !== 'idle') return { wait: true, title: ['Claude is answering'], note: [asked?.text ?? ''] };
@@ -52,6 +59,7 @@ export function createPhotoPageView(finish) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
   const stage = $('#pagestage'), root = $('#pagetable'), { still, draw, pocket } = createPlanTable(root, stage, finish), { write, writePlan } = createPlanWords(pocket);
   const talk = createTalk($('#pagetalk'), write), shot = createShot($('#pagephoto')), pop = $('#pagepop'), line = $('#pageline');
+  const glass = createPageGlass(root, stage, [$('#pageback'), line, $('#pagefoot')]);
   /** @type {HTMLElement[]} */ const marks = [];
   $('#pageline .talkicon').append(drawIcon(icons.ask));
   const set = () => SETS[finish().set];
@@ -95,7 +103,7 @@ export function createPhotoPageView(finish) {
   /** The panel at the foot. @param {PageModel} m */
   function foot({ flow: f }) {
     const at = $('#pagefoot'), { scene, sheet, reading: r, check: c, plays: p } = f, title = (/** @type {string} */ s) => { el('', at, 'h2').textContent = s; };
-    const key = JSON.stringify([scene, sheet, r.state, r.text, c?.balls.length, c?.selected, c?.missing, c?.canUndo, c?.balls.map(b => b.doubt), p?.phase, p?.answers, p?.ready?.shown, p?.ready?.tried.length, p?.watch?.step, still.rotated(), finish().set]);
+    const key = JSON.stringify([scene, sheet, r.state, r.text, c?.balls.length, c?.selected, c?.missing, c?.canUndo, c?.balls.map(b => b.doubt), p?.phase, p?.answers, p?.ready?.shown, p?.ready?.tried.length, still.rotated(), finish().set]);
     put(at, key, () => {
       at.dataset.kind = scene === 'read' || scene === 'work' || sheet === 'photo' || scene === 'check' && sheet !== 'balls' ? 'bare' : scene === 'plan' && sheet !== 'plans' ? 'bar' : 'panel';
       if (sheet === 'photo') { button(row(at), 'open:photo', 'Back to the table'); return; }
@@ -123,8 +131,12 @@ export function createPhotoPageView(finish) {
         case 'work': button(row(at), 'ask', 'Cancel'); break;
         case 'plan': if (sheet === 'plans') plans(at, f); else actions(at); break;
         case 'watch': {
-          const w = /** @type {NonNullable<NonNullable<typeof p>['watch']>} */ (p?.watch); say(at, `Shot ${w.step + 1} of ${w.of}`, 'note'); const b = row(at);
-          button(b, 'watch:-1', 'Previous', { off: w.step === 0 }); button(b, 'watch:0', 'Again'); button(b, 'watch:1', 'Next', { variant: 'primary', off: w.step === w.of - 1 }); button(b, 'watch:end', 'Stop watching', { bare: true, variant: 'icon', icon: 'close' }); break;
+          const film = p?.watch?.film, r = p?.ready; if (!film || !r) return;
+          const plans = playable(r); if (plans.length > 1) { const to = row(at, 'filmplans'); for (const one of plans) { const b = button(to, `show:${one.key}`, NAME[one.plan.strategy]); b.setAttribute('aria-pressed', String(one.key === r.shown)); write(el('playfig', b, 'span'), [{ rate: headline(one.plan).rate }]); } to.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+          const strip = row(at, 'filmcuts');
+          film.cuts.forEach((c, i) => { const b = button(strip, `cut:${i}`, `${c.reply ? 'Their reply' : `Shot ${i + 1}`}${c.ball == null ? '' : `, ${ballName(c.ball)}`}`, { bare: true }); b.style.flexGrow = String(c.long); b.toggleAttribute('data-reply', c.reply); if (c.ball != null) b.append(ballPicture(c.ball, set(), 24)); });
+          const bar = /** @type {HTMLInputElement} */ (el('ui-slider ui-spatial', at, 'input')); bar.id = 'pagefilm'; bar.type = 'range'; bar.dataset.variant = 'scrub'; bar.min = '0'; bar.max = film.long.toFixed(2); bar.step = '0.01'; bar.setAttribute('aria-label', 'Place in the film');
+          const b = row(at, 'pagerow filmrow'); button(b, 'film:hold', 'Pause', { variant: 'primary' }); button(b, 'film:slow', '½ speed'); button(b, 'act:try', 'Try it'); button(b, 'film:end', 'Stop watching', { bare: true, variant: 'icon', icon: 'close' }); break;
         }
       }
     });
@@ -136,9 +148,7 @@ export function createPhotoPageView(finish) {
       const b = button(at, `show:${key}`, '', { variant: 'quiet' }), h = headline(plan), text = /** @type {HTMLElement} */ (b.lastElementChild); b.classList.add('pageplan'); b.setAttribute('aria-pressed', String(key === r.shown));
       if (plan.stroke.ball != null) b.prepend(ballPicture(plan.stroke.ball, set(), 32)); el('', text, 'b').textContent = name; el('', text, 'small').textContent = (key === best ? 'Best. ' : '') + h.label; write(el('playfig', b, 'span'), [{ rate: h.rate }]);
     };
-    const on = r.comparison.strategies.filter(s => s.on);
-    for (const s of [...on.filter(s => s.strategy === best), ...on.filter(s => s.strategy !== best)]) one(s.strategy, NAME[s.strategy], s.plan);
-    for (const t of r.tried) if (t.result.on) one(t.key, `You asked: ${NAME[t.result.plan.strategy].toLowerCase()}`, t.result.plan);
+    for (const { key, plan, asked } of playable(r)) one(key, asked ? `You asked: ${NAME[plan.strategy].toLowerCase()}` : NAME[plan.strategy], plan);
     for (const s of r.comparison.strategies) if (!s.on) write(el('note', at, 'p'), [`${NAME[s.strategy]}: `, ...notOnText(s)]);
     actions(at); button(row(at), 'ask', 'Change the balls or the game', { variant: 'quiet' });
   }
@@ -173,12 +183,21 @@ export function createPhotoPageView(finish) {
     pop.style.transform = `translate(${Math.max(gap, Math.min(box.width - w - gap, x - w/2))}px,${over > line.getBoundingClientRect().bottom - box.top + gap ? over : b.bottom - box.top + gap}px)`;
   }
 
-  let shotOn = false, revealed = 0, waited = 0, seen = 0;
+  /** Where the film is: moved every frame, so only what changed is written, and in place, as a bar made anew would drop the finger dragging it. @param {import('../app/playwatch.js').WatchModel | null | undefined} w */
+  function film(w) {
+    const bar = /** @type {HTMLInputElement | null} */ (document.querySelector('#pagefilm')); if (!bar || !w?.film) return;
+    const { t, cuts } = w.film, says = `Shot ${w.step + 1} of ${w.of}, ${Math.floor(t)} seconds`; bar.value = t.toFixed(2);
+    const hold = $('[data-do="film:hold"] span'), slow = $('[data-do="film:slow"]'), name = w.film.paused ? 'Play' : 'Pause'; if (hold.textContent !== name) hold.textContent = name; slow.setAttribute('aria-pressed', String(w.film.half));
+    if (bar.getAttribute('aria-valuetext') === says) return; bar.setAttribute('aria-valuetext', says);
+    cuts.forEach((_, i) => $(`[data-do="cut:${i}"]`).setAttribute('aria-pressed', String(i === w.step)));
+  }
+
+  let step = -1, shotOn = false, revealed = 0, waited = 0, seen = 0;
   /** @type {PageModel | null} */ let last = null;
   const view = {
     /** The table to draw, and the photo it is read from. @param {import('./stilltable.js').Bed} bed @param {import('./photoshot.js').Shot | null} photo */
     use(bed, photo) {
-      still.use(bed); shot.use(photo); shotOn = !!photo; $('#pagephoto').hidden = true; const small = /** @type {HTMLCanvasElement} */ ($('#pagethumb')); small.hidden = !photo;
+      still.use(bed, matchMedia('(orientation:portrait)').matches || undefined); shot.use(photo); shotOn = !!photo; $('#pagephoto').hidden = true; const small = /** @type {HTMLCanvasElement} */ ($('#pagethumb')); small.hidden = !photo;
       if (photo) { const { canvas, w, crop: c } = photo, k = canvas.width/w; small.height = Math.round(small.width*c.h/c.w); small.getContext('2d')?.drawImage(canvas, c.x*k, c.y*k, c.w*k, c.h*k, 0, 0, small.width, small.height); }
     },
     toWorld: still.toWorld, scale: still.scale, rotated: still.rotated, pocket,
@@ -205,11 +224,11 @@ export function createPhotoPageView(finish) {
         const heard = $('#pagenow b').textContent; if ($('#pagesay').textContent !== heard) $('#pagesay').textContent = heard;
       }
       $('#pagephoto').hidden = sheet !== 'photo'; if (sheet === 'photo' && check) shot.render(check);
-      chat(m); beside(f);
+      chat(m); beside(f); film(f.plays?.watch); glass.sync(scene !== 'watch' && sheet !== 'photo');
     },
     /** While a photo is read its balls come one by one; a plan being watched moves. @param {number} dt @param {import('../app/plays.js').PlaysModel | null} moved */
     frame(dt, moved) {
-      if (moved) draw(moved, null);
+      if (moved) { if (moved.watch?.step !== step) { step = moved.watch?.step ?? -1; if (last) view.render(last); } draw(moved, null); film(moved.watch); }
       if (last?.flow.scene !== 'read' || revealed >= seen || (waited += dt) < EACH) return;
       waited = 0; revealed++; view.render(last);
     },

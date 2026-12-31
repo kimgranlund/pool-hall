@@ -72,7 +72,7 @@ export function createReplay() {
 
   const api = {
     example: () => example,
-    /** Play a lesson without adding it to the buffer. @param {{ setup: Example, shot: ShotTape | null }} demo */
+    /** Play a lesson, or one stroke of a plan, without adding it to the buffer. @param {{ setup: Example | null, shot: ShotTape | null }} demo setup: held before the shot; null: only the shot */
     demonstrate({ setup, shot }) { start(shot, -1, 1, setup); },
     /** Record a finished shot (called by the worker SimPort). @param {ShotTape} s */
     record(s) { tapes.push(s); if (tapes.length > KEEP) tapes.shift(); revision++; },
