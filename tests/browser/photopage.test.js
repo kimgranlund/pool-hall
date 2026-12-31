@@ -111,7 +111,7 @@ test('photo page: a smaller table asks its size, is drawn at it, and its shot is
   const srv = await serve(), browser = await chromium.launch();
   try {
     const marks = marksOf(TABLE_SIZES['8ft'].L), one = async () => {
-      const { page, errors } = await open(browser, srv.url, [375, 667]); await withClaude(page, marks);
+      const { page, errors } = await open(browser, srv.url, [320, 568]); await withClaude(page, marks);
       await page.goto(srv.url); await page.waitForFunction(() => window.__pool); await page.tap('#morebtn'); await page.tap('#photobtn'); await scene(page, 'pick');
       await page.setInputFiles('#pagechoose', await fileOf(page, marks)); await scene(page, 'ask'); assert.match(await page.innerText('#pagefoot'), /Which size is this table/); assert.deepEqual(await faults(page), []);
       assert.deepEqual(await page.locator('#pagefoot [data-do^="size:"]').allInnerTexts(), ['7 ft', '8 ft', '9 ft']);
@@ -120,6 +120,7 @@ test('photo page: a smaller table asks its size, is drawn at it, and its shot is
     }, two = async () => {
       const { page, errors } = await open(browser, srv.url, [428, 746], { size: '7ft', balls: [{ id: 0, x: 1.1, y: 0.55, sure: 1 }, { id: 9, x: 1.6, y: 0.7, sure: 1 }] });
       await page.goto(srv.url + '#photo'); await scene(page, 'game'); assert.ok(Math.abs(await drawn(page, '#pagetable') - share('7ft')) < 1e-4);
+      const size = page.locator(does('change:size')); for (const [says, next] of [['7 ft table', '9ft'], ['9 ft table', '8ft'], ['8 ft table', '7ft']]) { assert.equal(await size.innerText(), says); await size.tap(); assert.ok(Math.abs(await drawn(page, '#pagetable') - share(next)) < 1e-4, `pressed on to ${next}`); }
       await page.tap(does('act:try')); await page.waitForFunction(() => window.__pool.model().practice, null, { timeout: 90000 }); await page.waitForTimeout(100);
       assert.equal(await page.evaluate(() => window.__pool.model().params.size), '7ft'); assert.ok(Math.abs(await drawn(page, '#table') - share('7ft')) < 1e-4, 'the try is drawn on a 7 ft bed');
       await page.tap('#practiceback'); await page.waitForTimeout(100); assert.equal(await page.evaluate(() => window.__pool.model().params.size), '9ft'); assert.ok(Math.abs(await drawn(page, '#table') - share('9ft')) < 1e-4);

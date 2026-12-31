@@ -56,7 +56,8 @@ test('photo flow: the answers are those of last time, a tap changes one, and bad
   const s = session({ [ANSWERS_KEY]: JSON.stringify({ game: 'eight', group: 'stripes', skill: 'wizard' }) });
   s.flow.open(read([0, 3, 8, 9])); let a = s.flow.model().plays?.answers;
   assert.deepEqual([a?.game, a?.group, a?.skill, a?.inHand], ['eight', 'stripes', 'club', false]);
-  assert.deepEqual(s.flow.model().fields, ['game', 'group', 'skill', 'hand']);
+  assert.deepEqual(s.flow.model().fields, ['size', 'game', 'group', 'skill', 'hand']);
+  s.flow.change('size'); assert.equal(s.flow.model().check?.size, '8ft'); assert.equal(s.flow.model().plays?.layout.size, '8ft', 'the plays take the new size'); assert.equal(s.flow.model().plays?.answers.group, 'stripes');
   s.flow.change('skill'); s.flow.change('hand'); a = s.flow.model().plays?.answers; assert.deepEqual([a?.skill, a?.inHand], ['strong', true]);
   assert.equal(JSON.parse(s.saved[ANSWERS_KEY]).skill, 'strong');
   const next = session(s.saved); next.flow.open(read([0, 3, 9])); a = next.flow.model().plays?.answers;

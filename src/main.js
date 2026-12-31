@@ -96,9 +96,9 @@ const reading = createPhotoReading({
   solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
   steps, scores,
   done({ layout, pose, marks, picture: p }, more) {
-    const check = createLayoutCheck(layout); steps.done({ places: scores.places(check.model()) });
+    const check = createLayoutCheck(layout), { L } = check.bed.params; steps.done({ places: scores.places(check.model()) });
     if (more) check.add();
-    openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) });
+    openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => { const k = L/check.bed.params.L, q = placeIn(pose, p, { x: at.x*k, y: at.y*k }); return { ...q, d: q.d*k }; } });   // the pose is for the size first read
   },
 });
 const sendPhoto = bindPhotoSend(reading, { claude: reader, opening: () => ai.drop(), elsewhere: () => photoPage.wanted() });   // the frames stop, but a shot it is already working out would still be played

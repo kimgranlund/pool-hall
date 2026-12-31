@@ -20,9 +20,10 @@ export function bindPhotoPage(flow, view, { reading, plays, chat, can, step, bed
   let asks = false, bed = start;
   /** Whether the page is only put aside while a shot is tried. */ let kept = false;
   /** @type {import('../view/photoshot.js').Shot | null} */ let picture = null;
-  const draw = () => { if (dlg.open) view.render({ flow: flow.model(), chat: chat.model(), can: asks, step: step() }); };
+  /** The balls being checked, whose table can change size. @type {import('../app/photolayout.js').LayoutCheck | null} */ let held = null;
+  const draw = () => { if (held && held.bed !== bed) view.use(bed = held.bed, picture); if (dlg.open) view.render({ flow: flow.model(), chat: chat.model(), can: asks, step: step() }); };
   void can.then(c => { asks = !!c; draw(); });
-  const end = () => { kept = false; picture = null; flow.end(); view.forget(); };
+  const end = () => { kept = false; picture = held = null; flow.end(); view.forget(); };
   const { letGo } = bindBalls(stage, view, flow.balls, draw);
   stage.addEventListener('pointerup', flow.settle);   // a press on bare cloth lets the ball go
   const show = (/** @type {import('../view/photoshot.js').Shot | null} */ photo) => {
@@ -44,7 +45,7 @@ export function bindPhotoPage(flow, view, { reading, plays, chat, can, step, bed
     if (b.id === 'pagephoto') { view.enlarge(e.detail ? [e.clientX, e.clientY] : null); draw(); return; }
     const [act, v = ''] = (b.dataset.do ?? '').split(/:(.*)/s); acts[act]?.(v);
   });
-  for (const f of Object.values(files)) f.addEventListener('change', () => { const one = f.files?.[0]; f.value = ''; if (!one || !dlg.open) return; bed = start; view.use(bed, null); void reading.choose(one); });   // emptied, so that the same file can be chosen again
+  for (const f of Object.values(files)) f.addEventListener('change', () => { const one = f.files?.[0]; f.value = ''; if (!one || !dlg.open) return; held = null; bed = start; view.use(bed, null); void reading.choose(one); });   // emptied, so that the same file can be chosen again
   // the film stands still under the finger and goes on, if it was playing, once let go
   let ran = false; const bar = (/** @type {Event} */ e) => /** @type {HTMLElement} */ (e.target).id === 'pagefilm';
   dlg.addEventListener('pointerdown', e => { const film = plays.model()?.watch?.film; ran = bar(e) && !!film && !film.paused; });
@@ -65,7 +66,7 @@ export function bindPhotoPage(flow, view, { reading, plays, chat, can, step, bed
     wanted: () => dlg.open || matchMedia(PHONE).matches,
     isOpen: () => dlg.open, draw,
     /** The balls to check, and the photo they were read from. @param {import('../app/photolayout.js').LayoutCheck} check @param {import('../view/photoshot.js').Shot} [photo] */
-    open(check, photo) { picture = photo ?? null; bed = check.bed; show(picture); flow.open(check); },
+    open(check, photo) { picture = photo ?? null; held = check; bed = check.bed; show(picture); flow.open(check); },
     /** Out of the way of the game's table, to come back to. */
     aside() { kept = true; dlg.close(); },
     /** Back from a try. @param {Parameters<PhotoFlow['back']>} to */

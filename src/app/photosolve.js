@@ -11,7 +11,7 @@ import { DEFAULT_PARAMS, TABLE_SIZES } from '../physics/index.js';
 /** rotation vector, translation, log of the focal length over the picture's width, lens bend, sights behind the nose */
 /** @typedef {number[]} Pose */
 /** A solved photo. error: how far the sights lie from where the pose puts them, px of a 1920 px wide picture (rms); ratio: the balls'
- *  width against a 9 ft table's, null when it could not be measured and the size is only assumed; sights: how many agree with the pose, of those inside the picture (or marked, without one).
+ *  width against a 9 ft table's, null when it could not be measured or the player said the size; sights: how many agree with the pose, of those inside the picture (or marked, without one).
  *  rough: too few sights bear the pose out to trust it.
  * @typedef {{ pose: Pose, error: number, ratio: number | null, sights: number, inside: number, size: TableSize, rough: boolean }} Solved */
 /** What can be measured in the picture itself (photosights.js). sights: those near where a pose puts them, px from the
@@ -36,7 +36,7 @@ const WORST_DOUBTED = 2.2;
  *  the 22 test pictures (0.53 and 0.61) and the worst right one (0.67). */
 const ENOUGH = 0.65;
 /** Ball widths against a 9 ft table's, above which the table is a smaller one. On the test pictures 9 ft tables came out
- *  at 0.90 to 1.08 and 7 ft ones at 1.16 to 1.28. That spread is too wide to tell 7 from 8 ft, so an 8 ft table comes out as 7 ft until the player says. */
+ *  at 0.90 to 1.08 and 7 ft ones at 1.16 to 1.28. That spread is too wide to tell 7 from 8 ft, so this only makes the first guess; see `PLAINLY_NINE`. */
 const SMALLER = 1.12;
 /** Up to this width the table is taken for a 9 ft one without asking. An 8 ft table's balls look 1.14 times as wide, but widths read up
  *  to a tenth low: made-up 8 ft photos came out at 1.04 to 1.06. Of 23 readings of 9 ft tables 4 lay above this, and are asked about. */

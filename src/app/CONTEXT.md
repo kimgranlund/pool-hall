@@ -271,7 +271,9 @@
 - The sights' distance behind the nose is solved for: near 55 mm on bar tables and 90 mm on 9 ft ones.
 - The table's size comes from the balls' width in the picture. It tells 9 ft from smaller on all 20 solved pictures, but not 7 from 8 ft,
   and an 8 ft table comes near both. So only a width that is plainly a 9 ft table's (`PLAINLY_NINE`) goes on unasked; for any other the player
-  says the size and the same marks are placed again on that bed. An 8 ft table that reads 4% narrower than any made-up one would still pass for 9 ft. The limits in both files were set on those same pictures, so expect them to do somewhat
+  says the size and the same marks are placed again. No limit is safe (an 8 ft table read a tenth low passes for 9 ft), so the check shows the
+  size too, and a press changes it: the balls move with the bed (`size` in `photolayout.js`), which keeps corrections and lies within 0.15 of a
+  ball's width of solving the photo again (made-up photos, all sizes and views). The limits in both files were set on those same pictures, so expect them to do somewhat
   worse on new ones. The pictures are not in the repo (Pool Hall project files, `photo-reading/`, with the scoring scripts).
 
 - Play-outs (`src/app/ai/playahead.js`, Kim's photo advisor goal, 2026-12-30) answer for a person at a real table, so

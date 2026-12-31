@@ -164,6 +164,7 @@ export const components = [
     ['Remove ball', '#layoutremove', 'photo-pick'],
     ['Balls missing', '#layoutmissing', 'photo-check'],
     ['Add a ball', '#layoutadd', 'photo-check'],
+    ['Photo table size', '#layoutsize', 'photo-check', '#layoutcheck'],
     ['Start over', '#layoutreset', 'photo-check'],
     ['Close photo layout', '#layoutclose', 'photo-check photo-pick'],
     ['Undo correction', '#layoutundo', 'photo-check photo-pick'],
@@ -288,7 +289,7 @@ export const componentIndex = {
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result',
-    'Ball numbers', 'Move picked ball', 'Approve ball', 'Remove ball', 'Add a ball', 'Start over', 'Close photo layout',
+    'Ball numbers', 'Move picked ball', 'Approve ball', 'Remove ball', 'Add a ball', 'Photo table size', 'Start over', 'Close photo layout',
     'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Conversation line', 'Leave the photo', 'Likely balls', 'Ask about the table', 'Enlarge the photo', 'Camera photo', 'Saved photo', 'Questions to start with', 'Ask or stop', 'Shoot or reset', 'Other plays', 'Back to match', 'Leave the practice', 'Practice line'
   ],
   Callout: ['Lesson callout', 'Tap hint'],
@@ -338,7 +339,7 @@ note(['Read a table photo','Photo dialog','Photo message','Choose a photo','Phot
   'Show the button only where the page can ask Claude. A reading that is weak, or a table partly out of view, goes on after one question. Say after a failure what to do next.');
 note(['Photo steps','Comparison steps','How this was worked out'],
   'Name every step from the photo to the best play. Score a step only from what it measured, and use a word where nothing was. The list under an answer says what each score counts.');
-note(['Photo table','Table photo','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
+note(['Photo table','Table photo','Ball numbers','Move picked ball','Approve ball','Remove ball','Balls missing','Add a ball','Photo table size','Start over','Close photo layout','Undo correction','Confirm layout','Photo layout message'],
   'The main button steps through the balls in doubt and confirms only when none are left. On a phone the picked ball’s tools take the place of the table’s.');
 note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or play','Shoot or reset','Other plays','Back to match'],
   'Ask only what the table cannot show. The main button compares, stops, then plays the shot shown on the photo’s table, where the bar shoots, sets the shot up again or goes back. The answer takes too long to show here: open the game with #photo to see it.');

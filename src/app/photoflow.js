@@ -10,7 +10,7 @@
  *  the photo cannot show; work: comparing; plan; watch. @typedef {'pick' | 'read' | 'ask' | 'check' | 'game' | 'work' | 'plan' | 'watch'} Scene */
 /** What is open over the table. @typedef {'chat' | 'plans' | 'balls' | 'photo' | null} Sheet */
 /** @typedef {'watch' | 'try' | 'plans'} Action */
-/** @typedef {'game' | 'group' | 'skill' | 'hand' | 'mine' | 'theirs'} Field */
+/** @typedef {'size' | 'game' | 'group' | 'skill' | 'hand' | 'mine' | 'theirs'} Field */
 /** likely: the balls the picked one may be, itself first; named: those the player has named; next: an action that waits for the plays.
  * @typedef {{ scene: Scene, sheet: Sheet, reading: import('./photoreading.js').ReadingModel, check: LayoutModel | null, likely: number[], named: readonly number[], tried: string | null,
  *   fields: Field[], plays: PlaysModel | null, next: Action | null }} FlowModel */
@@ -69,7 +69,7 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
     changed();
   };
   /** The answers this layout leaves to give. @param {PlaysModel} p @returns {Field[]} */
-  const fields = p => !p.games.length ? [] : [...(p.games.length > 1 ? /** @type {const} */ (['game']) : []), ...(p.answers.game === 'eight' ? /** @type {const} */ (['group']) : []), 'skill',
+  const fields = p => !p.games.length ? [] : ['size', ...(p.games.length > 1 ? /** @type {const} */ (['game']) : []), ...(p.answers.game === 'eight' ? /** @type {const} */ (['group']) : []), 'skill',
     ...(p.cueMissing ? [] : /** @type {const} */ (['hand'])), ...(p.answers.game === 'nine' ? /** @type {const} */ (['mine', 'theirs']) : [])];
 
   return {
@@ -101,6 +101,7 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
     /** The next choice for an answer. @param {Field} f */
     change(f) {
       const p = plays.model(), a = p?.answers; if (!p || !a) return;
+      if (f === 'size') { if (!check) return; check.size(); check.next(); settle(); return; }
       const more = (/** @type {number} */ n) => (n + 1) % 3;
       if (f === 'hand') plays.answer({ inHand: !a.inHand }); else if (f === 'mine') plays.answer({ fouls: [more(a.fouls[0]), a.fouls[1]] }); else if (f === 'theirs') plays.answer({ fouls: [a.fouls[0], more(a.fouls[1])] });
       else { const of = /** @type {readonly string[]} */ (CHOICES[f]); plays.answer({ [f]: of[(of.indexOf(String(a[f])) + 1) % of.length] }); keep(); }

@@ -68,21 +68,31 @@ check('a ball pressed against a cushion by its neighbour still finds the room be
 check('no cue ball is ball in hand; no object ball cannot be confirmed', () => [open(ball(4, 1, 0.5)).confirm() !== null && open(ball(0, 1, 0.5)).confirm() === null]);
 check('an unknown table size, a number off the rack, a broken place or no balls is refused', () => [
   throws(() => createLayoutCheck({ size: /** @type {any} */ ('6ft'), balls: [ball(1, 1, 0.5)] })) && throws(() => open(ball(16, 1, 0.5))) && throws(() => open(ball(1, NaN, 0.5))) && throws(() => open())]);
-check('a layout from a 7 ft table is held to its own bed, and confirmed at its size', () => {
-  const c = createLayoutCheck({ size: '7ft', balls: [ball(0, 0.5, 0.5), ball(9, 1.9, 0.5), ball(3, 2.2, 0.8)] }), L = c.bed.params.L, m = c.model().balls;
-  c.select(2); c.move(1, 0.3); return is([L, m[1].x < L - R + 1e-9, m[2].doubt, m[2].x < L, c.confirm()?.size], [1.9304, true, 'place', true, '7ft']);
+check('a ball read past the end of a 7 ft bed is flagged, and one hung in its pocket stays', () => {
+  const bed = bedOf('7ft'), p = bed.table.pockets[3], hung = { x: p.mx + p.ax*p.shelf*0.9, y: p.my + p.ay*p.shelf*0.9 };
+  const c = createLayoutCheck({ size: '7ft', balls: [ball(0, 0.5, 0.5), ball(3, 2.2, 0.5), ball(9, hung.x, hung.y)] }), m = c.model().balls;
+  return [c.bed.params.L === 1.9304 && m[1].doubt === 'place' && m[1].x === 1.9304 - R && m[2].doubt === null && m[2].x === hung.x, JSON.stringify(m)];
 });
-/** Checked apart from the module: the engine leaves the ball on the table, and it is a radius clear of every cushion and jaw. @param {{ id: number, x: number, y: number }} b */
-const stays = b => {
-  const w = createWorld({ params: P, balls: [makeBall(1, b.x, b.y)] }), t = w.table;
+check('another size moves the balls with the bed and keeps their numbers; trying all three comes back exactly, and undo and Start over go back', () => {
+  const c = open(ball(0, 1.27, 0.635), ball(3, 2.54 - R, 0.4), ball(4, 0.5, 0.5), ball(5, 0.5 + W, 0.5)); c.select(2); c.label(7); const was = JSON.stringify(c.model().balls);
+  c.size('7ft'); const small = c.model(), mid = small.balls[0], rail = small.balls[1];
+  const moved = small.size === '7ft' && Math.abs(mid.x - 1.9304/2) < 1e-9 && Math.abs(rail.x - (1.9304 - R)) < 1e-9 && small.balls[2].id === 7 && Math.abs(small.balls[3].x - small.balls[2].x - W) < 2e-4;
+  c.size('8ft'); c.size('9ft'); const round = JSON.stringify(c.model().balls) === was;
+  c.undo(); const undone = c.model().size === '8ft' && c.bed.params.size === '8ft'; c.size('7ft'); c.reset(); const m = c.model();
+  return [moved && round && undone && m.size === '9ft' && m.balls[2].id === 4, JSON.stringify([moved, round, undone, small.balls])];
+});
+/** Checked apart from the module: the engine leaves the ball on the table, and it is a radius clear of every cushion and jaw. @param {{ id: number, x: number, y: number }} b @param {import('../src/contracts').Params} [params] */
+const stays = (b, params = P) => {
+  const w = createWorld({ params, balls: [makeBall(1, b.x, b.y)] }), t = w.table;
   step(w, 1/1000);
   return w.balls[0].on && !w.events.length && t.points.every(p => Math.hypot(p.x - b.x, p.y - b.y) >= p.r + R - 1e-9)
     && t.segs.every(s => { const u = (b.x - s.ax)*s.tx + (b.y - s.ay)*s.ty; return u < 0 || u > s.len || Math.abs((b.x - s.ax)*s.nx + (b.y - s.ay)*s.ny) >= R - 1e-9; });
 };
-check('whatever is dragged, relabelled or added, a confirmed layout is one that can lie on the table', () => {
+for (const size of /** @type {const} */ (['7ft', '8ft', '9ft'])) check(`${size}: whatever is dragged, relabelled, added or resized, a confirmed layout is one that can lie on the table`, () => {
   const rng = seeded(7); let done = 0;
   for (let n = 0; n < 200; n++) {
-    const c = open(...Array.from({ length: 1 + Math.floor(rng()*15) }, () => ball(Math.floor(rng()*16), rng()*P.L*1.1 - 0.1, rng()*P.W*1.1 - 0.1, rng())));
+    const c = createLayoutCheck({ size, balls: Array.from({ length: 1 + Math.floor(rng()*15) }, () => ball(Math.floor(rng()*16), rng()*P.L*1.1 - 0.1, rng()*P.W*1.1 - 0.1, rng())) });
+    if (n % 2) { c.size(size === '9ft' ? '7ft' : '9ft'); if (n % 4 > 1) c.move(rng()*2, rng()); c.size(size); }
     for (let k = 0; k < 60; k++) {
       c.next(); const i = c.model().selected; if (i == null) break;
       const free = c.model().missing[0];
@@ -91,7 +101,7 @@ check('whatever is dragged, relabelled or added, a confirmed layout is one that 
     }
     const out = c.confirm(); if (!out) continue;
     done++;
-    const ok = out.balls.every((b, i) => stays(b) && out.balls.every((o, j) => j <= i || (o.id !== b.id && Math.hypot(o.x - b.x, o.y - b.y) >= W)));
+    const ok = out.size === size && out.balls.every((b, i) => stays(b, c.bed.params) && out.balls.every((o, j) => j <= i || (o.id !== b.id && Math.hypot(o.x - b.x, o.y - b.y) >= W)));
     if (!ok) return [false, JSON.stringify(out)];
   }
   return [done > 150, `${done} of 200 confirmed`];

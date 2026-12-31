@@ -16,7 +16,7 @@ export function bindPhotoSend(reading, { claude, opening, elsewhere }) {
     $('#photosay').textContent = m.text; dlg.toggleAttribute('data-busy', busy);
     $('#photopick').hidden = busy || more; $('#photopick').textContent = m.chosen ? 'Choose another photo' : 'Choose a photo'; $('#photopick').dataset.variant = size ? 'secondary' : 'primary';
     const asks = more && $('#photoall').hidden; $('#photoall').hidden = $('#photosome').hidden = !more; if (asks) $('#photoall').focus();
-    $('#photoretry').hidden = !m.retry; $('#photosize').hidden = !size; $('#photostop').textContent = busy ? 'Cancel' : 'Close';
+    $('#photoretry').hidden = !m.retry; const sizes = $('#photosize'); if (size && sizes.hidden) { sizes.hidden = false; /** @type {HTMLElement} */ (sizes.firstElementChild).focus(); } sizes.hidden = !size; $('#photostop').textContent = busy ? 'Cancel' : 'Close';
     if (busy === time.hidden) {
       time.hidden = !busy; clearInterval(clock);
       const tick = () => { const s = Math.round((performance.now() - m.since)/1000); time.textContent = `${s} second${s === 1 ? '' : 's'}`; };

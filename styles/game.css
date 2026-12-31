@@ -585,7 +585,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #layoutnudge>[id]{grid-column:span 2}
 #layoutall,.layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--caption-gap)}
 .layoutfoot{display:grid}
-#layoutconfirm{grid-column:1/-1}
+#layoutsize,#layoutconfirm{grid-column:1/-1}
 .layoutpanel .ui-button{padding-inline:var(--bar-pad)}
 #layoutnumbers .ui-button{display:flex;align-items:center;justify-content:center;gap:var(--radius-xs)}
 #layoutnumbers .disc{flex:none;width:14px;height:14px;border-radius:50%}
@@ -617,7 +617,8 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
  #layoutone .ui-button{padding-inline:0;font-size:var(--text-s)}
  .layoutfoot{grid-template-columns:auto auto minmax(0,1fr)}
  .layoutfoot .ui-button{padding-inline:var(--row-pad)}
- #layoutconfirm{grid-column:auto}
+ #layoutall{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #layoutsize,#layoutconfirm{grid-column:auto}
 }
 @media(orientation:portrait){
  #layoutcheck .layoutpage{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}

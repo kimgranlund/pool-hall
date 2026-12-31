@@ -91,19 +91,19 @@ export function createPhotoPageView(finish) {
     button(at, 'act:watch', 'Watch it', { variant: 'primary', icon: 'replay', off }); button(at, 'act:try', 'Try it', { icon: 'stepShot', off }); button(at, 'act:plans', 'Plans', { icon: 'stepRepeat', off });
   };
   /** @param {HTMLElement} into @param {FlowModel} f */
-  const questions = (into, { plays: p, fields }) => {
+  const questions = (into, { plays: p, fields, check }) => {
     if (!p || p.phase === 'failed' || !p.games.length) say(into, p ? playsText(p) : 'Add at least one ball to shoot at.');
     if (p?.cueMissing) say(into, 'There is no cue ball on the table, so it is in hand.');
     const a = p?.answers, at = row(into, 'pagechips'); if (!a) return;
     /** @param {number} n */ const fouls = n => FOULS[n];
-    const says = { game: a.game && SAID.game[a.game], group: a.group && SAID.group[a.group], skill: a.skill && SAID.skill[a.skill], hand: a.inHand ? 'Cue ball in hand' : 'Cue ball where it lies', mine: `You: ${fouls(a.fouls[0])}`, theirs: `They: ${fouls(a.fouls[1])}` };
+    const says = { size: check && `${check.size.replace('ft', ' ft')} table`, game: a.game && SAID.game[a.game], group: a.group && SAID.group[a.group], skill: a.skill && SAID.skill[a.skill], hand: a.inHand ? 'Cue ball in hand' : 'Cue ball where it lies', mine: `You: ${fouls(a.fouls[0])}`, theirs: `They: ${fouls(a.fouls[1])}` };
     for (const f of fields) button(at, `change:${f}`, says[f] ?? '', { variant: 'quiet' });
   };
 
   /** The panel at the foot. @param {PageModel} m */
   function foot({ flow: f }) {
     const at = $('#pagefoot'), { scene, sheet, reading: r, check: c, plays: p } = f, title = (/** @type {string} */ s) => { el('', at, 'h2').textContent = s; };
-    const key = JSON.stringify([scene, sheet, r.state, r.text, c?.balls.length, c?.selected, c?.missing, c?.canUndo, c?.balls.map(b => b.doubt), p?.phase, p?.answers, p?.ready?.shown, p?.ready?.tried.length, still.rotated(), finish().set]);
+    const key = JSON.stringify([scene, sheet, r.state, r.text, c?.size, c?.balls.length, c?.selected, c?.missing, c?.canUndo, c?.balls.map(b => b.doubt), p?.phase, p?.answers, p?.ready?.shown, p?.ready?.tried.length, still.rotated(), finish().set]);
     put(at, key, () => {
       at.dataset.kind = scene === 'read' || scene === 'work' || sheet === 'photo' || scene === 'check' && sheet !== 'balls' ? 'bare' : scene === 'plan' && sheet !== 'plans' ? 'bar' : 'panel';
       if (sheet === 'photo') { button(row(at), 'open:photo', 'Back to the table'); return; }
@@ -158,7 +158,7 @@ export function createPhotoPageView(finish) {
     const { scene, check, named, plays: p } = f, at = $('#pagesaid'), ready = p?.ready ?? null, open = f.sheet === 'chat', log = $('#pagelog'), before = log.scrollHeight;
     $('#pagechat').hidden = !open; if (!open) return;
     $('#pagehow').hidden = !shotOn && scene !== 'read';
-    put(at, JSON.stringify([scene, f.reading.text, check?.balls, check?.selected, named, p?.phase, p?.answers, ready?.shown, ready?.tried.length, f.tried, still.rotated(), finish().set]), () => {
+    put(at, JSON.stringify([scene, f.reading.text, check?.size, check?.balls, check?.selected, named, p?.phase, p?.answers, ready?.shown, ready?.tried.length, f.tried, still.rotated(), finish().set]), () => {
       if (scene === 'pick' || scene === 'ask' || scene === 'read') { say(at, f.reading.text); return; }
       say(at, `I found ${count(check?.balls.length ?? 0)}.`);
       if (named.length) { const mine = el('pagemine', at); mine.setAttribute('aria-label', `You said: ${named.map(ballName).join(', ')}`); mine.setAttribute('role', 'img'); for (const id of named) mine.append(ballPicture(id, set(), 32)); }
