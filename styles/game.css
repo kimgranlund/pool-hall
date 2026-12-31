@@ -541,9 +541,12 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 .steplist [data-state=now]{color:var(--ivory)}
 .steplist [data-state=waiting] :is(svg,.stepname){opacity:.6}
 .stepscore{font-variant-numeric:tabular-nums;text-align:end}
-.steplist [data-state=now] svg{animation:stepnow 1.2s ease-in-out infinite alternate}
-@keyframes stepnow{from{opacity:.45}}
-@media(prefers-reduced-motion:reduce){.steplist [data-state=now] svg{animation:none}}
+@keyframes stepspin{to{transform:rotate(1turn)}}
+/* the ring stands in for the word "Working", which a screen reader still reads and reduced motion still shows */
+@media(prefers-reduced-motion:no-preference){
+ .steplist [data-state=now] .stepscore{position:relative;width:18px;height:18px;overflow:hidden;white-space:nowrap;text-indent:100%}
+ .steplist [data-state=now] .stepscore::before{content:'';position:absolute;inset:0;box-sizing:border-box;border:2px solid var(--line);border-top-color:currentColor;border-radius:50%;animation:stepspin .8s linear infinite}
+}
 @media(max-height:560px) and (min-width:600px){
  #photosend[data-busy]{width:min(640px,calc(100vw - 32px))}
  #photosend[data-busy] .steplist{display:grid;grid-template-rows:repeat(6,auto);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:var(--panel-pad)}

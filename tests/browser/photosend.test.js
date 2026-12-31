@@ -60,6 +60,9 @@ test('photo sending: twelve steps, each with an icon and a score once it is done
       });
       assert.equal(d.rows.length, 12, at); assert.ok(d.rows.every(r => r[0] === 1), at); assert.deepEqual(d.rows.slice(0, 5).map(r => r[2]), ['100%', '100%', '90%', 'Working', '–'], at);
       assert.ok(d.wide && d.whole && d.seen && d.apart, `${at}: ${JSON.stringify({ ...d, rows: 0 })}`); assert.match(d.time, /^\d+ seconds?$/);
+      // a ring turns in place of the word, which stays for a screen reader and shows where motion is reduced
+      const now = () => page.evaluate(() => { const e = document.querySelector('#photosteps [aria-current] .stepscore'); return [getComputedStyle(e, '::before').animationName, e.offsetWidth]; });
+      assert.deepEqual(await now(), ['stepspin', 18], at); await page.emulateMedia({ reducedMotion: 'reduce' }); const [still, width2] = await now(); assert.equal(still, 'none'); assert.ok(width2 > 40, at);
       // a reading given up leaves no steps behind
       await page.click('#photostop'); await page.click('#photostop'); assert.equal(await page.evaluate(() => window.__pool.steps.model().length), 4, at);
     }));
