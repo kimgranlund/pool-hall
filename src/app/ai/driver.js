@@ -31,7 +31,7 @@ export function createDriver(c, opts) {
   let busy = false, gen = 0;
   /** @type {Plan | null} */ let last = null;
 
-  const key = () => { const m = c.model(); return JSON.stringify([m.match.turn, m.match.msg, m.match.inHand, m.balls.map(b => [b.x, b.y, b.on]), m.pockets, m.cloth.name, m.cueBuild.id]); };
+  const key = () => { const m = c.model(); return JSON.stringify([m.match.turn, m.match.msg, m.match.inHand, m.balls.map(b => [b.x, b.y, b.on]), m.pockets, m.params.size, m.cloth.name, m.cueBuild.id]); };
   const state = () => { const m = c.model(); return /** @type {AiState} */ (structuredClone({ params: m.params, table: m.table, balls: m.balls, match: m.match })); };
   const myTurn = () => { const m = c.model(); return level != null && m.mode === 'aim' && m.match.winner == null && m.match.turn === seat; };
 

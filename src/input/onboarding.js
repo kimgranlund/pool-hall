@@ -139,14 +139,14 @@ export function bindOnboarding(c, view, sh, flow) {
     const p = ob.pick();
     sh.lengths = {};
     ob.show(null);
-    if (p.game.startsWith('drill:')) c.newGame('drill', undefined, { drill: drillOf(p.game) });
+    if (p.game.startsWith('drill:')) c.newGame('drill', undefined, { drill: drillOf(p.game), size: p.size });
     else {
       const g = /** @type {Exclude<SetupPick['game'], `drill:${string}`>} */ (p.game);
       flow.setOpponent(p.opponent === 'human' ? null : p.opponent);
       // the choices persist as Settings' values: the view syncs the game, race and goal pickers from the model; Player 2 here
       const p2 = /** @type {HTMLSelectElement | null} */ (document.querySelector('#p2'));
       if (p2) p2.value = p.opponent === 'human' ? '' : p.opponent;
-      if (g === 'straight') c.newGame(g, p.length); else c.newGame(g, undefined, { race: p.length });
+      if (g === 'straight') c.newGame(g, p.length, { size: p.size }); else c.newGame(g, undefined, { race: p.length, size: p.size });
     }
     view.clearTrace();
   }
@@ -183,6 +183,8 @@ export function bindOnboarding(c, view, sh, flow) {
   setup.addEventListener('change', e => {
     if (e.target instanceof HTMLInputElement && e.target.name === 'opponent') {
       ob.setPick({ ...ob.pick(), opponent: /** @type {Opponent} */ (e.target.value) });
+    } else if (e.target instanceof HTMLInputElement && e.target.name === 'tablesize') {
+      ob.setPick({ ...ob.pick(), size: /** @type {SetupPick['size']} */ (e.target.value) });
     }
   });
   document.addEventListener('click', e => {

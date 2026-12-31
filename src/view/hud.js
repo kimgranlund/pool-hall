@@ -4,7 +4,7 @@
 // and attributes only; input owns the handlers.
 
 import { colorOf, el } from './scene.js';
-import { callLessonHint, lessonResult } from './onboarding.js';
+import { SIZE_NOTE, callLessonHint, lessonResult } from './onboarding.js';
 import { drawIcon, iconMask, icons } from './icons.js';
 import { dayLine, dayResult, renderDayRow } from './daily.js';
 
@@ -117,6 +117,9 @@ export function renderBoard(m, game, pocketText, pending = null) {
   syncValue('#game', pick, locked);
   syncValue('#goal', String(pending && points ? pending.length : st.goal), locked);
   syncValue('#race', String(pending && !points ? pending.length : st.race), locked);
+  // the table of the day is played on the house's 9 ft table; the picker shows it, and holds still
+  const daily = pending ? pick === 'drill:daily' : !!day, size = daily ? '9ft' : pending?.size ?? m.params.size;
+  syncValue('#tablesize', size, locked || daily); putText($('#tablesizenote'), daily ? 'Everyone plays the table of the day on a 9 ft table.' : SIZE_NOTE[size]);
   $('#gamehint').hidden = locked;
   $('#gamewait').hidden = !locked;
   $('#pocketwait').hidden = !moving || !!day;

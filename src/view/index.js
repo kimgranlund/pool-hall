@@ -344,7 +344,7 @@ export function createView(els) {
       // a cue unlocked by the shot just resolved: say so after the referee's message (issue #37)
       if (m.xp && m.xp.seq !== shownUnlock && m.mode !== 'run') { shownUnlock = m.xp.seq; if (m.xp.unlocked.length) setStatus(`${m.match.msg} Unlocked: ${m.xp.unlocked.join(', ')} (Settings, Cues).`.trim()); }
       const pending = ob.screen() === 'setup' ? ob.pick() : null;
-      const key = JSON.stringify([m.match, m.picks, m.pushArmed, m.mode === 'run', m.canUndo, m.canRedo, m.pockets, m.params.cloth, m.cueBuild.id, m.callType, m.aim.hit, m.legal, m.daily, pending]);
+      const key = JSON.stringify([m.match, m.picks, m.pushArmed, m.mode === 'run', m.canUndo, m.canRedo, m.pockets, m.params.size, m.params.cloth, m.cueBuild.id, m.callType, m.aim.hit, m.legal, m.daily, pending]);
       if (key !== boardKey) { boardKey = key; renderBoard(m, game, pocketText, pending); }
       const pk = opts.set + JSON.stringify(m.trays);   // the score line's potted dots (full bleed has no trays)
       if (pk !== potKey) { potKey = pk; renderPotted(m.trays, SETS[opts.set]); }

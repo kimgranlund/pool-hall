@@ -900,8 +900,8 @@ async function componentCheck(page) {
   assert.deepEqual(new Set(Object.values(componentIndex).flat()), new Set(entries.map(([label]) => label)));
   await index.getByRole('button',{name:'Segmented control'}).click();
   const matches = page.locator('#by-control article:visible');
-  assert.deepEqual(await matches.locator('h4').allTextContents(), ['Opponent',"The pro's plays",'Speed segments']);
-  assert.deepEqual(await matches.evaluateAll(cards => cards.map(card => card.querySelectorAll('details a').length)),[8,1,7]);
+  assert.deepEqual(await matches.locator('h4').allTextContents(), ['Opponent','Table size for the match',"The pro's plays",'Speed segments']);
+  assert.deepEqual(await matches.evaluateAll(cards => cards.map(card => card.querySelectorAll('details a').length)),[8,2,1,7]);
   assert.ok(await matches.first().evaluate(card => {
     const name = card.querySelector('h4').getBoundingClientRect();
     return [...card.querySelectorAll('.sample')].every(cell => cell.getBoundingClientRect().top > name.bottom);

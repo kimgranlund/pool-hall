@@ -97,7 +97,7 @@ export function createAdvisor(c, opts) {
   /** Everything the answer rests on. With ball in hand the pro picks the spot, so moving the cue ball changes nothing. */
   const key = (m = c.model()) => {
     const free = m.match.inHand !== 'none';
-    return JSON.stringify([{ ...m.match, msg: '' }, m.balls.map(b => free && b.id === 0 ? 0 : [b.id, b.x, b.y, b.on]), m.pockets, m.cloth.name, cueFor(m).id]);
+    return JSON.stringify([{ ...m.match, msg: '' }, m.balls.map(b => free && b.id === 0 ? 0 : [b.id, b.x, b.y, b.on]), m.pockets, m.params.size, m.cloth.name, cueFor(m).id]);
   };
   /** Drills judge things the search does not know (a ring to stop in), so the pro is for games. */
   const canAsk = (m = c.model()) => m.mode === 'aim' && m.match.game !== 'drill' && m.match.winner == null && !m.match.choice && person(m.match.turn);

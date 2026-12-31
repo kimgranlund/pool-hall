@@ -47,7 +47,7 @@ export function createPhotoTable(match, { makeSim } = {}) {
     const guide = guiding && course ? course.practice : null;
     const c = createController({ game: s.match.game, sim, loadouts: CUES, onSettled: at => guide?.judge(at, c.model().balls) });
     const balls = s.balls.map(b => b.id === 0 && t.place ? { ...cloneBall(b), x: t.place[0], y: t.place[1], on: true, pocket: null } : cloneBall(b));
-    c.restore({ balls, match: { ...s.match, ...(guide ? { inHand: 'none', msg: '' } : { msg: 'The suggested shot is set up. Shoot, or change it first.' }) }, pockets: 'regulation', cloth: s.params.cloth });
+    c.restore({ balls, match: { ...s.match, ...(guide ? { inHand: 'none', msg: '' } : { msg: 'The suggested shot is set up. Shoot, or change it first.' }) }, pockets: 'regulation', cloth: s.params.cloth, size: s.params.size });
     c.setTimeScale(scale);
     const lay = guide?.lay() ?? t;
     c.setAim(lay.phi); c.setElevation(lay.theta*180/Math.PI); c.setTip(lay.a, lay.b); if (!guide) c.setPull(pullFor(t.V, false));

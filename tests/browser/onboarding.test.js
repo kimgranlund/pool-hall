@@ -349,7 +349,9 @@ test('onboarding: the setup shelf on a phone: 9-ball against the club computer, 
     await frame(page);
     assert.equal(await page.locator('#oboppnote').innerText(), 'Computer opponent · Strong');
     assert.equal(await page.locator('.obseg input:checked:focus').inputValue(),'strong');
-    assert.equal(await page.locator('.obseg').evaluate(group => getComputedStyle(group).outlineStyle),'solid');
+    assert.equal(await page.locator('.obseg:has(:focus)').evaluate(group => getComputedStyle(group).outlineStyle),'solid');
+    await page.keyboard.press('Tab');
+    assert.equal(await page.locator('#obsize input:checked:focus').inputValue(), '9ft', 'the table size comes between the opponent and the length');
     await page.keyboard.press('Tab');
     assert.ok(await page.locator('[data-len="-1"]').evaluate(el => el === document.activeElement));
     for (let i=0; i<2; i++) await page.keyboard.press('Enter');

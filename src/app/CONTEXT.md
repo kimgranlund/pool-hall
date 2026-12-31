@@ -372,3 +372,7 @@
   a field keeps its name and type but changes its meaning, which no check can see. This replaced a test that pinned the
   field names (2026-12-26): it could say a name had changed, not that the reader checked it, and `foul` went unchecked.
 - The computer player's browser test can time out on a loaded machine; the `verify` skill says what to do.
+- The table's size (Kim, 2026-12-31) is chosen with a game, through `newGame`'s `size`, and never changed under balls at rest: they would lie
+  off the smaller bed. Left out, the player's own size stays. The table of the day is laid out from the bed's length, so `newGame`
+  works out the bed before it racks: built from the player's own 7 ft table, a day would differ from everyone else's. A snapshot
+  without a size was saved before there were sizes and is a 9 ft table.
