@@ -29,6 +29,7 @@ folder disagree.
 - `playwatch.js`: a plan's strokes recorded and played on the photo's own table, one at a time or as one film that can be held, slowed and dragged, and how each is drawn and said.
 - `plays.js`: the plays screen's session: what a confirmed layout leaves to ask, the play comparison run in small lots so it can be counted and stopped, and each plan's first shot worked out for drawing.
 - `phototable.js`: a suggested shot played on the photo's table: its own controller in front of the match's, set up, reset and put away, and the one controller the page talks to.
+- `practice.js`: guided practice of a suggested shot: the step the player is on (speed, english, aim), what is set for them, the marks to hit, whether a shot was good and what was off.
 - `playchat.js`: the chat about the plays: asks Claude, has a play simulated when it was not, and shows only replies that pass the check.
 - `playfacts.js`: every fact Claude may use about the plays, as the prompt gives it, and the check that its words hold no number of their own.
 - `photosolve.js`: from marks in a photo (pockets, sights, noses, balls, in pixels) to the camera, the table's size and each ball's place, or why not.
