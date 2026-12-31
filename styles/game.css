@@ -988,25 +988,43 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 .game[data-bleed]:not(:has(#replay[data-active],#tablewrap:is(.endmin,.choicemin))) #ctrlbtn:not(:focus-visible),
 .game[data-bleed][data-controls=shown] #ctrlbtn:not(:focus){position:fixed;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .game[data-bleed]:not([data-controls=shown],:has(#table[data-placing])) :is(#push,.aim-actions button){display:none}
-/* Pull to shoot sits in the middle of the controls ring. */
-#pullbtn{display:none;overflow:hidden;white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
- --button-rest:var(--glass-legend);border-color:var(--accent)}
-#pullbtn .load{position:absolute;inset:0;background:var(--accent);opacity:.45;transform:scaleX(0);transform-origin:left}
-#pullbtn .label{position:relative;font-variant-numeric:tabular-nums}
-#pullbtn[data-pulling]{min-width:132px}
-.game:has(#pullbtn[data-pulling]) #stroke-actions{display:none!important}   /* the button is the readout */
-/* The controls ring: a tap on bare cloth opens the toolbar around it (src/input/controls.js writes --ring-x and --ring-y), with
-   Pull to shoot in the middle and the power steps under or over it. The gaps let a tap through to the table. */
-.game[data-bleed][data-ring] .toolbar{inset:auto;left:calc(var(--ring-x) - 118px);top:calc(var(--ring-y) - 118px);width:236px;margin:0;transform:scale(.92);pointer-events:none}
-.game[data-bleed][data-ring][data-controls=shown] .toolbar{transform:none}
-.game[data-bleed][data-ring] .toolbar button{pointer-events:auto}
-#spinbtn{--at:0}#replaybtn{--at:1}#nudger{--at:2}#redo{--at:3}#morebtn{--at:4}#undo{--at:5}#nudgel{--at:6}#settingsbtn{--at:7}
-.game[data-bleed][data-ring][data-controls=shown] #pullbtn:not([hidden]),.game[data-bleed] #pullbtn[data-at=ring]:not([hidden]){display:inline-flex;position:fixed;z-index:4;
- left:var(--ring-x);top:var(--ring-y);bottom:auto;translate:-50% -50%;min-width:0;width:116px;padding:0}
-.game[data-bleed][data-ring][data-controls=shown] #stroke-actions{inset:calc(var(--ring-y) + 122px) auto auto clamp(139px,var(--ring-x),100vw - 139px);translate:-50% 0;display:flex;justify-content:center;width:max-content;margin:0;border-radius:var(--radius-pill)}
-.game[data-bleed][data-ring=above][data-controls=shown] #stroke-actions{top:calc(var(--ring-y) - 180px)}
-.game[data-bleed][data-ring][data-controls=shown] .info{bottom:calc(env(safe-area-inset-bottom) + 12px)}
-.game[data-bleed][data-ring] #moremenu:popover-open{position-area:none;inset:0;margin:auto;height:max-content}
+/* The shot's ring: a tap on bare cloth opens English, the aim arrows and speed around it, with Pull to shoot in the middle and the bar
+   at the bottom (src/input/controls.js writes --ring-x and --ring-y). The gaps let a tap through to the table. */
+#shotring{display:none}
+.game[data-bleed][data-ring] #shotring{display:block;position:fixed;z-index:3;left:calc(var(--ring-x) - 118px);top:calc(var(--ring-y) - 118px);pointer-events:none;opacity:0;visibility:hidden;transform:scale(.92);transition:opacity .16s,transform .16s,visibility 0s .16s}
+.game[data-bleed][data-ring][data-controls=shown] #shotring{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+@media(prefers-reduced-motion:reduce){.game[data-bleed][data-ring] #shotring{transform:none}}
+#shotring :is(button,#ringface){pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.game[data-bleed][data-ring] .toolbar :is(#spinbtn,.nudge){display:none}   /* the ring has them */
+/* The middle (src/view/ringmiddle.js writes data-show): the words, the gauge, or the ball the aim hits. */
+#pullbtn{display:none;flex-direction:column;gap:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--button-rest:var(--glass-spot);border-color:var(--accent)}
+.game[data-bleed][data-ring][data-controls=shown]:not([data-mid=spin]) #pullbtn:not([hidden]),.game[data-bleed] #pullbtn[data-at=ring]:not([hidden]){display:inline-flex;position:fixed;z-index:4;
+ left:var(--ring-x);top:var(--ring-y);translate:-50% -50%;width:134px;height:134px;padding:0;border-radius:50%;contain:strict}   /* its words change as the aim turns: the page round it keeps its layout */
+#pullbtn .label{width:4.5em;font-variant-numeric:tabular-nums}
+#pullbtn:not([data-show=pull]) .label{width:auto;white-space:nowrap}
+#pullbtn :is(.gauge,.ballhit){display:none}
+#pullbtn .note{font-size:var(--text-s);line-height:var(--caption-line);white-space:nowrap}
+#pullbtn .note:empty{display:none}
+#pullbtn:is([data-show=load],[data-show=speed]) .gauge{display:block;position:absolute;inset:-1px;fill:none;stroke-width:10;stroke-linecap:round}
+#pullbtn:is([data-show=load],[data-show=speed]) .label{font:700 var(--text-l)/1 var(--font-display);font-stretch:88%}
+.gauge circle{stroke:var(--edge);transform:rotate(135deg);transform-origin:center}
+.gauge .load{stroke:var(--accent)}
+.gauge .load[stroke-dasharray^="0.0 "]{display:none}
+/* the object ball as the cue ball comes at it: the dashed circle is where the cue ball arrives */
+#pullbtn[data-show=aim] .ballhit:not([hidden]){display:block;position:relative;width:28px;height:28px;margin-block:2px}
+.ballhit i,.ballhit::after{position:absolute;inset:0;border-radius:50%}
+.ballhit i{background:var(--dot)}
+.ballhit i[data-stripe]{background:linear-gradient(var(--iv) 24%,var(--dot) 24% 76%,var(--iv) 76%)}
+.ballhit::after{content:"";border:1.5px dashed var(--ivory)}
+#ringface{display:none;position:absolute;inset:55px;background:var(--cueball-dots),var(--cueball-face)}
+.game[data-mid=spin] #ringface{display:block}
+#ringface>*{position:absolute}
+#ringdot{width:20px;height:20px;margin:-10px}
+#ringdot.bad{background:var(--danger)}
+/* the power steps, for a hand that cannot drag, come with the speed sign */
+.game[data-bleed][data-ring][data-controls=shown] #stroke-actions{display:none}
+.game[data-bleed][data-ring][data-mid=speed][data-controls=shown] #stroke-actions{inset:calc(var(--ring-y) + 122px) auto auto clamp(139px,var(--ring-x),100vw - 139px);translate:-50% 0;display:flex;justify-content:center;width:max-content;margin:0;border-radius:var(--radius-pill)}
+.game[data-bleed][data-ring=above][data-mid=speed][data-controls=shown] #stroke-actions{top:calc(var(--ring-y) - 180px)}
 /* The ring's glass (src/view/ringglass.js): a copy of the table, bent by an SVG filter, under a tint and the lit edge. The filter's
    element keeps square corners, as WebKit asks, and the pane round it cuts the circle. */
 .ringglass{display:none}
@@ -1337,7 +1355,7 @@ html:has(#obsetup[open]){overflow:hidden}
    The ghost ball turns red and dashed over a wrong first ball, so the label is only spoken, on every screen. */
 .game[data-bleed] .aim-actions{position:fixed;inset:auto auto calc(100% - var(--nose-bottom) + 76px + 2*(var(--control-h) + var(--row-pad))) 50%}
 @media(max-width:389px){.game[data-bleed]:not([data-ring]) .aim-actions{margin-bottom:24px}}   /* the power steps stack in two rows there */
-.game[data-bleed][data-ring] .aim-actions{bottom:calc(env(safe-area-inset-bottom) + 12px)}
+.game[data-bleed][data-ring] .aim-actions{bottom:calc(100% - var(--nose-bottom) + 72px)}
 .game[data-bleed][data-face=open] .aim-actions{display:none}
 .game #firstcontact{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%)}
 /* Leave the head end open to a placement tap, including the area occupied by the two buttons. */

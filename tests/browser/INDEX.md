@@ -3,6 +3,7 @@
 Run with `npm run test:browser` (the preinstalled Chromium; never `playwright install`). `tests/CONTEXT.md` covers
 this folder too. `node tools/check-context.js` fails when this list and the folder disagree.
 
+- `ring.test.js`: what the ring round a tap says in its middle for speed, an aim arrow and English, and the pull from the speed sign.
 - `ringglass.test.js`: the controls ring's glass bends a copy of the table that follows it, goes with the ring, and stays solid with forced colours.
 - `serve.js`: the static server the suites and the profilers load the page from.
 - `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.

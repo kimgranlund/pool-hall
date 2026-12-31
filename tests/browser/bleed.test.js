@@ -489,7 +489,7 @@ test('full bleed: hidden controls take no presses and no focus, leaving Push out
     await phone.page.waitForSelector('.game[data-ring][data-controls=shown]'); await phone.page.waitForTimeout(250);
     for (const pressed of ['false', 'true']) {
       await phone.page.waitForSelector(`#push[aria-pressed="${pressed}"]`);
-      await checkPhoneLayout(phone.page, ['#push', '#gamebar']);
+      await checkPhoneLayout(phone.page, ['#push', '#gamebar', '#shotring']);
       await phone.page.tap('#push');
     }
     await phone.page.evaluate(() => { const r = window.__pool.replay; r.play(undefined, .5); r.pause(); });
@@ -615,7 +615,7 @@ test('full bleed: with ball in hand a drag on the cue ball moves it, and a tap l
         assert.deepEqual(await phone.page.locator('#placecue, #callball').evaluateAll(bs => bs.map(b => b.getClientRects().length)), [0, 0], 'clear until asked');
         if (open === 'ring') await phone.page.touchscreen.tap(w/2, Math.round(h*.55)); else await phone.page.keyboard.press('h');
         await phone.page.waitForTimeout(250);
-        await checkPhoneLayout(phone.page, ['#gamebar', '#stroke-actions', '#placecue', '#callball']);
+        await checkPhoneLayout(phone.page, ['#gamebar', open === 'ring' ? '#shotring' : '#stroke-actions', '#placecue', '#callball']);
         if (open === 'ring') { await phone.page.keyboard.press('h'); await phone.page.waitForTimeout(250); }
       }
       // Place cue ball clears the table for the next tap, and leaves its own Cancel
@@ -1110,10 +1110,10 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
         const s = await look(); assert.ok(s.shown && s.ring, `${w}: the ring opens at ${x},${y}`);
         // every button is whole, on screen, reachable, apart from the others, and round the middle
         const seen = await page.evaluate(() => {
-          const all = [...document.querySelectorAll('#gamebar .ic, #pullbtn, #stroke-actions button')].filter(b => b.getClientRects().length);
+          const all = [...document.querySelectorAll('#gamebar .ic, #shotring .ic, #pullbtn, #stroke-actions button')].filter(b => b.getClientRects().length);
           return all.map(b => { const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); return { id: b.id, l: r.left, t: r.top, r: r.right, b: r.bottom, hit: hit?.closest('button')?.id }; });
         });
-        assert.equal(seen.length, 13, 'eight round the ring, the pull, and four power steps: ' + seen.map(b => b.id));
+        assert.equal(seen.length, 10, 'four round the ring, the pull, and five in the bar: ' + seen.map(b => b.id));
         for (const b of seen) {
           assert.ok(b.l >= 0 && b.t >= 0 && b.r <= w && b.b <= h && b.b - b.t >= 44, `${w}: ${b.id} on screen`);
           assert.equal(b.hit, b.id, `${w}: nothing covers ${b.id}`);
@@ -1127,9 +1127,9 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
         assert.equal((await look()).shown, false, 'a second tap closes it'); assert.equal((await look()).mode, 'aim', 'and does not shoot');
       }
       // The ring is pushed in from the edges, so its buttons can open under the finger. The browser's own click after the tap must
-      // not press one: tap where Spin and then Settings land, with the layout already up to date when that click is aimed.
-      await page.evaluate(() => { window.__clicks = []; document.addEventListener('pointerup', () => document.querySelector('#spinbtn').getBoundingClientRect()); document.addEventListener('click', e => window.__clicks.push(e.target.closest('button')?.id ?? 'table'), true); });
-      for (const id of ['#spinbtn', '#settingsbtn']) {
+      // not press one: tap where English and then an aim arrow land, with the layout already up to date when that click is aimed.
+      await page.evaluate(() => { window.__clicks = []; document.addEventListener('pointerup', () => document.querySelector('#ringspin').getBoundingClientRect()); document.addEventListener('click', e => window.__clicks.push(e.target.closest('button')?.id ?? 'table'), true); });
+      for (const id of ['#ringspin', '#ringleft']) {
         await tap(8, 200);   // as far into the corner as the ring goes
         const b = await centre(page, id);
         await page.keyboard.press('h'); await page.waitForTimeout(250);

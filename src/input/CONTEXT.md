@@ -55,13 +55,18 @@
   ball on one, the cue is off screen and a finger has nothing to press or no room to pull (Kim, 2026-12-27). It takes a
   drag in any direction, so it needs no room of its own, and loads nothing in the first `TAP_PX`, so coming back to the
   button cancels. The edge power bar stays dropped (section 10). Lessons hide it: they teach the pull on the cue.
-- In full bleed a tap on bare cloth opens the toolbar as a ring round the finger, with Pull to shoot in the middle and the power
-  steps under or over it (`ringPlace`; Kim, 2026-12-27: "wherever we tap on the table, the controls should appear around it").
+- In full bleed a tap on bare cloth opens this shot's ring round the finger (`ringPlace`; Kim, 2026-12-27: "wherever we tap on the
+  table, the controls should appear around it"), with the toolbar at the bottom for the match. The ring holds English, the aim arrows
+  and speed, and its middle answers whichever was used (`ring.js`, `pull.js`; Kim, 2026-12-31: "everything can be done from" it;
+  docs/mobile-full-bleed.md, section 11). The speed sign starts the same pull as the middle; a tap on it shows the gauge and the power
+  steps, the way to shoot without a drag. The cue ball's own tap still opens the larger face, which has the cue angle.
+- Take `touchstart` on a small drag surface such as the ring's face. After a flick Chromium still counts a scroll, and the next tap,
+  on any button, gave no click.
   A tap on a ball, a pocket or the cue ball keeps its own meaning, and a drag only aims. The Controls button and H open
   the bar at the bottom, as do a replay, a choice, a result, a lesson and moving balls, whose cards are laid out round it. A second
   tap on the same spot lands on Pull to shoot, so an undragged press there closes the ring.
 - A handled tap cancels its `touchend`, or the browser's own click lands on whatever the tap opened: a ring pushed in from an
-  edge puts Spin or Settings under the finger, and the click pressed it (seen in CI, only on a slow machine).
+  edge puts a sign under the finger, and the click pressed it (seen in CI, only on a slow machine).
 - In full bleed no button or label stays on the table during play (Kim, 2026-12-27: "Hide the ui/controls while I play"). The
   first-run hint teaches the tap. A new on-table action belongs with the controls, and `ringAt` must leave room for its row.
 - Two fingers dragged together are the finest aim (`pairTurn`), by the point midway between them and at one rate at every distance.

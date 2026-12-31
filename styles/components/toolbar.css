@@ -117,9 +117,8 @@
     }
   }
 
-  /* A ring of eight round a point the host sets. The groups dissolve, each item
-     takes its own place, and the middle stays open for the host's main action.
-     The host orders the items with --at, in eighths clockwise from the top. */
+  /* A ring round a point the host sets, with the middle left open for the host's
+     main action. The host places the items with --at, in eighths clockwise from the top. */
   .ui-toolbar:where([data-layout=ring]) {
     --ring: 118px;
     display: block;
@@ -130,8 +129,7 @@
     border-radius: 50%;
     background: radial-gradient(circle closest-side,transparent 65px,var(--line) 65px 66px,var(--glass-card) 66px);
   }
-  .ui-toolbar:where([data-layout=ring]) .ui-toolbar__group:where(:not(:popover-open)) { display: contents; }
-  .ui-toolbar:where([data-layout=ring]) .ui-toolbar__item:where(:not(:popover-open *)) {
+  .ui-toolbar:where([data-layout=ring]) .ui-toolbar__item {
     --tool-w: var(--control-h);
     --tool-h: var(--control-h);
     position: absolute;
@@ -141,7 +139,7 @@
 
   /* On clear glass the host draws the pane, and each icon keeps a soft dark spot, so it reads over a white ball. */
   :where([data-glass]) .ui-toolbar:where([data-layout=ring]) { background: none; border-color: transparent; }
-  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item:where(:not([aria-pressed=true],[aria-expanded=true],:focus-visible,:active,:popover-open *)) {
+  :where([data-glass] .ui-toolbar[data-layout=ring]) .ui-toolbar__item:where(:not([aria-pressed=true],[aria-expanded=true],:focus-visible,:active)) {
     background: radial-gradient(closest-side,var(--glass-spot) 45%,transparent);
   }
 

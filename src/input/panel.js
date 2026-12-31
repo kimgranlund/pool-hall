@@ -42,10 +42,11 @@ export function bindPanel(c, view, sh) {
   // ---- spin control. One tab stop drives both named native ranges. Keep arrow
   // presses on the untouched axis exact, including at the curved grip limit.
   const pad = $('#pad'), ang = $('#angle'), knob = $('#angknob'), wrap = $('#sbwrap');
-  const tipX = $('#tipx'), tipY = $('#tipy');
-  tipX.addEventListener('input', () => c.setTipAxis(tipX.valueAsNumber, c.model().stroke.b, true));
-  tipY.addEventListener('input', () => c.setTipAxis(c.model().stroke.a, tipY.valueAsNumber, false));
-  sliderKeys(pad, (x, y) => c.nudgeTip(x*STEP.tip, y*STEP.tip));
+  for (const [x, y, face] of [['#tipx', '#tipy', pad], ['#ringx', '#ringy', $('#ringface')]].map(s => s.map(e => typeof e === 'string' ? $(e) : e))) {
+    x.addEventListener('input', () => c.setTipAxis(x.valueAsNumber, c.model().stroke.b, true));
+    y.addEventListener('input', () => c.setTipAxis(c.model().stroke.a, y.valueAsNumber, false));
+    sliderKeys(face, (dx, dy) => c.nudgeTip(dx*STEP.tip, dy*STEP.tip));
+  }
   sliderKeys(ang, (x, y) => c.setElevation(c.elevation() + (y || x)*STEP.elevation));
   view.setShotSteps(QUICK_STEPS, FINE);
   for (const sign of [-1, 1]) {
@@ -65,7 +66,7 @@ export function bindPanel(c, view, sh) {
   }
   // A pointer press steps once immediately. Only keyboard and assistive clicks
   // need a step on click. An interrupted press cannot consume a later click.
-  for (const [sel, dir] of /** @type {[string, number][]} */ ([['#nudgel', 1], ['#nudger', -1]])) {
+  for (const [sel, dir] of /** @type {[string, number][]} */ ([['#nudgel', 1], ['#nudger', -1], ['#ringleft', 1], ['#ringright', -1]])) {
     const b = $(sel);
     let timer = 0, n = 0;
     const step = () => { c.nudgeAim(dir*NUDGE*(n > NUDGE_FAST ? 4 : 1)); n++; timer = window.setTimeout(step, n === 1 ? NUDGE_HOLD : NUDGE_EVERY); };

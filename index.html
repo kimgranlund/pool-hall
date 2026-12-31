@@ -38,7 +38,22 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <!-- full bleed only: the keyboard and screen-reader way to show the score line and toolbar (a tap on the table does the same) -->
 <button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar" class="ui-button" data-variant="secondary">Controls</button>
 <!-- full bleed only: a stroke that needs no room behind the cue ball (src/input/pull.js) -->
-<button id="pullbtn" hidden class="ui-button" data-variant="secondary"><i class="load" aria-hidden="true"></i><span class="label">Pull to shoot</span></button>
+<button id="pullbtn" hidden class="ui-button" data-variant="secondary">
+ <svg class="gauge" viewBox="0 0 134 134" aria-hidden="true"><circle cx="67" cy="67" r="56" pathLength="360" stroke-dasharray="270 360"/><circle class="load" cx="67" cy="67" r="56" pathLength="360"/></svg>
+ <span class="label">Pull to shoot</span><span class="ballhit" aria-hidden="true"><i></i></span><span class="note"></span>
+</button>
+<!-- full bleed only: this shot's controls, round the finger that tapped the cloth, with the button above in the middle (src/input/ring.js) -->
+<div id="shotring" class="ui-toolbar" data-layout="ring" role="group" aria-label="This shot">
+ <button id="ringspin" style="--at:0" class="ic ui-button ui-toolbar__item" aria-label="English" aria-pressed="false" aria-controls="ringface" data-icon="spin" data-variant="icon"></button>
+ <button id="ringright" style="--at:2" class="ic ui-button ui-toolbar__item" aria-label="Turn the aim right 0.05°" data-icon="right" data-variant="icon"></button>
+ <button id="ringspeed" style="--at:4" class="ic ui-button ui-toolbar__item" aria-label="Speed" aria-pressed="false" data-icon="speed" data-variant="icon"></button>
+ <button id="ringleft" style="--at:6" class="ic ui-button ui-toolbar__item" aria-label="Turn the aim left 0.05°" data-icon="left" data-variant="icon"></button>
+ <div id="ringface" class="ui-play-area" data-variant="tip" role="group" aria-label="Cue tip on the ball">
+  <input class="vh" id="ringx" type="range" aria-label="Tip left or right" min="-0.5" max="0.5" step="0.005" value="0">
+  <input class="vh" id="ringy" type="range" aria-label="Tip up or down" aria-orientation="vertical" min="-0.5" max="0.5" step="0.005" value="0">
+  <i class="lim"></i><i id="ringdot" class="ui-play-area__point"></i>
+ </div>
+</div>
 <p id="taphint" class="ui-callout" data-variant="tip" hidden>Tap the table for controls</p>
 <h1 class="vh">Pool Hall</h1>
 <!-- a suggested shot being played on the table read from a photo (src/app/phototable.js) -->
