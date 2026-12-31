@@ -559,7 +559,7 @@ button:where(:not(.ui-tabs__tab,.ui-segmented__item,.ui-button,.ui-tile)):focus-
 #recordpage tbody :is(th,td){padding-block:6px}
 #recordpage #recordgames{margin-top:var(--group-gap)}
 #lessonlist .set{grid-template-columns:minmax(0,1fr) auto}
-html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
+html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overflow:hidden}
 /* the photo layout check: its own table beside the panel, or above it on an upright screen */
 #layoutcheck[open],#plays[open]{display:block;place-items:stretch;background:var(--bg)}
 :is(#layoutcheck,#plays) .layoutpage{height:100%;box-sizing:border-box;padding:var(--panel-pad);display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 320px;gap:var(--panel-pad)}
@@ -587,12 +587,12 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 /* the photo it was read from: beside the table when the table runs away from the camera, so that both stand upright, else over it */
 #layoutphoto{position:relative;width:auto;height:auto;min-height:0;padding:0;border:0;border-radius:var(--radius-s);overflow:hidden;background:none;cursor:zoom-in;touch-action:manipulation}
 #layoutphoto[aria-pressed=true]{cursor:zoom-out}
-#layoutphoto canvas,.shotring{position:absolute;left:0;top:0;pointer-events:none}
-#layoutphoto canvas{transform-origin:0 0}
+#layoutphoto canvas,#pagephoto canvas,.shotring{position:absolute;left:0;top:0;pointer-events:none}
+#layoutphoto canvas,#pagephoto canvas{transform-origin:0 0}
 .shotring{box-sizing:border-box;border:1px solid var(--ivory);border-radius:50%;box-shadow:var(--keyline)}
 .shotring:not([data-doubt=""]){border:2px dashed var(--danger-soft)}
 .shotring[data-picked]{border:2px solid var(--accent)}
-:is(#layoutphoto[aria-pressed=true] .shotring,.shotring[data-picked])::after{content:attr(data-id);position:absolute;left:100%;bottom:100%;margin:-4px;padding:0 4px;border-radius:var(--radius-xs);background:var(--bg);color:var(--ink);font:700 var(--text-s)/var(--control-line) var(--font-ui)}
+:is(:is(#layoutphoto,#pagephoto)[aria-pressed=true] .shotring,.shotring[data-picked])::after{content:attr(data-id);position:absolute;left:100%;bottom:100%;margin:-4px;padding:0 4px;border-radius:var(--radius-xs);background:var(--bg);color:var(--ink);font:700 var(--text-s)/var(--control-line) var(--font-ui)}
 #layoutcheck .layoutpage[data-photo=over]{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr) 320px}
 #layoutcheck .layoutpage[data-photo=over] .layoutpanel{grid-area:1/2/3/3}
 #layoutcheck .layoutpage[data-photo=beside]{grid-template:minmax(0,1fr)/repeat(2,minmax(0,1fr)) 320px}
@@ -663,6 +663,79 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 #playschatform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--caption-gap)}
 :is(#playsplan,#playschat) .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 #plays .layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* the phone's photo page (docs/mobile-full-bleed.md section 11): the table fills the screen, and all else floats over it.
+   The panels hold text, so they are dark and only blurred */
+#photopage[open]{display:block;overflow:hidden;background:var(--bg)}
+#pagestage{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);user-select:none}
+#photopage:is([data-scene=check],[data-scene=game]) #pagestage{touch-action:none}
+#photopage[data-scene=watch] #pagestage{top:calc(var(--control-h) + var(--row-pad) + max(var(--row-pad),env(safe-area-inset-top)))}
+#pagetable{position:absolute;transform-origin:0 0}
+:is(#pageback,#pageline,#pagechat,#pagepop),#pagefoot:not([data-kind=bare]){position:absolute;border:1px solid var(--edge);background:var(--glass-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--shadow-pod)}
+#pageback,#pageline{top:max(var(--row-pad),env(safe-area-inset-top))}
+#pageback{left:var(--row-pad);color:var(--ink)}
+#pageline{left:calc(2*var(--row-pad) + var(--control-h));right:var(--row-pad);justify-content:start;text-align:start}
+#pageline[aria-expanded=true]{visibility:hidden}
+#pagenow{display:grid;flex:1;min-width:0}
+#pagenow>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pagenow small{font:400 var(--text-s)/var(--caption-line) var(--font-ui);color:var(--tool-ink)}
+#pageline .wait{flex:none;width:20px;height:20px;box-sizing:border-box;border:2px solid var(--edge);border-top-color:var(--ivory);border-radius:50%}
+#pageline:not([data-wait]) .wait{display:none}
+@media(prefers-reduced-motion:no-preference){#pageline .wait{animation:stepspin .8s linear infinite}}
+#pagesay{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+#pagefoot{position:absolute;inset:auto var(--row-pad) max(var(--row-pad),env(safe-area-inset-bottom));max-height:62%;overflow-y:auto;box-sizing:border-box;display:grid;gap:var(--row-pad);font:400 var(--text-body)/var(--reading-line) var(--font-ui)}
+#pagefoot[data-kind=panel]{padding:var(--row-gap);border-radius:var(--radius-l)}
+#pagefoot[data-kind=bar]{padding:var(--bar-pad);border-radius:var(--radius-l)}
+#pagefoot[data-kind=bare]{pointer-events:none;justify-items:center}
+#pagefoot[data-kind=bare] .ui-button{pointer-events:auto}
+#photopage[data-sheet=chat] #pagefoot[data-kind=panel]{visibility:hidden}
+#photopage :is(h2,p){margin:0}
+#photopage h2{font-size:var(--text-l)}
+#photopage .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
+.pagerow,.pagechips,.pagepicks{display:flex;flex-wrap:wrap;align-items:center;gap:var(--caption-gap)}
+#pagefoot .pagerow .ui-button:not([data-variant=icon],[data-variant=quiet]){flex:1 1 auto;white-space:nowrap;padding-inline:var(--row-pad)}
+#pagefoot[data-kind=bare] .pagerow .ui-button:not([data-variant=icon]){padding-inline:var(--panel-pad)}
+.pagerow .ui-button[data-variant=quiet]{padding-inline:var(--row-pad);text-decoration:underline;text-underline-offset:3px}
+#pagefoot .pagerow .ui-button[data-variant=quiet]{padding-inline:var(--caption-gap)}
+.pagechips .ui-button{border-color:var(--edge-strong);color:var(--ink);padding-inline:var(--row-pad)}
+.pagethree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--caption-gap)}
+.pagethree .ui-button{flex-direction:column;gap:var(--bar-gap);padding:var(--caption-gap) var(--bar-pad);border-radius:var(--group-gap)}
+#pagefoot[data-kind=bar] .pagethree{gap:var(--bar-pad)}
+#pagefoot[data-kind=bar] .pagethree .ui-button{border-radius:calc(var(--radius-l) - var(--bar-pad))}
+.ballpic{display:block;flex:none}
+.ballpic text{font:700 var(--text-xs) var(--font-ui);fill:var(--bg)}
+#photopage .ui-button .ballpic{max-width:none;max-height:none}
+:is(.pagepicks,.pageballs) .ui-button{border-color:var(--edge)}
+:is(.pagepicks,.pageballs) .ui-button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+.pageballs{display:grid;grid-template-columns:repeat(auto-fill,var(--control-h));justify-content:space-between;gap:var(--caption-gap) 0}
+#pagepop{left:0;top:0;padding:var(--caption-gap);border-radius:var(--radius-l)}
+#pagepop .pagepicks{flex-wrap:nowrap;white-space:nowrap}
+#pagefoot .pageplan{width:100%;min-height:52px;justify-content:start;text-align:start;gap:var(--row-pad);padding-inline:var(--row-pad);border-radius:var(--radius-m);color:var(--ink)}
+.pageplan[aria-pressed=true]{border-color:var(--ivory);background:var(--face)}
+.pageplan>span:not(.playfig){flex:1;display:grid}
+.pageplan small{font:400 var(--text-s)/var(--caption-line) var(--font-ui);color:var(--mute)}
+#photopage .playfig{font-family:var(--font-display);font-stretch:88%;font-weight:700;font-variant-numeric:tabular-nums}
+#pagechat:not([hidden]){inset:max(var(--row-pad),env(safe-area-inset-top)) var(--row-pad) auto;margin-top:calc(var(--control-h) + var(--caption-gap));height:64%;box-sizing:border-box;padding:var(--row-pad);border-radius:var(--radius-l);display:flex;flex-direction:column;gap:var(--caption-gap);font:400 var(--text-body)/var(--reading-line) var(--font-ui)}
+#pagechat header{display:flex;align-items:center;justify-content:space-between;padding-inline-start:var(--row-pad)}
+#pagelog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-inline:var(--bar-pad);outline:none}
+#pagelog,#pagesaid,#pagetalk,.pageplantext{display:grid;align-content:start;gap:var(--row-pad)}
+#pagetalk:empty{display:none}
+#pagethumb{justify-self:end;width:120px;height:auto;border-radius:var(--radius-s)}
+.pagemine{justify-self:end;display:flex;flex-wrap:wrap;gap:var(--seg-pad);padding:var(--seg-pad);border-radius:var(--radius-pill);background:var(--face)}
+#pagehow summary{cursor:pointer;font-size:var(--text-m);line-height:var(--control-h)}
+.pageplantext .lead{font-weight:600}
+.pageplantext h3{margin:0;font:600 var(--text-m)/var(--control-line) var(--font-ui);color:var(--mute)}
+.pageplantext ul{margin:0;padding-inline-start:var(--group-gap)}
+.pageplantext dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--seg-pad) var(--row-pad)}
+.pageplantext dd{margin:0;text-align:end}
+#pagestart{display:flex;flex-wrap:wrap;gap:var(--caption-gap)}
+#pageform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--caption-gap)}
+#pagephoto{position:absolute;inset:calc(var(--control-h) + 2*var(--row-pad) + env(safe-area-inset-top)) var(--row-pad) calc(var(--control-h) + 2*max(var(--row-pad),env(safe-area-inset-bottom)));z-index:3;padding:0;border:0;border-radius:var(--radius-m);overflow:hidden;background:var(--bg);touch-action:manipulation}
+@media(orientation:landscape){
+ #pageline,#pagechat:not([hidden]){left:auto;width:min(380px,48%)}
+ #pagefoot{left:auto;width:min(380px,48%);box-sizing:border-box;max-height:calc(100% - var(--control-h) - 3*var(--row-pad))}
+ #pagechat:not([hidden]){height:auto;bottom:max(var(--row-pad),env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#pageback,#pageline,#pagechat,#pagepop,#pagefoot:not([data-kind=bare]){background:var(--bg2);-webkit-backdrop-filter:none;backdrop-filter:none}}
 /* a suggested shot played on the photo's table: its bar takes a row above the table, and what belongs to the match (settings,
    replay, share, restart, the result card, a lesson) is put away */
 .game[data-photo]{padding-top:calc(max(8px,env(safe-area-inset-top)) + var(--control-h) + var(--caption-gap))}

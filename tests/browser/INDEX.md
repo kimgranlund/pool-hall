@@ -8,10 +8,11 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
 - `record.test.js`: Player 1's record page: empty, after a won rack and a reload, narrowed by opponent, on a 320 px phone.
-- `photosend.test.js`: sending a photo: read, placed and opened for checking with the match waiting, a smaller table, the twelve steps on four screens, going on when part of the table is not shown, each failure, cancelling, the button only where the page can ask Claude, and the photo beside the table with its rings.
+- `photosend.test.js`: sending a photo: read, placed and opened for checking with the match waiting, a smaller table, the twelve steps in the dialog, going on when part of the table is not shown, each failure, cancelling, the button only where the page can ask Claude, and the photo beside the table with its rings.
+- `photopage.test.js`: the phone's photo page: the table filling itself in, a ball named by its picture, an action pressed early, the plans, the chat, a shot watched and tried; nothing off the screen or covered at four phone sizes.
 - `claude.js`: a stand-in for claude.ai's page interface and a made-up photo to send it.
-- `photolayout.test.js`: the photo layout check: every doubt cleared by mouse, touch and keys, the confirmed layout, screens from 320 px up, and a match (balls rolling, a computer's turn) unchanged behind it.
-- `plays.test.js`: the plays screen from a confirmed layout: questions, stop, the four strategies with every number counted again from its play-outs, the match untouched, and screens from 320 px up.
+- `photolayout.test.js`: the photo layout check: every doubt cleared by mouse, touch and keys, the confirmed layout, phones on their side, and a match (balls rolling, a computer's turn) unchanged behind it.
+- `plays.test.js`: the plays screen from a confirmed layout: questions, stop, the four strategies with every number counted again from its play-outs, the match untouched, and a phone turned while it is open.
 - `playchat.test.js`: the chat under the plays with a stand-in for Claude: an explanation, a what-if simulated, shown and played, a made-up number kept off the page, a phone, and a page without Claude.
 - `phototable.test.js`: a suggested shot struck, set up again and another tried; the match, its saved copy, points and replays unchanged, a rolling shot and a reload included; phones from 320 px.
 - `savedgame.test.js`: a match, its opponent and its table come back after a reload; a shot link leaves the saved game alone; the rails, castings and ball set come back too.

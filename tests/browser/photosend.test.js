@@ -46,10 +46,10 @@ test('photo sending: a smaller table is not taken for a 9 ft one until the playe
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('photo sending: twelve steps, each with an icon and a score once it is done, and the one under way in sight on every screen', async () => {
+test('photo sending: twelve steps, each with an icon and a score once it is done, and the one under way in sight in the dialog', async () => {
   const srv = await serve(), browser = await chromium.launch(), m = marksOf();
   try {
-    await Promise.all([[320, 568], [428, 746], [844, 390], [1300, 850]].map(async ([width, height]) => {
+    await Promise.all([[844, 390], [1300, 850]].map(async ([width, height]) => {
       const phone = width < 900, page = await (await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone })).newPage(), at = `${width} x ${height}`;
       await withClaude(page, m, { slow: 1200 }); await openTable(page, srv.url); if (phone) await page.click('#morebtn');
       await send(page, await fileOf(page, m)); await says(page, /Checking the number/);
@@ -108,7 +108,7 @@ test('photo sending: the button is there only where the page can ask Claude, and
       await page.waitForSelector('#photobtn', { state: 'visible' });
       const out = await page.evaluate(() => [...document.querySelectorAll('.toolbar button')].filter(b => b.getClientRects().length).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || r.height < 43.5 || r.width < 43.5 || (b.closest('#moremenu:popover-open') && b.scrollWidth > b.clientWidth); }).map(b => b.id));
       assert.deepEqual(out, [], `${width} x ${height}`);
-      await page.click('#photobtn'); const d = await page.locator('#photosend').boundingBox(); assert.ok(d.x >= 0 && d.y >= 0 && d.x + d.width <= width && d.y + d.height <= height, `the dialog at ${width} x ${height}`);
+      await page.click('#photobtn'); const d = await page.locator(phone && height > width ? '#pagefoot' : '#photosend').boundingBox(); assert.ok(d.x >= 0 && d.y >= 0 && d.x + d.width <= width && d.y + d.height <= height, `the dialog at ${width} x ${height}`);
     }));
   } finally { await browser.close(); await srv.close(); }
 });
@@ -116,7 +116,7 @@ test('photo sending: the button is there only where the page can ask Claude, and
 test('photo beside the table: rings stand on the photo\'s balls, follow a correction, and a press enlarges the ball picked', async () => {
   const srv = await serve(), browser = await chromium.launch(), m = marksOf();
   try {
-    await Promise.all([[1300, 850], [428, 746], [320, 568], [844, 390]].map(async ([width, height]) => {
+    await Promise.all([[1300, 850], [844, 390]].map(async ([width, height]) => {
       const phone = width < 900, page = await (await browser.newContext({ viewport: { width, height }, hasTouch: phone, isMobile: phone })).newPage(), at = `${width} x ${height}`;
       await withClaude(page, m); await openTable(page, srv.url); if (phone) await page.click('#morebtn');
       await send(page, await fileOf(page, m)); await page.waitForSelector('#layoutphoto .shotring');

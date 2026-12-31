@@ -17,12 +17,13 @@ import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
-import { bindInput, bindLayout, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
+import { bindInput, bindLayout, bindPhotoPage, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
 import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { createPlays } from './app/plays.js';
 import { createSteps, scores } from './app/photosteps.js';
+import { createPhotoFlow } from './app/photoflow.js';
 import { createPhotoReading } from './app/photoreading.js';
 import { claudeTalk, createPlayChat } from './app/playchat.js';
 import { createPhotoTable } from './app/phototable.js';
@@ -90,7 +91,7 @@ const steps = createSteps({ changed: () => view.steps.render(steps.model()) });
 const photo = bindLayout(view.layout, l => { steps.done({ check: 'Checked' }); plays.open(l); playsPage.open(); });
 const reader = claudeOn(/** @type {any} */ (window).claude);
 const reading = createPhotoReading({
-  claude: reader, open: openPicture, read: readPhoto, changed: () => sendPhoto.draw(),
+  claude: reader, open: openPicture, read: readPhoto, changed: () => { sendPhoto.draw(); photoPage.draw(); },
   solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
   steps, scores,
   done({ layout, pose, marks, picture: p }, more) {
@@ -99,7 +100,7 @@ const reading = createPhotoReading({
     openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) });
   },
 });
-const sendPhoto = bindPhotoSend(reading, { claude: reader, opening: () => ai.drop() });   // the frames stop, but a shot it is already working out would still be played
+const sendPhoto = bindPhotoSend(reading, { claude: reader, opening: () => ai.drop(), elsewhere: () => photoPage.wanted() });   // the frames stop, but a shot it is already working out would still be played
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen
@@ -113,24 +114,33 @@ const pool = () => aiPool ??= createPool({
 const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
 // the plays screen, over the photo check: a confirmed layout's plays compared on the same workers. A pool with no worker runs one lot here
 /** Strokes the comparison looks at first. */ let looked = 0;
-const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => playsPage.draw(),
+const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => { playsPage.draw(); photoPage.draw(); },
   step(k, strokes) { if (k === 'shots') { steps.start('shots'); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
   answered: r => steps.done({ check: 'Checked', shots: `${r.strokes} tried`, playouts: scores.playouts(r.comparison), best: scores.best(r.comparison) }),
   stopped: () => steps.back('shots') });
 // the chat about them, on the viewer's own Claude account; hidden where the page cannot ask Claude
 const talk = claudeTalk(/** @type {any} */ (window).claude);
-const playChat = createPlayChat({ known: () => plays.known(view.plays.pocket), simulate: plays.whatIf, changed: () => playsPage.draw(),
+const playChat = createPlayChat({ known: () => plays.known(photoPage.isOpen() ? view.photoPage.pocket : view.plays.pocket), simulate: plays.whatIf, changed: () => { playsPage.draw(); photoPage.draw(); },
   ask: async (turns, signal) => { const ask = await talk; if (!ask) throw new Error('This page cannot ask Claude.'); return ask(turns, signal); } });
+/** Put the plan shown on the photo's own table, to shoot it. */
+function tryPlan() {
+  const p = plays.chosen(); if (!p) return;
+  if (photoPage.isOpen()) photoPage.aside(); else playsPage.close();
+  replay.stop(); view.clearTrace();
+  photoTable.play(p.s, p.plan); view.plays.bar(photoTable.state()); document.getElementById('photoshoot')?.focus();
+}
 const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
-  play() {
-    const p = plays.chosen(); if (!p) return;
-    playsPage.close(); replay.stop(); view.clearTrace();
-    photoTable.play(p.s, p.plan); view.plays.bar(photoTable.state()); document.getElementById('photoshoot')?.focus();
-  },
+  play: tryPlan,
   shoot() { if (photoTable.state()?.set) c.fire(); else { photoTable.reset(); view.clearTrace(); } },
-  others() { if (!checking) return; openPhoto(...checking); void plays.compare(); playsPage.open(); },   // the same question, so its answer is still there
-  leave() { photoTable.leave(); view.clearTrace(); },
+  others() {
+    if (!checking) return;
+    if (photoPage.waits()) { photoTable.leave(); view.plays.bar(null); view.clearTrace(); ai.drop(); photoPage.back(); return; }
+    openPhoto(...checking); void plays.compare(); playsPage.open();   // the same question, so its answer is still there
+  },
+  leave() { photoTable.leave(); photoPage.drop(); view.clearTrace(); },
 }, { chat: playChat, can: talk });
+const photoFlow = createPhotoFlow({ reading, plays, storage, changed: () => photoPage.draw(), tryIt: tryPlan });
+const photoPage = bindPhotoPage(photoFlow, view.photoPage, { reading, plays, chat: playChat, can: talk, bed: LAYOUT_BED, opening: () => ai.drop(), step: () => steps.model().find(s => s.state === 'now')?.name ?? '' });
 /** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[2]]} Opened */
 /** The photo's layout as last opened, to come back to its plays. @type {Opened | null} */ let checking = null;
 /** Check a photo's balls. The match is put back first, and waits behind. @param {Opened} opened */
@@ -138,7 +148,8 @@ function openPhoto(...opened) {
   photoTable.leave(); view.plays.bar(null); view.clearTrace();
   ai.drop();   // the frames stop, but a shot it is already working out would still be played
   if (opened[1]) steps.start('check'); else steps.back('open');
-  checking = opened; photo.open(opened[0], LAYOUT_BED, opened[1]);
+  checking = opened;
+  if (photoPage.wanted()) photoPage.open(...opened); else photo.open(opened[0], LAYOUT_BED, opened[1]);
 }
 // Ask a pro: the same search, on the same workers, for a seat a person plays
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });
@@ -154,6 +165,7 @@ function openDay() {
 
 const frame = (/** @type {number} */ dt) => {
   // a photo is being read or its layout checked: the match waits as it is, rolling balls and the computer's turn included
+  if (photoPage.isOpen()) { audio.play(photoPage.frame(dt) ?? silence(), view.photoPage.rotated()); return; }
   if (photo.isOpen() || sendPhoto.isOpen()) { audio.play(playsPage.frame(dt) ?? silence(), view.plays.rotated()); return; }
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
@@ -220,7 +232,7 @@ openHash(); addEventListener('hashchange', openHash);
   replay: { count: () => photoTable.state() ? 0 : replay.count(), code: replay.code, link: (/** @type {number | undefined} */ i) => { const k = replay.code(i); return k ? `${LIVE}#${k}` : null; }, open: replay.open, opened: () => opened, play: replay.play, pause: replay.pause, resume: replay.resume, seek: replay.seek, setRate: replay.setRate, stop: replay.stop, state: replay.state },
   ai: { setLevel: (/** @type {any} */ l) => ai.setLevel(l), thinking: () => ai.thinking(), level: () => ai.level(), lastPlan: () => ai.lastPlan(), workers: () => aiPool ? aiPool.kind() + ':' + aiPool.size() : 'none' }, lastCall: () => c.lastCall(), model: () => c.model(),
   advice: () => advisor.state(),
-  photo: photo.model, plays: plays.model, steps, match: game.snapshot, photoTable: { state: photoTable.state, play: photoTable.play }, daily: daily.state, record: record.read, progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
+  photo: () => photoFlow.model().check ?? photo.model(), plays: plays.model, steps, match: game.snapshot, photoTable: { state: photoTable.state, play: photoTable.play }, daily: daily.state, record: record.read, progress: { counts: progress.counts, profile: progress.profile, earning: progress.earning },
   onboarding: { state: onboarding.state, missed: onboarding.missed, open: onboarding.open, view: view.onboarding },
   toWorld: (/** @type {number} */ x, /** @type {number} */ y) => view.toWorld(x, y),
   log: { shots: log.shots, text: () => log.text({ at: new Date().toISOString(), players: c.model().match.players.map((p, i) => i === 1 && ai.level() != null ? `computer (${ai.level()})` : p.name) }) } };

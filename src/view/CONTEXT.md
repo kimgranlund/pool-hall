@@ -158,6 +158,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - A changed gradient, custom property or text repaints its element; write at a step below what shows.
 - A filter, blend, clip or mask on an ancestor of a moving ball repaints its whole box every frame.
 - Browser tests cover this folder (`npm run test:browser`); `npm test` alone does not load it in a page.
+- An upright phone reads a photo on one page (`photopage.js`, Kim, 2026-12-31; `docs/mobile-full-bleed.md` section 11) in place of the three
+  dialogs, which stay for a phone on its side and wide windows. The table fills the screen and the panels float over it, except while a shot is
+  played: then the table shrinks to fit above the panel, because a ball dropping under it would go unseen. The likely balls open beside the
+  ball asked about and are placed by measuring both, so they never cover it (`tests/browser/photopage.test.js`).
+- Each part of that page is written again only when its own key changes (`put`), so a redraw does not take the focus or a scrolled chat.
 - The photo stands beside its table while the layout is checked (`photoshot.js`, 2026-12-30), and the table lies the same way round:
   a table that runs away from the camera stands upright beside the photo, one seen from a side lies flat under it. Bigger but
   turned a quarter from the photo, as the first try had it, the two could not be compared at a glance.

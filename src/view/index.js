@@ -12,6 +12,7 @@ import { createTrays } from './tray.js';
 import { callLessonHint, createOnboardingView } from './onboarding.js';
 import { renderRecord } from './record.js';
 import { createLayoutView } from './photolayout.js';
+import { createPhotoPageView } from './photopage.js';
 import { createPlaysView } from './plays.js';
 import { createStepsView } from './steps.js';
 
@@ -384,8 +385,10 @@ export function createView(els) {
     layout: createLayoutView(() => opts),
     /** The plays screen over it. */
     plays: createPlaysView(() => opts),
+    /** The phone's photo page, in place of both. */
+    photoPage: createPhotoPageView(() => opts),
     /** The steps from a photo to those plays: while it is read, while they are compared, and under the answer. */
-    steps: createStepsView(['#photosteps', '#playssteps', '#playshow ol'].map(s => /** @type {HTMLElement} */ (document.querySelector(s)))),
+    steps: createStepsView(['#photosteps', '#playssteps', '#playshow ol', '#pagehow ol'].map(s => /** @type {HTMLElement} */ (document.querySelector(s)))),
     /** The first-run onboarding's screens: which shows, the device its hints are for, the hints, a key's cap (and letting go of every cap), the setup pick. */
     onboarding: {
       callLessonHint,

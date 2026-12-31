@@ -85,10 +85,11 @@ test('plays: questions, stop, answer; every number on the page is counted from i
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('plays: on phones the title, the table and the buttons stay on screen, and the panel scrolls to its end', async () => {
+test('plays: on a phone on its side, and turned upright on the way, the title, the table and the buttons stay on screen, and the panel scrolls to its end', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    for (const [width, height] of [[320, 568], [428, 746], [844, 390]]) {
+    {
+      const width = 844, height = 390;
       const page = await (await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true })).newPage();
       const { layout } = named('last solid on the long rail');
       await confirm(page, srv.url, layout);
@@ -96,13 +97,12 @@ test('plays: on phones the title, the table and the buttons stay on screen, and 
       const sound = async () => { assert.ok(await fits('#playstable, #playstitle, #playsback, #playsgo'), `${width} x ${height}`); assert.ok(await page.evaluate(() => { const e = document.querySelector('.playsbody'); return e.scrollWidth <= e.clientWidth; }), `nothing runs off the side at ${width} x ${height}`); };
       await sound();
       await pick(page, 'playsgroup', 'solids'); await pick(page, 'playsskill', 'strong');
-      if (width !== 428) { await page.close(); continue; }   // one answer is enough: the comparison is the slow part
       await page.click('#playsgo'); await phase(page, 'working'); await sound(); await phase(page, 'ready'); await sound();
-      for (const [w, h] of [[320, 568], [844, 390], [428, 746]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100); assert.ok(await fits('#playstable, #playstitle, #playsback, #playsgo'), `the answer at ${w} x ${h}`); }
+      for (const [w, h] of [[320, 568], [428, 746], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100); assert.ok(await fits('#playstable, #playstitle, #playsback, #playsgo'), `the answer at ${w} x ${h}`); }
       await page.locator('#playsplan > :last-child').scrollIntoViewIfNeeded(); assert.ok(await fits('#playsplan > :last-child'));
       assert.ok(await page.locator('#playstable .proring.end:visible').count() > 0, 'a safety shows where the balls stop');
       await page.click('#watchstart'); await page.click('#watchnext'); assert.match(await page.innerText('#watchsay'), /^Shot 2 of \d+\s+Their reply: /);
-      for (const [w, h] of [[320, 568], [844, 390], [428, 746]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100); assert.ok(await fits('#playstable, #playstitle, #watchsay, #playswatch button, #playsback') && await page.evaluate(() => document.querySelector('.playsbody').clientHeight > 40), `watching at ${w} x ${h}`); }
+      for (const [w, h] of [[320, 568], [428, 746], [844, 390]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100); assert.ok(await fits('#playstable, #playstitle, #watchsay, #playswatch button, #playsback') && await page.evaluate(() => document.querySelector('.playsbody').clientHeight > 40), `watching at ${w} x ${h}`); }
     }
   } finally { await browser.close(); await srv.close(); }
 });
