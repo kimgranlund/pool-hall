@@ -23,6 +23,7 @@ App
 - `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call, lesson feedback, Show me examples and Undo after leaving lessons.
 - `record.test.js`: Player 1's record: what a shot adds, by opponent, undo and redo, two tabs, unreadable saves.
 - `photolayout.test.js`: the layout read from a photo: what is flagged and why, corrections that keep every ball resting and apart, swapped numbers, undo, and no confirmed layout while a ball needs a look.
+- `photoflow.test.js`: the phone's photo page as a sequence: the scenes in order, the balls one in doubt may be, the answers kept from last time, an action asked for early.
 - `photoread.test.js`: reading a photo with a stand-in for Claude: places back in the photo's own pixels, balls without a clear answer flagged, a far table looked at twice, and what each bad answer is called.
 - `photoscene.js`: a made-up photo of a table for the photo tests: the marks a camera would give and a plain picture of them.
 - `playwatch.test.js`: watching a plan: every stroke starts and ends where the plan has it; again, half way, and the ends of the plan.
