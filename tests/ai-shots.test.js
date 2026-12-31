@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import * as PP from '../src/physics/index.js';
 import { newGame } from '../src/rules/index.js';
 import { seeded } from '../src/rng.js';
-import { comboLines, kickAims } from '../src/app/ai/geometry.js';
+import { aimPoint, alongRail, comboLines, kickAims, potLines } from '../src/app/ai/geometry.js';
 import { field, playOut } from '../src/app/ai/evaluate.js';
-import { plan, LEVELS, KICK_FAN } from '../src/app/ai/plan.js';
+import { candidates, finalists, likely, plan, steadied, LEVELS, KICK_FAN } from '../src/app/ai/plan.js';
 import { evalLocal } from '../src/app/ai/pool.js';
 
 /** @import { AiState } from '../src/app/ai/evaluate.js' */
@@ -74,4 +74,31 @@ test('ai one-pocket: a ball by your pocket scores higher than the same ball by t
   const f = (/** @type {AiState} */ s) => field(s, s.match, s.balls, 12);
   assert.ok(f(near) > 5 && f(far) < -5 && Math.abs(f(mid)) < 0.5, `${f(near).toFixed(2)} ${f(mid).toFixed(2)} ${f(far).toFixed(2)}`);
   assert.equal(field({ ...near, match: { ...near.match, game: 'nine' } }, { ...near.match, game: 'nine' }, near.balls, 12), 0, 'other games are untouched');
+});
+
+test('ai shots: a 1 at rest on the end of a cushion is potted along it (control: straight behind it is inside the cushion)', async () => {
+  // Kim's table, 2026-12-31: ball in hand, the 1 on the cushion beside a corner, and the pro played a safety
+  const spec = /** @type {[number, number, number][]} */ ([[0, 0.635, 0.635], [1, 0.11, P.R + 1e-4], [2, 0.477, 0.767], [3, 2.494, 0.974], [4, 1.808, 0.719], [5, 1.856, 0.098], [9, 2.483, 0.567]]);
+  const s = state('nine', spec, { inHand: 'anywhere' });
+  const one = s.balls[1], pk = table.pockets.reduce((a, p) => Math.hypot(p.x - one.x, p.y - one.y) < Math.hypot(a.x - one.x, a.y - one.y) ? p : a);
+  const [tx, ty] = aimPoint(pk, P.R, one), e = Math.hypot(tx - one.x, ty - one.y), straight = /** @type {[number, number]} */ ([(tx - one.x)/e, (ty - one.y)/e]);
+  assert.ok(one.y - 2*P.R*straight[1] < P.R, 'control: the straight spot is inside the cushion');
+  const [ux, uy] = alongRail(P, one, ...straight);
+  assert.ok(one.y - 2*P.R*uy >= P.R - 1e-9 && Math.abs(Math.hypot(ux, uy) - 1) < 1e-9);
+  assert.ok(potLines(P, table, s.balls, 0.6, 0.2, one).some(l => l.kind === 'direct' && l.pocket === pk.i));
+  // a spot far inside is no pot: a ball frozen on the cushion cannot be sent straight off it
+  assert.deepEqual(alongRail(P, one, 0, 1), [0, 1]);
+  const p = await plan(s, 'pro', evalLocal, seeded(2026));
+  assert.ok(p.kind === 'pot' && p.picks.ball === 1 && p.kept >= 0.9, `${p.kind} ${p.picks.ball} kept ${p.kept}`);
+});
+
+test('ai shots: a hard pot does not push the sure one out of the finalists (control: ranked on perfect strokes it does)', async () => {
+  // ball in hand; ranked on perfect strokes the pro shot a 3 it kept the table with 3 times in 10, past one it never missed
+  const s = state('nine', [[0, 0.635, 0.635], [3, 1.521, 0.733], [4, 2.464, 0.091], [5, 0.588, 0.124], [7, 2.212, 0.596], [8, 1.766, 0.221], [9, 2.317, 1.203]], { inHand: 'anywhere' });
+  const L = LEVELS.pro, tasks = candidates(s, L), first = steadied(tasks, await evalLocal(s, tasks));
+  const to4 = (/** @type {number[]} */ f) => f.some(i => tasks[i].picks.ball === 3 && tasks[i].picks.pocket === 4);
+  assert.equal(to4(finalists(tasks, first, L.finalists)), false, 'control');
+  assert.equal(to4(finalists(tasks, likely(tasks, first), L.finalists)), true);
+  const p = await plan(s, 'pro', evalLocal, seeded(2026));
+  assert.ok(p.kind === 'pot' && p.kept >= 0.9, `${p.kind} ${p.picks.ball}>${p.picks.pocket} kept ${p.kept}`);
 });

@@ -216,6 +216,19 @@
   0.8 s of thinking on one thread, only with a hanger to play. `FAN`, `FAN_SPEEDS` and `FAN_NEAR` are chosen, not sourced. Not
   handled: a hanger more than one ball away, spin on these strokes, and a hanger reached off a cushion first.
 
+- The search saw no pot on a ball at rest on a cushion near a corner, and shot hard pots past easy ones (Kim, 2026-12-31: Ask a pro
+  "gives some pretty weird recommendations"; the picture was ball in hand with the 1 beside a corner, and a safety). Two causes.
+  A pocket's aim point lies off the cushion's line, so the spot straight behind such a ball was inside the cushion and the pot was dropped:
+  `alongRail` in geometry.js holds the cue ball to the cushion and sends the ball along it (`RAIL_GIVE`). And the finalists came
+  from strokes with no error, where a hard pot that drops outranks an easy one, so the easy one was never struck with error: `likely`
+  in plan.js weighs each pot by its make chance first (`MISS`; both numbers chosen, not measured), and `finalists` holds one place for the
+  likeliest pot that worked, since `choose` plays a sure pot over any safety. On 55 made-up 8 and 9-ball tables, each version's shot struck
+  40 more times at the planning error, the mean score went from 37 to 47 (standard error of the gain 4.4) and shots that kept the
+  table from 53% to 57%: most tables did not change, 6 gained over 10 points and 2 lost over 10. No racks were played head to head, so
+  strength is not settled. Tried and dropped: a short round of noisy strokes for four times as many finalists (no better, 1.4 s slower),
+  and a win worth 300 instead of 1000, since going for an early 9 did win more racks on the two tables checked.
+  `compare.js` and `whatif.js` rank on exact strokes still, with the held place. Combinations and one-pocket moves do not use `alongRail`.
+
 - Ask a pro (`src/app/ai/advisor.js`, Kim, 2026-12-25) shows a shot and never plays or sets it: the player keeps their own aim,
   spin, power and call, so the shot stays theirs. It is the `pro` level's plan, struck exactly, from the player's own
   cue. After a pot it also gives the next three (`next`, `planRun` in geometry.js; Kim, 2026-12-24 Pacific: "does not consider
