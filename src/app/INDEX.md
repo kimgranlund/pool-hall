@@ -26,7 +26,7 @@ folder disagree.
 - `photoflow.js`: the phone's photo page as a state: which part of the way from a photo to its plays the player is on, the balls to choose from, and an action that waits for the plays.
 - `photo-worker.js`: the photo worker's entry: solves one photo's marks away from the page's own thread.
 - `photosteps.js`: the twelve steps from a photo to the best play: their names, what each score counts and how it is worked out, and which is under way.
-- `playwatch.js`: a plan's strokes played one at a time on the plays screen's own table, and how each is drawn and said.
+- `playwatch.js`: a plan's strokes recorded and played on the photo's own table, one at a time or as one film that can be held, slowed and dragged, and how each is drawn and said.
 - `plays.js`: the plays screen's session: what a confirmed layout leaves to ask, the play comparison run in small lots so it can be counted and stopped, and each plan's first shot worked out for drawing.
 - `phototable.js`: a suggested shot played on the photo's table: its own controller in front of the match's, set up, reset and put away, and the one controller the page talks to.
 - `playchat.js`: the chat about the plays: asks Claude, has a play simulated when it was not, and shows only replies that pass the check.

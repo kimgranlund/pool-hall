@@ -19,7 +19,7 @@ function session(saved = {}) {
   const real = createPlays({ runner: { evalBatch: async () => [], trialBatch: async () => [] }, size: () => 1 });
   const plays = /** @type {typeof real} */ ({
     ...real, model: () => { const m = real.model(); return m && /** @type {any} */ ({ ...m, phase, watch: watching ? { step: 0, of: 1 } : null }); },
-    ask: () => { phase = 'asking'; watching = false; real.ask(); }, watch: () => { watching = true; did.push('watch'); },
+    ask: () => { phase = 'asking'; watching = false; real.ask(); }, film: () => { watching = true; did.push('watch'); },
     compare: () => { phase = 'working'; did.push('compare'); return new Promise(ok => { waiting.push(ok); }); },
   });
   let state = 'choose';

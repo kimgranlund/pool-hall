@@ -35,7 +35,7 @@ export function bindPhotoPage(flow, view, { reading, plays, chat, can, step, bed
     photo: v => files[/** @type {'take' | 'choose'} */ (v)].click(), cancel: () => { reading.cancel(); }, retry: reading.retry, nine: reading.nine, answer: v => reading.answer(v === 'yes'),
     name: v => flow.name(Number(v)), fix: v => flow.fix(/** @type {any} */ (v)), change: v => flow.change(/** @type {any} */ (v)), act: v => flow.act(/** @type {any} */ (v)),
     show: v => { flow.show(v); }, ask: () => { chat.stop(); flow.ask(); }, open: v => flow.toggle(/** @type {any} */ (v)),
-    watch: v => { if (v === 'end') plays.unwatch(); else plays.watch((plays.model()?.watch?.step ?? 0) + Number(v)); draw(); },
+    film: v => { if (v === 'hold') plays.hold(); else if (v === 'slow') plays.slow(); else plays.unwatch(); draw(); }, cut: v => { const c = plays.model()?.watch?.film?.cuts[Number(v)]; if (c) { plays.seek(c.at); draw(); } },
     say: v => { void chat.say(v); }, leave: () => dlg.close(),
   };
   dlg.addEventListener('click', e => {
@@ -45,6 +45,11 @@ export function bindPhotoPage(flow, view, { reading, plays, chat, can, step, bed
     const [act, v = ''] = (b.dataset.do ?? '').split(/:(.*)/s); acts[act]?.(v);
   });
   for (const f of Object.values(files)) f.addEventListener('change', () => { const one = f.files?.[0]; f.value = ''; if (!one || !dlg.open) return; view.use(bed, null); void reading.choose(one); });   // emptied, so that the same file can be chosen again
+  // the film stands still under the finger and goes on, if it was playing, once let go
+  let ran = false; const bar = (/** @type {Event} */ e) => /** @type {HTMLElement} */ (e.target).id === 'pagefilm';
+  dlg.addEventListener('pointerdown', e => { const film = plays.model()?.watch?.film; ran = bar(e) && !!film && !film.paused; });
+  dlg.addEventListener('input', e => { if (!bar(e)) return; if (ran) plays.hold(true); plays.seek(Number(/** @type {HTMLInputElement} */ (e.target).value)); draw(); });
+  dlg.addEventListener('change', e => { if (bar(e) && ran) { ran = false; plays.hold(false); draw(); } });
   $('#pageform').addEventListener('submit', e => {
     e.preventDefault(); if (chat.model().phase !== 'idle') { chat.stop(); return; }
     if (box.value.trim()) { const q = box.value; box.value = ''; void chat.say(q); }
@@ -69,6 +74,8 @@ export function bindPhotoPage(flow, view, { reading, plays, chat, can, step, bed
     /** The player went back to the match instead. */
     drop() { if (kept) end(); },
     /** A frame of the plan being watched; what is heard, or null when nothing moved. @param {number} dt */
-    frame(dt) { if (!dlg.open) return null; const was = plays.model()?.watch, heard = plays.frame(dt); view.frame(dt, heard && was ? plays.model() : null); return heard; },
+    frame(dt) { if (!dlg.open) return null; const was = plays.model()?.watch, heard = plays.frame(dt), now = was ? plays.model() : null;
+      if (was?.film && now?.watch?.film?.paused !== was.film.paused) draw();   // it came to its end
+      view.frame(dt, now?.watch?.film?.t !== was?.film?.t ? now : null); return heard; },
   };
 }

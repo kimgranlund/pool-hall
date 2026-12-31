@@ -164,7 +164,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   dialogs, which stay for a phone on its side and wide windows. The table fills the screen and the panels float over it, except while a shot is
   played: then the table shrinks to fit above the panel, because a ball dropping under it would go unseen. The likely balls open beside the
   ball asked about and are placed by measuring both, so they never cover it (`tests/browser/photopage.test.js`).
-- Each part of that page is written again only when its own key changes (`put`), so a redraw does not take the focus or a scrolled chat.
+- Each part of that page is written again only when its own key changes (`put`), so a redraw does not take the focus or a scrolled chat. The film's panel
+  leaves paused, half speed and the place out of its key and changes them in place: a bar made anew drops the finger that is dragging it.
 - The photo stands beside its table while the layout is checked (`photoshot.js`, 2026-12-30), and the table lies the same way round:
   a table that runs away from the camera stands upright beside the photo, one seen from a side lies flat under it. Bigger but
   turned a quarter from the photo, as the first try had it, the two could not be compared at a glance.
