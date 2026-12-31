@@ -151,6 +151,19 @@ export const components = [
     ['Confirm layout', '#layoutconfirm', 'photo-check photo-pick'],
     ['Photo layout message', '#layoutsay', 'photo-check photo-pick']
   ]],
+  ['Photo page', [
+    ['Photo page table', '#pagestage', 'page-check page-game'],
+    ['Conversation line', '#pageline', 'page-check page-game'],
+    ['Leave the photo', '#pageback', 'page-send page-check'],
+    ['Likely balls', '#pagepop', 'page-check'],
+    ['Photo page panel', '#pagefoot', 'page-game page-send page-balls'],
+    ['Table advisor', '#pagechat', 'page-chat'],
+    ['Table question', '#pagebox', 'page-chat', '#pageform'],
+    ['Ask about the table', '#pagego', 'page-chat', '#pageform'],
+    ['Enlarge the photo', '#pagephoto', 'page-check', '#pagestage'],
+    ['Camera photo', '#pagetake', 'page-send', '#pagefoot'],
+    ['Saved photo', '#pagechoose', 'page-send', '#pagefoot']
+  ]],
   ['Plays', [
     ['Plays table', '#playsstage', 'plays-ask'],
     ['Plays message', '#playssay', 'plays-ask plays-wait'],
@@ -252,7 +265,7 @@ export const componentIndex = {
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result',
     'Ball numbers', 'Move picked ball', 'Approve ball', 'Remove ball', 'Add a ball', 'Start over', 'Close photo layout',
-    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Questions to start with', 'Ask or stop', 'Shoot or reset', 'Other plays', 'Back to match'
+    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Conversation line', 'Leave the photo', 'Likely balls', 'Ask about the table', 'Enlarge the photo', 'Camera photo', 'Saved photo', 'Questions to start with', 'Ask or stop', 'Shoot or reset', 'Other plays', 'Back to match'
   ],
   Callout: ['Lesson callout', 'Tap hint'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
@@ -261,14 +274,14 @@ export const componentIndex = {
   Dialog: ['Game selection dialog', 'Settings dialog', 'Lessons dialog', 'Record dialog', 'Photo dialog', 'Choice card', 'Result card'],
   Indicator: ['Experience', 'Cue rating', 'Tip reading', 'Replay time', 'Player and turn dot', 'Trays and dots',
     'Potted balls', 'Computer thinking', 'Attempt count', 'Experience earned'],
-  Input: ['Selected link', 'Game log', 'Your question'],
+  Input: ['Selected link', 'Game log', 'Your question', 'Table question'],
   Keycap: ['Lesson keys', 'Key legend'],
   Link: ['How to play'],
   List: ['Key list', 'Touch help', 'Photo steps', 'Comparison steps'],
   Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
   Menu: ['More menu'],
-  Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Spin panel', 'Replay controls'],
-  'Play area': ['Table', 'Tip pad', 'Photo table', 'Table photo', 'Plays table'],
+  Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Photo page panel', 'Table advisor', 'Spin panel', 'Replay controls'],
+  'Play area': ['Table', 'Tip pad', 'Photo table', 'Table photo', 'Plays table', 'Photo page table'],
   Radio: ['Opponent', 'Which game', 'Your balls', 'Your level', 'Cue ball in hand', 'Your fouls', 'Their fouls'],
   Scoreboard: ['Score', 'Final score'],
   'Segmented control': ['Opponent', 'Speed segments'],
@@ -309,6 +322,10 @@ note(['Watch shot by shot','Watch the shot before','Watch it again','Watch anoth
   'Play the plan on its own table, one shot at a time, from Previous, Again and Next shot. Show the aim before the cue ball leaves. Back to the plan ends it.');
 note(['Questions to start with','Your question','Ask or stop'],
   'Show the chat only where the page can ask Claude. List the figures an answer rests on under it, with what each one counts. An answer that does not pass the check is never shown.');
+note(['Photo page table','Leave the photo','Likely balls','Photo page panel','Enlarge the photo','Camera photo','Saved photo'],
+  'An upright phone reads the photo, checks the balls and compares the plans on one table that fills the screen. Show a ball as its picture and name it for a screen reader. Keep the choices beside their ball, never over it. Panels with text are dark and only blurred.');
+note(['Conversation line','Table advisor','Table question','Ask about the table'],
+  'The line at the top always says the newest thing: the step under way, the question, or the plan and its rate. Tap it for the whole conversation, where the same buttons answer the same questions.');
 note(['Table of the day', 'Play the day', 'Share from Settings', 'Share result', 'Day result to copy', 'Result to copy'],
   'Share is the main action once the table is cleared. Use the phone’s share sheet, then the clipboard, then a selected field to copy by hand.');
 note(['Welcome action','Start'],

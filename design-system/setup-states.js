@@ -239,17 +239,19 @@ const view = [
   setting('ctl', 'settings-keys', 'Key bindings', '#keyhelp', 'The keyboard list comes from the same bindings as the game shortcuts and lesson hints.')
 ];
 
+/** An upright phone reads a photo on its own page, so the dialogs are shown on a phone on its side. */
+const onSide = { landscape: true, phoneSize: [844, 390] };
 /** The #photo link opens the example layout. @param {boolean} pick */
-const photo = (pick, id, label, target, note) => ({ group: 'Photo layout', id, label, target, note, async run({ doc, wait, click }) {
+const photo = (pick, id, label, target, note) => ({ ...onSide, group: 'Photo layout', id, label, target, note, async run({ doc, wait, click }) {
   doc.defaultView.location.hash = '#photo';
   await wait('#layoutcheck[open] .ball');
   if (pick) click('#layoutconfirm');
 } });
 const photos = [
-  { group: 'Photo layout', id: 'photo-send', label: 'Choose a photo', target: '#photosend', note: 'The button shows only where the page can ask Claude. This guide shows it anyway. The match behind waits.', async run({ doc, wait }) {
+  { ...onSide, group: 'Photo layout', id: 'photo-send', label: 'Choose a photo', target: '#photosend', note: 'The button shows only where the page can ask Claude. This guide shows it anyway. The match behind waits.', async run({ doc, wait }) {
     const b = doc.querySelector('#photobtn'); b.hidden = false; b.click(); await wait('#photosend[open]');
   } },
-  { group: 'Photo layout', id: 'photo-steps', label: 'Reading a photo', target: '#photosteps', note: 'Twelve steps, from the photo to the best play. Each one done shows a score worked out from what it measured. The scores here are made up.', async run({ p, doc, wait }) {
+  { ...onSide, group: 'Photo layout', id: 'photo-steps', label: 'Reading a photo', target: '#photosteps', note: 'Twelve steps, from the photo to the best play. Each one done shows a score worked out from what it measured. The scores here are made up.', async run({ p, doc, wait }) {
     const b = doc.querySelector('#photobtn'); b.hidden = false; b.click(); await wait('#photosend[open]');
     doc.querySelector('#photosend').toggleAttribute('data-busy', true); doc.querySelector('#photopick').hidden = true; doc.querySelector('#photostop').textContent = 'Cancel';
     p.steps.start('open'); p.steps.done({ open: 1, table: 5/6, balls: 0.9 }); p.steps.start('numbers');
@@ -259,7 +261,7 @@ const photos = [
 ];
 
 /** The plays screen, opened by confirming the example. nine: with only the balls 9-ball uses. wait: comparing. @param {{ nine?: boolean, wait?: boolean }} how */
-const playsState = (id, label, target, note, { nine = false, wait: go = false } = {}) => ({ group: 'Plays', id, label, target, note, async run({ p, doc, wait, click }) {
+const playsState = (id, label, target, note, { nine = false, wait: go = false } = {}) => ({ ...onSide, group: 'Plays', id, label, target, note, async run({ p, doc, wait, click }) {
   doc.defaultView.location.hash = '#photo';
   await wait('#layoutcheck[open] .ball');
   click('#layoutconfirm'); click('#layoutnumbers [data-id="7"]');
@@ -284,4 +286,21 @@ const plays = [
   } }
 ];
 
-export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view, ...photos, ...plays];
+/** The phone's photo page. The desktop example is a tall, narrow window, which gets the page too. do: what is pressed on the way, by its data-do. */
+const pageState = (id, label, target, note, press = [], then = (/** @type {Document} */ _) => {}) => ({ group: 'Photo page', id, label, target, note, desktopSize: [700, 900], async run({ p, doc, wait }) {
+  const act = (/** @type {string} */ d) => /** @type {HTMLElement} */ (doc.querySelector(`#photopage :not([hidden]) > * [data-do="${d}"], #pagefoot [data-do="${d}"]`)).click();
+  if (id === 'page-send') { const b = doc.querySelector('#photobtn'); b.hidden = false; b.click(); await wait('#photopage[data-scene=pick]'); return; }
+  doc.defaultView.location.hash = '#photo'; await wait('#photopage[data-scene=check] .ball');
+  if (press.includes('settle')) while (p.photo().doubts) doc.querySelector('#pagepop button').click();
+  for (const d of press) if (d !== 'settle') act(d);
+  then(doc);
+} });
+const pages = [
+  pageState('page-send', 'Choose a photo', '#pagefoot', 'On an upright phone the photo is read on the table itself. The match behind waits.'),
+  pageState('page-check', 'Which ball is this?', '#pagepop', 'A ball in doubt asks where it lies, with the likely balls to tap. The line at the top says how many are left.'),
+  pageState('page-balls', 'Every ball', '#pagefoot', 'More shows all sixteen, to name the ball, approve it or take it off.', ['open:balls']),
+  pageState('page-game', 'Is this your game?', '#pagefoot', 'The answers are those of last time, and a tap changes one. Watch it, Try it and Plans can be pressed before the plans are worked out.', ['settle']),
+  pageState('page-chat', 'The conversation', '#pagechat', 'The same steps and answers as on the table. This guide shows it without Claude, so a question gets no reply here.', ['settle', 'open:chat'], doc => { for (const s of ['#pagestart', '#pageform']) /** @type {HTMLElement} */ (doc.querySelector(s)).hidden = false; })
+];
+
+export const setupStates = [...firstVisit, ...lessons, ...games, ...play, ...equipment, ...view, ...photos, ...pages, ...plays];

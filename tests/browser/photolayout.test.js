@@ -43,10 +43,10 @@ test('photo layout: every doubt is cleared by hand, then it is confirmed', async
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('photo layout: on phones everything fits, and a finger near a ball drags it', async () => {
+test('photo layout: on a phone on its side everything fits, and a finger near a ball drags it', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    await Promise.all([[320, 568], [428, 746], [844, 390]].map(async ([width, height]) => {
+    await Promise.all([[667, 320], [844, 390]].map(async ([width, height]) => {
       const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true }), page = await context.newPage();
       await page.goto(srv.url + '#photo'); await page.waitForSelector('#layoutcheck[open] .ball'); await page.click('#layoutconfirm');
       const fits = await page.evaluate(() => [...document.querySelectorAll('#layouttable, .layoutpanel button, #layoutsay')].filter(e => getComputedStyle(e).visibility !== 'hidden').every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; }));

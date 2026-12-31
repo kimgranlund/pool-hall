@@ -13,6 +13,7 @@ const rests = page => page.waitForFunction(() => window.__pool.model().mode === 
 /** From the game as it stands to the plays of the layout. */
 async function advise(page) {
   await page.evaluate(() => { location.hash = '#photo'; });
+  if (await page.evaluate(() => document.querySelector('#photopage').open)) { await page.click('[data-do="change:skill"]'); await page.click('#pagefoot [data-do="act:try"]'); await page.waitForSelector('#photobar', { state: 'visible', timeout: 90000 }); return; }
   await page.click('#layoutconfirm'); await page.click('#playsskill label:has([value=strong])');
   await page.click('#playsgo'); await page.waitForSelector('#plays[data-phase=ready]', { timeout: 90000 });
 }
@@ -76,7 +77,7 @@ test('photo table: on phones the bar, the whole table and the stroke controls ar
   try {
     await Promise.all([[320, 568], [428, 746], [844, 390]].map(async ([width, height]) => {
       const { page } = await open(browser, srv.url, { viewport: { width, height }, hasTouch: true, isMobile: true });
-      await advise(page); await page.click('#playsgo'); await page.waitForTimeout(200);
+      await advise(page); if (width > height) await page.click('#playsgo'); await page.waitForTimeout(200);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}.png` });
       const off = await page.evaluate(() => [...document.querySelectorAll('#table, #photobar button')].filter(e => { const r = e.getBoundingClientRect(); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight; }).map(e => e.id));
       assert.deepEqual(off, [], `${width} x ${height}`);

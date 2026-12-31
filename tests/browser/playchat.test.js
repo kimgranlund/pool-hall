@@ -68,10 +68,10 @@ test('play chat: explains, simulates a what-if and shows it; every number is cou
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('play chat: fits a phone, and is not there when the page cannot ask Claude', async () => {
+test('play chat: fits a phone turned while it is open, and is not there when the page cannot ask Claude', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
-    const phone = { viewport: { width: 428, height: 746 }, hasTouch: true, isMobile: true };
+    const phone = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
     const { page } = await answered(browser, srv.url, phone, [say('Pot the {ball-9} in the {pocket-5}. It finishes the rack {run-out.out} of the time, and you lose {run-out.loss} of racks by your next visit.')]);
     await page.click('#playschatstart button >> nth=0'); await idle(page, 2);
     for (const width of [428, 320]) {

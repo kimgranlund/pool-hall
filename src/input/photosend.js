@@ -4,8 +4,8 @@
 
 /** @typedef {import('../app/photoreading.js').PhotoReading} PhotoReading */
 
-/** @param {PhotoReading} reading @param {{ claude: Promise<unknown>, opening: () => void }} ports claude: whether this page can ask; opening: before the dialog covers the match */
-export function bindPhotoSend(reading, { claude, opening }) {
+/** @param {PhotoReading} reading @param {{ claude: Promise<unknown>, opening: () => void, elsewhere: () => boolean }} ports elsewhere: whether the phone's photo page takes the photo instead; claude: whether this page can ask; opening: before the dialog covers the match */
+export function bindPhotoSend(reading, { claude, opening, elsewhere }) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
   const dlg = /** @type {HTMLDialogElement} */ ($('#photosend')), file = /** @type {HTMLInputElement} */ ($('#photofile')), btn = $('#photobtn'), time = $('#phototime');
   /** @type {ReturnType<typeof setInterval> | undefined} */ let clock;
@@ -24,7 +24,7 @@ export function bindPhotoSend(reading, { claude, opening }) {
     }
   };
 
-  btn.addEventListener('click', () => { opening(); dlg.showModal(); reading.begin(); });
+  btn.addEventListener('click', () => { if (elsewhere()) return; opening(); dlg.showModal(); reading.begin(); });
   $('#photopick').addEventListener('click', () => file.click());
   file.addEventListener('change', () => { const f = file.files?.[0]; file.value = ''; if (f && dlg.open) void reading.choose(f); });   // emptied, so that the same file can be chosen again
   $('#photoretry').addEventListener('click', reading.retry);
