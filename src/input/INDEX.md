@@ -11,12 +11,8 @@ folder disagree.
 - `panel.js`: the shot controls (spin control and cue-angle dial, power bar), the toolbar's rack and history buttons, the rules text's choices, settings.
 - `pull.js`: the full-bleed phone layout's Pull to shoot button: drag from it in any direction to load power, release to shoot.
 - `ring.js`: the signs of the ring round a tap (English, aim, speed): what its middle shows, and the cue ball's face there.
-<<<<<<< HEAD
-- `advice.js`: Ask a pro: the toolbar button and its key ask for the pro's shot or hide it, and the row that picks another of its plays.
-=======
 - `practice.js`: guided practice: opens the ring for each try, answers a press on a sign that is still set, and a tap after a shot sets it up again.
-- `advice.js`: Ask a pro: the toolbar button and its key ask for the pro's shot or hide it.
->>>>>>> origin/main
+- `advice.js`: Ask a pro: the toolbar button and its key ask for the pro's shot or hide it, and the row that picks another of its plays.
 - `controls.js` — Aim, first contact, placement and calls on desktop and phone, plus the full-bleed toolbar and spin face.
 - `daily.js`: the table of the day's buttons: play or continue it from Settings, and share the result.
 - `sound.js`: the sound controls: the first gesture wakes the audio, the Sound, Volume and pool hall ambience controls, the mute key, the `poolhall.sound` record.

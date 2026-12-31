@@ -80,11 +80,7 @@ const view = createView({ table: tableEl, wrap, trays: document.getElementById('
 const link = location.hash.startsWith('#shot-') || location.hash.startsWith('#day-') || location.hash === '#play' || location.hash === '#photo';
 const updateControls = bindInput(tableEl, c, view, navigator, { record: onboarding, demonstrate: key => replay.demonstrate(recordExample(key)), setOpponent: l => ai.setLevel(l),
   first: navigator.webdriver ? null : entry({ record: onboarding.record(), hasProfile: hadProfile, link }) },
-<<<<<<< HEAD
-  { ask: () => advisor.ask(), canAsk: m => advisor.canAsk(m), show: role => advisor.show(role) });
-=======
-  { ask: () => advisor.ask(), canAsk: m => advisor.canAsk(m) }, to => practise(to));
->>>>>>> origin/main
+  { ask: () => advisor.ask(), canAsk: m => advisor.canAsk(m), show: role => advisor.show(role) }, to => practise(to));
 
 // the table's sounds: made on the first gesture (input unlocks it), fed each frame's sound events, asleep while hidden
 const audio = createAudio();
