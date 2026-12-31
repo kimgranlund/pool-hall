@@ -88,6 +88,8 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   kept up by a `MutationObserver`, so a new part of the table needs nothing here. It exists only while the ring is open, when
   the balls lie still: do not put a lens over moving balls, as the filter would run again every frame. Its lengths are in parts
   of a square box, as WebKit draws nothing for pixels and engines differ on other boxes. Reduced transparency and forced colours keep the solid ring.
+  Parts on the glass are smoked glass (`--glass-spot` with `--shadow-bead`), never a flat fill or an accent outline (Kim, 2026-12-31).
+  The accent is only for the speed being loaded.
   Not yet seen on a real iPhone.
 - On the photo page (`pageglass.js`) the back button, the live line and the bar of three plan buttons are glass. A pane copies only
   the parts of the table near it, and only when one of those changed: copying the whole table on every move of a dragged ball took

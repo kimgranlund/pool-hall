@@ -43,8 +43,9 @@ export const families = [
     ['scrim','Dialog backdrop','Page · 72%','settings'],
     ['glass-pod','Aim controls','Page · 84%','aim-fine'],
     ['glass-legend','Key legend','Page · 90%','play-keys'],
-    ['glass-lens','Ring glass','Page · 32%','play-ring'],
-    ['glass-spot','Behind a ring icon','Page · 55%','play-ring'],
+    ['glass-lens','Ring glass','Page · 20%','play-ring'],
+    ['glass-spot','Ring buttons','Page · 55%','play-ring'],
+    ['glass-lit','Ring button in use','White · 18%','play-ring-spin'],
     ['glass-card','Result card','Panel · 96%','result']
   ]]
 ];

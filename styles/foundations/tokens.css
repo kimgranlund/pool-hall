@@ -22,8 +22,9 @@
     --dial-tick:#687a84;
     --glass-pod:oklch(0.1582 0.0072 258.37 / 0.84);
     --glass-legend:oklch(0.1582 0.0072 258.37 / 0.9);
-    --glass-lens:oklch(0.1582 0.0072 258.37 / 0.32);
+    --glass-lens:oklch(0.1582 0.0072 258.37 / 0.2);
     --glass-spot:oklch(0.1582 0.0072 258.37 / 0.55);
+    --glass-lit:rgba(255,255,255,.18);
     --glass-card:oklch(0.2449 0.016 252.43 / 0.96);
     --scrim:oklch(0.1582 0.0072 258.37 / 0.72);
     --scrim-table:oklch(0.1582 0.0072 258.37 / 0.68);
@@ -106,6 +107,8 @@
     /* shadow */
     --shadow-pod:0 4px 14px rgba(0,0,0,.5);
     --shadow-sheet:0 24px 60px rgba(0,0,0,.6);
+    --shadow-bead:inset 1px 1px 1px -.5px rgba(255,255,255,.6),inset -1px -1px 1px -.5px rgba(255,255,255,.3),inset 0 0 8px rgba(255,255,255,.1),0 1px 4px rgba(0,0,0,.25);
+    --shadow-ball:inset 3px 3px 5px -1px rgba(255,255,255,.6),inset -3px -4px 6px rgba(0,0,0,.45);
     --shadow-knob:0 1px 3px rgba(0,0,0,.6);
     --glow-accent:0 0 8px var(--accent-glow);
     --keyline:0 0 0 1px var(--bg),inset 0 0 0 1px var(--bg);
