@@ -11,6 +11,7 @@ Physics
 - `events.test.js`: the event solver against the fixed-substep stepper, and its root finder.
 - `pockets.test.js`: pocket presets: straight shots drop, a ball at a jaw point rattles out.
 - `table-size.test.js`: the 7, 8 and 9 ft beds against their published lengths, the same pockets on each, and every game's rack set and broken inside the bed.
+- `table-size-game.test.js`: matches on a smaller table: a new game, undo, the table of the day, the saved game, drills and lessons, and the computer player.
 - `shot.test.js`: a shot simulated ahead and played back through the worker port ends bit for bit as in-thread.
 
 Rules and matches

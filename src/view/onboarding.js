@@ -27,12 +27,12 @@
 /** @typedef {'human' | 'club' | 'strong' | 'pro'} Opponent */
 /**
  * What the setup shelf shows picked. game: a game key or `drill:<key>` (as the Settings game menu writes it);
- * length: racks to win (0 is open play) or, for 14.1, points.
- * @typedef {{ game: Exclude<GameKey, 'drill'> | `drill:${'stop' | 'cut' | 'lineup' | 'daily'}`, opponent: Opponent, length: number }} SetupPick
+ * length: racks to win (0 is open play) or, for 14.1, points; size: the table's.
+ * @typedef {{ game: Exclude<GameKey, 'drill'> | `drill:${'stop' | 'cut' | 'lineup' | 'daily'}`, opponent: Opponent, length: number, size: import('../contracts').TableSize }} SetupPick
  */
 
 /** The setup screen's default (spec, story 7): a short, winnable match. */
-export const SETUP_DEFAULT = /** @type {SetupPick} */ (Object.freeze({ game: 'nine', opponent: 'club', length: 3 }));
+export const SETUP_DEFAULT = /** @type {SetupPick} */ (Object.freeze({ game: 'nine', opponent: 'club', length: 3, size: '9ft' }));
 
 /**
  * Each lesson's title and one sentence, the same on every device: the ways to do it are the rows under it. The voice
@@ -103,6 +103,9 @@ export const rowInput = r => {
 };
 /** The length as the stepper prints it. @param {SetupPick} s */
 export const lengthText = s => s.game === 'straight' ? `${s.length} points` : s.length === 0 ? 'Open play' : `Race to ${s.length}`;
+
+/** What each table size is, where it is chosen. @type {Readonly<Record<import('../contracts').TableSize, string>>} */
+export const SIZE_NOTE = Object.freeze({ '7ft': 'Bar table. The bed is 76 × 38 in.', '8ft': 'Home table. The bed is 88 × 44 in.', '9ft': 'Tournament table. The bed is 100 × 50 in.' });
 
 /** @param {Element | null} e @param {string} v */ const putText = (e, v) => { if (e && e.textContent !== v) e.textContent = v; };
 /** @param {Element | null} e @param {string} v */ const putHtml = (e, v) => { if (e && e.innerHTML !== v) e.innerHTML = v; };
@@ -324,12 +327,17 @@ export function createOnboardingView(els) {
     setup.querySelectorAll('input[name=opponent]').forEach(e => {
       if (e instanceof HTMLInputElement && e.checked !== (e.value === pick.opponent)) e.checked = e.value === pick.opponent;
     });
+    setup.querySelectorAll('input[name=tablesize]').forEach(e => {
+      if (e instanceof HTMLInputElement && e.checked !== (e.value === pick.size)) e.checked = e.value === pick.size;
+    });
     for (const dir of [-1, 1]) {
       const limit = lengthStep?.(pick, dir < 0 ? -1 : 1) === pick.length;
       putAttr(setup.querySelector(`[data-len="${dir}"]`), 'aria-disabled', String(limit));
     }
     putAttr(setup.querySelector('#obopp'), 'hidden', drill ? '' : null);
     putAttr(setup.querySelector('#oblen'), 'hidden', drill ? '' : null);
+    putAttr(setup.querySelector('#obsize'), 'hidden', pick.game === 'drill:daily' ? '' : null);   // always on the 9 ft table
+    putText(setup.querySelector('#obsizenote'), SIZE_NOTE[pick.size]);
     const level = setup.querySelector(`[data-opp="${pick.opponent}"]`)?.textContent;
     putText(setup.querySelector('#oboppnote'), pick.opponent === 'human' ? 'Two people on this device' : `Computer opponent · ${level}`);
     const games = pick.game === 'onepocket' || pick.game === 'bank';

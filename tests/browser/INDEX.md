@@ -20,6 +20,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `practice.test.js`: guided practice on phones: speed, english and the way to aim on the real ring, what is set, a miss and a good shot, the talk and the film and back, small screens, a turned phone.
 - `phototable.test.js`: a suggested shot struck, set up again and another tried; the match, its saved copy, points and replays unchanged, a rolling shot and a reload included; phones from 320 px.
 - `savedgame.test.js`: a match, its opponent and its table come back after a reload; a shot link leaves the saved game alone; the rails, castings and ball set come back too.
+- `table-size.test.js`: the table size from Choose a game and Settings, drawn at once and kept over a reload, and the table of the day on 9 ft.
 - `smoke.test.js`: the opening break of every game: no page errors, the referee answers, every ball is drawn in place.
 - `light.test.js`: the light pass: where shadows fall, how they soften, what they fall on, when it redraws, and a lost context.
 - `controls.test.js`: the on-table drags by held modifier, keys, undo and redo, settings.

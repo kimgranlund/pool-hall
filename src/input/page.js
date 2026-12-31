@@ -14,7 +14,7 @@ import { drillOf, pickGame } from './onboarding.js';
 const underWay = ({ match: m, over }) => !over && !m.drill?.key.startsWith('lesson-') && m.players.some(p => p.stats.shots > 0);
 
 /**
- * Choose a game, with one selected. The opponent and length in play stay as they are; a first visit gets the shelf's own easier start.
+ * Choose a game, with one selected. The opponent, length and table size in play stay as they are; a first visit gets the shelf's own easier start.
  * @param {Controller} c @param {InputView} view @param {Shared} sh @param {FlowPorts} flow @param {SetupPick['game']} [game] left out, the shelf's last pick
  */
 export function openShelf(c, view, sh, flow, game) {
@@ -23,11 +23,12 @@ export function openShelf(c, view, sh, flow, game) {
   // as the card's own Choose a game does: the lessons stay in Settings
   if (ob.screen()) flow.record.skip();
   else {
-    const m = c.model().match, was = ob.pick();
+    const { match: m, params } = c.model(), was = ob.pick();
     // from the computer player itself: Settings' own Player 2 picker says Person until Settings first opens
     const ai = /** @type {any} */ (window).__pool?.ai;
     const opponent = ai ? /** @type {SetupPick['opponent']} */ (ai.level() ?? 'human') : was.opponent;
-    ob.setPick(m.game === 'drill' ? { ...was, opponent } : { game: m.game, opponent, length: m.game === 'straight' ? m.goal : m.race });
+    const size = m.drill?.day ? was.size : params.size;   // the table of the day is out on the house's table, not the player's
+    ob.setPick(m.game === 'drill' ? { ...was, opponent, size } : { game: m.game, opponent, size, length: m.game === 'straight' ? m.goal : m.race });
   }
   ob.setPick(pickGame(ob.pick(), game ?? ob.pick().game, sh.lengths)); ob.show('setup');
 }

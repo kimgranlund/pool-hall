@@ -83,7 +83,7 @@ test('page below the game: between the racks of a match, its score, opponent and
   assert.equal(await shelf(page), 'drill:daily'); assert.equal((await match(page)).game, 'nine');
   await page.keyboard.press('Escape'); await frame(page);
   await page.click('#writeup [data-pick=eight]'); await frame(page);
-  assert.deepEqual(await page.evaluate(() => window.__pool.onboarding.view.pick()), { game: 'eight', opponent: 'pro', length: 7 });
+  assert.deepEqual(await page.evaluate(() => window.__pool.onboarding.view.pick()), { game: 'eight', opponent: 'pro', length: 7, size: '9ft' });
 }));
 
 test('page below the game: a pick keeps the computer opponent after a reload, before Settings has been opened', () => run(async (page, url) => {

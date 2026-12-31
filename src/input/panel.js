@@ -17,6 +17,7 @@ import { armPx, ELEV_PX, FINE, QUICK_STEPS, NUDGE, NUDGE_EVERY, NUDGE_FAST, NUDG
 /** @typedef {import('../contracts').CueSlot} CueSlot */
 /** @typedef {import('../contracts').Seat} Seat */
 /** @typedef {import('../contracts').PocketKey} PocketKey */
+/** @typedef {import('../contracts').TableSize} TableSize */
 /** @typedef {import('../contracts').ChoiceId} ChoiceId */
 
 /** @param {string} sel */
@@ -391,6 +392,15 @@ export function bindPanel(c, view, sh) {
       view.status(message);
     });
   }
+  $('#tablesize').addEventListener('change', () => {
+    const field = $('#tablesize'), size = /** @type {TableSize} */ (field.value);
+    if (setup.screen() === 'setup') { setup.setPick({ ...setup.pick(), size }); return; }
+    const { match: st, params } = c.model();
+    c.newGame(st.game, st.goal, { race: st.race, drill: st.drill?.key, size });
+    field.value = c.model().params.size;
+    if (c.model().match === st || c.model().params.size === params.size) return;
+    view.clearTrace(); view.status(`${st.drill ? 'New drill' : 'New match'} on ${size === '8ft' ? 'an' : 'a'} ${size.replace('ft', ' ft')} table.`);
+  });
   $('#pockets').addEventListener('change', () => {
     const field = $('#pockets');
     c.setPockets(/** @type {PocketKey} */ (field.value));

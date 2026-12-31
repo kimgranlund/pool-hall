@@ -72,7 +72,7 @@ test('lessons: a key event presses the cap it prints, the stroke key by the plat
 });
 
 test('setup: the length steps through races, or points for 14.1, and follows a change of game', () => {
-  const p = { game: /** @type {const} */ ('nine'), opponent: /** @type {const} */ ('club'), length: 3 };
+  const p = { game: /** @type {const} */ ('nine'), opponent: /** @type {const} */ ('club'), length: 3, size: /** @type {const} */ ('9ft') };
   assert.equal(stepLength(p, 1), 5);
   assert.equal(stepLength({ ...p, length: 0 }, -1), 0, 'open play is the shortest');
   assert.equal(stepLength({ ...p, length: 11 }, 1), 11);
