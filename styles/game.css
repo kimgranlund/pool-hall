@@ -671,6 +671,15 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #photopage[data-scene=watch] #pagestage{top:calc(var(--control-h) + var(--row-pad) + max(var(--row-pad),env(safe-area-inset-top)))}
 #pagetable{position:absolute;transform-origin:0 0}
 :is(#pageback,#pageline,#pagechat,#pagepop),#pagefoot:not([data-kind=bare]){position:absolute;border:1px solid var(--edge);background:var(--glass-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:var(--shadow-pod)}
+/* the short bars are liquid glass while the table is still (src/view/pageglass.js): a bent copy of the table under a tint and a lit edge */
+.pageglass{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.pageglass>svg{position:absolute}
+.pageglass>div{position:absolute;overflow:hidden;box-shadow:var(--shadow-pod)}
+.pageglass .bent{position:absolute;overflow:hidden}
+.pageglass .bent>div,.pageglass .table{position:absolute;transform-origin:0 0}
+.pageglass .bent *{will-change:auto!important}
+.pageglass .shine{position:absolute;inset:0;background:var(--glass-spot) 0/100% 100%}
+#photopage [data-glass]:is(#pageback,#pageline,#pagefoot){border-color:transparent;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
 #pageback,#pageline{top:max(var(--row-pad),env(safe-area-inset-top))}
 #pageback{left:var(--row-pad);color:var(--ink)}
 #pageline{left:calc(2*var(--row-pad) + var(--control-h));right:var(--row-pad);justify-content:start;text-align:start}
