@@ -25,7 +25,7 @@ export const ownership = [
     'The standalone link highlights its underline on focus, while the game positions its write-up link beside the table.'),
   family('List', ['.list-example', '.ui-list'], ['.keys', '#touchhelp'],
     'Both shortcut lists use the same gap tokens, and the game stacks entries on narrow screens.'),
-  family('Marker', [], ['.drillring', '.guide', '.ghost', '.callring', '.pmark', '.ball[data-returned]'],
+  family('Marker', [], ['.drillring', '.leftring', '.guide', '.ghost', '.callring', '.pmark', '.ball[data-returned]'],
     'The guide shows a selectable target, while the game draws separate marks for aim, drills and pocket calls.'),
   family('Menu', ['.menu-example'], ['#morebtn', '#moremenu'],
     'Menu owns the panel, focus ring, checkmarks and action labels. The game anchors More to the toolbar and places the same actions inline when space allows.', ['.ui-menu']),

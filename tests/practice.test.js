@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createController } from '../src/app/controller.js';
 import { createPhotoTable } from '../src/app/phototable.js';
 import { NEAR } from '../src/app/practice.js';
+import { coachText } from '../src/view/practice.js';
 import { stateFor } from '../src/app/ai/situation.js';
 import { planOf } from '../src/app/ai/compare.js';
 import { quickShot } from '../src/app/ai/playahead.js';
@@ -71,4 +72,15 @@ test('practice: looking at the plan and coming back keeps the step, and a turned
   t.guide(false); assert.equal(c.model().practice, undefined); assert.equal(t.state()?.set, true); c.nudgeAim(0.1); assert.equal(t.state()?.set, false);
   c.setPower(0.3); c.fire(); t.guide(true); assert.equal(c.model().practice, undefined, 'not with the balls rolling');
   while (c.model().mode === 'run') c.tick(1/60); t.guide(true); assert.equal(now().step, 'english');
+});
+
+test('practice: the coach says what went right, what was off and what is set', () => {
+  const { t, c, now, shoot } = practise('three open balls', { a: 0, b: 0.2 }), says = (/** @type {'tip' | 'aim' | null} */ held = null) => { const { title, note } = coachText(now(), c.model().stroke, held); return `${title}. ${note}`; };
+  assert.equal(says(), 'Find the speed. Aim and english are set'); assert.match(says('aim'), /^Aim is set for now/);
+  shoot(0.35); assert.match(says(), /^The \d (is down, cue ball \d+ in away|stayed up(, and that was a foul)?)\. \d\.\d mph too soft$/); t.reset(); shoot(); t.next();
+  c.setTip(-0.3, 0); assert.match(says(), /^You have a little left spin\. Move the tip/); c.setTip(0, 0.2); assert.match(says(), /^That’s the english/); c.setTip(0, 0); shoot(); assert.match(says(), /the plan has a little follow/i);
+  t.reset(); c.setTip(0, 0.2); shoot(); t.next(); c.setTip(0, 0.2); c.nudgeAim(1); shoot(); assert.match(says(), /aim \d+\.\d\d° too far left/i);
+  const p = now(), r = p.result; assert.ok(r); const said = (/** @type {Partial<import('../src/app/practice.js').Result>} */ how, pot = true) => coachText({ ...p, pot, result: { ...r, potted: false, far: null, off: ['speed'], ...how } }, { a: 0, b: 0 }, null).title;
+  assert.match(said({ potted: true, pocket: true, scratch: true, foul: false }), /is down, and so is the cue ball/); assert.match(said({ potted: true, pocket: false }), /another pocket/); assert.match(said({ scratch: true, foul: false }), /stayed up, and the cue ball went in/);
+  assert.match(said({ foul: true }), /stayed up, and that was a foul$/); assert.equal(said({ foul: true }, false), 'That was a foul'); assert.match(said({ potted: true, foul: false }, false), /not the plan/); assert.match(said({ far: 0.5, farBall: 0, foul: false }, false), /^The cue ball is 20 in away/);
 });

@@ -227,7 +227,9 @@
   table from 53% to 57%: most tables did not change, 6 gained over 10 points and 2 lost over 10. No racks were played head to head, so
   strength is not settled. Tried and dropped: a short round of noisy strokes for four times as many finalists (no better, 1.4 s slower),
   and a win worth 300 instead of 1000, since going for an early 9 did win more racks on the two tables checked.
-  `compare.js` and `whatif.js` rank on exact strokes still, with the held place. Combinations and one-pocket moves do not use `alongRail`.
+  `compare.js` and `whatif.js` rank on exact strokes still, with the held place.
+  The comparison's play-outs use `alongRail` too, so some layouts end in a closer or a clearer call than before, and a close one is played out
+  `MORE`: of 8 layouts, 2 took 20% and 35% longer, 1 took 13% less, and 5 did not change. Each stroke costs the same. Combinations and one-pocket moves do not use `alongRail`.
 
 - Ask a pro (`src/app/ai/advisor.js`, Kim, 2026-12-25) shows a shot and never plays or sets it: the player keeps their own aim,
   spin, power and call, so the shot stays theirs. It is the `pro` level's plan, struck exactly, from the player's own

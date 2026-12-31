@@ -19,6 +19,7 @@ folder disagree.
 - `photolayout.js`: the photo layout check: its table in the game's finish, the marks on balls that need a look, the number picker and what the panel says.
 - `pageglass.js`: liquid glass under the photo page's short bars: a lens for each, over a copy of the parts of the table beneath it.
 - `photopage.js`: the phone's photo page: the live line, the panel at the foot, the balls to choose from beside the one in doubt, and the chat.
+- `practice.js`: guided practice on the full-bleed phone: the coach's line and its words, the buttons at the foot, the plan's tip on the ring's cue ball, and the signs that are set.
 - `ballpicture.js`: a flat picture of one ball, to choose it by.
 - `photoshot.js`: the photo beside that table: cropped to the table, a ring where each ball of the layout shows in it, enlarged round a ball by a press.
 - `plays.js`: the plays screen over the photo check: its questions, the wait, the four strategies and the chosen one's first shot on the table; the chat under them; and the bar over the game's table while that shot is played.

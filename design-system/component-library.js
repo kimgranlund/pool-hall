@@ -197,7 +197,10 @@ export const components = [
     ['Ask or stop', '#playschatgo', 'plays-chat', '#playschatform'],
     ['Shoot or reset', '#photoshoot', 'plays-shot', '#photobar'],
     ['Other plays', '#photoplays', 'plays-shot', '#photobar'],
-    ['Back to match', '#photoleave', 'plays-shot', '#photobar']
+    ['Back to match', '#photoleave', 'plays-shot', '#photobar'],
+    ['Leave the practice', '#practiceback', 'plays-try'],
+    ['Practice line', '#practiceline', 'plays-try'],
+    ['Practice buttons', '#practicefoot', 'plays-try']
   ]],
   ['Aim and stroke', [
     ['Table', '#table', 'aim-straight aim-cut aim-clean aim-preview-off aim-preview-short aim-preview-full aim-fine'],
@@ -278,7 +281,7 @@ export const componentIndex = {
     'Hide result', 'Show result', 'Open lessons', 'Back to Play', 'Start all lessons', 'Start one lesson',
     'Open your record', 'Back from the record', 'Play the day', 'Share from Settings', 'Share result',
     'Ball numbers', 'Move picked ball', 'Approve ball', 'Remove ball', 'Add a ball', 'Start over', 'Close photo layout',
-    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Conversation line', 'Leave the photo', 'Likely balls', 'Ask about the table', 'Enlarge the photo', 'Camera photo', 'Saved photo', 'Questions to start with', 'Ask or stop', 'Shoot or reset', 'Other plays', 'Back to match'
+    'Undo correction', 'Confirm layout', 'Back to the balls', 'Compare, stop or play', 'Conversation line', 'Leave the photo', 'Likely balls', 'Ask about the table', 'Enlarge the photo', 'Camera photo', 'Saved photo', 'Questions to start with', 'Ask or stop', 'Shoot or reset', 'Other plays', 'Back to match', 'Leave the practice', 'Practice line'
   ],
   Callout: ['Lesson callout', 'Tap hint'],
   Card: ['Welcome card', 'Choice card', 'Result card'],
@@ -293,7 +296,7 @@ export const componentIndex = {
   List: ['Key list', 'Touch help', 'Photo steps', 'Comparison steps'],
   Marker: ['Target ring', 'Aim lines', 'Ghost ball', 'Call ring', 'Pocket marker', 'Returned ball'],
   Menu: ['More menu'],
-  Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Photo page panel', 'Table advisor', 'Spin panel', 'Replay controls'],
+  Panel: ['Settings header', 'Table of the day', 'Aim key', 'Finish sample', 'Photo page panel', 'Practice buttons', 'Table advisor', 'Spin panel', 'Replay controls'],
   'Play area': ['Table', 'Tip pad', 'Photo table', 'Table photo', 'Plays table', 'Photo page table'],
   Radio: ['Opponent', 'Which game', 'Your balls', 'Your level', 'Cue ball in hand', 'Your fouls', 'Their fouls'],
   Scoreboard: ['Score', 'Final score'],
@@ -337,6 +340,8 @@ note(['Questions to start with','Your question','Ask or stop'],
   'Show the chat only where the page can ask Claude. List the figures an answer rests on under it, with what each one counts. An answer that does not pass the check is never shown.');
 note(['Photo page table','Leave the photo','Likely balls','Photo page panel','Enlarge the photo','Camera photo','Saved photo'],
   'An upright phone reads the photo, checks the balls and compares the plans on one table that fills the screen. Show a ball as its picture and name it for a screen reader. Keep the choices beside their ball, never over it. Panels with text are dark and only blurred.');
+note(['Leave the practice','Practice line','Practice buttons'],
+  'An upright phone practises a planned shot on the glass ring, one thing at a time. Give the player only what the step asks for and set the rest. After a try, say what was off. Never cover the ring or the cue ball.');
 note(['Conversation line','Table advisor','Table question','Ask about the table'],
   'The line at the top always says the newest thing: the step under way, the question, or the plan and its rate. Tap it for the whole conversation, where the same buttons answer the same questions.');
 note(['Table of the day', 'Play the day', 'Share from Settings', 'Share result', 'Day result to copy', 'Result to copy'],

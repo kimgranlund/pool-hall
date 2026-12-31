@@ -42,7 +42,8 @@ test('page glass: panels of text stay dark, the plan buttons are glass, a film h
       const { page, errors } = await open(browser, srv.url); await page.waitForSelector('#pageline[data-glass]');
       for (let i = 0; i < 9 && await page.isVisible('#pagepop'); i++) await page.locator('#pagepop button').first().tap();
       await page.waitForSelector('#photopage[data-scene=game]'); assert.deepEqual(await glass(page), ['pageback', 'pageline']);
-      await page.tap('#pagefoot [data-do="act:watch"]'); await page.waitForSelector('#photopage[data-scene=watch]', { timeout: 90000 }); assert.deepEqual(await glass(page), []); assert.equal(await page.locator('.pageglass > div:visible').count(), 0);
+      // the example's comparison ends in a close call and is played out further (about 25 s alone, 92 s beside CI's other suites); its time is not what this checks
+      await page.tap('#pagefoot [data-do="act:watch"]'); await page.waitForSelector('#photopage[data-scene=watch]', { timeout: 180000 }); assert.deepEqual(await glass(page), []); assert.equal(await page.locator('.pageglass > div:visible').count(), 0);
       await page.tap('[data-do="film:end"]'); await page.waitForSelector('#pagefoot[data-kind=bar][data-glass]'); assert.deepEqual(await glass(page), ['pageback', 'pageline', 'pagefoot']);
       await page.tap('#pageline'); assert.deepEqual(await glass(page), ['pageback', 'pagefoot'], 'the chat hides the line'); assert.deepEqual(errors, []);
     }, async () => {

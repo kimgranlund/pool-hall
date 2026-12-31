@@ -16,6 +16,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `photolayout.test.js`: the photo layout check: every doubt cleared by mouse, touch and keys, the confirmed layout, phones on their side, and a match (balls rolling, a computer's turn) unchanged behind it.
 - `plays.test.js`: the plays screen from a confirmed layout: questions, stop, the four strategies with every number counted again from its play-outs, the match untouched, and a phone turned while it is open.
 - `playchat.test.js`: the chat under the plays with a stand-in for Claude: an explanation, a what-if simulated, shown and played, a made-up number kept off the page, a phone, and a page without Claude.
+- `practice.test.js`: guided practice on phones: speed, english and the way to aim on the real ring, what is set, a miss and a good shot, the talk and the film and back, small screens, a turned phone.
 - `phototable.test.js`: a suggested shot struck, set up again and another tried; the match, its saved copy, points and replays unchanged, a rolling shot and a reload included; phones from 320 px.
 - `savedgame.test.js`: a match, its opponent and its table come back after a reload; a shot link leaves the saved game alone; the rails, castings and ball set come back too.
 - `smoke.test.js`: the opening break of every game: no page errors, the referee answers, every ball is drawn in place.

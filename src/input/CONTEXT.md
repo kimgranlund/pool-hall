@@ -167,3 +167,6 @@
 - `photopicture.js` cuts every picture under claude.ai's own size limit (about 1.2 MP), so the platform never rescales one and
   the pixels in the answer are the pixels that were sent. Pieces come from up to 3200 px of the photo; the marks stay in a
   frame of at most 1920 px, the size the solver's limits were set at.
+- Guided practice binds before every other control (`practice.js`), so a tap that sets a judged shot up again, and a press on a sign that is still set, stop there.
+  In practice a tap opens the ring alone, a tap on the cue ball too: the spin face beside the ball would hide the plan's tip, which is on the ring.
+- The talk opened from practice closes back onto the same step (`tried` in `src/app/photoflow.js`), unless the player chose another plan in it.

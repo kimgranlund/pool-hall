@@ -406,7 +406,10 @@ what the middle says after an aim arrow; all sizes, tints and bend strengths. **
   Lessons list. "Back to your match" stays on the photo's own bar, since a shot tried from a photo is never full bleed.
 - 11d. The photo on the table, the live line and the chat, and the three actions.
 - 11e. The film. After 11d.
-- 11f. Practice in steps on the ring. After 11b and 11d.
+- 11f. **Built.** Practice in steps on the ring (`src/app/practice.js`, `src/input/practice.js`, `src/view/practice.js`). After 11b and 11d. Changed from the mock:
+  a plan struck in the centre of the cue ball has no english step, a safety has a second ring for its object ball, and the shot that wins the rack
+  asks for no place for the cue ball. The line, Again, Watch it and Plans come and go with the ring, as the match's controls do. Off the
+  full-bleed layout Try it hands the shot over ready set, as before. Kim has not tried it on a phone.
 
 ## Order of work (each step one PR)
 
