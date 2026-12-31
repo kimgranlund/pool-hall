@@ -84,7 +84,17 @@ test('photo page: Plans pressed early opens by itself, every figure is counted, 
     const other = await page.evaluate(() => window.__pool.plays().ready.shown); assert.notEqual(other, c.recommended);
     await page.tap('#pageline'); await sound('the talk'); await page.fill('#pagebox', 'Why?'); await page.tap('#pagego'); await page.waitForSelector('#pagetalk .playsaid:has([data-from=rate])'); await plain(); await page.tap('#pagechat header button');
     await page.tap(does('act:watch')); await scene(page, 'watch'); await sound('watching');
-    const [table, foot, line] = await page.evaluate(() => ['#pagetable', '#pagefoot', '#pageline'].map(s => document.querySelector(s).getBoundingClientRect().toJSON())); assert.ok(table.top >= line.bottom && table.bottom <= foot.top, 'the whole table is in sight while a shot is played'); await page.tap(does('watch:end'));
+    const film = () => page.evaluate(() => { const w = window.__pool.plays().watch; return { ...w.film, cuts: w.film.cuts.length, step: w.step, bar: Number(document.querySelector('#pagefilm').value) }; }), plan = () => page.evaluate(() => window.__pool.plays().ready.shown);
+    await page.waitForFunction(() => window.__pool.plays().watch.phase === 'run'); assert.ok(await film().then(f => Math.abs(f.bar - f.t) < 0.2), 'the bar follows the film');
+    // a finger drags the bar: the film stands still under it and goes on once let go
+    const bar = await page.locator('#pagefilm').boundingBox(), cdp = await page.context().newCDPSession(page), touch = (type, f) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: f == null ? [] : [{ x: bar.x + 10 + f*(bar.width - 20), y: bar.y + bar.height/2 }] });
+    await touch('touchStart', 0.1); await touch('touchMove', 0.4); await touch('touchMove', 0.6); const held = await film(); assert.ok(held.paused && Math.abs(held.t/held.long - 0.6) < 0.05, `${held.t} of ${held.long}`);
+    await page.waitForTimeout(200); assert.equal((await film()).t, held.t); await touch('touchEnd'); await page.waitForFunction(t => window.__pool.plays().watch.film.t > t, held.t);
+    await page.waitForFunction(() => window.__pool.plays().watch.film.paused); const end = await film(); assert.ok(Math.abs(end.t - end.long) < 1e-6, 'it stops on the last frame'); assert.equal(await page.innerText(does('film:hold')), 'Play');
+    await page.tap(does('film:slow')); assert.equal((await film()).half, true); await sound('the end');
+    // the other plan starts from its first shot, and back
+    const switchTo = async k => { await page.tap(does(`show:${k}`)); const f = await film(); assert.ok(f.t < 0.8 && f.step === 0 && !f.paused); assert.equal(await plan(), k); }; await switchTo(c.recommended); await switchTo(other); await plain();
+    const [table, foot, line] = await page.evaluate(() => ['#pagetable', '#pagefoot', '#pageline'].map(s => document.querySelector(s).getBoundingClientRect().toJSON())); assert.ok(table.top >= line.bottom && table.bottom <= foot.top, 'the whole table is in sight while a shot is played'); await page.tap(does('film:end')); await scene(page, 'plan');
     await page.tap(does('act:try')); assert.ok(!await page.isVisible('#photopage') && await page.isVisible('#photobar'));
     await page.tap('#photoplays'); await scene(page, 'plan'); assert.equal(await page.evaluate(() => window.__pool.plays().ready.shown), other, 'the same plan, not worked out again'); assert.equal(await page.getAttribute('#photopage', 'data-sheet'), 'plans');
     await page.tap(does('act:try')); await page.tap('#photoleave'); assert.equal(await page.evaluate(() => window.__pool.plays().ready), null, 'let go with the photo'); assert.deepEqual(errors, []);

@@ -665,7 +665,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #plays .layoutfoot{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* the phone's photo page (docs/mobile-full-bleed.md section 11): the table fills the screen, and all else floats over it.
    The panels hold text, so they are dark and only blurred */
-#photopage[open]{display:block;overflow:hidden;background:var(--bg)}
+#photopage[open]{display:block;overflow:hidden;background:var(--bg);-webkit-tap-highlight-color:transparent}
 #pagestage{position:absolute;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);user-select:none}
 #photopage:is([data-scene=check],[data-scene=game]) #pagestage{touch-action:none}
 #photopage[data-scene=watch] #pagestage{top:calc(var(--control-h) + var(--row-pad) + max(var(--row-pad),env(safe-area-inset-top)))}
@@ -714,6 +714,16 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .pageplan>span:not(.playfig){flex:1;display:grid}
 .pageplan small{font:400 var(--text-s)/var(--caption-line) var(--font-ui);color:var(--mute)}
 #photopage .playfig{font-family:var(--font-display);font-stretch:88%;font-weight:700;font-variant-numeric:tabular-nums}
+.filmplans,.filmcuts{display:flex;gap:var(--seg-pad)}
+.filmplans{overflow-x:auto;scrollbar-width:none;padding:var(--seg-pad);border-radius:var(--radius-l);background:var(--bg)}
+#pagefoot .filmplans .ui-button{flex:1 0 auto;flex-direction:column;gap:0;padding-inline:var(--caption-gap);border-color:transparent;background:transparent;color:var(--ink)}
+#pagefoot .filmplans .ui-button[aria-pressed=true]{background:var(--ivory);color:var(--bg)}
+#pagefoot .filmcuts .ui-button{flex-basis:0;min-width:0;padding:0;border-radius:var(--radius-s)}
+.filmcuts .ui-button[data-reply]{border-style:dashed}
+#pagefoot .filmcuts .ui-button[aria-pressed=true]{border-color:var(--ivory);background:var(--face)}
+#pagefilm{width:100%;margin:0}
+#pagefoot .filmrow{flex-wrap:nowrap}
+#pagefoot .filmrow .ui-button:not([data-variant=icon]){padding-inline:var(--caption-gap)}
 #pagechat:not([hidden]){inset:max(var(--row-pad),env(safe-area-inset-top)) var(--row-pad) auto;margin-top:calc(var(--control-h) + var(--caption-gap));height:64%;box-sizing:border-box;padding:var(--row-pad);border-radius:var(--radius-l);display:flex;flex-direction:column;gap:var(--caption-gap);font:400 var(--text-body)/var(--reading-line) var(--font-ui)}
 #pagechat header{display:flex;align-items:center;justify-content:space-between;padding-inline-start:var(--row-pad)}
 #pagelog{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-inline:var(--bar-pad);outline:none}

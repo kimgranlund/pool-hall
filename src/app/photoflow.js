@@ -64,7 +64,7 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
   /** @param {Action} a */
   const run = a => {
     next = null; sheet = null;
-    if (a === 'watch') plays.watch(0); else if (a === 'try') tryIt(); else sheet = 'plans';
+    if (a === 'watch') plays.film(); else if (a === 'try') tryIt(); else sheet = 'plans';
     changed();
   };
   /** The answers this layout leaves to give. @param {PlaysModel} p @returns {Field[]} */
@@ -114,8 +114,8 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
       const mine = ++turn; void plays.compare().then(ok => { if (mine !== turn) return; if (ok && next) run(next); else { next = null; changed(); } });
       changed();
     },
-    /** A plan by its key, a strategy's or a what-if's. @param {string} k */
-    show(k) { plays.show(k); sheet = null; changed(); },
+    /** A plan by its key, a strategy's or a what-if's; while a film is on, that plan's film from its first shot. @param {string} k */
+    show(k) { const on = !!plays.model()?.watch; plays.show(k); if (on) plays.film(); sheet = null; changed(); },
     /** Back to what the photo cannot show and to the balls; it stops a comparison under way. */
     ask() { next = null; sheet = null; plays.ask(); changed(); },
     /** @param {Sheet} s */

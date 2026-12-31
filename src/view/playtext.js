@@ -59,6 +59,11 @@ function how(t, shot) {
 export function watchText({ stroke: t, shot, reply }) {
   return { say: [reply ? 'Their reply: ' : '', ...doThis(t, shot)], how: ['Speed ', { launch: shot.launch }, `, with ${tipWords(t)}.`] };
 }
+/** The same on one short line, for the phone's film. @param {import('../app/playwatch.js').WatchModel} w @returns {{ say: Line, how: Line }} */
+export function shortText(w) {
+  const { stroke: t, shot, reply } = w;
+  return { say: t.ball != null && t.pocket != null ? [reply ? 'Their ' : '', { ball: t.ball }, ' in the ', { pocket: t.pocket }] : watchText(w).say, how: [{ launch: shot.launch }, `, ${tipWords(t)}`] };
+}
 /** What comes after it. @param {PlayPlan} p @param {ShownShot} shot @returns {Line | null} */
 function after(p, shot) {
   /** @type {Line} */ const out = [];

@@ -41,3 +41,25 @@ test('watching: the aim is held first, a stroke can be watched again or left hal
   w.play(s, plan, -1); assert.equal(now(w).step, 0); w.play(s, plan, 99); assert.equal(now(w).step, line.length - 1);
   w.stop(); assert.equal(w.model(), null);
 });
+
+test('film: every stroke in one run, dragged to any place, held, slowed, and still on its last frame', () => {
+  const w = createPlayWatch(), film = () => { const f = now(w).film; assert.ok(f); return f; };
+  w.play(s, plan, 0); assert.equal(now(w).film, null); w.film(s, plan);
+  const { cuts, long } = film(); assert.deepEqual(cuts.map(c => c.ball), line.map(p => p.stroke.ball)); assert.deepEqual(cuts.map(c => c.reply), line.map(p => p.seat === 1));
+  cuts.forEach((c, i) => assert.ok(Math.abs(c.at - cuts.slice(0, i).reduce((n, x) => n + x.long, 0)) < 1e-9));
+  // one run at real time goes through every stroke in order, takes as long as it says and ends as the plan does
+  /** @type {number[]} */ const steps = []; let spent = 0, heard = 0, at = 0;
+  while (!film().paused && spent < 200) { heard += w.frame(1/60)?.events.length ?? 0; spent += 1/60; assert.ok(film().t >= at - 1e-9); at = film().t; if (steps.at(-1) !== now(w).step) steps.push(now(w).step); }
+  assert.deepEqual(steps, line.map((_, i) => i)); assert.ok(Math.abs(spent - long) < 0.1*line.length, `${spent} s for ${long} s`); assert.ok(heard > 2*line.length);
+  assert.ok(Math.abs(film().t - long) < 1e-6); assert.equal(w.frame(1), null);
+  for (const b of now(w).balls) { const to = afters[line.length - 1].balls.find(o => o.id === b.id); if (b.on && to?.on) assert.ok(Math.hypot(b.x - to.x, b.y - to.y) < 1e-6); }
+  // back to the middle of a stroke: the same picture as playing up to there, and it stays while held
+  const mid = cuts[1].at + 1.5; w.hold(true); w.seek(mid); assert.equal(now(w).step, 1); assert.equal(now(w).phase, 'run'); const there = spots(now(w).balls);
+  assert.equal(w.frame(1), null); assert.deepEqual(spots(now(w).balls), there);
+  w.seek(cuts[1].at); assert.equal(now(w).phase, 'aim'); assert.deepEqual(spots(now(w).balls), spots(cuts[1].balls)); w.hold(false);
+  for (let i = 0; i < 150; i++) w.frame(0.01);
+  for (const b of now(w).balls) { const q = there.find(o => o[0] === b.id); if (b.on && q && q[1] !== 'off') assert.ok(Math.hypot(b.x - Number(q[1]), b.y - Number(q[2])) < 0.03, `ball ${b.id}`); }
+  // half speed: half as far in the same time; Play at the end starts over
+  const from = film().t; w.slow(); for (let i = 0; i < 20; i++) w.frame(0.01); assert.ok(Math.abs(film().t - from - 0.1) < 1e-6);
+  w.seek(1e9); assert.equal(film().paused, true); assert.equal(now(w).step, line.length - 1); w.hold(false); assert.equal(film().t, 0); w.seek(-5); assert.equal(film().t, 0);
+});

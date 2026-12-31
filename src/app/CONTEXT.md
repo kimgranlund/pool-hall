@@ -300,6 +300,9 @@
 - Watching a plan (`playwatch.js`, Kim, 2026-12-31) plays every stroke of its line, the opponent's reply too, as the plan means it: nobody errs, so
   a shot that goes in here is not a promise that it goes in half the time. The rates beside it say that. Each stroke starts from the table `playOut`
   leaves, not from where the picture stopped, because the rules may put a ball back.
+- The film of a plan (Kim, 2026-12-31) is recorded whole when it is opened, since a bar that can be dragged needs its length and any moment of it. Each
+  stroke is run to rest once (`runShot`) and played by a replay of its own (`replay.js`), so slow motion, dragging and sound are the replay's. In Node on
+  a 4-core cloud machine sixteen fixed layouts took 33 to 340 ms and 0.3 to 20 MB, the most for nine strokes; no phone was timed.
 - On an upright phone the way from a photo to its plays is one page over one table (`photoflow.js`, Kim, 2026-12-31;
   `docs/mobile-full-bleed.md` section 11), and the scene is worked out from the reading, the balls and the plays, never stored, so it
   cannot disagree with them. A ball is confirmed by being named; there is no confirm button. The answers a photo cannot give are filled in from
