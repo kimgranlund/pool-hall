@@ -17,12 +17,13 @@ import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
-import { bindInput, bindLayout, bindPhotoSend, bindPlays, bindSound } from './input/index.js';
+import { bindInput, bindLayout, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
 import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { createPlays } from './app/plays.js';
 import { createSteps, scores } from './app/photosteps.js';
+import { createPhotoReading } from './app/photoreading.js';
 import { claudeTalk, createPlayChat } from './app/playchat.js';
 import { createPhotoTable } from './app/phototable.js';
 import { silence } from './app/sound.js';
@@ -87,10 +88,10 @@ bindSound(audio);
 const steps = createSteps({ changed: () => view.steps.render(steps.model()) });
 // the layout read from a photo, checked by hand over the game; #photo opens an example, where a page cannot read one too
 const photo = bindLayout(view.layout, l => { steps.done({ check: 'Checked' }); plays.open(l); playsPage.open(); });
-const sendPhoto = bindPhotoSend({
-  claude: claudeOn(/** @type {any} */ (window).claude), read: readPhoto,
+const reader = claudeOn(/** @type {any} */ (window).claude);
+const reading = createPhotoReading({
+  claude: reader, open: openPicture, read: readPhoto, changed: () => sendPhoto.draw(),
   solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
-  opening: () => ai.drop(),   // the frames stop, but a shot it is already working out would still be played
   steps, scores,
   done({ layout, pose, marks, picture: p }, more) {
     const check = createLayoutCheck(layout); steps.done({ places: scores.places(check.model()) });
@@ -98,6 +99,7 @@ const sendPhoto = bindPhotoSend({
     openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) });
   },
 });
+const sendPhoto = bindPhotoSend(reading, { claude: reader, opening: () => ai.drop() });   // the frames stop, but a shot it is already working out would still be played
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
 // Player 2 as a computer: its search runs on a pool of AI workers, started the first time a level is chosen

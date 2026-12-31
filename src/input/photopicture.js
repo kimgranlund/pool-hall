@@ -2,7 +2,7 @@
 // says which), its grey bytes for the solver, and the canvas the check shows.
 
 /** @typedef {import('../app/photoread.js').Rect} Rect */
-/** @typedef {import('../app/photoread.js').Photo<Blob> & { canvas: HTMLCanvasElement, gray: () => Uint8Array }} Picture */
+/** @typedef {import('../app/photoreading.js').Picture} Picture */
 
 /** The photo's own frame, in which every mark is given: the longest side the solver's limits were set at, px. */
 const FRAME = 1920;
