@@ -56,7 +56,17 @@ export interface CueBuild {
 /** A player's four cues, by cue build id. */
 export type CueLoadout = Readonly<Record<CueSlot, string>>;
 
-/** Physical constants, SI units. Immutable: a cloth or cue change builds a new value with `withCloth` or `withCueBuild`. */
+/** A table's nominal length. A 7 ft table is a bar table; an 8 ft one is the usual home table. */
+export type TableSize = '7ft' | '8ft' | '9ft';
+/** A table size preset: the bed between the cushion noses, m. */
+export interface Bed {
+  readonly name: string;
+  readonly L: number; readonly W: number;
+  /** where the measure comes from: `known: <source>` or `inferred: <how>` */
+  readonly basis: string;
+}
+
+/** Physical constants, SI units. Immutable: a cloth, table size or cue change builds a new value with `withCloth`, `withTableSize` or `withCueBuild`. */
 export interface Params {
   readonly R: number; readonly m: number; readonly g: number;
   /** moment of inertia of a solid ball, 2/5 m R^2 */
@@ -66,7 +76,9 @@ export interface Params {
   readonly muBall: readonly [number, number, number];
   readonly eSlate: number; readonly jumpKeep: number; readonly vzSettle: number; readonly eCushM: number; readonly eCushSlow: number; readonly eCushV0: number; readonly eCushV1: number; readonly eCushOblique: number; readonly cushRunLoss: number; readonly cushObliqueDeg: number; readonly cushRoll: number; readonly muCushM: number; readonly muCushSlip: number; readonly muCushSlip0: number; readonly muCushMax: number; readonly muSlateM: number; readonly cushH: number;
   readonly cueM: number; readonly eTip: number; readonly endMass: number; readonly miscue: number;
+  /** the bed between the cushion noses, m: `TABLE_SIZES[size]`, set by `withTableSize` */
   readonly L: number; readonly W: number;
+  readonly size: TableSize;
   readonly cloth: ClothKey;
   readonly cue: CueKey;
   readonly tip: TipKey;
@@ -514,8 +526,6 @@ export interface ToolState { tool: ShotTool; fine: boolean; }
 
 // ---------------------------------------------------------------- photo advisor
 
-/** A real table's nominal length. The game plays on a 9 ft one only. */
-export type TableSize = '7ft' | '8ft' | '9ft';
 /** One ball as read from a photo. x and y are metres along and across that table's own bed, from the noses as in
  *  BallState, but a photo cannot say which end is the head: x may run from either. `sure` is the reader's confidence in the
  *  number and the place, 0 to 1. Two balls may carry the same id: a reader can mistake one for the other. */

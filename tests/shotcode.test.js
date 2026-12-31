@@ -67,12 +67,14 @@ test('replay: code() gives the last shot\'s code and open() plays it as the newe
   assert.ok(st.active && st.index === 1 && st.rate === 0.5, JSON.stringify(st));
 });
 
-/** The same code with its version byte set to v (the first byte, so the first two letters change). @param {string} code @param {number} v */
-function withVersion(code, v) {
+/** The same code with its version byte set to v. @param {string} code @param {number} v */
+const withVersion = (code, v) => withByte(code, 0, v);
+/** The same code with one byte, counted from 0, set to v. @param {string} code @param {number} at @param {number} v */
+function withByte(code, at, v) {
   const ABC = 'abcdefghijklmnopqrstuvwxyz234567', s = code.slice(PREFIX.length);
   let bits = '';
   for (const ch of s) bits += ABC.indexOf(ch).toString(2).padStart(5, '0');
-  bits = v.toString(2).padStart(8, '0') + bits.slice(8);
+  bits = bits.slice(0, 8*at) + v.toString(2).padStart(8, '0') + bits.slice(8*at + 8);
   let out = '';
   for (let i = 0; i < s.length; i++) out += ABC[parseInt(bits.slice(i*5, i*5 + 5), 2)];
   return PREFIX + out;
@@ -114,4 +116,35 @@ test('shot link: a shot played with a cue rack shaft (index past the first four)
   const d = decodeShot(encodeShot({ params: Pc, table: tb, balls: struck, chunks, end: must(ends.at(-1)) }, 'regulation'));
   assert.equal(d.cue, 'hickory');
   const r = replayShot(d); assert.ok(r.same && !r.older, `worst ${r.worst}`);
+});
+
+/** A 9-ball break on a table of this size, recorded. @param {import('../src/contracts').TableSize} size @returns {ShotTape} */
+function sizedTape(size) {
+  const Ps = PP.withTableSize(P, size), tb = PP.buildTable(Ps, PP.POCKETS.tv), w = PP.createWorld({ params: Ps, table: tb, balls: newGame('nine', { params: Ps, rng: seeded(7) }, tb).balls });
+  PP.strike(Ps, must(w.balls.find(b => b.id === 0)), { phi: 0.004, theta: 0, a: 0.1, b: -0.2, V: 9 });
+  const struck = w.balls.map(PP.cloneBall), /** @type {ShotChunk[]} */ chunks = [], /** @type {ShotEnd[]} */ ends = [];
+  runShot(w, c => { chunks.push(c); if (c.end) ends.push(c.end); });
+  return { params: Ps, table: tb, balls: struck, chunks, end: must(ends.at(-1)), pockets: 'tv' };
+}
+/** The code's fourth byte, the pockets and the table size. @param {string} code */
+const bedByte = code => { const bits = [...code.slice(PREFIX.length, PREFIX.length + 7)].map(ch => 'abcdefghijklmnopqrstuvwxyz234567'.indexOf(ch).toString(2).padStart(5, '0')).join(''); return parseInt(bits.slice(24, 32), 2); };
+
+test('shot link: a shot on a smaller table names its size and plays the same again; read as 9 ft it would not', () => {
+  for (const size of /** @type {const} */ (['7ft', '8ft'])) {
+    const d = decodeShot(encodeShot(sizedTape(size), 'tv')), r = replayShot(d);
+    assert.deepEqual([d.size, d.pockets, r.tape.params.L], [size, 'tv', PP.TABLE_SIZES[size].L]);
+    assert.ok(r.same && !r.older, `${size}: worst ${r.worst}`);
+    assert.equal(replayShot({ ...d, size: '9ft' }).same, false, 'control');
+  }
+});
+test('shot link: a 9 ft code is written as before there were sizes, and a smaller table\'s is one an earlier page refuses', () => {
+  const pockets = Object.keys(PP.POCKETS).length;
+  assert.equal(bedByte(encodeShot(breakTape(), 'tv')), Object.keys(PP.POCKETS).indexOf('tv'));
+  assert.equal(decodeShot(encodeShot(breakTape(), 'tv')).size, '9ft');
+  for (const size of /** @type {const} */ (['7ft', '8ft'])) assert.ok(bedByte(encodeShot(sizedTape(size), 'tv')) >= pockets, size);
+});
+test('shot link: a table size or pocket width this page does not know is refused, never taken for another', () => {
+  const code = encodeShot(breakTape(), 'tv'), tv = Object.keys(PP.POCKETS).indexOf('tv');
+  assert.equal(decodeShot(withByte(code, 3, tv + 16)).size, '8ft', 'control');
+  for (const bad of [tv + 16*Object.keys(PP.TABLE_SIZES).length, tv + 240, Object.keys(PP.POCKETS).length]) assert.throws(() => decodeShot(withByte(code, 3, bad)), /unknown preset index/);
 });

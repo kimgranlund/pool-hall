@@ -9,10 +9,10 @@ export const CUSH = 0.05, SIGHT = 0.0937, B = CUSH + 2*(SIGHT - CUSH);
 /** The two outer shades light the ends of the bed while the centre stays slightly brighter.
  *  S is the shade diameter, which sets the softness of each shadow's penumbra. */
 /** @param {Params} P @returns {Lamp[]} */
-export const lamps = P => [
-  { x: P.L/2 - 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
+export const lamps = P => [   // 0.75 m apart on 9 ft
+  { x: P.L/2 - 0.75*P.L/2.54, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
   { x: P.L/2, y: P.W/2, H: 1.02, S: 0.5, I: 0.23 },
-  { x: P.L/2 + 0.75, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
+  { x: P.L/2 + 0.75*P.L/2.54, y: P.W/2, H: 1.02, S: 0.5, I: 0.19 },
 ];
 export const AMB = 0.44;
 /** Eye height over the cloth for drawing a ball in the air: a ball z up is drawn EYE/(EYE - z) times larger (m). */

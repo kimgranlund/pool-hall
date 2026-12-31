@@ -19,12 +19,14 @@
 // another by its spin was stopped by it instead of sinking in (issue #58), so a shot where rounding left two balls pressed
 // together (about 1 in 30 rack shots), or one ball pushed another, stops elsewhere. 9 was recorded before jumps came down
 // (issue #11); a code holds the ball as it left the cue and the slate, so a version 9 code still replays the same), bytes in base32 (a-z, 2-7) after "shot-":
-//   u8 version, u8 cloth, u8 cue, u8 pockets (indexes into CLOTHS, CUES, POCKETS), u8 n;
+//   u8 version, u8 cloth, u8 cue, u8 pockets + 16 * table size (indexes into CLOTHS, CUES, POCKETS, TABLE_SIZES), u8 n;
+//     9 ft is size 0, so a 9 ft shot's code is the same as before there were sizes; a page from before then refuses a
+//     code from a smaller table ("unknown preset"), where a wrong table would have played another shot;
 //   per ball: u8 id, u8 flags (1 on the table, 2 moving, 4 in the air), then f64 x, y if on,
 //     then f64 vx, vy, wx, wy, wz if moving, then f64 z, vz if in the air (a jump or massé off the
 //     slate; flag 4 is new, so older codes read unchanged); then per ball, in the same order: u8 on, f32 x, y.
 
-import { CLOTHS, CUES, POCKETS, buildTable, cloneBall, createWorld, DEFAULT_PARAMS, makeBall, withCloth, withCue } from '../physics/index.js';
+import { CLOTHS, CUES, POCKETS, TABLE_SIZES, buildTable, cloneBall, createWorld, DEFAULT_PARAMS, makeBall, withCloth, withCue, withTableSize } from '../physics/index.js';
 import { runShot } from '../physics/shot.js';
 
 /** @typedef {import('../contracts').BallState} BallState */
@@ -32,7 +34,7 @@ import { runShot } from '../physics/shot.js';
 /** @typedef {import('../contracts').ShotEnd} ShotEnd */
 /** @typedef {import('./replay.js').ShotTape} ShotTape */
 /** @typedef {import('../contracts').PocketKey} PocketKey */
-/** @typedef {{ version: number, cloth: import('../contracts').ClothKey, cue: import('../contracts').CueKey, pockets: PocketKey, balls: BallState[], rest: { id: number, on: boolean, x: number, y: number }[] }} DecodedShot */
+/** @typedef {{ version: number, cloth: import('../contracts').ClothKey, cue: import('../contracts').CueKey, pockets: PocketKey, size: import('../contracts').TableSize, balls: BallState[], rest: { id: number, on: boolean, x: number, y: number }[] }} DecodedShot */
 
 export const PREFIX = 'shot-';
 /** The physics a code was recorded with; bumped by every physics change (.claude/rules/physics.md). */
@@ -82,6 +84,8 @@ function reader(bytes) {
 }
 /** Index of `key` in a preset table, or an error. @param {object} table @param {string} key */
 const indexOf = (table, key) => { const i = Object.keys(table).indexOf(key); if (i < 0) throw new Error(`unknown preset ${key}`); return i; };
+/** An index that shares its byte with another. @param {number} i */
+const half = i => { if (i > 15) throw new Error(`preset index ${i} does not fit half a byte`); return i; };
 /** @template T @param {Record<string, unknown>} table @param {number} i @returns {T} */
 const keyAt = (table, i) => { const k = Object.keys(table)[i]; if (k == null) throw new Error(`unknown preset index ${i}`); return /** @type {T} */ (/** @type {unknown} */ (k)); };
 
@@ -91,7 +95,7 @@ const keyAt = (table, i) => { const k = Object.keys(table)[i]; if (k == null) th
  */
 export function encodeShot(tape, pockets) {
   const w = writer(), P = tape.params;
-  w.u8(VERSION); w.u8(indexOf(CLOTHS, P.cloth)); w.u8(indexOf(CUES, P.cue)); w.u8(indexOf(POCKETS, pockets)); w.u8(tape.balls.length);
+  w.u8(VERSION); w.u8(indexOf(CLOTHS, P.cloth)); w.u8(indexOf(CUES, P.cue)); w.u8(half(indexOf(POCKETS, pockets)) + 16*half(indexOf(TABLE_SIZES, P.size))); w.u8(tape.balls.length);
   for (const b of tape.balls) {
     const moving = b.on && !!(b.vx || b.vy || b.wx || b.wy || b.wz), air = b.on && !!(b.z || b.vz);
     w.u8(b.id); w.u8((b.on ? 1 : 0) | (moving ? 2 : 0) | (air ? 4 : 0));
@@ -112,7 +116,7 @@ export function decodeShot(code) {
   if (!s.startsWith(PREFIX)) throw new Error('not a shot link');
   const r = reader(unbase32(s.slice(PREFIX.length)));
   const version = r.u8(); if (version < 1 || version > VERSION) throw new Error(`shot link version ${version} is not supported`);
-  const cloth = keyAt(CLOTHS, r.u8()), cue = keyAt(CUES, r.u8()), pockets = keyAt(POCKETS, r.u8()), n = r.u8();
+  const cloth = keyAt(CLOTHS, r.u8()), cue = keyAt(CUES, r.u8()), bed = r.u8(), pockets = keyAt(POCKETS, bed & 15), size = keyAt(TABLE_SIZES, bed >> 4), n = r.u8();
   /** @type {BallState[]} */ const balls = [];
   for (let i = 0; i < n; i++) {
     const id = r.u8(), flags = r.u8(), b = makeBall(id, 0, 0);
@@ -122,7 +126,7 @@ export function decodeShot(code) {
     balls.push(b);
   }
   const rest = balls.map(b => { const on = r.u8() === 1, x = r.f32(), y = r.f32(); return { id: b.id, on, x, y }; });
-  return /** @type {DecodedShot} */ ({ version, cloth, cue, pockets, balls, rest });
+  return /** @type {DecodedShot} */ ({ version, cloth, cue, pockets, size, balls, rest });
 }
 
 /**
@@ -132,7 +136,7 @@ export function decodeShot(code) {
  * @param {DecodedShot} d @returns {{ tape: ShotTape, same: boolean, worst: number, older: boolean }}
  */
 export function replayShot(d) {
-  const params = withCue(withCloth(DEFAULT_PARAMS, d.cloth), d.cue), table = buildTable(params, POCKETS[d.pockets]);
+  const params = withCue(withCloth(withTableSize(DEFAULT_PARAMS, d.size), d.cloth), d.cue), table = buildTable(params, POCKETS[d.pockets]);
   const world = createWorld({ params, table, balls: d.balls.map(cloneBall) });
   /** @type {ShotChunk[]} */ const chunks = []; /** @type {ShotEnd | null} */ let end = null;
   runShot(world, c => { chunks.push(c); if (c.end) end = c.end; });
