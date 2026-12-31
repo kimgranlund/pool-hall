@@ -152,7 +152,7 @@ function openDay() {
 
 const frame = (/** @type {number} */ dt) => {
   // a photo is being read or its layout checked: the match waits as it is, rolling balls and the computer's turn included
-  if (photo.isOpen() || sendPhoto.isOpen()) { audio.play(silence(), view.rotated()); return; }
+  if (photo.isOpen() || sendPhoto.isOpen()) { audio.play(playsPage.frame(dt) ?? silence(), view.plays.rotated()); return; }
   if (!replay.example()) c.tick(dt);   // the example cannot advance the live aim or cue angle lesson
   if (c.model().mode === 'run') replay.stop();   // a live shot ends any replay
   openDay();   // before the first watch, so a day link only looked at leaves the saved game alone

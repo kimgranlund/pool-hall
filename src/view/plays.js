@@ -4,7 +4,7 @@
 import { el, turnedPockets } from './scene.js';
 import { createStillTable } from './stilltable.js';
 import { drawPro, hiddenIn, proMarks } from './overlay.js';
-import { NAME, footText, headline, notOnText, partText, planText, sameStroke, whatIfText, whyText } from './playtext.js';
+import { NAME, footText, headline, notOnText, partText, planText, sameStroke, watchText, whatIfText, whyText } from './playtext.js';
 
 /** @typedef {import('../app/plays.js').PlaysModel} PlaysModel */
 /** @typedef {import('../app/plays.js').ShownShot} ShownShot */
@@ -45,8 +45,9 @@ export function createPlaysView(finish) {
   /** @param {PlaysModel} m @param {ShownShot | null} shot */
   function drawTable(m, shot) {
     const at = still.fit(); if (!at) return;
-    const { map } = at, put = shot?.place;
+    const { map } = at, put = shot?.place, w = m.watch;
     if (at.fresh) { const ov = el('overlay', root); pro = proMarks(ov); ends = hiddenIn(ov)('proring end', 16); }
+    if (w) { still.play(w.balls, w.simDt); drawPro(pro, map, w.shot); for (const e of ends) e.style.display = 'none'; return; }
     const balls = m.layout.balls.filter(b => b.id !== 0 || !put);
     still.balls(put ? [...balls, { id: 0, x: put[0], y: put[1] }] : balls);
     drawPro(pro, map, shot);
@@ -102,11 +103,23 @@ export function createPlaysView(finish) {
     }
   }
 
+  /** The stroke the watch row was last written for. */ let watched = '';
+  /** The row under the title: watch the plan, or the stroke being played and the ways on from it. @param {PlaysModel} m */
+  function writeWatch({ now, watch: w }) {
+    $('#playswatch').hidden = !now; $('#playswatch').toggleAttribute('data-on', !!w);
+    const key = w ? [w.step, w.of, still.rotated(), JSON.stringify(w.stroke)].join() : ''; if (key === watched) return;
+    watched = key; const say = $('#watchsay'), how = $('#watchhow'); say.replaceChildren(); how.replaceChildren(); if (!w) return;
+    const says = watchText(w); el('', say, 'b').textContent = `Shot ${w.step + 1} of ${w.of}`; write(el('', say, 'span'), says.say); write(how, says.how);
+    /** @type {HTMLButtonElement} */ ($('#watchback')).disabled = w.step === 0; /** @type {HTMLButtonElement} */ ($('#watchnext')).disabled = w.step === w.of - 1;
+  }
+
   /** The bar as last drawn. */ let barred = '';
   /** Whether the match had its shot controls out, while a photo's table on an upright phone has put them away. @type {{ shot: string | undefined } | null} */ let own = null;
 
   return {
-    use: still.use,
+    use: still.use, rotated: still.rotated,
+    /** Only the balls of the stroke being watched, each frame. @param {PlaysModel} m */
+    watch(m) { drawTable(m, null); },
     /** A pocket's name as the table lies on screen. @param {number} i */
     pocket: i => { const n = still.pocket(i); return still.rotated() ? turnedPockets(n) : n; },
     /** The chat, written on as it grows. @param {import('../app/playchat.js').ChatModel} chat @param {PlaysModel} m */
@@ -147,7 +160,7 @@ export function createPlaysView(finish) {
       for (const [name, v] of Object.entries(said)) for (const r of /** @type {NodeListOf<HTMLInputElement>} */ (document.querySelectorAll(`#plays input[name=${name}]`))) r.checked = r.value === v;
       const go = /** @type {HTMLButtonElement} */ ($('#playsgo'));
       text('#playsgo', { asking: 'Compare the plays', working: 'Stop', ready: 'Play this shot', failed: 'Change answers' }[phase]);
-      text('#playsback', phase === 'ready' ? 'Change answers' : 'Back to the balls');
+      writeWatch(m); text('#playsback', m.watch ? 'Back to the plan' : phase === 'ready' ? 'Change answers' : 'Back to the balls');
       go.disabled = m.ready ? !now : phase === 'asking' && (!m.games.length || m.needs.length > 0);
       const key = m.ready ? JSON.stringify([m.ready.comparison.situation, m.layout, m.ready.shown, still.rotated()]) : '';
       if (key !== written) { written = key; if (m.ready) writeAnswer(m.ready, now); }

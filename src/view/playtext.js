@@ -43,7 +43,7 @@ export function tipWords({ a, b }) {
 /** @param {number} full */
 const thickness = full => full > 0.95 ? 'full in the face' : full > 0.65 ? 'thick' : full > 0.4 ? 'about half full' : full > 0.15 ? 'thin' : 'very thin';
 
-/** What to do, for a first shot. @param {PlayStroke} t @param {ShownShot} shot @returns {Line} */
+/** What to do, for a first shot. @param {PlayStroke} t @param {import('../app/playwatch.js').StrokeSeen} shot @returns {Line} */
 function doThis(t, shot) {
   const ball = t.ball ?? shot.first, via = shot.first != null && shot.first !== ball ? [' off the ', { ball: shot.first }] : [];
   if (ball == null) return ['Play safe.'];
@@ -54,6 +54,10 @@ function doThis(t, shot) {
 function how(t, shot) {
   const aim = shot.first == null ? '' : ` Hit the first ball ${thickness(shot.full)}${shot.full > 0.95 ? '' : `, on its ${shot.side} side as you look at it`}.`;
   return [...(shot.place ? ['Put the cue ball where it is shown. '] : []), 'Speed ', { launch: shot.launch }, `, with ${tipWords(t)}.${aim}`];
+}
+/** The stroke being watched: what it is, and how it is struck. @param {import('../app/playwatch.js').WatchModel} w @returns {{ say: Line, how: Line }} */
+export function watchText({ stroke: t, shot, reply }) {
+  return { say: [reply ? 'Their reply: ' : '', ...doThis(t, shot)], how: ['Speed ', { launch: shot.launch }, `, with ${tipWords(t)}.`] };
 }
 /** What comes after it. @param {PlayPlan} p @param {ShownShot} shot @returns {Line | null} */
 function after(p, shot) {

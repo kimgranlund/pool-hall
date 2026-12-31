@@ -619,7 +619,19 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 }
 /* the plays screen: the photo check's page, with a panel whose middle scrolls between its title and its buttons */
 #playsstage{position:relative}
-#plays .layoutpanel{align-self:stretch;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto}
+#plays .layoutpanel{align-self:stretch;overflow:hidden;grid-template-rows:auto auto minmax(0,1fr) auto}
+#plays .playsbody{grid-row:3}
+#plays .layoutfoot{grid-row:4}
+#playswatch{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:var(--caption-gap)}
+#playswatch[hidden],#plays:not([data-phase=ready]) #playswatch,#playswatch:not([data-on])>:not(#watchstart),#playswatch[data-on] #watchstart{display:none}
+#playswatch>:is(p,#watchstart){grid-column:1/-1;margin:0}
+#playswatch .ui-button{padding-inline:var(--row-pad)}
+#watchsay{display:grid;font:400 var(--text-body)/var(--reading-line) var(--font-ui)}
+#watchsay b,#watchhow{font:600 var(--text-m)/var(--control-line) var(--font-ui);color:var(--mute)}
+#watchhow{font-weight:400}
+/* Play this shot sets up the plan's first shot, whichever is being watched */
+#playswatch[data-on]~.layoutfoot #playsgo{display:none}
+#playswatch[data-on]~.layoutfoot #playsback{grid-column:1/-1}
 #plays h2{position:static;width:auto;height:auto;clip-path:none;line-height:var(--title-line)}
 .playsbody{overflow-y:auto;overscroll-behavior:contain;padding:5px;margin:-5px;font:400 var(--text-body)/var(--reading-line) var(--font-ui);outline:none}
 .playsbody,#playsask,#playsplan{display:grid;align-content:start;gap:var(--row-pad)}

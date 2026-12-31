@@ -428,6 +428,14 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   <div id="playsstage"><div id="playstable" class="table"></div></div>
   <div class="layoutpanel">
    <h2 id="playstitle"></h2>
+   <div id="playswatch" hidden>
+    <button type="button" id="watchstart" class="ui-button" data-variant="secondary">Watch shot by shot</button>
+    <p id="watchsay" role="status"></p>
+    <p id="watchhow"></p>
+    <button type="button" id="watchback" class="ui-button" data-variant="secondary">Previous</button>
+    <button type="button" id="watchagain" class="ui-button" data-variant="secondary">Again</button>
+    <button type="button" id="watchnext" class="ui-button" data-variant="primary">Next shot</button>
+   </div>
    <div class="playsbody" tabindex="-1">
     <p id="playssay" role="status"></p>
     <ol id="playssteps" class="steplist" aria-label="Steps"></ol>

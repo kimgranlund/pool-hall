@@ -156,6 +156,10 @@ export const components = [
     ['Plays message', '#playssay', 'plays-ask plays-wait'],
     ['Comparison steps', '#playssteps', 'plays-wait'],
     ['How this was worked out', '#playshow summary', 'plays-chat', '#playshow'],
+    ['Watch shot by shot', '#watchstart', 'plays-chat', '#plays'],
+    ['Watch the shot before', '#watchback', 'plays-chat', '#plays'],
+    ['Watch it again', '#watchagain', 'plays-chat', '#plays'],
+    ['Watch another shot', '#watchnext', 'plays-chat', '#plays'],
     ['Which game', '#playsgame', 'plays-fouls'],
     ['Your balls', '#playsgroup', 'plays-ask'],
     ['Your level', '#playsskill', 'plays-ask'],
@@ -241,7 +245,7 @@ export const componentIndex = {
   Button: [
     'Welcome action', 'Choose a game', 'Device hints', 'Welcome full screen', 'Settings', 'Show me', 'Raise to 40°', 'Place and call',
     'Skip lesson', 'More options', 'Back to table', 'Start', 'Done', 'Copy game log', 'Retry log', 'Test strike',
-    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Keys', 'Speed', 'Copy shot link',
+    'Controls button', 'Full screen', 'More', 'Spin', 'Nudge left / right', 'Ask a pro', 'Read a table photo', 'Choose a photo', 'Photo file', 'Read the photo again', 'Keep a smaller table', 'No ball out of view', 'Add a ball out of view', 'Close photo dialog', 'How this was worked out', 'Watch shot by shot', 'Watch the shot before', 'Watch it again', 'Watch another shot', 'Keys', 'Speed', 'Copy shot link',
     'Restart', 'Undo', 'Redo', 'Place cue ball', 'Call ball', 'Angle steps', 'Named spins', 'Power steps',
     'Pull to shoot', 'Fine pull', 'Shoot', 'Replay', 'Pause and resume', 'Replay steps', 'Retry copy', 'Dismiss', 'Push out',
     'Choice buttons', 'Hide choices', 'Show choices', 'Next action', 'Undo shot', 'New match', 'Result settings',
@@ -301,6 +305,8 @@ note(['Photo table','Table photo','Ball numbers','Move picked ball','Approve bal
   'The main button steps through the balls in doubt and confirms only when none are left. On a phone the picked ball’s tools take the place of the table’s.');
 note(['Plays table','Plays message','Which game','Your balls','Your level','Cue ball in hand','Your fouls','Their fouls','Back to the balls','Compare, stop or play','Shoot or reset','Other plays','Back to match'],
   'Ask only what the table cannot show. The main button compares, stops, then plays the shot shown on the photo’s table, where the bar shoots, sets the shot up again or goes back. The answer takes too long to show here: open the game with #photo to see it.');
+note(['Watch shot by shot','Watch the shot before','Watch it again','Watch another shot'],
+  'Play the plan on its own table, one shot at a time, from Previous, Again and Next shot. Show the aim before the cue ball leaves. Back to the plan ends it.');
 note(['Questions to start with','Your question','Ask or stop'],
   'Show the chat only where the page can ask Claude. List the figures an answer rests on under it, with what each one counts. An answer that does not pass the check is never shown.');
 note(['Table of the day', 'Play the day', 'Share from Settings', 'Share result', 'Day result to copy', 'Result to copy'],
