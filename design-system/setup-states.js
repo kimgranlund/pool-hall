@@ -249,6 +249,11 @@ const photos = [
   { group: 'Photo layout', id: 'photo-send', label: 'Choose a photo', target: '#photosend', note: 'The button shows only where the page can ask Claude. This guide shows it anyway. The match behind waits.', async run({ doc, wait }) {
     const b = doc.querySelector('#photobtn'); b.hidden = false; b.click(); await wait('#photosend[open]');
   } },
+  { group: 'Photo layout', id: 'photo-steps', label: 'Reading a photo', target: '#photosteps', note: 'Twelve steps, from the photo to the best play. Each one done shows a score worked out from what it measured. The scores here are made up.', async run({ p, doc, wait }) {
+    const b = doc.querySelector('#photobtn'); b.hidden = false; b.click(); await wait('#photosend[open]');
+    doc.querySelector('#photosend').toggleAttribute('data-busy', true); doc.querySelector('#photopick').hidden = true; doc.querySelector('#photostop').textContent = 'Cancel';
+    p.steps.start('open'); p.steps.done({ open: 1, table: 5/6, balls: 0.9 }); p.steps.start('numbers');
+  } },
   photo(false, 'photo-check', 'Balls to check', '#layoutadd', 'An example stands in for a photo. Dashed rings mark the balls the reading left in doubt. The match behind waits.'),
   photo(true, 'photo-pick', 'Ball picked', '#layoutnumbers', 'Drag the ball, or pick its number. It’s right is off while two balls share a number.')
 ];

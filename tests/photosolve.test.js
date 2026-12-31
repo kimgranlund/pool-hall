@@ -5,7 +5,7 @@ import { lookIn } from '../src/app/photosights.js';
 import { handlePhoto } from '../src/app/photo-worker.js';
 import { layoutOf, placeIn, solveCamera } from '../src/app/photosolve.js';
 import { seeded } from '../src/rng.js';
-import { BALLS, VIEWS, h, photo, picture, w } from './photoscene.js';
+import { BALLS, h, photo, picture, shown, VIEWS, w } from './photoscene.js';
 
 /** @typedef {import('../src/contracts').PhotoMarks} PhotoMarks */
 
@@ -81,14 +81,14 @@ test('photosolve: noses all marked on the cushion\'s shadow do not stop a photo 
   }
 });
 
-test('photosights: a picture with nothing where the sights should be is refused, not guessed', () => {
+test('photosights: a picture with nothing where the sights should be is called rough, not trusted', () => {
   const marks = photo(2.54, VIEWS['from an end'], 4), blank = { data: new Uint8Array(w*h).fill(60), w, h };
   assert.ok(weak(solveCamera({ ...marks, sights: [] }, lookIn(blank, [], seeded(1)))));
-  assert.deepEqual(handlePhoto({ marks: { ...marks, sights: [] }, gray: blank.data, nine: false }), { refused: 'fit' });
+  const r = handlePhoto({ marks: { ...marks, sights: [] }, gray: blank.data, nine: false }); assert.ok('fit' in r && r.fit.rough); assert.equal(r.layout.balls.length, 5);
 });
 
 test('photosights: a sight the picture does not show is taken from the reader, and a picture of another size is an error', () => {
-  const marks = photo(2.54, VIEWS['from an end']), shown = { ...marks, sights: marks.sights.slice(0, 8) }, g = picture(shown), read = { ...marks, sights: marks.sights.slice(8) };
+  const marks = photo(2.54, VIEWS['from an end']), some = { ...marks, sights: marks.sights.slice(0, 8) }, g = picture(some), read = { ...marks, sights: marks.sights.slice(8) };
   assert.ok(weak(solveCamera(read, lookIn(g, [], seeded(1)))));
   const s = solveCamera(read, lookIn(g, read.sights, seeded(1))); assert.ok(typeof s === 'object', String(s)); assert.ok(worst(layoutOf(read, s), 2.54) < 0.1);
   assert.throws(() => solveCamera({ ...marks, w: w/2 }, lookIn(g, [], seeded(1))), /same size/);
@@ -110,4 +110,11 @@ test('photo worker: a job gives the layout and the pose, a smaller table is told
   const nine = handlePhoto({ marks, gray, nine: true }); assert.ok('layout' in nine); assert.equal(nine.layout.size, '9ft'); assert.ok(worst(nine.layout, 2.54) < 0.2, `${worst(nine.layout, 2.54)}`);
   assert.deepEqual(handlePhoto({ marks: { ...marks, pockets: [] }, gray, nine: false }), { refused: 'pockets' });
   assert.ok('error' in handlePhoto({ marks, gray: gray.subarray(1), nine: false }));
+});
+
+test('photosolve: how much of the table the photo leaves out, and how well the pose fits', () => {
+  const [ex, ey, ez] = VIEWS['from above'], near = shown(photo(2.54, [ex*0.8, ey*0.8, ez*0.8])), all = photo(2.54, VIEWS['from a side']);
+  const cut = handlePhoto({ marks: near, gray: picture(near).data, nine: false }), whole = handlePhoto({ marks: all, gray: picture(all).data, nine: false });
+  assert.ok('fit' in cut && 'fit' in whole); assert.ok(Math.abs(cut.fit.hidden - 0.1) < 0.02, `${cut.fit.hidden}`); assert.equal(whole.fit.hidden, 0);
+  assert.ok(!whole.fit.rough && whole.fit.sights === 18 && whole.fit.inside === 18 && whole.fit.error < 0.1*whole.fit.ball, JSON.stringify(whole.fit));
 });

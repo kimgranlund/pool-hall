@@ -239,6 +239,13 @@ function facing(p, w, L) {
   return [v[0]*k, v[1]*k, v[2]*k, ...M.map((r, i) => p[3 + i] + r[0]*L + r[1]*L/2), ...p.slice(6)];
 }
 
+/** The share of the bed that lies outside the picture. @param {PhotoMarks} marks @param {Solved} at */
+export function outOfView({ w, h }, { pose, size }) {
+  const L = LENGTHS[size === '9ft' ? '9ft' : '7ft'], M = turn(pose), N = 24; let out = 0;
+  for (let i = 0; i < 2*N; i++) for (let j = 0; j < N; j++) { const p = see(pose, w, [L*(i + 0.5)/(2*N), L/2*(j + 0.5)/N, R], M); if (!(p.far > 0 && Math.abs(p.x) < w/2 && Math.abs(p.y) < h/2)) out++; }
+  return out/(2*N*N);
+}
+
 /** The layout, in metres on a table of the solved size. @param {PhotoMarks} marks @param {Solved} at @returns {PhotoLayout} */
 export function layoutOf(marks, at) {
   const M = turn(at.pose);

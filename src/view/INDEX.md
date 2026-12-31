@@ -17,6 +17,7 @@ folder disagree.
 - `photoshot.js`: the photo beside that table: cropped to the table, a ring where each ball of the layout shows in it, enlarged round a ball by a press.
 - `plays.js`: the plays screen over the photo check: its questions, the wait, the four strategies and the chosen one's first shot on the table; the chat under them; and the bar over the game's table while that shot is played.
 - `playtext.js`: the plays screen's words, each value kept with where it came from.
+- `steps.js`: the steps from a photo to the best play as a list, an icon, a name and a score each; the photo dialog, the plays wait and the answer each show one.
 - `stilltable.js`: a table with balls at rest inside a dialog, fitted and turned to its room; the photo layout check draws on it.
 - `record.js`: Player 1's record page over Settings: results by game and opponent, and the drills' best sets.
 - `tray.js`: the potted-ball trays, one per player.

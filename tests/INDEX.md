@@ -25,7 +25,8 @@ App
 - `photolayout.test.js`: the layout read from a photo: what is flagged and why, corrections that keep every ball resting and apart, swapped numbers, undo, and no confirmed layout while a ball needs a look.
 - `photoread.test.js`: reading a photo with a stand-in for Claude: places back in the photo's own pixels, balls without a clear answer flagged, a far table looked at twice, and what each bad answer is called.
 - `photoscene.js`: a made-up photo of a table for the photo tests: the marks a camera would give and a plain picture of them.
-- `photosolve.test.js`: exact marks from four views on two table sizes give the balls' places; marks a little out, an invented sight and a missing pocket; the sights and the table's size found in a drawn picture; what is refused; which way round the table lies; the photo worker's replies.
+- `photosteps.test.js`: the twelve steps' order, giving a reading up, and what each score follows.
+- `photosolve.test.js`: exact marks from four views on two table sizes give the balls' places; marks a little out, an invented sight and a missing pocket; the sights and the table's size found in a drawn picture; what is refused; which way round the table lies; the photo worker's replies, with how much of the table is out of the photo.
 - `plays.test.js`: the plays screen's session: what is asked, the same comparison in small lots, stopping it, and that the shot drawn is the plan's own.
 - `phototable.test.js`: a suggested shot plays out as its plan says on every fixed layout, can be set up again, and leaves the match as it was, a shot still rolling included.
 - `playtext.test.js`: the plays screen's words: no digit outside a value from the answer, and each sentence uses the rate it names.

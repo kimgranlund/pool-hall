@@ -37,9 +37,9 @@ test('plays: nothing is compared until everything needed is said', async () => {
 });
 
 test('plays: work in small lots gives the comparison the whole batches give, and the first shot drawn is the plan’s', async () => {
-  const { layout, situation: q } = find('last ball'), p = session();
+  const { layout, situation: q } = find('last ball'), /** @type {string[]} */ told = [], p = createPlays({ runner: pool, size: () => 2, step: k => told.push(k), answered: () => told.push('answered'), stopped: () => told.push('stopped') });
   p.open(layout); p.answer({ game: q.game, skill: q.skill }); assert.equal(await p.compare(), true);
-  const m = model(p), r = m.ready; assert.ok(r && m.played > 100);
+  const m = model(p), r = m.ready; assert.ok(r && m.played > 100); assert.ok(r.strokes > 10); assert.deepEqual(told, ['shots', 'playouts', 'best', 'answered']);
   assert.deepEqual(r.comparison, await comparePlays(layout, q, pool));
   for (const s of r.comparison.strategies) {
     /** @type {import('../src/app/plays.js').ShownShot | undefined} */ const shot = r.shots[s.strategy]; assert.equal(!!shot, s.on); if (!s.on || !shot) continue;
@@ -48,7 +48,7 @@ test('plays: work in small lots gives the comparison the whole batches give, and
     assert.equal(shot.first, 9); assert.ok(shot.full > 0 && shot.full <= 1);
   }
   // the same question again is answered without simulating
-  p.ask(); assert.equal(await p.compare(), true); assert.equal(model(p).ready?.comparison, r.comparison);
+  p.ask(); assert.equal(await p.compare(), true); assert.equal(model(p).ready?.comparison, r.comparison); assert.deepEqual(told.slice(4), ['answered']);
 });
 
 test('plays: the shots drawn after the first are the plan’s own line', () => {

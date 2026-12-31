@@ -61,9 +61,10 @@ export const same = (/** @type {PlayStroke} */ a, /** @type {PlayStroke} */ b) =
 /** Racks won less racks lost, for picking among a strategy's own strokes. @param {Ledger} L @param {string} b */
 const worth = (L, b) => share(L.rate(b, 'win')) - share(L.rate(b, 'loss'));
 
-/** The strokes worth playing out: pots by what they keep and leave when struck with error, safeties by how often they leave no shot, hooks by how often they hide the cue ball. @param {AiState} s @param {PlaySituation} q @param {Runner} runner @param {Ledger} L @param {number} seed */
-async function shortlist(s, q, runner, L, seed) {
+/** The strokes worth playing out: pots by what they keep and leave when struck with error, safeties by how often they leave no shot, hooks by how often they hide the cue ball. @param {AiState} s @param {PlaySituation} q @param {Runner} runner @param {Ledger} L @param {number} seed @param {(n: number) => void} found told how many strokes are looked at */
+async function shortlist(s, q, runner, L, seed, found) {
   const breadth = { ...BREADTH, safeties: q.inHand ? SAFETIES_IN_HAND : SAFETIES }, tasks = candidates(s, breadth), rng = seeded(seed);
+  found(tasks.length);
   const first = steadied(tasks, await runner.evalBatch(s, tasks)), of = (/** @type {boolean} */ pot) => tasks.map((_, i) => i).filter(i => (kindOf(tasks[i]) === 'pot') === pot);
   const pots = of(true).filter(i => first[i].kept), safes = of(false).sort((i, j) => first[j].mean - first[i].mean);
   const fin = finalists(pots.map(i => tasks[i]), pots.map(i => first[i]), Math.min(8, pots.length)).map(k => pots[k]);
@@ -99,12 +100,13 @@ const cueOf = (/** @type {AiState} */ s) => { const c = s.balls.find(b => b.id =
 
 /**
  * Compare the strategies for a confirmed layout. The same layout, answers and seed always give the same comparison.
- * @param {import('../../contracts').CheckedLayout} layout @param {PlaySituation} q @param {Runner} runner @param {{ seed?: number }} [opt]
+ * @param {import('../../contracts').CheckedLayout} layout @param {PlaySituation} q @param {Runner} runner @param {{ seed?: number, step?: (step: 'shots' | 'playouts' | 'best', strokes?: number) => void }} [opt] step: told what begins, and with 'shots' how many strokes
  * @returns {Promise<PlayComparison>}
  */
 export async function comparePlays(layout, q, runner, opt = {}) {
   const s = stateFor(layout, q), seed = opt.seed ?? 1, L = ledger(s, q, runner, seed);
-  const list = await shortlist(s, q, runner, L, seed);
+  const list = await shortlist(s, q, runner, L, seed, n => opt.step?.('shots', n));
+  opt.step?.('playouts');
   const tried = list.pots.length > 1 ? await Promise.all(list.pots.map((t, i) => L.run(`pick ${i}`, t, PICK_POT))) : [];
   const top = (/** @type {(b: string) => number} */ score) => tried.length ? L.all[tried.reduce((a, b) => score(b) > score(a) ? b : a)].stroke : list.pots[0] ?? null;
   // a safety or hook that fails this often struck alone is dropped before the play-outs, which cost the most
@@ -148,11 +150,26 @@ export async function comparePlays(layout, q, runner, opt = {}) {
   const plans = () => strategies.flatMap(r => r.on ? [r.plan] : []), first = recommend(plans());
   if (first.second && first.near) for (const p of [first.best, first.second]) doubt.add(p.win.batch);
   if (doubt.size) { await Promise.all([...doubt].map(b => L.run(b, L.all[b].stroke, MORE))); strategies = judge(); }
+  opt.step?.('best');
   const { best, second, because } = recommend(plans());
   const cautions = await cautionsFor(s, best, [...list.pots, ...finals], L);
   // what picked a plan's stroke is no evidence for it, so only batches a rate in the answer names go with it
   const batches = Object.fromEntries(ratesIn([strategies, cautions]).map(r => [r.batch, L.all[r.batch]]));
   return { situation: q, strategies, recommended: best.strategy, runnerUp: second?.strategy ?? null, because, cautions, batches };
+}
+
+/** Racks won less racks lost, and the variance of that. */
+const score = (/** @type {PlayPlan} */ p) => share(p.win) - share(p.loss);
+const spread = (/** @type {PlayPlan} */ p) => (share(p.win) + share(p.loss) - score(p)**2 + 1/p.win.of)/p.win.of;
+
+/** The chance that the recommended play wins more racks, less those lost, than its runner-up: the normal curve over
+ *  the difference their play-outs show. Null with nothing to compare. @param {PlayComparison} c */
+export function certainty(c) {
+  const plan = (/** @type {StrategyKey | null} */ k) => { const r = c.strategies.find(s => s.strategy === k); return r?.on ? r.plan : null; };
+  const a = plan(c.recommended), b = plan(c.runnerUp); if (!a || !b) return null;
+  const z = (score(a) - score(b))/Math.sqrt(spread(a) + spread(b)), t = 1/(1 + 0.2316419*Math.abs(z));
+  const tail = Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)*t*(0.319381530 + t*(-0.356563782 + t*(1.781477937 + t*(-1.821255978 + t*1.330274429))));
+  return z > 0 ? 1 - tail : tail;
 }
 
 /**
@@ -163,8 +180,6 @@ export async function comparePlays(layout, q, runner, opt = {}) {
  */
 export function recommend(plans) {
   if (!plans.length) throw new Error('No play was found for this layout.');
-  const score = (/** @type {PlayPlan} */ p) => share(p.win) - share(p.loss);
-  const spread = (/** @type {PlayPlan} */ p) => (share(p.win) + share(p.loss) - score(p)**2 + 1/p.win.of)/p.win.of;
   const clear = (/** @type {PlayPlan} */ a, /** @type {PlayPlan} */ b, k = 1) => score(a) - score(b) > k*Math.sqrt(spread(a) + spread(b));
   const pot = (/** @type {PlayPlan} */ p) => p.strategy === 'run-out' || p.strategy === 'next-shots';
   const rank = (/** @type {PlayPlan} */ p) => pot(p) ? share(p.kept) < POT_OVER_SAFE ? 0 : p.strategy === 'run-out' ? 4 : 3 : p.strategy === 'hook' ? 2 : 1;

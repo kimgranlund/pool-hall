@@ -1,8 +1,11 @@
 // A stand-in for claude.ai's page interface, and a made-up photo to send it (tests/photoscene.js).
-import { VIEWS, h, photo, w } from '../photoscene.js';
+import { VIEWS, h, photo, shown, w } from '../photoscene.js';
 
 /** The marks of a photo of a table this long, seen from a side. @param {number} [L] */
 export const marksOf = (L = 2.54) => photo(L, VIEWS['from a side'].map(v => v*L/2.54), 0, L > 2 ? 0.09 : 0.055);
+
+/** The marks of a photo taken so near that a tenth of the table is out of it. */
+export const nearMarks = () => shown(photo(2.54, VIEWS['from above'].map(v => v*0.8)));
 
 /** The photo as a file for an input. @param {import('playwright').Page} page @param {import('../../src/contracts').PhotoMarks} marks */
 export async function fileOf(page, marks) {

@@ -23,6 +23,7 @@ folder disagree.
 - `photolayout.js`: the layout read from a photo while the player checks it: which balls need a look and why, moving, relabelling, adding and removing them, undo, and the confirmed `CheckedLayout`.
 - `photoread.js`: asks Claude about a photo in two or three looks (places, a closer look when the table is far off, names) and makes `PhotoMarks` of the answers.
 - `photo-worker.js`: the photo worker's entry: solves one photo's marks away from the page's own thread.
+- `photosteps.js`: the twelve steps from a photo to the best play: their names, what each score counts and how it is worked out, and which is under way.
 - `plays.js`: the plays screen's session: what a confirmed layout leaves to ask, the play comparison run in small lots so it can be counted and stopped, and each plan's first shot worked out for drawing.
 - `phototable.js`: a suggested shot played on the photo's table: its own controller in front of the match's, set up, reset and put away, and the one controller the page talks to.
 - `playchat.js`: the chat about the plays: asks Claude, has a play simulated when it was not, and shows only replies that pass the check.

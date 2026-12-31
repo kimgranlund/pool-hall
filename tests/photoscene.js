@@ -24,6 +24,11 @@ export function photo(L, eye, slip = 0, off = 0.09, bend = 0, f = 1500) {
     .map(([kind, x, y]) => ({ kind, ...px(x, y, 0.0405) }));
   return { w, h, pockets, sights, nose, balls: BALLS.map(([id, u, v]) => { const p = px(u*L, v*W, R); return { id, x: p.x, y: p.y, d: 2*R*f/p.far, sure: 0.9 }; }) };
 }
+/** The marks inside the picture alone, as a reader gives them. @param {PhotoMarks} m @returns {PhotoMarks} */
+export function shown(m) {
+  const inside = (/** @type {{ x: number, y: number }} */ p) => p.x > 0 && p.y > 0 && p.x < m.w && p.y < m.h;
+  return { ...m, pockets: m.pockets.filter(inside), sights: m.sights.filter(inside), nose: m.nose.filter(inside), balls: m.balls.filter(inside) };
+}
 export const VIEWS = { 'from an end': [-1.6, 0.6, 1.5], 'from a side': [1.2, -1.9, 1.6], 'from a corner': [-1.2, -1.2, 1.7], 'from above': [1.3, 0.55, 3.4] };
 
 /** The picture itself, as plain as it can be: light discs for the sights and balls on a dark ground. @param {PhotoMarks} m */
