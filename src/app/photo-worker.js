@@ -13,7 +13,7 @@ export function handlePhoto({ marks, gray, nine }) {
     if (gray.length !== marks.w*marks.h) throw new Error('The marks and the picture are not the same size.');
     // the same photo always gives the same places
     const s = solveCamera(marks, lookIn({ data: gray, w: marks.w, h: marks.h }, marks.sights, seeded(1)), nine);
-    return typeof s === 'string' ? { refused: s } : { layout: layoutOf(marks, s), pose: s.pose };
+    return typeof s === 'string' ? { refused: s } : s.rough ? { refused: 'fit' } : { layout: layoutOf(marks, s), pose: s.pose };
   } catch (e) { return { error: String(e instanceof Error ? e.stack ?? e.message : e) }; }
 }
 

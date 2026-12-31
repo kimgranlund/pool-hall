@@ -7,8 +7,9 @@ import { RAIL_TOP, flat, see, sightsOn, turn } from './photosolve.js';
 /** @typedef {{ data: Uint8Array | Uint8ClampedArray, w: number, h: number }} Gray  one byte a pixel */
 /** @typedef {{ x: number, y: number, j: number, s: number }} Spot  a spot by sight j; s: how much it stands out, 0 to 1 */
 
-/** Half widths of the ring a spot must stand out from, m, along and across the rail. */
-const RING_A = 0.022, RING_B = 0.016;
+/** Half widths of the ring a spot must stand out from, m, along and across the rail: a dot or a short diamond, and a
+ *  long one, whose points (40 mm apart on a bar's 9 ft table) reach past the smaller ring. */
+const RING_A = 0.022, RINGS_B = [0.016, 0.026];
 const STEP = 0.004;
 /** How many of 255 grey levels a spot must stand out by to count at all, and to count in full. Set on the test pictures. */
 const FAINT = 4.5, PLAIN = 37;
@@ -40,20 +41,23 @@ export function lookIn(gray, marked, rnd) {
       // along the rail (a) and out from its nose (b)
       const end = j < 6, out = end ? (x0 > 0 ? 1 : -1) : (y0 > 0 ? 1 : -1), P = (/** @type {number} */ a, /** @type {number} */ b) => end ? at(x0 + out*b, y0 + a) : at(x0 + a, y0 + out*b);
       const c = P(0, off), e = P(0.05, off), mm = Math.hypot(e.x - c.x, e.y - c.y)/0.05, span = Math.min(0.42*L/8, reach/scale/mm), n = Math.ceil(span/STEP);
-      /** @type {{ a: number, b: number, s: number }[]} */ const found = [];
+      /** @type {{ a: number, b: number, s: number, ring: number }[]} */ const found = [];
       for (let i = -n; i <= n; i++) for (let b = NEAR; b <= FAR; b += STEP) {
         const p = P(i*STEP, b); if (Math.hypot(p.x - places[j].x, p.y - places[j].y)*scale > reach*1.5) continue;
-        const mid = light(gray, p.x, p.y); let up = Infinity;
-        for (const [u, v] of DIRS) { const q = P(i*STEP + u*RING_A, b + v*RING_B); up = Math.min(up, mid - light(gray, q.x, q.y)); if (!(up > FAINT)) break; }
-        if (up > FAINT) found.push({ a: i*STEP, b, s: Math.min(1, up/PLAIN) });
+        const mid = light(gray, p.x, p.y);
+        for (const ring of RINGS_B) {
+          let up = Infinity;
+          for (const [u, v] of DIRS) { const q = P(i*STEP + u*RING_A, b + v*ring); up = Math.min(up, mid - light(gray, q.x, q.y)); if (!(up > FAINT)) break; }
+          if (up > FAINT) found.push({ a: i*STEP, b, s: Math.min(1, up/PLAIN), ring });
+        }
       }
       found.sort((p, q) => q.s - p.s);
-      /** @type {{ a: number, b: number, s: number }[]} */
+      /** @type {{ a: number, b: number, s: number, ring: number }[]} */
       const kept = [];
       for (const f of found) if (kept.length < 4 && kept.every(k => Math.hypot(k.a - f.a, k.b - f.b) > 0.015)) kept.push(f);
       for (const f of kept) {   // the middle of the spot, weighed by how far each place around stands out
-        let t = 0, sa = 0, sb = 0; const base = f.s*PLAIN/2, top = light(gray, ...xy(P(f.a, f.b)));
-        for (let u = -0.012; u <= 0.0121; u += STEP) for (let v = -0.012; v <= 0.0121; v += STEP) { const g = Math.max(0, light(gray, ...xy(P(f.a + u, f.b + v))) - top + base); t += g; sa += g*u; sb += g*v; }
+        let t = 0, sa = 0, sb = 0; const base = f.s*PLAIN/2, top = light(gray, ...xy(P(f.a, f.b))), far = f.ring - STEP;
+        for (let u = -0.012; u <= 0.0121; u += STEP) for (let v = -far; v < far + STEP/2; v += STEP) { const g = Math.max(0, light(gray, ...xy(P(f.a + u, f.b + v))) - top + base); t += g; sa += g*u; sb += g*v; }
         spots.push({ ...P(f.a + (t ? sa/t : 0), f.b + (t ? sb/t : 0)), j, s: f.s });
       }
       for (const m of marked) if (Math.hypot(m.x - places[j].x, m.y - places[j].y)*scale < reach) spots.push({ x: m.x, y: m.y, j, s: 0.3 });

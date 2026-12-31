@@ -10,6 +10,8 @@ import { BALLS, VIEWS, h, photo, picture, w } from './photoscene.js';
 /** @typedef {import('../src/contracts').PhotoMarks} PhotoMarks */
 
 const R = 0.028575;
+/** Whether the marks gave no pose that the sights bear out. @param {ReturnType<typeof solveCamera>} s */
+const weak = s => s === 'fit' || (typeof s === 'object' && s.rough);
 /** The worst ball's error in ball widths; a photo cannot say which end is the head, so either end may be x = 0.
  *  @param {import('../src/contracts').PhotoLayout} layout @param {number} L */
 function worst(layout, L) {
@@ -42,10 +44,10 @@ test('photosolve: marks that are no numbers are left out, a ball without a place
   assert.equal(solveCamera({ ...m, balls: [] }), 'balls'); assert.equal(solveCamera({ ...m, balls: [{ ...m.balls[0], x: NaN }] }), 'balls');
 });
 
-test('photosolve: too few pockets, marks that fit no table, and sights of which only half agree are refused', () => {
-  const half = photo(2.54, VIEWS['from an end']); half.sights = half.sights.map((p, i) => i % 2 ? { x: p.x + 45, y: p.y + 60 } : p); assert.equal(solveCamera(half), 'fit');
+test('photosolve: too few pockets, marks that fit no table, and sights of which only half agree are refused or called rough', () => {
+  const half = photo(2.54, VIEWS['from an end']); half.sights = half.sights.map((p, i) => i % 2 ? { x: p.x + 45, y: p.y + 60 } : p); assert.ok(weak(solveCamera(half)));
   const few = photo(2.54, VIEWS['from an end']); few.pockets.length = 3; assert.equal(solveCamera(few), 'pockets');
-  const rnd = seeded(9), none = photo(2.54, VIEWS['from an end']); none.sights = none.sights.map(() => ({ x: rnd()*w, y: rnd()*h })); assert.equal(solveCamera(none), 'fit');
+  const rnd = seeded(9), none = photo(2.54, VIEWS['from an end']); none.sights = none.sights.map(() => ({ x: rnd()*w, y: rnd()*h })); assert.ok(weak(solveCamera(none)));
 });
 
 test('photosights: with no sight marked and the pockets some pixels out, the picture gives the sights, the places and the size', () => {
@@ -57,14 +59,37 @@ test('photosights: with no sight marked and the pockets some pixels out, the pic
   }
 });
 
+test('photosights: long, faint diamonds, whose points lie 44 mm apart across the rail, are found too', () => {
+  const eye = VIEWS['from an end'].map(v => v*0.8), exact = photo(2.54, eye), tips = [0.068, 0.112].map(off => photo(2.54, eye, 0, off).sights), g = picture({ ...exact, sights: [] });
+  // each a lozenge from tip to tip, half as wide as long
+  tips[0].forEach((a, i) => {
+    const b = tips[1][i], len = Math.hypot(b.x - a.x, b.y - a.y), cx = (a.x + b.x)/2, cy = (a.y + b.y)/2, ux = (b.x - a.x)/len, uy = (b.y - a.y)/len;
+    for (let y = Math.floor(cy - len); y <= cy + len; y++) for (let x = Math.floor(cx - len); x <= cx + len; x++) {
+      const along = Math.abs((x - cx)*ux + (y - cy)*uy)/(len/2), side = Math.abs((y - cy)*ux - (x - cx)*uy)/(len/4);
+      if (along + side <= 1 && x >= 0 && y >= 0 && x < w && y < h) g.data[y*w + x] = 80;
+    }
+  });
+  const read = { ...photo(2.54, eye, 8), sights: [], balls: exact.balls }, s = solveCamera(read, lookIn(g, [], seeded(1)));
+  assert.ok(typeof s === 'object' && !s.rough, JSON.stringify(s)); assert.ok(s.sights >= 16, `${s.sights} sights`); assert.ok(worst(layoutOf(read, s), 2.54) < 0.15);
+});
+
+test('photosolve: noses all marked on the cushion\'s shadow do not stop a photo whose sights are plain', () => {
+  for (const name of /** @type {const} */ (['from a side', 'from a corner'])) {
+    const exact = photo(2.54, VIEWS[name]), inward = exact.nose.map(p => ({ x: w/2 + (p.x - w/2)*0.94, y: h/2 + (p.y - h/2)*0.94 }));
+    const read = { ...exact, sights: [], nose: inward }, s = solveCamera(read, lookIn(picture(exact), [], seeded(1)));
+    assert.ok(typeof s === 'object' && !s.rough, `${name}: ${JSON.stringify(s)}`); assert.ok(worst(layoutOf(read, s), 2.54) < 0.15, `${name}: ${worst(layoutOf(read, s), 2.54)}`);
+  }
+});
+
 test('photosights: a picture with nothing where the sights should be is refused, not guessed', () => {
   const marks = photo(2.54, VIEWS['from an end'], 4), blank = { data: new Uint8Array(w*h).fill(60), w, h };
-  assert.equal(solveCamera({ ...marks, sights: [] }, lookIn(blank, [], seeded(1))), 'fit');
+  assert.ok(weak(solveCamera({ ...marks, sights: [] }, lookIn(blank, [], seeded(1)))));
+  assert.deepEqual(handlePhoto({ marks: { ...marks, sights: [] }, gray: blank.data, nine: false }), { refused: 'fit' });
 });
 
 test('photosights: a sight the picture does not show is taken from the reader, and a picture of another size is an error', () => {
   const marks = photo(2.54, VIEWS['from an end']), shown = { ...marks, sights: marks.sights.slice(0, 8) }, g = picture(shown), read = { ...marks, sights: marks.sights.slice(8) };
-  assert.equal(solveCamera(read, lookIn(g, [], seeded(1))), 'fit');
+  assert.ok(weak(solveCamera(read, lookIn(g, [], seeded(1)))));
   const s = solveCamera(read, lookIn(g, read.sights, seeded(1))); assert.ok(typeof s === 'object', String(s)); assert.ok(worst(layoutOf(read, s), 2.54) < 0.1);
   assert.throws(() => solveCamera({ ...marks, w: w/2 }, lookIn(g, [], seeded(1))), /same size/);
 });

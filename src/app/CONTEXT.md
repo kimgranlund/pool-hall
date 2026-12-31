@@ -240,6 +240,10 @@
   (2026-12-30) balls were marked about 1 px out on a 1920 px wide picture, but half the sights were missing or on the wrong mark. With
   the reader's sights alone 8 of 22 pictures were refused; with these, 2 (one far off, one half covered by a caption), and the
   rest placed the balls with a median error of 0.06 (broadcast) and 0.08 (renders) ball widths.
+- Kim's first two bar photos were refused (2026-12-31). Long, faint diamonds (40 mm) reached past the ring a sight must stand out
+  from, so there are two rings now. And noses marked on the cushion's shadow outvoted everything else, so when the sights do not bear a pose
+  out, `TRIES` doubts the noses, then the pockets. With marks shaken the way a reader's are, the first photo went from about half refused to
+  nearly none; on the 22 test pictures one more solves and none got worse. A pose the sights do not bear out is returned as `rough`.
 - A pocket is marked at the rim of its hole, so it is placed at rail height. At cloth height the marks sat 24 px off, at rail height 7.
 - The sights' distance behind the nose is solved for: near 55 mm on bar tables and 90 mm on 9 ft ones.
 - The table's size comes from the balls' width in the picture. It tells 9 ft from smaller on all 20 solved pictures, but not 7 from 8 ft,
