@@ -164,11 +164,16 @@ test('full bleed: on by default on a phone; the Settings choice turns it off, an
   } finally { await browser.close(); await srv.close(); }
 });
 
+/** Wait until the controls' fades have ended, to measure where things come to rest: on a loaded machine one can outlast any fixed wait. @param {import('playwright').Page} page */
+const settled = page => page.evaluate(async () => {
+  for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+  await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {})));
+});
+
 // Check the painted layout in one frame, including the panel border in the inset.
 async function checkPhoneLayout(page, selectors, panelContent) {
   if (panelContent) await page.waitForFunction(() => getComputedStyle(document.querySelector('.right')).opacity === '1', null, { timeout: 2000 });
-  // measure where things come to rest: on a loaded machine a fade can outlast any fixed wait
-  await page.evaluate(async () => { for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame); await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))); });
+  await settled(page);
   const rects = await page.evaluate(names => Object.fromEntries(names.map(name => {
     const el = document.querySelector(name);
     return [name, el?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().toJSON()];
@@ -1104,7 +1109,7 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
         const g = document.querySelector('.game'), m = window.__pool.model();
         return { shown: g.dataset.controls === 'shown', ring: g.dataset.ring ?? null, mode: m.mode, phi: m.stroke.phi };
       });
-      const tap = async (/** @type {number} */ x, /** @type {number} */ y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(250); };
+      const tap = async (/** @type {number} */ x, /** @type {number} */ y) => { await page.touchscreen.tap(x, y); await page.waitForTimeout(250); await settled(page); };
       for (const [x, y] of [[w/2, Math.round(h*.52)], [16, Math.round(h*.6)], [w - 20, Math.round(h*.4)]]) {
         await tap(x, y);
         const s = await look(); assert.ok(s.shown && s.ring, `${w}: the ring opens at ${x},${y}`);
@@ -1132,17 +1137,17 @@ test('full bleed: a tap on bare cloth opens the controls around it, with Pull to
       for (const id of ['#ringspin', '#ringleft']) {
         await tap(8, 200);   // as far into the corner as the ring goes
         const b = await centre(page, id);
-        await page.keyboard.press('h'); await page.waitForTimeout(250);
+        await page.keyboard.press('h'); await settled(page);
         await page.evaluate(() => { window.__clicks.length = 0; });
         await tap(b.x, b.y);
         const s = await look(); assert.ok(s.shown && s.ring, `${w}: a tap where ${id} lands opens the ring and leaves it open`);
         assert.deepEqual(await page.evaluate(() => window.__clicks), [], 'and clicks nothing');
-        await page.keyboard.press('h'); await page.waitForTimeout(250);
+        await page.keyboard.press('h'); await settled(page);
       }
       // H opens the bar at the bottom, not a ring
-      await page.keyboard.press('h'); await page.waitForTimeout(250);
+      await page.keyboard.press('h'); await settled(page);
       { const s = await look(); assert.ok(s.shown && !s.ring); const bar = await page.locator('#gamebar').boundingBox(); assert.ok(bar.height < 80 && bar.y > h/2); }
-      await page.keyboard.press('h'); await page.waitForTimeout(250);
+      await page.keyboard.press('h'); await settled(page);
 
       // one finger dragged aims and opens nothing
       const before = await look(), y = Math.round(h*.45);
