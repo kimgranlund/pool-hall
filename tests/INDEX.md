@@ -4,6 +4,7 @@ The why and the traps are in `CONTEXT.md` beside this file. `node tools/check-co
 folder disagree. `npm test` runs every `*.test.js` here; `npm run test:browser` runs `browser/`.
 
 Physics
+- `glass.test.js`: the bend of liquid glass at a pane's edge, and that its filter has no length in pixels.
 - `physics.test.js`: the engine against textbook results and reference data; each check names its source.
 - `rail.test.js`: the rail against OpenBilliards' measured angled-rail matrix, each finding with a control; its own file so the slowest physics runs beside the rest.
 - `golden.test.js`: the bit-for-bit lock on the physics against `fixtures/`, with a rounding tolerance on ball orientation only (a Kim path).

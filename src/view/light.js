@@ -227,14 +227,14 @@ export function createLightPass() {
       if (canvas.height !== h) canvas.height = h;
       scene = { P: M.P, light, table }; setScene();
     },
-    /** Draw the shadows, if anything that casts one moved. @param {Casters} casters */
-    draw({ balls, cue }) {
-      if (!u || !scene) return;
+    /** Draw the shadows, if anything that casts one moved. @param {Casters} casters @param {boolean} [again] even if nothing did @returns {boolean} whether it drew */
+    draw({ balls, cue }, again = false) {
+      if (!u || !scene) return false;
       const { P, light } = scene, { L, W, R } = P;
       now.fill(0);
       balls.forEach((b, i) => { if (b.on) now.set([b.x, b.y, b.z + R, 1], i*4); });
       if (cue) now.set([...cue.tip, ...cue.butt, 1], MOST*4);
-      if (!stale && now.every((v, i) => v === drawn[i])) return;
+      if (!stale && !again && now.every((v, i) => v === drawn[i])) return false;
       stale = false; drawn.set(now);
       gl.uniform4fv(u.ball, now.subarray(0, MOST*4));
       gl.uniform1f(u.cue, cue ? 1 : 0);
@@ -256,6 +256,7 @@ export function createLightPass() {
         gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); box(JOB.cut, c[0], c[1], r);
         gl.blendFunc(gl.ONE, gl.ONE); box(JOB.face, c[0], c[1], r);
       }
+      return true;
     },
   };
 }

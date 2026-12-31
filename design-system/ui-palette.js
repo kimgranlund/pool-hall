@@ -43,6 +43,8 @@ export const families = [
     ['scrim','Dialog backdrop','Page · 72%','settings'],
     ['glass-pod','Aim controls','Page · 84%','aim-fine'],
     ['glass-legend','Key legend','Page · 90%','play-keys'],
+    ['glass-lens','Ring glass','Page · 32%','play-ring'],
+    ['glass-spot','Behind a ring icon','Page · 55%','play-ring'],
     ['glass-card','Result card','Panel · 96%','result']
   ]]
 ];

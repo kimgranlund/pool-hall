@@ -5,6 +5,7 @@ import { Mapping, SETS, B, CUSH, keyLight, lamps, line, arc, el, roundCorners, t
 import { buildStatic } from './table.js';
 import { makeBallView, renderBall } from './balls.js';
 import { createLightPass, plainCue } from './light.js';
+import { createRingGlass } from './ringglass.js';
 import { addTrace, buildCue, buildOverlay, clearTrace, renderOverlay, renderPod } from './overlay.js';
 import { adviceText, installIcons, renderBoard, renderElevation, renderPotted, renderPower, renderTip, setKeyCaps, setStatus as writeStatus } from './hud.js';
 import { createTrays } from './tray.js';
@@ -156,6 +157,7 @@ export function createView(els) {
   let bleedFlag = typeof location === 'object' && new URLSearchParams(location.search).has('bleed');
   const game = /** @type {HTMLElement | null} */ (els.wrap.closest('.game'));
   const shell = game;   // the .game element, under a name the render step's game rules do not hide
+  const glass = game && createRingGlass(root, game, els.wrap);
   const ob = createOnboardingView({ game, wrap: els.wrap });
   const strip = /** @type {HTMLElement | null} */ (document.querySelector('#obstrip'));
   const scrub = /** @type {HTMLInputElement | null} */ (document.querySelector('#scrub'));   // enabled during a replay
@@ -305,7 +307,8 @@ export function createView(els) {
       if (trays && trayLayout) trays.render(m, SETS[opts.set], trayLayout);
       if (opts.trace && m.cuePath.length) addTrace(o, Mp, m.cuePath);
       renderOverlay(o, Mp, m, { guide: opts.guide });
-      if (pass) pass.draw({ balls: m.balls, cue: o.cueLine }); else if (barShadow && light) plainCue(barShadow, Mp, light, o.cueLine);
+      const opened = glass?.sync();
+      if (pass) { if (pass.draw({ balls: m.balls, cue: o.cueLine }, opened)) glass?.shadows(pass.canvas); } else if (barShadow && light) plainCue(barShadow, Mp, light, o.cueLine);
       renderPod(o, Mp, m, tool, power, root);   // the pod reads the table size only while it shows: a read each frame forced a layout
       const spotted = m.mode === 'run' ? undefined : m.match.returned;
       if (returned !== spotted) {

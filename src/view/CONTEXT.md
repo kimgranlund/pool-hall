@@ -83,6 +83,12 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   buttons. Keep the pocket symbol in `renderBoard` so restoring a snapshot changes it along with the setting. The game
   tiles use the game keys directly. The coloured score dots in a full-bleed game still represent individual balls.
 
+- The controls ring is a lens over a copy of the table (`ringglass.js`; Kim, 2026-12-31: "actual most modern best in class
+  Liquid Glass"). A copy, because Safari ignores an SVG filter in `backdrop-filter` and draws it as a plain `filter`. The copy is
+  kept up by a `MutationObserver`, so a new part of the table needs nothing here. It exists only while the ring is open, when
+  the balls lie still: do not put a lens over moving balls, as the filter would run again every frame. Its lengths are in parts
+  of a square box, as WebKit draws nothing for pixels and engines differ on other boxes. Reduced transparency and forced colours keep the solid ring.
+  Not yet seen on a real iPhone.
 - Nothing on the table is a CSS animation: one `requestAnimationFrame` loop in `src/main.js` drives every frame.
 - During unrestricted placement, use the observed table wrapper height to fit the full-bleed table above Cancel. The same size key controls the drawing and input mapping, and a held pointer defers resizing.
 - On an upright screen the table turns on its side when that fits the box better; aiming maps through the same

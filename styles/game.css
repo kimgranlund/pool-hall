@@ -1007,6 +1007,17 @@ html:has(#settings[open],#layoutcheck[open],#plays[open]){overflow:hidden}
 .game[data-bleed][data-ring=above][data-controls=shown] #stroke-actions{top:calc(var(--ring-y) - 180px)}
 .game[data-bleed][data-ring][data-controls=shown] .info{bottom:calc(env(safe-area-inset-bottom) + 12px)}
 .game[data-bleed][data-ring] #moremenu:popover-open{position-area:none;inset:0;margin:auto;height:max-content}
+/* The ring's glass (src/view/ringglass.js): a copy of the table, bent by an SVG filter, under a tint and the lit edge. The filter's
+   element keeps square corners, as WebKit asks, and the pane round it cuts the circle. */
+.ringglass{display:none}
+.game[data-bleed][data-ring] .ringglass{display:block;position:fixed;z-index:2;left:calc(var(--ring-x) - 118px);top:calc(var(--ring-y) - 118px);width:236px;height:236px;border-radius:50%;overflow:hidden;box-shadow:var(--shadow-pod);pointer-events:none;opacity:0;transform:scale(.92);transition:opacity .16s,transform .16s}
+.game[data-bleed][data-ring][data-glass] .ringglass{opacity:1;transform:none}
+.ringglass>svg{position:absolute}
+.ringglass>.bent{position:absolute;inset:0;overflow:hidden;filter:url(#ringlens)}
+.ringglass>.bent>div{position:absolute}
+.ringglass .bent *{will-change:auto!important}   /* the filter draws the copy as one picture: layers inside it only cost */
+.ringglass>.shine{position:absolute;inset:0;background:var(--glass-lens) 0/100% 100%}
+@media(prefers-reduced-motion:reduce){.game[data-bleed][data-ring] .ringglass{transform:none}}
 /* A pending choice or result owns the space until the player hides it. */
 .game[data-bleed]:has(#tablewrap:not(.endmin) #endcard:not([hidden]),#tablewrap:not(.choicemin) #choicecard:not([hidden])) :is(#ctrlbtn,#taphint){display:none}
 .game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--message-edge) + 16px);z-index:2;pointer-events:none}
