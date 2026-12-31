@@ -121,7 +121,7 @@ export function bindControls(tableEl, c, sh, view) {
   const set = on => {
     if (on === shown()) return;
     // hiding with focus inside the toolbar would drop focus to the page: keep it on the button that brings them back
-    if (!on && document.activeElement?.closest('#gamebar, #shotring')) btn?.focus();
+    if (!on && document.activeElement?.closest('#gamebar, #shotring, #menubtn')) btn?.focus();
     game.dataset.controls = on ? 'shown' : 'hidden';
     btn?.setAttribute('aria-expanded', String(on));
   };
@@ -346,7 +346,7 @@ export function bindControls(tableEl, c, sh, view) {
     if (hint && !hint.hidden) { hint.hidden = true; try { localStorage.setItem(HINT_SEEN, '1'); } catch { /* storage refused: the hint returns next visit */ } }
     closeFace(); cancel();
     delete game.dataset.say;   // the referee's pill (src/view/index.js) has been seen
-    if (!shown()) ring(tap ? ringAt(tap.x, tap.y) : null);
+    if (!shown()) { ring(tap ? ringAt(tap.x, tap.y) : null); game.toggleAttribute('data-shotbar', !tap); }   // without a tap there is no ring, so the bar holds the shot's buttons too
     set(!shown());
   };
   // leaving full bleed forgets the state: the controls start hidden next time, without a fade on entering
@@ -413,7 +413,7 @@ export function bindControls(tableEl, c, sh, view) {
     });
   }
 
-  const focusToolbar = () => document.getElementById('settingsbtn')?.focus({preventScroll:true});
+  const focusToolbar = () => document.getElementById(bleeding() ? 'menubtn' : 'settingsbtn')?.focus({preventScroll:true});
   btn?.addEventListener('click', () => { toggle(); if (shown()) focusToolbar(); });
   // the toolbar's spin button opens the spin face in this layout (the shot controls are no longer with the controls; step 4d),
   // before the button's own handler, which shows the shot controls elsewhere

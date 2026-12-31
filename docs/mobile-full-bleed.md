@@ -175,7 +175,7 @@ copy. Because there is no single container, there is also no single `aria-contro
 The view sets the score line's position from the tray layout today and hides it when there are no trays (`build()` in
 `src/view/index.js`). In the bleed layout it uses the nose variables instead.
 
-**Toolbar.** The mockup has 8 buttons where today's toolbar has 10. **Keys** becomes **Rules text**. **Speed** and **Copy shot link** move
+**Toolbar.** Since 11c it holds only Undo, Redo, Replay and Ask a pro, and the Menu has the rest (section 11). The first plan: the mockup has 8 buttons where today's toolbar has 10. **Keys** becomes **Rules text**. **Speed** and **Copy shot link** move
 into Settings and the replay sheet. The mockup's first icon in the third group (two circling arrows) is read here as Restart rack;
 Kim to confirm (#51).
 
@@ -399,7 +399,10 @@ what the middle says after an aim arrow; all sizes, tints and bend strengths. **
 
 - 11a. The lens, on today's ring (`src/view/`, `styles/`).
 - 11b. The ring's four items and its middle (`src/input/`, `src/view/`). After 11a.
-- 11c. The menu, with New game and Settings, and the match toolbar. After 11b, which touches the same files.
+- 11c. **Built.** The menu, with New game and Settings, and the match toolbar (`src/input/menu.js`; why in `src/input/CONTEXT.md`). Only the
+  full-bleed phone layout changed. Decided alone: Settings from the Menu leaves out what the Menu holds; restarting is New game, then
+  Start; Copy shot link moved to the replay panel; a Full screen switch in Settings leaves player mode; Practice alone stands in the
+  Lessons list. "Back to your match" stays on the photo's own bar, since a shot tried from a photo is never full bleed.
 - 11d. The photo on the table, the live line and the chat, and the three actions.
 - 11e. The film. After 11d.
 - 11f. Practice in steps on the ring. After 11b and 11d.

@@ -235,6 +235,13 @@ const view = [
     change('#volume', '0.25');
   }),
   setting('view', 'view-bleed', 'Phone layout off', '#bleedset', 'Turn off Phone layout to keep the rails visible in portrait player mode. Close Settings to check the table.', ({ click }) => click('#bleedset')),
+  { group: 'Aim & view', id: 'view-menu', label: 'Opened from the Menu', target: '#tab-view',
+    note: 'On the edge-to-edge phone table Settings opens from the Menu. It leaves out what the Menu already holds and adds a Full screen switch, which leaves player mode.',
+    async run(ctx) {
+      if (ctx.phone) { await ctx.wait('.game[data-bleed]'); ctx.click('[data-menu=settings]'); }
+      else ctx.click('#settingsbtn');
+      ctx.click('#tab-view');
+    } },
   setting('ctl', 'settings-controls', 'Controls tab', '#tab-ctl', 'Touch gestures appear before the key list on phones. Arrow keys move across the tabs. Home and End go to the first and last.'),
   setting('ctl', 'settings-keys', 'Key bindings', '#keyhelp', 'The keyboard list comes from the same bindings as the game shortcuts and lesson hints.')
 ];

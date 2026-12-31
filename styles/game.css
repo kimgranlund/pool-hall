@@ -901,9 +901,9 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
    slide, visibility switching at the end so hidden controls take no presses and no focus */
 /* Keep the score ID out of the right column selector. Its weight would
    hide the open spin face while the toolbar is tucked away. */
-.game[data-bleed] :is(.toolbar,#scoreline),.game[data-bleed] .right{position:fixed;z-index:3;opacity:0;visibility:hidden}
-.game[data-bleed][data-controls] :is(.toolbar,#scoreline),.game[data-bleed][data-controls] .right{transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
-.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline),.game[data-bleed][data-controls=shown] .right{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+.game[data-bleed] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed] .right{position:fixed;z-index:3;opacity:0;visibility:hidden}
+.game[data-bleed][data-controls] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed][data-controls] .right{transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
+.game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed][data-controls=shown] .right{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
 /* Push out stays above the toolbar (and the replay row, when one shows) */
 .game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
 .game[data-bleed][data-controls=shown]:has(#replay[data-active]) .info{bottom:calc(100% - var(--nose-bottom) + 72px + var(--replay-height,0px) + var(--caption-gap))}
@@ -1012,8 +1012,17 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .game[data-bleed][data-face=open] #quick{justify-content:center}
 #quick button{flex:1 0 30%;min-height:var(--control-h);padding:0 var(--seg-pad)}
 .game[data-bleed] .powrow{flex:0 0 auto;width:auto;min-height:0;padding:0;justify-content:flex-end}
-.game[data-bleed] #keysbtn{display:none}   /* the key legend never shows in full bleed */
-/* A 390 px phone fits eight targets at 44 px. On narrower phones lift
+/* The toolbar is this match (docs/mobile-full-bleed.md, section 11): undo, redo, replay and Ask a pro, each with its word. More, Settings
+   and what they held are in the Menu. Opened without a tap there is no ring, so the shot's own buttons join it and the words make room. */
+.game[data-bleed] .toolbar :is(#settingsbtn,#fullbtn,#moremenu,#morebtn),.game[data-bleed]:not([data-shotbar]) .toolbar :is(#spinbtn,.nudge),.game[data-bleed] .toolbar>.grp:not(#matchbar,:has(>#spinbtn),.nudge),.game[data-bleed]:not([data-shotbar]) .toolbar>.grp:has(>#spinbtn){display:none}
+.game:is(:not([data-bleed]),[data-shotbar]) .word:is(.word,#replaybtn *){display:none}   /* the id outranks the rule that shows Stop */
+.game[data-bleed]:not([data-shotbar]) .toolbar{width:min(400px,calc(100% - 32px));box-sizing:border-box}
+.game[data-bleed]:not([data-shotbar]) #matchbar{flex:1;justify-content:space-between}
+.game[data-bleed]:not([data-shotbar]) #matchbar .ic{flex:1;width:auto;height:var(--control-h);padding:0;border-radius:var(--radius-pill);background-clip:border-box;align-content:center}
+.game[data-bleed]:not([data-shotbar]) #matchbar .ic::after{content:none}
+.game[data-bleed]:not([data-shotbar]) #replayrate{bottom:auto;top:1px;right:calc(50% - 30px)}
+.word{font:600 var(--text-s)/var(--caption-line) var(--font-ui);white-space:nowrap}
+/* A 390 px phone fits seven targets at 44 px. On narrower phones lift
    fine aim above the row rather than squeezing the targets. */
 .game[data-bleed] .toolbar{--tool-w:clamp(44px,calc((100vw - 2*var(--bar-pad) - 2px - 4*var(--bar-gap) - 6*var(--bar-split))/8),var(--control-h))}
 @media(max-width:389px){
@@ -1045,7 +1054,26 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
   .toolbar:has(.ic:enabled:hover) .ic:where(:not(:hover,:popover-open *))::after{opacity:0}
  }
 }
-.game[data-bleed] #scoreline{left:16px;right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
+/* the Menu button and its sheet, which drops from it: darker glass, only blurred */
+#menubtn{display:none}
+#menubtn,#gamemenu[open]{border:1px solid var(--edge);background:var(--glass-pod)}
+.game[data-bleed] #menubtn{display:inline-grid;left:var(--row-pad);top:var(--menu-top);transform:translateY(-8px);color:var(--ink)}
+.game[data-bleed][data-controls=shown] #menubtn{transform:none}
+.game{--menu-top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top,0px) + 8px))}
+#gamemenu{inset:calc(var(--menu-top) + var(--control-h) + var(--caption-gap)) auto auto var(--row-pad);margin:0;padding:0;box-sizing:border-box;width:min(300px,calc(100vw - 2*var(--row-pad)));
+ max-height:calc(100dvh - var(--menu-top) - var(--control-h) - 2*var(--row-pad));overflow-y:auto;border-radius:var(--radius-l);color:var(--ink);box-shadow:var(--shadow-pod);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#gamemenu::backdrop{background:none}
+#gamemenu>div{display:grid;padding:var(--row-pad)}
+#gamemenu .ui-button{justify-content:start;text-align:start;gap:var(--row-pad);min-height:52px;padding-inline:var(--row-pad);border-radius:var(--radius-m);color:var(--ink);font-size:var(--text-body);--button-focus-offset:-3px}
+#gamemenu .ui-button[hidden]{display:none}
+#gamemenu svg{flex:none;width:var(--icon)}
+#gamemenu small{display:block;font-weight:400;font-size:var(--text-s);line-height:var(--caption-line);color:var(--mute)}
+#menuwait{margin:var(--caption-gap) var(--row-pad) 0;font:400 var(--text-m)/var(--control-line) var(--font-ui)}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){#menubtn,#gamemenu[open]{background:var(--bg2);-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* Settings opened from the Menu leaves out what the Menu holds, and has the way out of full screen */
+#settings[data-from=menu] .in-menu,#settings:not([data-from=menu]) .menu-only,.game:not([data-bleed]) #replayshare{display:none}
+#settings[data-from=menu] #p2wrap{border-top:0}
+.game[data-bleed] #scoreline{left:calc(2*var(--row-pad) + var(--control-h));right:16px;width:auto;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));transform:translateY(-8px)}
 @media(orientation:portrait) and (max-width:355px),(orientation:landscape) and (max-height:355px){
  .game:not([data-bleed]) .toolbar{--tool-w:44px;--tool-h:44px;--bar-rule:transparent;gap:0;padding:var(--bar-gap)}
  .game:not([data-bleed]) #moremenu:popover-open{gap:0}
@@ -1053,6 +1081,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 }
 #ctrlbtn,#taphint{display:none}
 .game[data-bleed] #ctrlbtn{display:block;position:fixed;left:12px;top:max(calc(env(safe-area-inset-top) + 8px),calc(var(--nose-top) + 8px));z-index:4}
+.game[data-bleed][data-controls=shown] #ctrlbtn{margin-top:calc(var(--control-h) + var(--caption-gap))}   /* under the Menu button */
 .game[data-bleed]:not([data-face=open]) #ctrlbtn[aria-expanded=false]{inset:auto var(--row-pad) var(--action-edge) auto;
  width:max-content;height:var(--control-h);padding-inline:var(--control-pad);--button-rest:var(--glass-legend)}
 .game[data-bleed][data-face=open] #ctrlbtn{display:none}
@@ -1068,7 +1097,6 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .game[data-bleed][data-ring][data-controls=shown] #shotring{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
 @media(prefers-reduced-motion:reduce){.game[data-bleed][data-ring] #shotring{transform:none}}
 #shotring :is(button,#ringface){pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-.game[data-bleed][data-ring] .toolbar :is(#spinbtn,.nudge){display:none}   /* the ring has them */
 /* The middle (src/view/ringmiddle.js writes data-show): the words, the gauge, or the ball the aim hits. */
 #pullbtn{display:none;flex-direction:column;gap:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;--button-rest:var(--glass-spot);border-color:var(--accent)}
 .game[data-bleed][data-ring][data-controls=shown]:not([data-mid=spin]) #pullbtn:not([hidden]),.game[data-bleed] #pullbtn[data-at=ring]:not([hidden]){display:inline-flex;position:fixed;z-index:4;
@@ -1112,7 +1140,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 /* A pending choice or result owns the space until the player hides it. */
 .game[data-bleed]:has(#tablewrap:not(.endmin) #endcard:not([hidden]),#tablewrap:not(.choicemin) #choicecard:not([hidden])) :is(#ctrlbtn,#taphint){display:none}
 .game[data-bleed]:not([data-controls=shown]) #taphint:not([hidden]){display:block;position:fixed;left:0;right:0;margin:0 auto;width:max-content;top:calc(var(--message-edge) + 16px);z-index:2;pointer-events:none}
-@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline),.game[data-bleed]:not([data-face=open]) .right{transform:none}}
+@media(prefers-reduced-motion:reduce){.game[data-bleed] :is(.toolbar,#scoreline,#menubtn),.game[data-bleed]:not([data-face=open]) .right{transform:none}}
 .game[data-bleed] .info{position:fixed;left:8px;right:8px;bottom:calc(100% - var(--nose-bottom) + 12px);height:auto;z-index:2;pointer-events:none}.game[data-bleed] .info>*{pointer-events:auto}
 .game[data-bleed] .info>#thinking{pointer-events:none;background:var(--glass-card);border-radius:var(--radius-pill);padding:var(--caption-gap) var(--row-pad)}
 .game[data-bleed] .info>:not(#push,#thinking){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

@@ -27,6 +27,7 @@ export function setPlayer(on) {
   root.toggleAttribute('data-player', on);
   const b = $('#fullbtn');
   $('#obfull')?.setAttribute('aria-pressed', String(on));
+  /** @type {HTMLInputElement} */ ($('#playerset')).checked = on;
   if (b) { b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `${on ? 'Leave' : 'Enter'} player mode (${PLAYER_KEYS.join(' ')})`); }
   if (on) {
     if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => { /* refused: player mode alone */ });
@@ -48,6 +49,7 @@ export function bindPlayer(view) {
   };
   $('#fullbtn')?.addEventListener('click', toggle);
   $('#obfull')?.addEventListener('click', toggle);   // the welcome card's button: the toolbar is inert behind it
+  $('#playerset').addEventListener('change', toggle);   // Settings, opened from the phone's Menu
   document.addEventListener('fullscreenchange', () => {
     if (isPlayer()) view.status(document.fullscreenElement ? 'Player mode in full screen.' : 'Player mode in this window.');
   });
@@ -134,18 +136,20 @@ function bindShotToggle() {
   const open = () => game.dataset.shot ? game.dataset.shot === 'open' : !!touchQuery?.matches;
   // Full bleed opens only the face beside the cue ball. Keep its disclosure
   // separate from the standard panel preference when rotating the phone.
-  const full = $('#fullbtn'), menu = $('#moremenu'), nudge = $('#gamebar .nudge');
+  const menu = $('#moremenu'), nudge = $('#gamebar .nudge'), bar = $('#gamebar');
+  // Full bleed's toolbar is the match alone: these four, in one group. Each leaves a mark to go back to on rotation.
+  const group = document.createElement('div'); group.id = 'matchbar'; group.className = 'grp ui-toolbar__group';
+  const match = ['#undo', '#redo', '#replaybtn', '#askbtn'].map(id => { const tool = $(id), home = document.createComment(''); tool.before(home); return { tool, home }; });
   const sync = () => {
     const bleed = game.hasAttribute('data-bleed');
     if (bleed && game.dataset.controls !== 'shown' && menu.matches(':popover-open')) menu.hidePopover();
-    // Reuse the controls across rotation. Full bleed gives the space
-    // normally used by player mode to the two fine-aim controls.
-    if (bleed && full.parentElement !== menu) {
+    // Reuse the controls across rotation: the Menu button takes the place of More, so fine aim comes out of it.
+    if (bleed && !group.isConnected) {
       menu.before(nudge);
-      menu.prepend(full);
-    } else if (!bleed && full.parentElement === menu) {
-      $('#settingsbtn').after(full);
-      menu.prepend(nudge);
+      group.append(...match.map(m => m.tool)); bar.prepend(group);
+    } else if (!bleed && group.isConnected) {
+      for (const { tool, home } of match) home.after(tool);
+      group.remove(); menu.prepend(nudge);
     }
     btn.setAttribute('aria-label', bleed ? 'Spin and cue angle' : `${open() ? 'Hide' : 'Show'} spin, cue angle and power`);
     btn.removeAttribute(bleed ? 'aria-pressed' : 'aria-expanded');
@@ -307,6 +311,8 @@ export function bindReplay(get, canStart) {
   retry.addEventListener('click', () => {
     if (copy && copy.revision === get()?.state().revision) void deliver(copy.url, copy.revision);
   });
+  const inReplay = /** @type {HTMLButtonElement} */ ($('#replayshare'));   // full bleed: the link goes with the replay
+  inReplay.addEventListener('click', () => share?.click());
   share?.addEventListener('click', () => {
     clearCopy();
     const r = get(), s = r?.state();
@@ -396,7 +402,7 @@ export function bindReplay(get, canStart) {
       if (pause.textContent !== label) pause.textContent = label;
       dis(btn, !s.active && (!n || !ready));
       if (share) {
-        dis(share, !r.link || n === 0 || (s.active && s.index < 0));
+        dis(share, !r.link || n === 0 || (s.active && s.index < 0)); dis(inReplay, share.disabled);
         at(share, 'aria-label', s.active ? 'Copy replay link' : 'Copy last shot link');
       }
       const o = r.opened?.();   // a shared shot opened from a link: say so, and warn when this browser plays it differently

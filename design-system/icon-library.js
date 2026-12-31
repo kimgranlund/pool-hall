@@ -224,7 +224,7 @@ const collection = {
 // Reading order and placement. A live link opens the actual game in States.
 export const library = [
   // Controls
-  ['settings', 'Controls', 'toolbar',
+  ['settings', 'Controls', 'play-standard',
     'Open Settings. Keep all three stops centred on their rails.'],
   ['enter', 'Controls', 'play-standard',
     'Enter full screen. Pair with Exit full screen on the same button.'],
@@ -276,6 +276,8 @@ export const library = [
     'Undo an action. The long curved tail distinguishes it from a small aim adjustment.'],
   ['redo', 'Controls', 'play-both',
     'Redo an action. Keep the arrow on the same baseline as Undo.'],
+  ['menu', 'Controls', 'play-ring',
+    'Open the phone’s Menu. Three plain rails, without the stops that Settings has.'],
   ['more', 'Controls', 'play-more',
     'Open the phone overflow menu. Use three round dots with equal spacing.'],
   ['close', 'Controls', 'choice',

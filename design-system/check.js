@@ -1006,7 +1006,7 @@ async function layoutChecks(page) {
         parseFloat(getComputedStyle(bar).outlineOffset) <= -3;
     },selector));
   }
-  await check('toolbar/more-menu/closed');
+  await check('play-standard/more-menu/closed');
   for (const device of ['desktop','phone']) {
     const sample = panel.locator('[data-device=' + device + ']');
     const frame = sample.frameLocator('iframe');
@@ -1248,9 +1248,9 @@ function rackCheck() {
 async function iconCheck(page, states) {
   rackCheck();
   assert.deepEqual(capOverruns({stroke:2,lines:[[[0,0],[5,5]]],dots:[[4,5,1.5]]}),[[5,5]]);
-  assert.equal(library.length,67);
-  assert.equal(new Set(library.map(i=>i.id)).size,67);
-  assert.equal(Object.keys(icons).length,40);
+  assert.equal(library.length,68);
+  assert.equal(new Set(library.map(i=>i.id)).size,68);
+  assert.equal(Object.keys(icons).length,41);
   for (const {id,state,spec} of library) {
     assert.equal(!!state,!!icons[id],id);
     assert.deepEqual(capOverruns(spec),[],id);
@@ -1267,8 +1267,8 @@ async function iconCheck(page, states) {
     assert.deepEqual(results,library.map(({id,spec})=>[id,spec.size,spec.size,names,true]));
   }
   await page.click('[data-grid=true]');
-  assert.equal(await buttons.locator('.unit-grid:visible').count(),67);
-  assert.equal(await buttons.locator('.keyline:visible').count(),67);
+  assert.equal(await buttons.locator('.unit-grid:visible').count(),68);
+  assert.equal(await buttons.locator('.keyline:visible').count(),68);
   await buttons.first().click();
   await page.check('#icon-points');
   const proof = await page.evaluate(async states=>{
@@ -1307,7 +1307,7 @@ async function iconCheck(page, states) {
     }
     return [sprite.querySelectorAll('symbol').length,errors];
   },states);
-  assert.deepEqual(proof,[67,[]]);
+  assert.deepEqual(proof,[68,[]]);
   await page.uncheck('#icon-keyline');
   await page.uncheck('#icon-lines');
   assert.equal(await page.locator('#icon-art svg :is(.unit-grid,.keyline,.axis):visible').count(),0);
@@ -1514,7 +1514,7 @@ async function interfaceCheck(page) {
       const frame = page.frameLocator('#moment-host [data-device=' + device + '] iframe');
       await frame.locator(expected).waitFor();
       if (value === 'settings') {
-        const toggles = frame.locator('#set-view .ui-switch__input[role=switch]');
+        const toggles = frame.locator('#set-view .ui-switch__input[role=switch]:visible');
         assert.equal(await toggles.count(), 6);
         assert.ok(await toggles.evaluateAll(list => list.every(el =>
           el.offsetWidth === 50 && el.offsetHeight === 30 && el.parentElement.offsetHeight === 48)));

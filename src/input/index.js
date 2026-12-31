@@ -15,6 +15,7 @@ import { bindRecord } from './record.js';
 import { bindDaily } from './daily.js';
 import { bindFinish } from './finish.js';
 import { bindOnboarding } from './onboarding.js';
+import { bindMenu } from './menu.js';
 import { bindPage } from './page.js';
 import { bindAdvice } from './advice.js';
 export { bindSound } from './sound.js';
@@ -137,7 +138,7 @@ export function bindInput(tableEl, c, view, nav, flow, advice) {
   const updateReplay = bindReplay(replay, () => c.model().mode === 'aim');
   bindRecord(view, () => /** @type {any} */ (window).__pool?.record());
   bindLog(() => /** @type {any} */ (window).__pool?.log);
-  if (flow) { bindOnboarding(c, view, sh, flow); page = bindPage(c, view, sh, flow); }
+  if (flow) { bindOnboarding(c, view, sh, flow); page = bindPage(c, view, sh, flow); bindMenu(c, view, sh, flow); }
   const updateAdvice = bindAdvice(view, sh, advice);
   return (/** @type {ReturnType<Controller['model']>} */ model) => {
     updateAim(model);

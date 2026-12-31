@@ -60,6 +60,15 @@
   and speed, and its middle answers whichever was used (`ring.js`, `pull.js`; Kim, 2026-12-31: "everything can be done from" it;
   docs/mobile-full-bleed.md, section 11). The speed sign starts the same pull as the middle; a tap on it shows the gauge and the power
   steps, the way to shoot without a drag. The cue ball's own tap still opens the larger face, which has the cue angle.
+- In full bleed the Menu, top left, holds what is about the game as a whole and the toolbar only this match: Undo, Redo, Replay,
+  Ask a pro (Kim, 2026-12-31: "the toolbar is the match UI so should be very specific to that"; `menu.js`, `player.js`). There is no
+  More there: speed is in Settings, Copy shot link is in the replay panel, restarting is New game, then Start. The other layouts keep
+  the full toolbar with More, which Kim has not judged. The four buttons move in the document, so Tab order follows the eye, and
+  comment markers put them back when the layout ends.
+- Settings opened from the Menu carries `data-from="menu"`: it leaves out the rows the Menu holds and shows the Full screen switch,
+  the way out of player mode there. Opened any other way it is unchanged.
+- The H key and the Controls button open the full-bleed toolbar with no tap to put a ring round, so the bar then also has spin
+  and the nudges (`data-shotbar`). Without them a keyboard or switch user would have no shot controls.
 - Take `touchstart` on a small drag surface such as the ring's face. After a flick Chromium still counts a scroll, and the next tap,
   on any button, gave no click.
   A tap on a ball, a pocket or the cue ball keeps its own meaning, and a drag only aims. The Controls button and H open

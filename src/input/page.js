@@ -14,6 +14,37 @@ import { drillOf, pickGame } from './onboarding.js';
 const underWay = ({ match: m, over }) => !over && !m.drill?.key.startsWith('lesson-') && m.players.some(p => p.stats.shots > 0);
 
 /**
+ * Choose a game, with one selected. The opponent and length in play stay as they are; a first visit gets the shelf's own easier start.
+ * @param {Controller} c @param {InputView} view @param {Shared} sh @param {FlowPorts} flow @param {SetupPick['game']} [game] left out, the shelf's last pick
+ */
+export function openShelf(c, view, sh, flow, game) {
+  const ob = view.onboarding;
+  if (sh.replaying()) /** @type {any} */ (window).__pool.replay.stop();
+  // as the card's own Choose a game does: the lessons stay in Settings
+  if (ob.screen()) flow.record.skip();
+  else {
+    const m = c.model().match, was = ob.pick();
+    // from the computer player itself: Settings' own Player 2 picker says Person until Settings first opens
+    const ai = /** @type {any} */ (window).__pool?.ai;
+    const opponent = ai ? /** @type {SetupPick['opponent']} */ (ai.level() ?? 'human') : was.opponent;
+    ob.setPick(m.game === 'drill' ? { ...was, opponent } : { game: m.game, opponent, length: m.game === 'straight' ? m.goal : m.race });
+  }
+  ob.setPick(pickGame(ob.pick(), game ?? ob.pick().game, sh.lengths)); ob.show('setup');
+}
+
+/** Play today's table or go on with it; over a match under way, Choose a game asks first. The balls are at rest. @param {Controller} c @param {InputView} view @param {Shared} sh @param {FlowPorts} flow @returns {boolean} whether it is on the table */
+export function playToday(c, view, sh, flow) {
+  const m = c.model(); if (!m.daily) return false;
+  const on = m.daily.table?.day === m.daily.today && m.match.winner == null;
+  if (!on && underWay(m)) { openShelf(c, view, sh, flow, 'drill:daily'); return false; }
+  if (sh.replaying()) /** @type {any} */ (window).__pool.replay.stop();
+  if (view.onboarding.screen()) flow.record.skip();
+  if (!on) { c.newGame('drill', undefined, { drill: 'daily' }); view.clearTrace(); }
+  view.onboarding.show(null);
+  return true;
+}
+
+/**
  * @param {Controller} c @param {InputView} view @param {Shared} sh @param {FlowPorts} flow
  * @returns {{ keys(): void, update(m: ReturnType<Controller['model']>): void } | null} null on a page without the section (the design guide's frames)
  */
@@ -42,22 +73,7 @@ export function bindPage(c, view, sh, flow) {
       note.textContent = 'Wait for the balls to stop.'; note.hidden = false;
       return false;
     }
-    if (sh.replaying()) /** @type {any} */ (window).__pool.replay.stop();
-    // as the card's own Choose a game does: the lessons stay in Settings
-    if (ob.screen()) flow.record.skip();
     return true;
-  };
-  /** @param {SetupPick['game']} game */
-  const choose = game => {
-    // the opponent and length in play stay as they are; a first visit gets the shelf's own easier start
-    if (!ob.screen()) {
-      const m = c.model().match, was = ob.pick();
-      // from the computer player itself: Settings' own Player 2 picker says Person until Settings first opens
-      const ai = /** @type {any} */ (window).__pool?.ai;
-      const opponent = ai ? /** @type {SetupPick['opponent']} */ (ai.level() ?? 'human') : was.opponent;
-      ob.setPick(m.game === 'drill' ? { ...was, opponent } : { game: m.game, opponent, length: m.game === 'straight' ? m.goal : m.race });
-    }
-    ob.setPick(pickGame(ob.pick(), game, sh.lengths)); ob.show('setup');
   };
   const toTable = () => { window.scrollTo({ top: 0, behavior: 'instant' }); document.getElementById('table')?.focus({ preventScroll: true }); };
 
@@ -65,12 +81,8 @@ export function bindPage(c, view, sh, flow) {
     const b = e.target instanceof Element ? e.target.closest('button') : null;
     if (!b || !ready(b)) return;
     const pick = b.dataset.pick;
-    if (pick) { choose(pick.startsWith('drill:') ? `drill:${drillOf(pick)}` : /** @type {SetupPick['game']} */ (pick)); return; }
-    const m = c.model(); if (!m.daily) return;
-    const on = m.daily.table?.day === m.daily.today && m.match.winner == null;
-    if (!on && underWay(m)) { choose('drill:daily'); return; }
-    if (!on) { c.newGame('drill', undefined, { drill: 'daily' }); view.clearTrace(); }
-    ob.show(null);
+    if (pick) { openShelf(c, view, sh, flow, pick.startsWith('drill:') ? `drill:${drillOf(pick)}` : /** @type {SetupPick['game']} */ (pick)); return; }
+    if (!playToday(c, view, sh, flow)) return;
     // the card's controls stay inert until the next frame draws the change of screen
     requestAnimationFrame(() => requestAnimationFrame(toTable));
   });

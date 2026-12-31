@@ -200,7 +200,7 @@ export async function reviewCheck(page) {
   await page.fill('#review-search', 'open more');
   await page.click('#review-list a[href="#try-toolbar-open-more"]');
   await page.locator('#review-title', { hasText:'Open More' }).waitFor();
-  await ready('toolbar');
+  await ready('play-standard');
   const resize = article.locator('.review-resize');
   if (!touch) await resize.click();
   await activate('#morebtn');

@@ -110,7 +110,7 @@ const buttonStates = new Map([
     ['welcome','[data-ob=begin]'], ['welcome','#obwelcome [data-ob=skip]'],
     ['setup','[data-ob=start]'], ['setup','[data-ob=more]'],
     ['settings-play','#closesettings'], ['view-sound','#teststrike'],
-    ['toolbar','#settingsbtn'], ['play-more','#restart'],
+    ['play-standard','#settingsbtn'], ['play-more','#restart'],
     ['lesson-angle','[data-ob=raise]'], ['power-medium','#shoot'],
     ['choice-hidden','#choiceshow'],
     ['choice','#choice button'], ['result','#endnext'], ['result','#endundo'], ['result','#endhide']
@@ -146,6 +146,7 @@ const opponentPreview = previewFor('setup');
 const speedPreview = previewFor('replay-seek-500');
 const tabPreview = previewFor('settings-play');
 const toolbarPreview = previewFor('toolbar');
+const settingsPreview = previewFor('play-standard');
 const overflowPreview = previewFor('play-more');
 // Both landscape layouts already show the bar. The normal portrait recipe
 // would wait for full bleed and an upright phone's Controls button.
@@ -183,10 +184,10 @@ function menuPreview(id, {closed, landscape, step} = {}) {
     if (step) await step(ctx);
   });
 }
-const menuTrigger = menuPreview('toolbar',{closed:true});
+const menuTrigger = menuPreview('play-standard',{closed:true});
 const menuRow = menuPreview('play-more');
 const menuOpen = menuRow('open','Open · compact desktop','#moremenu',null,
-  'At 840 px, the desktop folds six actions into More. The upright phone keeps the aim buttons outside the menu and moves player mode inside.');
+  'At 840 px, the desktop folds the same actions into More as the standard phone layout does.');
 const expandedKeys = menuPreview('play-standard',{step:async ctx => {
   ctx.click('#keysbtn');
   await ctx.wait('#legend.open');
@@ -216,7 +217,7 @@ const menuStates = [
   }})('speed-' + id,'Live speed · ' + rate,'#speedbtn',null,
     'Live speed reads ' + rate + '. Choose it again to cycle through the speeds without closing More.')),
   menuPreview('play-standard')('standard','Standard layout','#nudgel',null,
-    'Outside player mode both menus include fine aim and Keys. Either aim button turns the cue and keeps the menu open.'),
+    'Both menus include fine aim and Keys. Either aim button turns the cue and keeps the menu open.'),
   expandedKeys('keys','Keys · expanded','#keysbtn',null,
     'More has reopened after Keys displayed the legend. Choose Keys again to hide it.'),
   expandedKeys('keys-focus','Expanded Keys · focus','#keysbtn','focus-visible',
@@ -224,7 +225,7 @@ const menuStates = [
   expandedKeys('keys-press','Expanded Keys · pressed','#keysbtn','active',
     'Inspect the press on Keys before the legend and the menu close.'),
   {...menuRow('narrow','Narrow phone · 320 px','#moremenu',null,
-    'The aim buttons move above the toolbar. More still opens above its trigger on the right.'),narrow:true},
+    'More still opens above its trigger on the right.'),narrow:true},
   menuPreview('play-more',{landscape:true})('landscape','Landscape phone','#moremenu',null,
     'On a phone turned sideways, More opens beside the vertical toolbar. On desktop it opens above the horizontal toolbar.')
 ];
@@ -232,11 +233,11 @@ const toolbarStates = [
   {...previewFor('play-standard',ctx => { if (ctx.phone) ctx.click('#morebtn'); })(
     'compact','Compact desktop · standard phone','#gamebar',null,
     'A 940 px desktop keeps every action inline at 44 px. On a standard phone, More groups the aim buttons with Keys, Live speed, Copy last shot link and Restart match at 0–0.'),desktopSize:[940,650]},
-  toolbarPreview('hover','Hover · Settings','#settingsbtn','hover',
+  settingsPreview('hover','Hover · Settings','#settingsbtn','hover',
     'Hover reveals the name above the icon. A touch screen keeps the resting face.'),
-  toolbarPreview('focus','Keyboard focus · Settings','#settingsbtn','focus-visible',
+  settingsPreview('focus','Keyboard focus · Settings','#settingsbtn','focus-visible',
     'The ring surrounds the toolbar. The highlighted icon and label show which action has focus.'),
-  toolbarPreview('press','Pressed · Settings','#settingsbtn','active',
+  settingsPreview('press','Pressed · Settings','#settingsbtn','active',
     'Inspect the held button before release. Activate it to open Settings.'),
   toolbarPreview('disabled','Disabled · Replay','#replaybtn',null,
     'The opening rack has no recorded shot. Replay keeps its place and stays unavailable.'),

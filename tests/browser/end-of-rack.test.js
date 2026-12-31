@@ -173,8 +173,8 @@ test('a refused stroke brings back the choice and accepting it returns focus to 
       });
       assert.equal(await page.locator('#restart').getAttribute('aria-label'), 'Restart match at 0–0');
       if (touch) await page.keyboard.press('h');
-      if (await page.locator('#restart').isHidden()) await press('#morebtn');
-      await press('#restart');
+      if (touch) { await press('#menubtn'); await press('[data-menu=new]'); await press('#obsetup [data-ob=start]'); }   // the phone restarts from New game
+      else await press('#restart');
       assert.deepEqual(await counts(), [0,0,0,0]);
       await press('#undo');
       assert.deepEqual(await counts(), [3,2,27,1]);

@@ -17,9 +17,9 @@ async function reveal({ phone, click, wait }) {
   const game = await wait('.game[data-bleed]');
   if (game.dataset.controls !== 'shown') click('#ctrlbtn');
   const toolbar = await wait('#gamebar');
-  // Controls moves keyboard focus to Settings. Start the resting example
+  // Controls moves keyboard focus to Menu. Start the resting example
   // without that focus so the inspector can highlight one tool at a time.
-  toolbar.querySelector('#settingsbtn:focus')?.blur();
+  toolbar.ownerDocument.querySelector('#menubtn:focus')?.blur();
 }
 
 // On desktop the power steps, Place cue ball and Call come with the panel that Spin opens.
@@ -41,9 +41,18 @@ async function tapCloth({ phone, doc, wait }) {
   await wait('.game[data-ring] #pullbtn');
 }
 
+// More belongs to the standard phone layout. The edge-to-edge phone has Menu instead.
+async function standard(ctx) {
+  if (!ctx.phone || !ctx.doc.querySelector('.game[data-bleed]')) return;
+  ctx.click('#fullbtn');
+  await ctx.wait('.game:not([data-bleed]) #morebtn');
+}
+
 async function more(ctx) {
-  await reveal(ctx);
-  if (ctx.phone) ctx.click('#morebtn');
+  if (!ctx.phone) return;
+  await ctx.wait('.game[data-bleed]');
+  await standard(ctx);
+  ctx.click('#morebtn');
 }
 
 async function face(ctx, prepare) {
@@ -102,7 +111,6 @@ async function transport(ctx, rate, position) {
 
 async function share(ctx, refuse) {
   await record(ctx);
-  if (ctx.phone) ctx.click('#morebtn');
   // Keep the link inside this frame even if the browser permits clipboard access.
   const clipboard = { async writeText(text) {
     if (refuse) {
@@ -140,17 +148,16 @@ export const playStates = [
     if (ctx.phone) ctx.click('#ctrlbtn');
   }),
   bar('play-standard', 'Leave player mode', 'The arrows now point out. On an upright phone the table fits above the shot controls and toolbar.', '#fullbtn[aria-pressed=false]', async ctx => {
-    await more(ctx);
-    ctx.click('#fullbtn');
+    if (ctx.phone) { await ctx.wait('.game[data-bleed]'); await standard(ctx); }
+    else ctx.click('#fullbtn');
   }),
-  bar('play-more', 'More open', 'On the edge-to-edge table, More holds player mode, Live speed, Copy last shot link and Restart match at 0–0. Desktop keeps these controls in the toolbar.', '#moremenu', more),
+  bar('play-menu', 'Menu open', 'On the edge-to-edge phone table, Menu holds what is not about this match: New game, the table of the day, practice, a table photo, your record and Settings. Desktop keeps Settings in the toolbar.', pair('#gamebar', '#gamemenu'), async ctx => {
+    await reveal(ctx);
+    if (ctx.phone) ctx.click('#menubtn');
+  }),
+  bar('play-more', 'More open', 'In the standard phone layout, More holds fine aim, Ask a pro, Keys, Live speed, Copy last shot link and Restart match at 0–0. Desktop keeps these controls in the toolbar.', '#moremenu', more),
   bar('play-keys', 'Keys open', 'Keys pins the legend above the table. On a phone leave player mode to reach Keys through More.', '#legend.open', async ctx => {
-    if (ctx.phone) {
-      await more(ctx);
-      ctx.click('#fullbtn');
-      await ctx.wait('.game:not([data-bleed]) #morebtn');
-      ctx.click('#morebtn');
-    }
+    await more(ctx);
     ctx.click('#keysbtn');
   }),
   ...[['1', 'Real time'], ['0.5', 'Half speed'], ['0.25', 'Quarter speed'], ['0.1', 'Tenth speed']].map(([rate, label]) =>
@@ -178,7 +185,7 @@ export const playStates = [
   bar('play-running', 'Balls moving', 'A second shot runs at quarter speed. Replay, Restart, Undo and Redo wait for the balls to stop.', '#restart:disabled', async ctx => {
     // The earlier recording makes the replay lock observable during play.
     await record(ctx);
-    if (ctx.phone) ctx.click('#morebtn');
+    await more(ctx);
     ctx.change('#speed', '0.25');
     ctx.p.controller.setPower(.25);
     ctx.p.controller.fire();
@@ -258,14 +265,14 @@ export const playStates = [
     })),
   ...[['Empty', 0], ['Soft', .2], ['Medium', .45], ['Firm', .6], ['Power', .8], ['Break', 1]].map(([label, fraction]) =>
     power('power-' + label.toLowerCase(), label + ' · ' + Math.round(fraction * 100) + '%', 'Adjust power in 10% steps, then choose Shoot. On the phone the standard layout also shows the power bar and cue ball speed.', '#power', async ctx => {
-      await more(ctx);
-      ctx.click(ctx.phone ? '#fullbtn' : '#spinbtn');
+      if (ctx.phone) { await ctx.wait('.game[data-bleed]'); await standard(ctx); }
+      else ctx.click('#spinbtn');
       ctx.p.controller.setPower(fraction);
     })),
 
   replay('replay-ready', 'Shot available', 'Once the break settles, Replay and Copy last shot link become available. The replay opens at normal speed.', '#sharebtn:enabled', async ctx => {
     await record(ctx);
-    if (ctx.phone) ctx.click('#morebtn');
+    await more(ctx);
   }),
   replay('replay-playing', 'Playing', 'The play triangle becomes a stop square. The thumb follows the recording at quarter speed. Tap Pause or press Space.', '#replaypause', ctx => transport(ctx, .25)),
   ...[[1, 0, 'Start · 1×'], [.5, 500, 'Paused halfway · ½×'], [.25, 1000, 'Last frame · ¼×']].map(([rate, position, label]) =>

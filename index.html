@@ -37,6 +37,19 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <main class="game">
 <!-- full bleed only: the keyboard and screen-reader way to show the score line and toolbar (a tap on the table does the same) -->
 <button id="ctrlbtn" aria-expanded="false" aria-controls="scoreline gamebar" class="ui-button" data-variant="secondary">Controls</button>
+<!-- full bleed only: the game as a whole. The toolbar below keeps to this match (src/input/menu.js) -->
+<button id="menubtn" type="button" aria-haspopup="dialog" aria-label="Menu" class="ui-button" data-variant="icon" data-icon="menu"></button>
+<dialog id="gamemenu" class="ui-dialog" aria-label="Menu">
+ <div>
+  <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="new" data-icon="restart"><span>New game<small>Pick a game, or restart this one</small></span></button>
+  <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="daily" data-icon="stepBest"><span>Table of the day</span></button>
+  <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="practice" data-icon="pass"><span>Practice and lessons</span></button>
+  <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="photo" data-icon="photo"><span>Read a table photo</span></button>
+  <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="record" data-icon="stepRepeat"><span>Your record</span></button>
+  <button type="button" class="ui-button ui-menu__item" data-variant="quiet" data-menu="settings" data-icon="settings"><span>Settings</span></button>
+  <p id="menuwait" role="status" hidden>Wait for the balls to stop.</p>
+ </div>
+</dialog>
 <!-- full bleed only: a stroke that needs no room behind the cue ball (src/input/pull.js) -->
 <button id="pullbtn" hidden class="ui-button" data-variant="secondary">
  <svg class="gauge" viewBox="0 0 134 134" aria-hidden="true"><circle cx="67" cy="67" r="56" pathLength="360" stroke-dasharray="270 360"/><circle class="load" cx="67" cy="67" r="56" pathLength="360"/></svg>
@@ -199,6 +212,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
    <button type="button" data-skip="ArrowRight" aria-label="Forward a quarter second" class="ui-button" data-variant="secondary">+¼ s</button>
   </div>
   <div class="rates ui-segmented" data-variant="standard" role="group" aria-label="Replay speed"><button class="ui-segmented__item" data-rate="1" aria-pressed="true">1×</button><button class="ui-segmented__item" data-rate="0.5" aria-pressed="false">½×</button><button class="ui-segmented__item" data-rate="0.25" aria-pressed="false">¼×</button></div>
+  <button id="replayshare" type="button" class="ui-button" data-variant="secondary">Copy shot link</button>
  </div>
 </aside>
 <div id="stroke-actions" class="ui-stepper" data-variant="power" role="group" aria-label="Load power and shoot">
@@ -222,15 +236,15 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
  </div>
  <div class="grp ui-toolbar__group">
   <button id="spinbtn" class="ic ui-button ui-toolbar__item" aria-label="Spin and power controls" aria-pressed="false" aria-controls="shot" data-icon="spin" data-variant="icon"></button>
-  <button id="replaybtn" class="ic ui-button ui-toolbar__item" aria-label="Replay the last shot (P)" aria-pressed="false" disabled data-icon="replay" data-variant="icon"><span id="replayrate" role="status"></span></button>
+  <button id="replaybtn" class="ic ui-button ui-toolbar__item" aria-label="Replay the last shot (P)" aria-pressed="false" disabled data-icon="replay" data-variant="icon"><span id="replayrate" role="status"></span><small class="word play">Replay</small><small class="word stop">Stop</small></button>
  </div>
- <!-- Full bleed exchanges the player mode button and the aim nudges. -->
+ <!-- Full bleed has a Menu button instead of More, and gathers undo, redo, replay and Ask a pro in one group (src/input/player.js). -->
  <div class="grp ui-toolbar__group ui-toolbar__panel ui-menu" data-variant="actions" role="group" id="moremenu" popover aria-label="More">
  <div class="grp ui-toolbar__group nudge ui-toolbar__pair">
   <button id="nudgel" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Turn the aim left 0.05°" data-icon="left" data-variant="icon"></button>
   <button id="nudger" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Turn the aim right 0.05°" data-icon="right" data-variant="icon"></button>
  </div>
-  <button id="askbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Ask a pro" aria-pressed="false" disabled data-icon="ask" data-variant="icon"></button>
+  <button id="askbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Ask a pro" aria-pressed="false" disabled data-icon="ask" data-variant="icon"><small class="word">Ask a pro</small></button>
   <button id="photobtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Read a table photo" hidden data-icon="photo" data-variant="icon"></button>
   <button id="keysbtn" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Keys" aria-expanded="false" aria-controls="legend" data-icon="keys" data-variant="icon"></button>
   <button id="speedbtn" class="ic ui-button ui-toolbar__item ui-menu__item" aria-label="Live speed 1×" data-icon="speed" data-variant="icon"><span class="badge" aria-hidden="true"></span></button>
@@ -238,8 +252,8 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   <button id="restart" class="ic ui-button ui-toolbar__item ui-menu__item" popovertarget="moremenu" popovertargetaction="hide" aria-label="Restart match at 0–0" data-icon="restart" data-variant="icon"></button>
  </div>
  <div class="grp ui-toolbar__group">
-  <button id="undo" class="ic ui-button ui-toolbar__item" aria-label="Undo" data-icon="undo" data-variant="icon"></button>
-  <button id="redo" class="ic ui-button ui-toolbar__item" aria-label="Redo" data-icon="redo" data-variant="icon"></button>
+  <button id="undo" class="ic ui-button ui-toolbar__item" aria-label="Undo" data-icon="undo" data-variant="icon"><small class="word">Undo</small></button>
+  <button id="redo" class="ic ui-button ui-toolbar__item" aria-label="Redo" data-icon="redo" data-variant="icon"><small class="word">Redo</small></button>
   <button id="morebtn" class="ic ui-button ui-toolbar__item ui-menu__trigger ui-toolbar__overflow" popovertarget="moremenu" aria-label="More" data-icon="more" data-variant="icon"></button>
  </div>
 </nav>
@@ -287,18 +301,18 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
  </div>
  <div class="setbody ui-panel" data-variant="body">
   <section role="tabpanel" id="set-play" aria-labelledby="tab-play" data-tab="play">
-   <div class="rows match-now" id="dailyrow">
+   <div class="rows match-now in-menu" id="dailyrow">
    <div class="set"><div class="loginfo"><span id="dailylabel">Table of the day</span><small id="dailyhint"></small></div><div class="dailyacts"><button type="button" id="dailyshare" aria-describedby="dailylabel" hidden class="ui-button" data-variant="secondary">Share result</button><button type="button" id="dailybtn" aria-describedby="dailylabel dailyhint" class="ui-button" data-variant="secondary">Play</button></div>
     <p id="dailynote" class="xpline ui-status-message" role="status" hidden></p>
     <textarea id="dailytext" class="logtext ui-text-area" data-variant="copy" readonly hidden aria-label="Your result, to copy by hand"></textarea></div>
    </div>
    <div class="rows">
-   <div class="set"><label for="game"><span id="gamelabel">Game</span><span id="gamehelp"><small id="gamehint" class="match-now">Changing the game or target restarts play immediately. Your score resets. To reverse the last restart, close Settings and select Undo.</small><small id="gamewait" hidden>Wait for the balls to stop before changing the game, match target or pocket widths.</small><small id="drafthelp" class="match-later">Done keeps your choices. In Choose a game, select <span id="draftstart">Start match</span> to play. Esc discards changes to the game, opponent and target.</small></span></label><span class="ui-select"><select class="ui-select__input" id="game" aria-labelledby="gamelabel" aria-describedby="gamehelp"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><option value="drill:daily">Table of the day</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></span><small id="gamenote" class="length-note" role="status"></small></div>
-   <div class="set" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small id="racehint"></small></label><span class="ui-select"><select class="ui-select__input" id="race" aria-labelledby="racelabel" aria-describedby="racehint"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></span><small id="racenote" class="length-note" role="status"></small></div>
+   <div class="set in-menu"><label for="game"><span id="gamelabel">Game</span><span id="gamehelp"><small id="gamehint" class="match-now">Changing the game or target restarts play immediately. Your score resets. To reverse the last restart, close Settings and select Undo.</small><small id="gamewait" hidden>Wait for the balls to stop before changing the game, match target or pocket widths.</small><small id="drafthelp" class="match-later">Done keeps your choices. In Choose a game, select <span id="draftstart">Start match</span> to play. Esc discards changes to the game, opponent and target.</small></span></label><span class="ui-select"><select class="ui-select__input" id="game" aria-labelledby="gamelabel" aria-describedby="gamehelp"><option value="eight">8-ball</option><option value="nine" selected>9-ball</option><option value="ten">10-ball</option><option value="straight">14.1 straight pool</option><option value="onepocket">One-pocket</option><option value="bank">Bank pool</option><option value="drill:daily">Table of the day</option><optgroup label="Drills (practice alone)"><option value="drill:stop">Stop shot</option><option value="drill:cut">Cut shots</option><option value="drill:lineup">Line-up</option></optgroup></select></span><small id="gamenote" class="length-note" role="status"></small></div>
+   <div class="set in-menu" id="racewrap"><label for="race"><span id="racelabel">Race to</span><small id="racehint"></small></label><span class="ui-select"><select class="ui-select__input" id="race" aria-labelledby="racelabel" aria-describedby="racehint"><option value="0">Open play</option><option value="1">1</option><option value="3">3</option><option value="5" selected>5</option><option value="7">7</option><option value="9">9</option><option value="11">11</option></select></span><small id="racenote" class="length-note" role="status"></small></div>
    <div class="set" id="p2wrap"><label for="p2"><span id="p2label">Player 2</span><small id="p2hint">Choose a person or a computer opponent. <span class="match-now">The computer can take its turn while Settings is open.</span></small></label><span class="ui-select"><select class="ui-select__input" id="p2" aria-labelledby="p2label" aria-describedby="p2hint"><option value="">Person</option><option value="club">Club</option><option value="strong">Strong</option><option value="pro">Pro</option></select></span></div>
-   <div class="set" id="goalwrap" hidden><label for="goal"><span id="goallabel">Points per game</span><small id="goalhint">Set the target for each game. <span class="match-now">Changing it restarts the match.</span></small></label><span class="ui-select"><select class="ui-select__input" id="goal" aria-labelledby="goallabel" aria-describedby="goalhint"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></span><small id="goalnote" class="length-note" role="status"></small></div>
-   <div class="set"><label for="lessonsbtn">Practice<small>Choose a lesson or play through all six.</small></label><button type="button" id="lessonsbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Lessons</button></div>
-   <div class="set"><label for="recordbtn">Your record<small>Wins, best runs and drill scores for Player 1.</small></label><button type="button" id="recordbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Open</button></div>
+   <div class="set in-menu" id="goalwrap" hidden><label for="goal"><span id="goallabel">Points per game</span><small id="goalhint">Set the target for each game. <span class="match-now">Changing it restarts the match.</span></small></label><span class="ui-select"><select class="ui-select__input" id="goal" aria-labelledby="goallabel" aria-describedby="goalhint"><option>25</option><option selected>50</option><option>100</option><option>150</option></select></span><small id="goalnote" class="length-note" role="status"></small></div>
+   <div class="set in-menu"><label for="lessonsbtn">Practice<small>Choose a lesson or play through all six.</small></label><button type="button" id="lessonsbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Lessons</button></div>
+   <div class="set in-menu"><label for="recordbtn">Your record<small>Wins, best runs and drill scores for Player 1.</small></label><button type="button" id="recordbtn" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Open</button></div>
    <div class="set"><div class="loginfo">Game log<small id="loghint">Includes up to 500 recent shots from this visit and available replay links.</small></div><button id="logbtn" aria-describedby="loghint" type="button" class="ui-button" data-variant="secondary">Copy game log</button></div>
    </div>
    <p id="lognote" class="xpline ui-status-message" role="status" hidden></p>
@@ -354,6 +368,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
    <div class="set"><label for="sound">Sound<small>All table sounds and pool hall ambience</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="sound" checked></label></div>
    <div class="set"><label for="room">Pool hall ambience<small>Plays only on the welcome and game selection screens.</small><small data-room-muted hidden>Turn on Sound to hear ambience.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="room" data-room></label></div>
    <div class="set"><label for="volume"><span id="volumelabel">Volume</span><small id="testnote" role="status"></small></label><span class="ui-select"><select class="ui-select__input" id="volume" aria-labelledby="volumelabel"><option value="1" selected>Full</option><option value="0.5">Medium</option><option value="0.25">Soft</option></select></span><button type="button" id="teststrike" class="ui-button" data-variant="secondary">Test strike</button></div>
+   <div class="set menu-only"><label for="playerset">Full screen<small>Turn this off for the standard layout, with the page below the game.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="playerset" checked></label></div>
    <div class="set"><label for="bleedset"><span id="bleedlabel">Phone layout</span><small id="bleedhint">Fill the screen in Player mode when your phone is upright. Turn this off to keep the rails in view.</small></label><label class="ui-switch"><input class="ui-switch__input" type="checkbox" role="switch" id="bleedset" aria-labelledby="bleedlabel" aria-describedby="bleedhint" checked></label></div>
    </div>
   </section>
@@ -383,6 +398,10 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
   </div>
   <h3>Start from a lesson</h3>
   <div class="rows" id="lessonitems"></div>
+  <h3>Practice alone</h3>
+  <div class="rows">
+   <div class="set"><label for="drillsbtn">Drills<small>Stop shot, cut shots and line-up.</small></label><button id="drillsbtn" type="button" aria-haspopup="dialog" class="ui-button" data-variant="secondary">Choose</button></div>
+  </div>
   <p id="lessonwait" role="status" class="xpline" hidden>Wait for the balls to stop.</p>
  </div>
 </dialog>
