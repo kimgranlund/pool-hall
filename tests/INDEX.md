@@ -25,6 +25,7 @@ App
 - `daily-app.test.js`: the table of the day in the app: the first try cannot be undone, restarted or started afresh, the first result stays, the same pockets and cloth for everyone, the day link and the text to share.
 - `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call, lesson feedback, Show me examples and Undo after leaving lessons.
 - `level.test.js`: the player's own level: kept, bad values passed over, one level for Settings and the plays.
+- `tablerun.test.js`: a picture to a planned run: what is settled and what is asked, putting a ball right, pocket names from each rail, words by level.
 - `record.test.js`: Player 1's record: what a shot adds, by opponent, undo and redo, two tabs, unreadable saves.
 - `photolayout.test.js`: the layout read from a photo: what is flagged and why, corrections that keep every ball resting and apart, swapped numbers, undo, another table size, and no confirmed layout while a ball needs a look.
 - `photoflow.test.js`: the phone's photo page as a sequence: the scenes in order, the balls one in doubt may be, the answers kept from last time, an action asked for early.

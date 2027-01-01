@@ -329,7 +329,17 @@
   checked. This is looser than `playchat.js`, which allows no number at all, because rules and technique need numbers ("three fouls", "40% power").
 - The coach talks about two tables that must not be mixed up: the match on the screen, and a real one the player is standing at and shows a picture of (Kim, 2026-12-31: "I might be in the middle of a game, but might be
   playing in real life and want to show a picture"). After a picture the prompt takes questions to be about the picture, and `ask_pro` answers for the screen alone.
-- claude.ai sends pictures with the last turn only, so the chat sends the last ones again with each later question. A picture is never judged for a shot: that is the photo reader's job.
+- claude.ai sends pictures with the last turn only, so the chat sends the last ones again with each later question.
+- The page reads a picture and plans its run-out before Claude is asked (`tablerun.js`). Kim's first try (2026-12-31) got "really weird" advice on an open 9-ball table: Claude was
+  judging the picture itself, was told not to pick a shot from it, and offered the photo screens instead. Claude now gets a run that was played out, says the pattern and the key shot,
+  and may change the plan only by having it worked out again (`plan_run`). Without a plan it is told why and keeps to what the picture shows.
+- A picture's doubts are settled by the likeliest answer and said, not asked: a ball read unsurely stays, and the less sure of two with one number becomes the ball nearest in colour. Only the
+  table's size (asked while the picture is read, then kept in `poolhall.photosize`) and the player's group in 8-ball are asked, since no reading gives them and every shot hangs on them.
+- The coach asks for Sonnet 5.6 by name (Kim, 2026-12-31: "Use sonnet 5.6"). claude.ai uses it where the viewer could pick it in Claude's own chat and falls back without an error; the reply says when it did.
+  Photos are still read at `modelTier: 'complex'`, which named 96% of balls right against 89% for the default on the pictures measured 2026-12-30.
+- A plan is given to the player in words of their level (`runwords.js`) with no odds: the stroke errors of amateurs have no source. The shot missed most often in the tries is only marked as the key one.
+- Between strokes that finish about as often, the planner takes the one with less spin and speed and no other ball moved (`plain`, `BUMP`; the sizes are chosen). The first plans shown rolled through a ball on an open
+  table and sent the cue ball round it for nothing, which no good player would. It cost nothing: the table above then ran out 19 times in 20.
 - A plan's facts are the rates that mean something for it (`RATES`): "you make this shot" of a safety would be a true count under a false name.
 - The fixed layouts (`tests/compare-layouts.js`) got their answers before the comparison ran on them. Three answers were
   wrong, each missing a combination; they keep the old answer in `first`. `npm test` runs six of them, the tool all.
