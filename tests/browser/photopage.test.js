@@ -77,7 +77,7 @@ test('photo page: Plans pressed early opens by itself, every figure is counted, 
   try {
     const { page, errors } = await open(browser, srv.url, [320, 568], LAST), sound = async what => assert.deepEqual(await faults(page), [], what);
     await page.addInitScript(() => { const sample = async () => ({ text: JSON.stringify({ say: 'It finishes the rack {run-out.out} of the time.' }) }); sample.limits = async () => ({}); window.claude = { use: async n => n === 'sample' ? sample : null }; });
-    await page.goto(srv.url + '#photo'); await scene(page, 'game'); await page.tap(does('change:skill')); assert.equal(await page.innerText(does('change:skill')), 'Strong player');
+    await page.goto(srv.url + '#photo'); await scene(page, 'game'); await page.tap(does('change:skill')); assert.equal(await page.innerText(does('change:skill')), 'Pro');
     await page.tap(does('act:plans')); await scene(page, 'work'); await sound('working'); await scene(page, 'plan'); assert.equal(await page.getAttribute('#photopage', 'data-sheet'), 'plans'); await sound('the plans');
     const { comparison: c } = await page.evaluate(() => window.__pool.plays().ready);
     const figures = () => page.$$eval('#photopage [data-from=rate]', l => l.map(e => [e.dataset.batch, e.dataset.event, e.textContent]));

@@ -286,7 +286,7 @@ const playsState = (id, label, target, note, { nine = false, wait: go = false } 
   if (nine) click('#playsgame [value=nine]');
   if (go) { click('#playsgroup [value=solids]'); click('#playsskill [value=club]'); click('#playsgo'); }
 } });
-const ask = playsState('plays-ask', 'Questions', '#playsgroup', 'Only what the table cannot show is asked. Compare waits for the balls and the level.');
+const ask = playsState('plays-ask', 'Questions', '#playsgroup', 'Only what the table cannot show is asked. Compare waits for your balls.');
 const plays = [
   ask,
   playsState('plays-fouls', 'Questions in 9-ball', '#playsmine', 'The game is asked when the table fits both. Fouls in a row count in 9-ball alone.', { nine: true }),

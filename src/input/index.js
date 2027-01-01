@@ -21,6 +21,7 @@ import { bindPage } from './page.js';
 import { bindAdvice } from './advice.js';
 export { bindSound } from './sound.js';
 export { bindLayout } from './photolayout.js';
+export { bindLevel } from './settings.js';
 export { bindPlays } from './plays.js';
 export { bindPhotoPage } from './photopage.js';
 export { bindPhotoSend } from './photosend.js';

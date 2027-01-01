@@ -19,7 +19,7 @@ import { powerText } from './hud.js';
 export const NAME = { 'run-out': 'Run-out', safety: 'Safety', hook: 'Hook', 'next-shots': 'Next shots' };
 /** @type {Readonly<Record<StrategyKey, string>>} */
 const THE = { 'run-out': 'the run-out', safety: 'the safety', hook: 'the hook', 'next-shots': 'potting the next ball' };
-const LEVEL = { beginner: 'beginner', club: 'club', strong: 'strong', pro: 'pro' };
+const LEVEL = { beginner: 'beginner', club: 'club', strong: 'A-player', pro: 'pro' };
 /** What a row of an answer counts, by its event. A play-out runs to the end of the player's next visit. */
 const LABEL = /** @type {const} */ ({
   out: 'You finish the rack this visit', kept: 'You make this shot', two: 'You make this and the next', three: 'You make three in a row',

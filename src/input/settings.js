@@ -79,3 +79,10 @@ function bindDescriptions() {
   byId('spots').addEventListener('change', dots);
   dots();
 }
+
+/** The player's level in Settings. @param {import('../app/level.js').Level} level @returns {(l: import('../app/level.js').SkillKey) => void} shows a level set elsewhere */
+export function bindLevel(level) {
+  const box = /** @type {HTMLSelectElement} */ (document.getElementById('level'));
+  box.value = level.get(); box.addEventListener('change', () => level.set(/** @type {import('../app/level.js').SkillKey} */ (box.value)));
+  return l => { box.value = l; };
+}

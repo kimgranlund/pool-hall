@@ -2,6 +2,8 @@
 // the way the player is on, the balls to choose from, the answers kept from last time, and an action asked for before the
 // plays are worked out. It draws nothing; the reading, the balls and the plays keep their own state.
 
+import { LEVELS } from './level.js';
+
 /** @typedef {import('./photolayout.js').LayoutCheck} LayoutCheck */
 /** @typedef {import('./photolayout.js').LayoutModel} LayoutModel */
 /** @typedef {import('./plays.js').Answers} Answers */
@@ -16,10 +18,10 @@
  *   fields: Field[], plays: PlaysModel | null, next: Action | null }} FlowModel */
 
 export const ANSWERS_KEY = 'poolhall.photo';
-/** What each answer can be, in the order a tap goes through them. */
-const CHOICES = /** @type {const} */ ({ game: ['nine', 'eight'], group: ['solids', 'stripes', 'open'], skill: ['beginner', 'club', 'strong', 'pro'] });
+/** What each answer can be, in the order a tap goes through them. The level is the player's in the whole app (level.js), and the balls tell the game, so only the group is kept here. */
+const CHOICES = /** @type {const} */ ({ game: ['nine', 'eight'], group: ['solids', 'stripes', 'open'], skill: LEVELS });
 /** Before the first time. Shown under a question, so a player sees them and can change them. */
-const FIRST = /** @type {const} */ ({ game: 'nine', group: 'open', skill: 'club' });
+const FIRST = 'open';
 /** Balls whose colours are taken for each other in a photo, as solids. @type {Readonly<Record<number, number>>} */
 const ALIKE = { 1: 5, 2: 4, 3: 7, 4: 2, 5: 3, 6: 2, 7: 3, 8: 4 };
 const MOST = 3;
@@ -52,10 +54,9 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
   };
   const kept = () => {
     /** @type {Record<string, unknown>} */ let was = {}; try { was = JSON.parse(storage?.getItem(ANSWERS_KEY) ?? '{}') ?? {}; } catch { /* unreadable: as the first time */ }
-    return /** @type {Pick<Answers, 'game' | 'group' | 'skill'>} */ (Object.fromEntries(Object.entries(CHOICES).map(([k, of]) => [k, /** @type {readonly unknown[]} */ (of).includes(was[k]) ? was[k] : FIRST[/** @type {keyof typeof FIRST} */ (k)]])));
+    return { group: CHOICES.group.find(g => g === was.group) ?? FIRST };
   };
-  /** A game the balls leave no choice about is not remembered. */
-  const keep = () => { const p = plays.model(), a = p?.answers; if (a) try { storage?.setItem(ANSWERS_KEY, JSON.stringify({ ...kept(), ...Object.fromEntries([...(p.games.length > 1 ? ['game'] : []), 'group', 'skill'].flatMap(k => a[/** @type {'game'} */ (k)] ? [[k, a[/** @type {'game'} */ (k)]]] : [])) })); } catch { /* storage refused: for this visit only */ } };
+  const keep = () => { const group = plays.model()?.answers.group; if (group) try { storage?.setItem(ANSWERS_KEY, JSON.stringify({ group })); } catch { /* storage refused: for this visit only */ } };
   /** Once no ball is in doubt or picked, the plays take the layout as it stands. */
   const settle = () => {
     if (check && scene() !== 'check' && !check.model().confirmed) { const l = check.confirm(); if (l) plays.open(l); }

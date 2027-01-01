@@ -7,8 +7,6 @@ import { NAME, headline, watchText } from './playtext.js';
 
 /** @typedef {import('../app/plays.js').PlaysModel} PlaysModel */
 
-const NEED = { game: 'the game', group: 'your balls', skill: 'your level' };
-const list = (/** @type {string[]} */ a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`;
 
 /** What the page says above the questions, the wait and the answer. @param {PlaysModel} m */
 export function playsText(m) {
@@ -16,7 +14,7 @@ export function playsText(m) {
   if (m.phase === 'working') return 'Playing each shot out many times with your kind of error. This can take half a minute, or longer on a phone.';
   if (m.phase === 'ready') return '';
   if (!m.games.length) return 'The game ball is not on the table, so there is no rack to finish. Go back and add the 8, or the 9 with no ball over it.';
-  return m.needs.length ? `For the player about to shoot. Choose ${list(m.needs.map(n => NEED[n]))}.` : `For the player about to shoot.${m.cueMissing ? ' With no cue ball on the table, it is in hand.' : ''}`;
+  return m.needs.length ? `For the player about to shoot. Choose your balls.` : `For the player about to shoot.${m.cueMissing ? ' With no cue ball on the table, it is in hand.' : ''}`;
 }
 
 /** @param {() => import('./stilltable.js').Finish} finish the game's own ball set, rails and castings */

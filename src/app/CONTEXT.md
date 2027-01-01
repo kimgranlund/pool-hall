@@ -348,9 +348,13 @@
   a 4-core cloud machine sixteen fixed layouts took 33 to 340 ms and 0.3 to 20 MB, the most for nine strokes; no phone was timed.
 - On an upright phone the way from a photo to its plays is one page over one table (`photoflow.js`, Kim, 2026-12-31;
   `docs/mobile-full-bleed.md` section 11), and the scene is worked out from the reading, the balls and the plays, never stored, so it
-  cannot disagree with them. A ball is confirmed by being named; there is no confirm button. The answers a photo cannot give are filled in from
-  last time (`poolhall.photo`; at first 9-ball, open table, club player) and shown above the actions, since a wrong default seen is a tap and a
+  cannot disagree with them. A ball is confirmed by being named; there is no confirm button. The answers a photo cannot give are filled in, the group from
+  last time (`poolhall.photo`; at first an open table), and shown above the actions, since a wrong default seen is a tap and a
   question asked every time is four. Where the cue ball lies and fouls in a row belong to one table, so they are not remembered.
+- The balls tell the game: with the 9 on and no ball over it, a table is taken for 9-ball and the player can change it. Kim's first photo for the coach was one,
+  and had been asked about (2026-12-31). An 8-ball rack with the 9 as its only stripe is taken wrongly, and is one tap to put right.
+- The player has one level (`level.js`, `poolhall.level`), set in Settings or on the plays, for the coach's words and the plays' stroke error. It uses the computer's
+  scale (`SkillKey`). It starts at A player (`strong`): Kim asked for that, and a coach that explains pool to someone who plays is worse than one who assumes too much.
 - Watch it, Try it and Plans can be asked for before the plays are worked out: that starts the comparison, and the action opens by itself at the end.
 - A suggested shot is played on a second controller (`phototable.js`), not by saving and restoring the match's: the match is
   never touched, so its undo steps, half-played shot, points, record and saved copy need no list of things to put back. The page

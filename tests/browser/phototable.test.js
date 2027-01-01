@@ -13,7 +13,7 @@ const rests = page => page.waitForFunction(() => window.__pool.model().mode === 
 /** From the game as it stands to the plays of the layout. */
 async function advise(page) {
   await page.evaluate(() => { location.hash = '#photo'; });
-  if (await page.evaluate(() => document.querySelector('#photopage').open)) { await page.click('[data-do="change:skill"]'); await page.click('#pagefoot [data-do="act:try"]'); await page.waitForSelector('#photobar', { state: 'visible', timeout: 90000 }); return; }
+  if (await page.evaluate(() => document.querySelector('#photopage').open)) { await page.click('#pagefoot [data-do="act:try"]'); await page.waitForSelector('#photobar', { state: 'visible', timeout: 90000 }); return; }
   await page.click('#layoutconfirm'); await page.click('#playsskill label:has([value=strong])');
   await page.click('#playsgo'); await page.waitForSelector('#plays[data-phase=ready]', { timeout: 90000 });
 }

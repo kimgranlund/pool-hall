@@ -24,7 +24,7 @@ test('plays: only what the layout leaves open is asked', () => {
   assert.deepEqual(gamesOf(balls(0, 3, 9)), ['nine'], 'no 8, so not 8-ball');
   assert.deepEqual(gamesOf(balls(0, 3, 12)), [], 'neither last ball is on');
   const p = session();
-  p.open(balls(0, 8, 9)); assert.deepEqual(model(p).needs, ['game', 'skill']);
+  p.open(balls(0, 8, 9)); assert.deepEqual([model(p).answers.game, model(p).needs], ['nine', []], 'the 9 is on and no ball is over it');
   p.answer({ game: 'eight', skill: 'club' }); assert.deepEqual(model(p).needs, ['group']);
   p.answer({ group: 'open' }); assert.deepEqual(model(p).needs, []);
   p.open(balls(3, 9)); const m = model(p);
@@ -32,7 +32,7 @@ test('plays: only what the layout leaves open is asked', () => {
 });
 
 test('plays: nothing is compared until everything needed is said', async () => {
-  const p = session(); p.open(balls(0, 8, 9));
+  const p = session(); p.open(balls(0, 8, 12));
   assert.equal(await p.compare(), false); assert.equal(model(p).phase, 'asking');
 });
 
