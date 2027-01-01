@@ -190,3 +190,6 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - The coach's chat (`agent.js`) sits beside the table on a wide window, which makes room for it, and is a sheet over the upper 64% elsewhere, so
   that the cue ball and the toolbar stay in reach. Text is only ever `textContent`. A screen reader hears an answer once, whole, from `#agentsay`,
   and only the last reply's buttons can be pressed, since older ones are about a table that has moved on.
+- The run from a picture is a flat SVG (`rundiagram.js`), not the game's own table: in a chat's width the real balls are 8 px wide and their numbers cannot be read, so these are drawn
+  over twice their size, as in a pool book. It lies as the player sees the table, upright when they stand at an end, so "far left" in the words is far left on the picture. The sheet grows to 88% of a
+  phone for it. Nothing in it moves, so it costs no frames.

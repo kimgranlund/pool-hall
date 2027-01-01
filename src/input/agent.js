@@ -2,6 +2,7 @@
 // pictures by camera, file, paste or drop; and the buttons a reply brings, which press the controls the page already has.
 
 import { openPicture } from './photopicture.js';
+import { showTabOf } from './settings.js';
 
 /** @typedef {import('../app/agent.js').ActionName} ActionName */
 /** @typedef {import('../app/agent.js').ChatPicture} ChatPicture */
@@ -21,18 +22,19 @@ async function chatPicture(file) {
 
 /**
  * @param {import('../app/agent.js').AgentChat} chat @param {import('../view/agent.js').AgentView} view
- * @param {{ line: Promise<import('../app/agent.js').Line | null>, show: (role: import('../app/ai/choices.js').Role) => boolean, read: (file: Blob, question: string) => void }} ports
- *   line: whether this page can ask Claude; show: draw one of the pro's plays, false when the table has changed since; read: hand a photo to the photo reader
+ * @param {{ line: Promise<import('../app/agent.js').Line | null>, show: (role: import('../app/ai/choices.js').Role) => boolean, read: (file: Blob, question: string) => void, fix: () => void, level: () => import('../contracts').SkillKey }} ports
+ *   line: whether this page can ask Claude; show: draw one of the pro's plays, false when the table has changed since; read: hand a photo to the photo reader; fix: open the balls of the player's table to move them by hand; level: the player's
  */
-export function bindAgent(chat, view, { line, show, read }) {
+export function bindAgent(chat, view, { line, show, read, fix, level }) {
   const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
   const panel = $('#agent'), box = /** @type {HTMLInputElement} */ ($('#agentbox')), wide = matchMedia('(min-width:901px) and (min-height:521px)');
   const files = { take: /** @type {HTMLInputElement} */ ($('#agenttake')), choose: /** @type {HTMLInputElement} */ ($('#agentchoose')) };
   const openers = [$('#coachbtn'), $('#coachtop')];
   /** @type {ChatPicture[]} */ let staged = [];
   let most = 0, note = '';
+  /** Pictures chosen from the start screen are sent at once: there is nothing to add to "here is my table". */ let atOnce = false;
   /** @type {HTMLElement | null} */ let from = null;
-  const draw = () => { if (!panel.hidden) view.render(chat.model(), { pictures: staged, note, sends: most > 0 }); };
+  const draw = () => { if (!panel.hidden) view.render(chat.model(), { pictures: staged, note, sends: most > 0, level: level() }); };
   const open = (/** @type {boolean} */ on) => {
     if (on === !panel.hidden) return;
     if (on) from = /** @type {HTMLElement | null} */ (document.activeElement);
@@ -46,6 +48,7 @@ export function bindAgent(chat, view, { line, show, read }) {
     if (list.length && !pics.length) note = 'Only pictures can be added.';
     if (staged.length + pics.length > most) note = `One question can carry ${most} pictures.`;
     for (const f of pics.slice(0, most - staged.length)) { try { const p = await chatPicture(f); if (staged.length < most) staged = [...staged, p]; else URL.revokeObjectURL(p.url); } catch { note = 'This file cannot be opened as a picture. Choose a JPEG or PNG photo.'; } }
+    if (atOnce && staged.length && !note) ask(box.value); atOnce = false;
     draw();
   };
   const ask = (/** @type {string} */ text) => { const pics = staged; staged = []; note = ''; if (!chat.say(text, pics)) staged = pics; draw(); };
@@ -54,17 +57,19 @@ export function bindAgent(chat, view, { line, show, read }) {
   const acts = {
     close: () => open(false), new() { chat.clear(); draw(); $('#agentl').focus(); }, again: () => chat.again(), say: ask,
     pictures: v => files[/** @type {'take' | 'choose'} */ (v)].click(),
+    table(v) { atOnce = true; files[/** @type {'take' | 'choose'} */ (v)].click(); },
+    fix() { open(false); fix(); }, level() { open(false); control('settings')?.click(); showTabOf('#level'); document.getElementById('level')?.focus(); },
     drop(v) { const [p] = staged.splice(Number(v), 1); if (p) URL.revokeObjectURL(p.url); draw(); box.focus(); },
     play(v) { if (!show(/** @type {any} */ (v))) { note = 'The table has changed since. Ask again.'; draw(); } else if (!wide.matches) open(false); },
   };
   panel.addEventListener('click', e => {
-    const act = /** @type {HTMLElement} */ (e.target).closest('button')?.dataset.do; if (!act) return;
+    const b = /** @type {HTMLElement} */ (e.target).closest('button'), act = b?.dataset.do; if (!b || !act) return;
     if (Object.hasOwn(PRESS, act)) {
       const p = act === 'photo' ? chat.picture() : null; open(false);
       if (p) read(p.file, chat.question()); else control(/** @type {ActionName} */ (act))?.click();
       return;
     }
-    const [name, v = ''] = act.split(/:(.*)/s); acts[name]?.(v);
+    const [name, v = ''] = act.split(/:(.*)/s); if (name === 'tell') chat.tell(v, b.textContent ?? ''); else acts[name]?.(v);
   });
   for (const f of Object.values(files)) f.addEventListener('change', () => { const list = [...(f.files ?? [])]; f.value = ''; void add(list); });   // emptied, so that the same file can be chosen again
   $('#agentform').addEventListener('submit', e => { e.preventDefault(); if (chat.model().phase !== 'idle') { chat.stop(); return; } const q = box.value; if (!q.trim() && !staged.length) return; box.value = ''; ask(q); });

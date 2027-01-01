@@ -67,7 +67,7 @@
   comment markers put them back when the layout ends.
 - The coach (`agent.js`) opens from the phone's top right corner, the Menu and the toolbar (More on a phone), because Kim may be in the
   middle of a game here or playing on a real table (31 December 2026). It is no dialog: the match stays in sight and is not touched, and the
-  game's keys rest only while the chat has the focus. "Take a photo" comes first on a touch screen. The camera is the phone's own
+  game's keys rest only while the chat has the focus. "Take a photo" comes first on a touch screen, and a picture chosen there is sent at once; one added beside the text box waits for the words. The camera is the phone's own
   (`capture`), so the page needs no camera permission; a live webcam would need one more capability on claude.ai.
 - A button under a reply presses the control the page already has (`PRESS`), so an action is wired once and its own guards hold: a new game
   still opens Choose a game, and the match is given up only at Start. A picture goes on to the photo reader as the player chose it, not as

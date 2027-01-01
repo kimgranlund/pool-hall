@@ -2,7 +2,7 @@
 // the page, tools show cards and carry nothing out, and pictures go along with the questions after them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTIONS, agentLine, createAgentChat, oddsIn, soundWords, tableWords } from '../src/app/agent.js';
+import { ACTIONS, MODEL, agentLine, createAgentChat, oddsIn, soundWords, tableWords } from '../src/app/agent.js';
 import { createController } from '../src/app/controller.js';
 import { GAMES } from '../src/rules/index.js';
 
@@ -13,7 +13,7 @@ const WORDS = 'Best play: pot the 3 in the top left pocket. It works about 7 tim
 /** A chat over a stand-in for Claude, which answers with `reply`. @param {(o: Opts, n: number) => Promise<string>} reply @param {Partial<Parameters<typeof createAgentChat>[0]>} [ports] */
 function chatWith(reply, ports = {}) {
   /** @type {{ turns: Parameters<SampleChat>[0], opts: Opts }[]} */ const asked = [];
-  const sample = /** @type {SampleChat} */ (Object.assign(async (/** @type {any} */ turns, /** @type {Opts} */ opts) => { asked.push({ turns, opts }); return { text: await reply(opts, asked.length), truncated: false }; }, { limits: async () => null }));
+  const sample = /** @type {SampleChat} */ (Object.assign(async (/** @type {any} */ turns, /** @type {Opts} */ opts) => { asked.push({ turns, opts }); return { text: await reply(opts, asked.length), truncated: false, modelApplied: opts.model }; }, { limits: async () => null }));
   /** @type {(() => void)[]} */ let waits = [];
   const chat = createAgentChat({ line: Promise.resolve({ sample, pictures: 4, tools: true }), table: () => 'Game: 9-ball.', pro: async () => [{ role: 'best', words: WORDS }], can: () => true, changed: () => { if (chat?.model().phase === 'idle') { for (const w of waits) w(); waits = []; } }, ...ports });
   return { chat, asked, done: () => new Promise(ok => { waits.push(() => ok(undefined)); }) };
@@ -62,6 +62,37 @@ test('agent chat: pictures go along until others are sent, and are let go with t
   chat.clear(); assert.deepEqual(freed, ['a', 'b', 'c']); assert.deepEqual(chat.model().entries, []); assert.equal(chat.picture(), null); assert.equal(chat.say('  '), false);
 });
 
+/** A table run that plans at once, or says why not. @param {string} [why] */
+function tableStandIn(why = '') {
+  /** @type {unknown[]} */ const did = [];
+  let n = 0;
+  const real = /** @type {NonNullable<Parameters<typeof createAgentChat>[0]['real']>} */ (/** @type {unknown} */ ({
+    model: () => ({ state: why || !n ? 'none' : 'done', text: why, asks: [{ do: 'size:8ft', label: '8 ft' }], run: null }), read: async () => { did.push('read'); n++; return !why; }, answer: (/** @type {string} */ a) => { did.push(a); n++; return Promise.resolve(true); },
+    again: async (/** @type {unknown} */ c) => { did.push(c); n++; return true; }, facts: () => n && !why ? `Run ${n}.` : null, pockets: () => ['near left corner', 'far side'], stop: () => { did.push('stop'); }, clear: () => { n = 0; }, photo: () => null }));
+  return { real, did };
+}
+
+test('agent chat: a picture is read and planned before Claude is asked, and the plan changes only through its tool or an answer', async () => {
+  const { real, did } = tableStandIn(), { chat, asked, done } = chatWith(async (o, n) => {
+    if (n === 2) assert.equal(await tool(o, 'plan_run', { pockets: [{ ball: 3, pocket: 'far side' }, { ball: 4, pocket: 'nowhere' }, 'x'], first: 99, in_hand: true, game: 'snooker', misread: [{ read: 2, is: 4 }], not_there: [7, 'x'] }), 'Run 2.');
+    return 'Play the 1 first.';
+  }, { real, level: () => 'beginner' });
+  let end = done(); chat.say('', [pic('a')]); assert.equal(chat.model().phase, 'table'); await end;
+  assert.deepEqual(chat.model().entries.map(e => e.from), ['you', 'table', 'claude']); const [rules, now] = [asked[0].turns[0].content, asked[0].turns.at(-1)?.content ?? ''];
+  assert.match(now, /own table, from their picture:\nRun 1\.[^]*How do I run this out\?$/); assert.match(rules, /new to pool/); assert.match(rules, /plan_run/); assert.deepEqual([asked[0].opts.model, asked[0].opts.modelTier], [MODEL, 'default']);
+  end = done(); chat.say('What if I go far side with the 3?'); await end;
+  assert.deepEqual(did[1], { wish: { pockets: { 3: 1 } }, inHand: true, rename: [[2, 4]], gone: [7] }, 'only what makes sense gets through');
+  assert.deepEqual(chat.model().entries.map(e => e.from), ['you', 'table', 'claude', 'you', 'table', 'claude']);
+  end = done(); chat.tell('size:7ft', '7 ft'); chat.tell('size:8ft', '8 ft'); await end; assert.match(asked[2].turns.at(-1)?.content ?? '', /Run 3\.[^]*8 ft\. How do I run this out\?$/); assert.deepEqual(did.slice(2), ['size:8ft']);
+});
+
+test('agent chat: a picture with no table in it is still talked about, without a shot; another model than asked for is told', async () => {
+  const { chat, asked, done } = chatWith(async () => 'A nice cue.', { real: tableStandIn('There is no pool table to read in this photo.').real }), end = done(); chat.say('Is this any good?', [pic('a')]); await end;
+  assert.match(asked[0].turns.at(-1)?.content ?? '', /no table to plan on: There is no pool table/); assert.match(asked[0].turns[0].content, /do not pick a shot/); assert.ok(!asked[0].opts.tools?.some(t => t.name === 'plan_run'));
+  const sample = /** @type {SampleChat} */ (Object.assign(async () => ({ text: 'Hi.', truncated: false }), { limits: async () => null })), other = chatWith(async () => '', { line: Promise.resolve({ sample, pictures: 0, tools: false }) }), last = other.done();
+  other.chat.say('Hello'); await last; const e = other.chat.model().entries.at(-1); assert.ok(e?.from === 'claude' && e.other);
+});
+
 test('agent chat: a stop keeps what has come, a refusal keeps nothing, and a failed question can be asked again', async () => {
   const { chat, asked, done } = chatWith(async (o, n) => {
     if (n === 1) { o.onText({ text: 'First part. Second' }); await new Promise((_, no) => { o.signal.addEventListener('abort', () => no({ code: 'cancelled', text: 'First part. Second' })); chat.stop(); }); }
@@ -88,6 +119,6 @@ test('agent line: what the page can send is read from claude.ai, and a page with
 
 test('agent table: the match is told as it stands', () => {
   const c = createController({ game: 'nine' }), say = () => tableWords(c.model(), { game: GAMES[c.model().match.game], opponent: 'club', pocket: i => `p${i}` });
-  assert.match(say(), /Game: 9-ball[^]*Player 1 0, the computer \(club\) 0[^]*Player 1 is to shoot, and it is the break[^]*hit first: 1\.[^]*On the table: 1 \(nearest pocket p\d\)/);
+  assert.match(say(), /Table: 9 ft[^]*Game: 9-ball[^]*Player 1 0, the computer \(club\) 0[^]*Player 1 is to shoot, and it is the break[^]*hit first: 1\.[^]*On the table: 1 \(nearest pocket p\d\)/);
   c.newGame('drill', undefined, { drill: 'stop' }); assert.match(say(), /practice drill or lesson \(stop\)/); assert.doesNotMatch(say(), /Racks won/);
 });

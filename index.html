@@ -278,11 +278,12 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
  <header><h2 id="agentl" tabindex="-1">Coach</h2><button type="button" id="agentnew" class="ui-button" data-variant="quiet" data-do="new" hidden>New chat</button><button type="button" class="ui-button" data-variant="icon" data-icon="close" data-do="close" aria-label="Close the coach"></button></header>
  <div id="agentlog" tabindex="0" role="group" aria-label="Your talk with the coach">
   <div id="agentstart">
-   <p data-pictures>Playing on a real table? Show me a picture of it. Your match here stays as it is.</p>
-   <div class="agentbuttons" data-pictures><button type="button" class="ui-button touch-only" data-variant="primary" data-do="pictures:take">Take a photo</button><button type="button" class="ui-button" data-variant="secondary" data-do="pictures:choose">Choose a photo</button></div>
-   <p>Or ask about this match, the rules or your stroke.</p>
-   <div class="agentbuttons"><button type="button" class="ui-button" data-variant="secondary" data-do="say:What should I play?">What should I play?</button><button type="button" class="ui-button" data-variant="secondary" data-do="say:Explain the rules of this game.">Explain the rules</button></div>
+   <div id="agenttable" data-pictures><h3>Show me your table</h3><p>Send a picture of the layout and I’ll plan the run.</p>
+   <div class="agentbuttons"><button type="button" class="ui-button touch-only" data-variant="primary" data-do="table:take">Take a photo</button><button type="button" class="ui-button" data-variant="secondary" data-do="table:choose">Choose a photo</button></div></div>
+   <h3>Or ask about this match</h3>
+   <div class="agentbuttons"><button type="button" class="ui-button" data-variant="secondary" data-do="say:What should I play?">What should I play?</button></div>
    <p class="note">Claude answers on your own Claude account and may ask you first. Pool Hall does not keep your pictures.</p>
+   <p class="note">I talk to you as: <button type="button" id="agentlevel" class="ui-button" data-variant="quiet" data-do="level"></button></p>
   </div>
   <div id="agenttalk"></div>
  </div>

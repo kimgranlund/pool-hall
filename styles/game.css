@@ -1140,6 +1140,24 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .agentplays small{font-size:var(--text-m);font-weight:400;line-height:var(--control-line)}
 .agentplays span{font-size:var(--text-m);color:var(--accent)}
 .agentsaid [inert]{opacity:.5}
+#agent h3{margin:0;font:600 var(--text-body)/var(--control-line) var(--font-ui)}
+#agenttable{display:grid;gap:var(--row-pad)}
+#agentstart .note .ui-button{display:inline;height:auto;padding:0;color:var(--accent)}
+#agent[data-table]{height:min(88dvh,calc(var(--room,100dvh) - 2*var(--row-pad)))}
+.agentsaid[data-who=table]{width:100%}
+.agentsaid .agentbuttons{align-items:center}
+.runplan{display:grid;gap:var(--caption-gap);width:100%}
+.runplan[data-upright]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+.runfig svg{display:block;width:100%}
+.runrail{fill:var(--bg2)}.runcloth{fill:var(--felt)}.runpocket,.runsight{fill:var(--bg)}.runsight{fill:var(--mute)}.runpocket.on{fill:var(--accent)}
+.runway{fill:none;stroke:var(--ivory);stroke-width:.014;stroke-linejoin:round}.runobj{stroke:var(--accent)}
+.runend{fill:none;stroke:var(--ivory);stroke-width:.012;stroke-dasharray:.03 .02}
+.runshots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--seg-pad);margin:0;padding:0;list-style:none}
+.runplan[data-upright] .runshots{grid-template-columns:minmax(0,1fr)}
+.runshots .ui-button{width:100%;min-height:40px;height:auto;justify-content:flex-start;gap:var(--caption-gap);padding:var(--seg-pad) var(--caption-gap);border-radius:var(--radius-s);font-size:var(--text-m);text-align:start;white-space:normal}
+.runshots .ui-button[aria-pressed=true]{background:var(--face);color:var(--ink)}
+.runshots [data-tough] span::after{content:" ·  key";color:var(--accent)}
+.runsay b{font-weight:600}
 #agent .note{font-size:var(--text-m);line-height:var(--control-line);color:var(--mute)}
 #agentpics .ui-button{position:relative;height:auto;padding:0}
 #agentpics .agentpic{height:64px}
