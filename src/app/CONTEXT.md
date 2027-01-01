@@ -289,6 +289,14 @@
   differ by more than chance; else a pot made half the time or more beats a safety, since on a full table few play-outs
   settle the rack. The bars a strategy must pass (`RUN_FROM`, `HOOK_FROM` and the rest) are chosen; `HOOK_FROM` was lowered from 0.3
   to 0.25 after one fixed layout kept landing on either side of it.
+- The run-out planner (`src/app/ai/runout.js`, 2026-12-31) plans a whole rack for the coach, because Ask a pro and the
+  comparison choose one stroke at a time and called an open 9-ball table of eight balls seldom finished. It scores a stroke only by how often
+  it leads to a finished rack (`runchance.js`), tries more speeds and spins, and aims for the middle of the angles that work: the spot that sends
+  a ball at a pocket's centre was often near their edge, and that was why long shots along a rail missed. Struck with the same professional error,
+  it ran that table out 33 times in 40 against 18 in 40 for the computer's Pro. On five random spreads, twelve tries each, it was 31 in 60 against 25 in 60, too few
+  to call better there. A plan of eight shots took about 15 s with four workers on a 4-core cloud machine.
+- Its plan for a strong player is made with a pro's error: with their own, it plays safe with position and leaves longer shots. Only
+  `made` uses the player's own error, and the errors of amateurs have no source, so it may rank the shots of a plan but is never shown as odds.
 - An answer holds no bare rate: each is a count with the batch it counts, and `traceFaults` (`trace.js`) counts and plays them
   again and names any number from elsewhere. Text written from an answer is not covered; whoever adds it must check its
   numbers against the answer.

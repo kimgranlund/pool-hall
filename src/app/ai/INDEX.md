@@ -16,3 +16,5 @@
 - `cautions.js`: what to avoid on the recommended shot: spins and speeds that fail, scratches, tight position, a simpler shot.
 - `whatif.js`: a play the player asks about after the comparison, simulated the same way and held against the recommended plan.
 - `trace.js`: proof that every number in a comparison or a what-if is simulated: counted and played again.
+- `runout.js`: the run-out planner: the whole rack planned ball by ball for one player, with the angles, the cue ball's way and how often each shot is made (`planRunOut`).
+- `runchance.js`: the chance to finish the rack from a table at rest, from geometry alone, which the planner scores strokes by.

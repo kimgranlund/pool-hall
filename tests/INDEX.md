@@ -51,6 +51,7 @@ App
 - `agent.test.js`: the agent chat: answers appear in whole sentences, odds nobody worked out are left out, tools draw and carry nothing out, pictures go along with later questions, stop, failure and starting afresh.
 - `playchat.test.js`: the chat about the plays: a made-up number is caught however it is written, unsimulated plays are simulated first, and what fails is not shown.
 - `compare-plays-pots.test.js`: the play comparison on two slower layouts, one a hook and one next shots.
+- `runout.test.js`: the run-out planner on a made-up open rack: every shot played again lands as the plan says, a wish is kept, and a table with no pot says where it stops.
 - `compare-layouts.js`: the fixed layouts and their written answers; `node tools/compare-plays.js` runs them all.
 - `ai.test.js`: the computer player's geometry, search and driver.
 - `ai-shots.test.js`: combinations, two-rail kicks and one-pocket position play, each with a control that turns it off.

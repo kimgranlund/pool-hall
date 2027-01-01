@@ -509,7 +509,7 @@
       "scopeNote": "From one's own break it is a break and run.",
       "related": ["run", "break-and-run"],
       "scheme": "pool",
-      "evidence": ["src/contracts.d.ts#StrategyKey", "tools/ai-runout.js"]
+      "evidence": ["src/contracts.d.ts#StrategyKey", "src/app/ai/runout.js#planRunOut", "tools/ai-runout.js"]
     },
     {
       "id": "caution",
