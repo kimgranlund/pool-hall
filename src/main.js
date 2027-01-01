@@ -19,7 +19,7 @@ import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
 import { bindAgent, canDo, bindInput, bindLayout, bindPhotoPage, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
 import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
-import { EXAMPLE_LAYOUT, LAYOUT_BED, createLayoutCheck } from './app/photolayout.js';
+import { EXAMPLE_LAYOUT, bedOf, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { agentLine, createAgentChat, tableWords } from './app/agent.js';
 import { createPlays } from './app/plays.js';
@@ -91,14 +91,16 @@ const steps = createSteps({ changed: () => view.steps.render(steps.model()) });
 // the layout read from a photo, checked by hand over the game; #photo opens an example, where a page cannot read one too
 const photo = bindLayout(view.layout, l => { steps.done({ check: 'Checked' }); plays.open(l); playsPage.open(); });
 const reader = claudeOn(/** @type {any} */ (window).claude);
+/** The size a photo was read at and its step's score: the player can say another on the check. @type {{ size: import('./contracts').TableSize, score: import('./app/photosteps.js').Score | null } | null} */ let sizeRead = null;
 const reading = createPhotoReading({
   claude: reader, open: openPicture, read: readPhoto, changed: () => { sendPhoto.draw(); photoPage.draw(); },
   solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
   steps, scores,
   done({ layout, pose, marks, picture: p }, more) {
-    const check = createLayoutCheck(layout); steps.done({ places: scores.places(check.model()) });
+    const check = createLayoutCheck(layout), { L } = check.bed.params; steps.done({ places: scores.places(check.model()) });
+    sizeRead = { size: layout.size, score: steps.model().find(s => s.key === 'size')?.score ?? null };
     if (more) check.add();
-    openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => placeIn(pose, p, at) });
+    openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => { const k = L/check.bed.params.L, q = placeIn(pose, p, { x: at.x*k, y: at.y*k }); return { ...q, d: q.d*k }; } });   // the pose is for the size first read
   },
 });
 const sendPhoto = bindPhotoSend(reading, { claude: reader, opening: () => ai.drop(), elsewhere: () => photoPage.wanted() });   // the frames stop, but a shot it is already working out would still be played
@@ -116,7 +118,7 @@ const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), sea
 // the plays screen, over the photo check: a confirmed layout's plays compared on the same workers. A pool with no worker runs one lot here
 /** Strokes the comparison looks at first. */ let looked = 0;
 const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => { playsPage.draw(); photoPage.draw(); },
-  step(k, strokes) { if (k === 'shots') { steps.start('shots'); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
+  step(k, strokes) { if (k === 'shots') { steps.start('shots'); if (sizeRead && checking?.[1]) steps.done({ size: plays.model()?.layout.size === sizeRead.size ? sizeRead.score : 'You said' }); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
   answered: r => { if (carried) { const q = carried; carried = ''; setTimeout(() => void playChat.say(q)); } return steps.done({ check: 'Checked', shots: `${r.strokes} tried`, playouts: scores.playouts(r.comparison), best: scores.best(r.comparison) }); },
   stopped: () => steps.back('shots') });
 // the chat about them, on the viewer's own Claude account; hidden where the page cannot ask Claude
@@ -140,7 +142,7 @@ function practise(to) {
 function leavePhoto() { photoTable.leave(); photoPage.drop(); view.clearTrace(); }
 /** From the photo's table to its plans on the phone's page. @param {Parameters<typeof photoPage.back>} to */
 function backToPlans(...to) { photoTable.leave(); view.plays.bar(null); view.clearTrace(); ai.drop(); photoPage.back(...to); }
-const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
+const playsPage = bindPlays(view.plays, plays, () => bedOf(plays.model()?.layout.size ?? '9ft'), {
   play: tryPlan,
   shoot() { if (photoTable.state()?.set) c.fire(); else { photoTable.reset(); view.clearTrace(); } },
   others() {
@@ -151,8 +153,8 @@ const playsPage = bindPlays(view.plays, plays, LAYOUT_BED, {
   leave: leavePhoto,
 }, { chat: playChat, can: talk });
 const photoFlow = createPhotoFlow({ reading, plays, storage, changed: () => photoPage.draw(), tryIt: tryPlan });
-const photoPage = bindPhotoPage(photoFlow, view.photoPage, { reading, plays, chat: playChat, can: talk, bed: LAYOUT_BED, opening: () => ai.drop(), step: () => steps.model().find(s => s.state === 'now')?.name ?? '' });
-/** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[2]]} Opened */
+const photoPage = bindPhotoPage(photoFlow, view.photoPage, { reading, plays, chat: playChat, can: talk, bed: bedOf('9ft'), opening: () => ai.drop(), step: () => steps.model().find(s => s.state === 'now')?.name ?? '' });
+/** @typedef {[check: import('./app/photolayout.js').LayoutCheck, picture?: Parameters<typeof photo.open>[1]]} Opened */
 /** The photo's layout as last opened, to come back to its plays. @type {Opened | null} */ let checking = null;
 /** Check a photo's balls. The match is put back first, and waits behind. @param {Opened} opened */
 function openPhoto(...opened) {
@@ -160,7 +162,7 @@ function openPhoto(...opened) {
   ai.drop();   // the frames stop, but a shot it is already working out would still be played
   if (opened[1]) steps.start('check'); else steps.back('open');
   checking = opened;
-  if (photoPage.wanted()) photoPage.open(...opened); else photo.open(opened[0], LAYOUT_BED, opened[1]);
+  if (photoPage.wanted()) photoPage.open(...opened); else photo.open(opened[0], opened[1]);
 }
 // Ask a pro: the same search, on the same workers, for a seat a person plays
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });

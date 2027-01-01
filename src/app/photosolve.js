@@ -1,7 +1,7 @@
 // From pixels to places: takes what was marked in a photo of a table (pockets, sights, cushion noses, balls), solves
 // where the camera stood, and gives each ball its place on the bed (src/app/CONTEXT.md).
 
-import { DEFAULT_PARAMS } from '../physics/index.js';
+import { DEFAULT_PARAMS, TABLE_SIZES } from '../physics/index.js';
 
 /** @typedef {import('../contracts').PhotoMarks} PhotoMarks */
 /** @typedef {import('../contracts').PhotoLayout} PhotoLayout */
@@ -11,7 +11,7 @@ import { DEFAULT_PARAMS } from '../physics/index.js';
 /** rotation vector, translation, log of the focal length over the picture's width, lens bend, sights behind the nose */
 /** @typedef {number[]} Pose */
 /** A solved photo. error: how far the sights lie from where the pose puts them, px of a 1920 px wide picture (rms); ratio: the balls'
- *  width against a 9 ft table's, null when it could not be measured and the size is only assumed; sights: how many agree with the pose, of those inside the picture (or marked, without one).
+ *  width against a 9 ft table's, null when it could not be measured or the player said the size; sights: how many agree with the pose, of those inside the picture (or marked, without one).
  *  rough: too few sights bear the pose out to trust it.
  * @typedef {{ pose: Pose, error: number, ratio: number | null, sights: number, inside: number, size: TableSize, rough: boolean }} Solved */
 /** What can be measured in the picture itself (photosights.js). sights: those near where a pose puts them, px from the
@@ -25,8 +25,6 @@ const { R, cushH: NOSE } = DEFAULT_PARAMS;
 export const RAIL_TOP = 0.0405;
 /** How far the sights sit behind the nose, m: about 55 mm on bar tables, 90 mm on 9 ft ones, so it is solved for. */
 const BEHIND = 0.08, BEHIND_SD = 0.025;
-/** The bed lengths a table is sold by, nose to nose, m. */
-const LENGTHS = /** @type {const} */ ({ '7ft': 1.93, '9ft': 2.54 });
 /** How far a pocket's mark, px of a 1920 px wide picture, and a nose's, m, may be out. A reader can mark every nose on the
  *  wrong line (the cushion's shadow), or every pocket inside its rim, so when the sights do not bear the first pose out, each kind is doubted in turn. */
 const TRIES = /** @type {const} */ ([[12, 0.012], [12, 0.12], [48, 0.012]]);
@@ -38,8 +36,11 @@ const WORST_DOUBTED = 2.2;
  *  the 22 test pictures (0.53 and 0.61) and the worst right one (0.67). */
 const ENOUGH = 0.65;
 /** Ball widths against a 9 ft table's, above which the table is a smaller one. On the test pictures 9 ft tables came out
- *  at 0.90 to 1.08 and 7 ft ones at 1.16 to 1.28. That spread is too wide to tell 7 from 8 ft, so an 8 ft table comes out as 7 ft. */
+ *  at 0.90 to 1.08 and 7 ft ones at 1.16 to 1.28. That spread is too wide to tell 7 from 8 ft, so this only makes the first guess; see `PLAINLY_NINE`. */
 const SMALLER = 1.12;
+/** Up to this width the table is taken for a 9 ft one without asking. An 8 ft table's balls look 1.14 times as wide, but widths read up
+ *  to a tenth low: made-up 8 ft photos came out at 1.04 to 1.06. Of 23 readings of 9 ft tables 4 lay above this, and are asked about. */
+export const PLAINLY_NINE = 1.03;
 
 /** Pockets clockwise as seen from above, x along and y across: where the opening's middle looks to be. It is
  *  at the height of the rail's top: a reader marks the hole's rim, not the slate under it. */
@@ -151,9 +152,9 @@ const railDistance = (g, L) => { const d = [g.x, L/2 - g.y, L - g.x, g.y]; retur
 
 /**
  * Where the camera stood, and the table's size.
- * @param {PhotoMarks} marks @param {Look} [look] @param {boolean} [nine] the player says it is a 9 ft table, so its size is not measured @returns {Solved | Refusal}
+ * @param {PhotoMarks} marks @param {Look} [look] @param {TableSize | null} [said] the size by the player's word, so it is not measured @returns {Solved | Refusal}
  */
-export function solveCamera(marks, look, nine = false) {
+export function solveCamera(marks, look, said = null) {
   const { w } = marks, scale = 1920/Math.max(w, marks.h), mid = (/** @type {Px} */ p) => ({ x: p.x - w/2, y: p.y - marks.h/2 });
   if (look && (look.w !== w || look.h !== marks.h)) throw new Error('The marks and the picture are not the same size.');
   const real = (/** @type {Px} */ p) => Number.isFinite(p.x) && Number.isFinite(p.y);   // one mark that is no number would stop every fit
@@ -213,12 +214,12 @@ export function solveCamera(marks, look, nine = false) {
   /** One try at the whole photo. @param {readonly [number, number]} slack @param {number} worst @returns {Solved | null} */
   const attempt = (slack, worst) => {
     // the same picture fits a table of any length, but only one with balls this wide
-    let size = /** @type {'7ft' | '9ft'} */ ('9ft'), at = poseFor(LENGTHS[size], slack); if (!at) return null;
-    const ratio = nine ? null : widthOf(at.pose);
-    if (ratio != null && ratio > SMALLER) { size = '7ft'; at = poseFor(LENGTHS[size], slack); if (!at) return null; }
+    let size = said ?? /** @type {TableSize} */ ('9ft'), at = poseFor(TABLE_SIZES[size].L, slack); if (!at) return null;
+    const ratio = said ? null : widthOf(at.pose);
+    if (ratio != null && ratio > SMALLER) { size = '7ft'; at = poseFor(TABLE_SIZES[size].L, slack); if (!at) return null; }
 
-    const M = turn(at.pose), { pose } = at, inside = look ? sightsOn(LENGTHS[size], pose[8]).filter(X => { const p = see(pose, w, X, M); return Math.abs(p.x) < w/2 && Math.abs(p.y) < marks.h/2; }).length : sights.length;
-    return { pose: facing(pose, w, LENGTHS[size]), error: at.error, ratio, sights: at.sights, inside, size, rough: at.sights < 6 || at.sights < ENOUGH*inside || at.error > worst };
+    const M = turn(at.pose), { pose } = at, inside = look ? sightsOn(TABLE_SIZES[size].L, pose[8]).filter(X => { const p = see(pose, w, X, M); return Math.abs(p.x) < w/2 && Math.abs(p.y) < marks.h/2; }).length : sights.length;
+    return { pose: facing(pose, w, TABLE_SIZES[size].L), error: at.error, ratio, sights: at.sights, inside, size, rough: at.sights < 6 || at.sights < ENOUGH*inside || at.error > worst };
   };
   /** @type {Solved | null} */ let best = null;
   for (const slack of TRIES) {
@@ -241,7 +242,7 @@ function facing(p, w, L) {
 
 /** The share of the bed that lies outside the picture. @param {PhotoMarks} marks @param {Solved} at */
 export function outOfView({ w, h }, { pose, size }) {
-  const L = LENGTHS[size === '9ft' ? '9ft' : '7ft'], M = turn(pose), N = 24; let out = 0;
+  const L = TABLE_SIZES[size].L, M = turn(pose), N = 24; let out = 0;
   for (let i = 0; i < 2*N; i++) for (let j = 0; j < N; j++) { const p = see(pose, w, [L*(i + 0.5)/(2*N), L/2*(j + 0.5)/N, R], M); if (!(p.far > 0 && Math.abs(p.x) < w/2 && Math.abs(p.y) < h/2)) out++; }
   return out/(2*N*N);
 }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { lookIn } from '../src/app/photosights.js';
 import { handlePhoto } from '../src/app/photo-worker.js';
 import { layoutOf, placeIn, solveCamera } from '../src/app/photosolve.js';
+import { TABLE_SIZES } from '../src/physics/index.js';
 import { seeded } from '../src/rng.js';
 import { BALLS, h, photo, picture, shown, VIEWS, w } from './photoscene.js';
 
@@ -84,7 +85,7 @@ test('photosolve: noses all marked on the cushion\'s shadow do not stop a photo 
 test('photosights: a picture with nothing where the sights should be is called rough, not trusted', () => {
   const marks = photo(2.54, VIEWS['from an end'], 4), blank = { data: new Uint8Array(w*h).fill(60), w, h };
   assert.ok(weak(solveCamera({ ...marks, sights: [] }, lookIn(blank, [], seeded(1)))));
-  const r = handlePhoto({ marks: { ...marks, sights: [] }, gray: blank.data, nine: false }); assert.ok('fit' in r && r.fit.rough); assert.equal(r.layout.balls.length, 5);
+  const r = handlePhoto({ marks: { ...marks, sights: [] }, gray: blank.data, size: null }); assert.ok('fit' in r && r.fit.rough); assert.equal(r.layout.balls.length, 5);
 });
 
 test('photosights: a sight the picture does not show is taken from the reader, and a picture of another size is an error', () => {
@@ -104,17 +105,40 @@ test('photosolve: the table lies as the photo shows it, and a place on it shows 
   }
 });
 
-test('photo worker: a job gives the layout and the pose, a smaller table is told apart unless the player says 9 ft, and a broken job says so', () => {
+test('photo worker: a job gives the layout and the pose, a smaller table is told apart unless the player says the size, and a broken job says so', () => {
   const marks = photo(1.93, VIEWS['from a side'].map(v => v*1.93/2.54), 0, 0.055), gray = picture(marks).data;
-  const own = handlePhoto({ marks, gray, nine: false }); assert.ok('layout' in own); assert.equal(own.layout.size, '7ft');
-  const nine = handlePhoto({ marks, gray, nine: true }); assert.ok('layout' in nine); assert.equal(nine.layout.size, '9ft'); assert.ok(worst(nine.layout, 2.54) < 0.2, `${worst(nine.layout, 2.54)}`);
-  assert.deepEqual(handlePhoto({ marks: { ...marks, pockets: [] }, gray, nine: false }), { refused: 'pockets' });
-  assert.ok('error' in handlePhoto({ marks, gray: gray.subarray(1), nine: false }));
+  const own = handlePhoto({ marks, gray, size: null }); assert.ok('layout' in own); assert.equal(own.layout.size, '7ft');
+  const nine = handlePhoto({ marks, gray, size: '9ft' }); assert.ok('layout' in nine); assert.equal(nine.layout.size, '9ft'); assert.ok(worst(nine.layout, 2.54) < 0.2, `${worst(nine.layout, 2.54)}`);
+  assert.deepEqual([own.fit.sized, nine.fit.sized], ['guessed', 'said']);
+  assert.deepEqual(handlePhoto({ marks: { ...marks, pockets: [] }, gray, size: null }), { refused: 'pockets' });
+  assert.ok('error' in handlePhoto({ marks, gray: gray.subarray(1), size: null }));
 });
 
 test('photosolve: how much of the table the photo leaves out, and how well the pose fits', () => {
   const [ex, ey, ez] = VIEWS['from above'], near = shown(photo(2.54, [ex*0.8, ey*0.8, ez*0.8])), all = photo(2.54, VIEWS['from a side']);
-  const cut = handlePhoto({ marks: near, gray: picture(near).data, nine: false }), whole = handlePhoto({ marks: all, gray: picture(all).data, nine: false });
+  const cut = handlePhoto({ marks: near, gray: picture(near).data, size: null }), whole = handlePhoto({ marks: all, gray: picture(all).data, size: null });
   assert.ok('fit' in cut && 'fit' in whole); assert.ok(Math.abs(cut.fit.hidden - 0.1) < 0.02, `${cut.fit.hidden}`); assert.equal(whole.fit.hidden, 0);
   assert.ok(!whole.fit.rough && whole.fit.sights === 18 && whole.fit.inside === 18 && whole.fit.error < 0.1*whole.fit.ball, JSON.stringify(whole.fit));
+});
+
+test('photo worker: an 8 ft table is not taken for a 9 ft one, and with the size said its balls lie where they do on it', () => {
+  const L = TABLE_SIZES['8ft'].L;
+  for (const eye of Object.values(VIEWS)) {
+    const marks = photo(L, eye.map(v => v*L/2.54), 0, 0.07), gray = picture(marks).data;
+    const own = handlePhoto({ marks, gray, size: null }), said = handlePhoto({ marks, gray, size: '8ft' }); assert.ok('layout' in own && 'layout' in said);
+    assert.equal(own.fit.sized, 'guessed', `${own.fit.ratio}`); assert.equal(said.layout.size, '8ft'); assert.ok(!said.fit.rough); assert.ok(worst(said.layout, L) < 0.1, `${worst(said.layout, L)}`);
+  }
+  const nine = photo(2.54, VIEWS['from a corner']), r = handlePhoto({ marks: nine, gray: picture(nine).data, size: null }); assert.ok('fit' in r); assert.equal(r.fit.sized, 'measured', `${r.fit.ratio}`);
+});
+
+test('photosolve: balls moved with the bed to another size lie where the photo solved at that size puts them', () => {
+  const sizes = /** @type {const} */ ([['7ft', 0.055], ['8ft', 0.07], ['9ft', 0.09]]);
+  for (const [name, eye] of Object.entries(VIEWS)) for (const [real, off] of sizes) {
+    const L = TABLE_SIZES[real].L, marks = photo(L, eye.map(v => v*L/2.54), 0, off), right = solveCamera(marks, undefined, real); assert.ok(typeof right === 'object');
+    for (const [read] of sizes) {
+      const s = solveCamera(marks, undefined, read), k = L/TABLE_SIZES[read].L; assert.ok(typeof s === 'object', `${name}: ${real} as ${read}`);
+      const a = layoutOf(marks, s).balls, b = layoutOf(marks, right).balls, far = Math.max(...a.map((p, i) => Math.hypot(p.x*k - b[i].x, p.y*k - b[i].y)/(2*R)));
+      assert.ok(far < 0.2, `${name}: ${real} read as ${read} is ${far} of a ball's width off`);
+    }
+  }
 });

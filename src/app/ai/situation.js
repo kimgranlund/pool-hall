@@ -1,6 +1,6 @@
 // A confirmed photo layout, with the answers a photo cannot give, as a table the search and the play-outs can use.
 
-import { DEFAULT_PARAMS, buildTable, makeBall } from '../../physics/index.js';
+import { DEFAULT_PARAMS, buildTable, makeBall, withTableSize } from '../../physics/index.js';
 import { newGame } from '../../rules/index.js';
 import { seeded } from '../../rng.js';
 
@@ -12,7 +12,7 @@ import { seeded } from '../../rng.js';
  * @param {import('../../contracts').CheckedLayout} layout @param {PlaySituation} q @returns {AiState}
  */
 export function stateFor(layout, q) {
-  const params = DEFAULT_PARAMS, table = buildTable(params), ids = layout.balls.map(b => b.id), bad = (/** @type {string} */ why) => { throw new Error(why); };
+  const params = withTableSize(DEFAULT_PARAMS, layout.size), table = buildTable(params), ids = layout.balls.map(b => b.id), bad = (/** @type {string} */ why) => { throw new Error(why); };
   if (!q.inHand && !ids.includes(0)) bad('The cue ball is not on the table, so it must be ball in hand.');
   if (q.game === 'nine' && ids.some(id => id > 9)) bad('9-ball is played with balls 1 to 9.');
   if (!ids.includes(q.game === 'nine' ? 9 : 8)) bad(`The ${q.game === 'nine' ? 9 : 8} is not on the table, so the rack is over.`);

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fileOf, marksOf, nearMarks, withClaude } from './claude.js';
+import { B } from '../../src/view/scene.js';
 import { serve } from './serve.js';
 import { openTable } from './ui.js';
 
@@ -36,12 +37,23 @@ test('photo sending: a photo is read, placed and opened for checking, and the ma
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('photo sending: a smaller table is not taken for a 9 ft one until the player says so', async () => {
+test('photo sending: a table that measures smaller asks which size it is, and is checked at the size the player says', async () => {
   const srv = await serve(), browser = await chromium.launch();
   try {
     const page = await browser.newPage(); await withClaude(page, marksOf(1.93)); await openTable(page, srv.url);
-    await send(page, await fileOf(page, marksOf(1.93))); await says(page, /smaller than 9 ft/);
-    assert.ok(!await page.isVisible('#layoutcheck')); await page.click('#photonine'); await page.waitForSelector('#layoutcheck[open] .ball');
+    await send(page, await fileOf(page, marksOf(1.93))); await says(page, /Which size is this table/);
+    assert.ok(!await page.isVisible('#layoutcheck')); await page.click('#photosize [value="8ft"]'); await page.waitForSelector('#layoutcheck[open] .ball');
+    const e = await page.evaluate(() => window.__pool.photo().balls[2]), off = (x, y) => Math.hypot(e.x - x*2.2352, e.y - y*2.2352); assert.ok(Math.min(off(0.75, 0.125), off(0.25, 0.375)) < 0.02, `${e.x}, ${e.y}`);
+    // the size can still be changed: the table is drawn at it, the ring on the photo stays on its ball, and the plays use it
+    const drawn = t => page.evaluate(q => { const s = document.querySelector(q).style; return parseFloat(s.getPropertyValue('--r'))/parseFloat(s.width); }, t), share = L => 0.028575/(L + 2*B);
+    const ring = () => page.evaluate(() => { const a = document.querySelector('#layoutphoto .shotring[data-id="8"]').getBoundingClientRect(); return [a.x + a.width/2, a.y + a.height/2]; });
+    assert.equal(await page.innerText('#layoutsize'), '8 ft table'); assert.ok(Math.abs(await drawn('#layouttable') - share(2.2352)) < 1e-4); const at = await ring();
+    await page.click('#layoutsize'); assert.equal(await page.innerText('#layoutsize'), '7 ft table'); assert.ok(Math.abs(await drawn('#layouttable') - share(1.9304)) < 1e-4);
+    const now = await ring(); assert.ok(Math.hypot(now[0] - at[0], now[1] - at[1]) < 1.5, `${at} to ${now}`);
+    for (let i = 0; i < 9 && !await page.isVisible('#plays'); i++) { if (await page.isEnabled('#layoutok')) await page.click('#layoutok'); await page.click('#layoutconfirm'); }
+    assert.ok(Math.abs(await drawn('#playstable') - share(1.9304)) < 1e-4, 'the plays are drawn on the same bed');
+    for (const name of ['playsskill', 'playsgame', 'playsgroup']) if (await page.isVisible('#' + name) && !await page.locator(`#${name} :checked`).count()) await page.locator(`#${name} label`).first().click();
+    await page.click('#playsgo'); await page.waitForFunction(() => window.__pool.steps.model().find(s => s.key === 'shots').state !== 'waiting'); assert.equal(await page.evaluate(() => window.__pool.steps.model().find(s => s.key === 'size').score), 'You said');
     assert.equal(await page.evaluate(() => window.__asked.length), 2, 'Claude is not asked again');
   } finally { await browser.close(); await srv.close(); }
 });

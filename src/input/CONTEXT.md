@@ -169,8 +169,8 @@
 - A photo is sent from a dialog over the game (`photosend.js`, 2026-12-30). The page asks Claude through claude.ai's own `sample`, on
   the viewer's account and with no key, so the button is hidden wherever `claudeOn` gives null, as on GitHub Pages. Nothing is
   asked before the player presses a button, and a failure is never retried by itself: each try uses the player's own allowance.
-- A photo of a table that measures smaller than 9 ft asks first, because the game only has a 9 ft table and shots on it are longer. "Go on
-  as 9 ft" is the main button (Kim, 2026-12-31: go on rather than refuse) and solves the same marks again without asking Claude again.
+- A photo whose table is not plainly 9 ft asks its size, 7, 8 or 9 ft, and solves the same marks again on that bed without asking Claude again.
+  It never refuses a size (Kim, 2026-12-31: go on rather than refuse; and 7 and 8 ft tables).
 - `photopicture.js` cuts every picture under claude.ai's own size limit (about 1.2 MP), so the platform never rescales one and
   the pixels in the answer are the pixels that were sent. Pieces come from up to 3200 px of the photo; the marks stay in a
   frame of at most 1920 px, the size the solver's limits were set at.

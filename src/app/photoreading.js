@@ -4,14 +4,15 @@
 /** @typedef {import('../contracts').PhotoMarks} PhotoMarks */
 /** @typedef {import('../contracts').PhotoBall} PhotoBall */
 /** @typedef {import('../contracts').PhotoLayout} PhotoLayout */
+/** @typedef {import('../contracts').TableSize} TableSize */
 /** @typedef {import('./photoread.js').Photo<Blob> & { canvas: HTMLCanvasElement, gray: () => Uint8Array }} Picture  src/input/photopicture.js makes it */
 /** @typedef {import('./photoread.js').Ask<Blob>} AskPhoto */
 /** @typedef {{ layout: PhotoLayout, pose: number[], fit: import('./photo-worker.js').Fit, marks: PhotoMarks, picture: Picture }} ReadPhoto */
 /**
- * state: choose a photo, busy, nine (a smaller table: go on as 9 ft?), more (balls the photo does not show?) or failed.
+ * state: choose a photo, busy, size (which size is the table?), more (balls the photo does not show?) or failed.
  * chosen: a photo was opened before; retry: the same one can be tried again; since: when the wait began, ms; seen: the
  * balls as first placed, before their numbers are read.
- * @typedef {{ state: 'choose' | 'busy' | 'nine' | 'more' | 'failed', text: string, chosen: boolean, retry: boolean, since: number, seen: readonly PhotoBall[] }} ReadingModel
+ * @typedef {{ state: 'choose' | 'busy' | 'size' | 'more' | 'failed', text: string, chosen: boolean, retry: boolean, since: number, seen: readonly PhotoBall[] }} ReadingModel
  */
 /**
  * claude: how to ask, or null where this page cannot; open, read and solve: src/input/photopicture.js and photoread.js;
@@ -27,12 +28,12 @@
  * @property {() => void} changed
  */
 
-const START = 'Choose a photo of a 9 ft table with the balls at rest. Get at least four pockets, the rails and all the balls in it. Claude reads it on your own Claude account, in about 40 seconds, and may ask you first. Pool Hall does not keep the photo.';
+const START = 'Choose a photo of a 7, 8 or 9 ft table with the balls at rest. Get at least four pockets, the rails and all the balls in it. Claude reads it on your own Claude account, in about 40 seconds, and may ask you first. Pool Hall does not keep the photo.';
 const STEPS = {
   open: 'Opening the photo.', places: 'Finding the table and the balls.',
   closer: 'The table is small in this photo. Looking closer.', names: 'Checking the number of each ball.', solve: 'Working out where the balls lie.',
 };
-const SMALLER = 'This looks like a table smaller than 9 ft. Pool Hall only has a 9 ft table, so a shot here is longer than on yours. Go on as if it were 9 ft, or choose another photo.';
+const SIZE = 'Which size is this table? The photo does not show it for certain, and every shot depends on it. Most bar tables are 7 ft and most home tables 8 ft.';
 const HIDDEN = 'Part of the table is not in this photo. Are there any balls there?';
 const ROUGH = 'The rails are hard to make out in this photo, so the balls may be out of place. You can drag them right on the next screen. Are there any balls the photo does not show?';
 /** A smaller share of the table than this outside the photo is no more than the pose's own error. */
@@ -72,12 +73,12 @@ export function createPhotoReading({ claude: asked, open, read, solve, steps, sc
   };
   const finish = (/** @type {ReadPhoto} */ r, /** @type {boolean} */ more) => { undo = null; done(r, more); };
   const stop = () => { run?.abort(); run = null; };
-  /** One reading from start to end. `work` gives a layout or throws. @param {(signal: AbortSignal) => Promise<ReadPhoto | 'smaller'>} work */
+  /** One reading from start to end. `work` gives a layout or throws. @param {(signal: AbortSignal) => Promise<ReadPhoto | 'unsized'>} work */
   const go = async work => {
     stop(); const mine = run = new AbortController();
     try {
       const r = await work(mine.signal); if (mine.signal.aborted) return;
-      if (r === 'smaller') say('nine', SMALLER);
+      if (r === 'unsized') say('size', SIZE);
       else if (r.fit.rough || r.fit.hidden > EDGE) { say('more', r.fit.rough ? ROUGH : HIDDEN); waiting = r; }
       else finish(r, false);
     } catch (e) {
@@ -87,19 +88,19 @@ export function createPhotoReading({ claude: asked, open, read, solve, steps, sc
       say('failed', FAILED[code] ?? OTHER, !FINAL.includes(code));
     } finally { if (run === mine) run = null; }
   };
-  /** @param {PhotoMarks} m @param {Picture} p @param {boolean} nine @returns {Promise<ReadPhoto | 'smaller'>} */
-  const place = async (m, p, nine) => {
+  /** @param {PhotoMarks} m @param {Picture} p @param {TableSize | null} size by the player's word @returns {Promise<ReadPhoto | 'unsized'>} */
+  const place = async (m, p, size) => {
     say('busy', STEPS.solve); steps.start('sights', 'camera', 'size', 'places');
-    const r = await solve({ marks: m, gray: p.gray(), nine });
+    const r = await solve({ marks: m, gray: p.gray(), size });
     if ('error' in r) throw new Error(r.error);
     if ('refused' in r) throw Object.assign(new Error('refused'), { code: r.refused });
     steps.done(scores.solved(r.fit));
-    return r.layout.size === '9ft' ? { ...r, marks: m, picture: p } : 'smaller';
+    return r.fit.sized === 'guessed' ? 'unsized' : { ...r, marks: m, picture: p };
   };
   /** Where the balls lie by the first look alone, to show while their numbers are read. The full answer decides, so a failure here says nothing.
    *  @param {PhotoMarks} m @param {Picture} p @param {AbortSignal} signal */
   const glimpse = async (m, p, signal) => {
-    const r = await solve({ marks: m, gray: p.gray(), nine: true }).catch(() => null);
+    const r = await solve({ marks: m, gray: p.gray(), size: '9ft' }).catch(() => null);
     if (r && 'layout' in r && !signal.aborted && now.state === 'busy') { now = { ...now, seen: r.layout.balls }; changed(); }
   };
   /** @param {Picture} p */
@@ -112,7 +113,7 @@ export function createPhotoReading({ claude: asked, open, read, solve, steps, sc
       else { steps.done({ open: scores.open(p) }); steps.start('table', 'balls'); }
     });
     signal.throwIfAborted(); steps.done({ numbers: scores.sure(marks) });
-    return place(marks, p, false);
+    return place(marks, p, null);
   });
   void asked.then(c => { claude = c; });
 
@@ -129,8 +130,8 @@ export function createPhotoReading({ claude: asked, open, read, solve, steps, sc
       picture = p; await start(p);
     },
     retry() { if (picture) void start(picture); },
-    /** The player says that a table that looks smaller is a 9 ft one. */
-    nine() { const m = marks, p = picture; if (m && p) void go(() => place(m, p, true)); },
+    /** The table's size, by the player's word: the same marks are placed again, and Claude is not asked again. @param {TableSize} size */
+    size(size) { const m = marks, p = picture; if (m && p) void go(() => place(m, p, size)); },
     /** The player's word on balls the photo does not show. @param {boolean} more */
     answer(more) { if (waiting) finish(waiting, more); },
     /** Stop the reading under way and choose again. False when there is none. */

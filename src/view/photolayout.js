@@ -70,6 +70,7 @@ export function createLayoutView(finish) {
       }
       $('.layoutpanel').toggleAttribute('data-picked', !!b);
       const off = m.missing.map(id => id || 'cue ball').join(', ');
+      $('#layoutsize').textContent = `${m.size.replace('ft', ' ft')} table`;
       $('#layoutmissing').textContent = off ? `Not on the table: ${off}.` : 'All 16 balls are on the table.';
       const set = (/** @type {string} */ id, /** @type {boolean} */ ok) => { /** @type {HTMLButtonElement} */ ($(id)).disabled = !ok; };
       set('#layoutok', !!b?.doubt && b.doubt !== 'same'); set('#layoutremove', !!b); set('#layoutadd', m.missing.length > 0); set('#layoutundo', m.canUndo); set('#layoutreset', m.canUndo);

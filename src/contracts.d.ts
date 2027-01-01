@@ -546,7 +546,7 @@ export interface PhotoMarks {
 /** A layout a person has checked and confirmed: each id once, no two balls overlapping, every ball resting on the
  *  slate with regulation pockets. Which end is the head is still open, so ask before anything uses the head string.
  *  Advice takes this and never a PhotoLayout. Without id 0 the cue ball is in hand. */
-export interface CheckedLayout { checked: true; size: '9ft'; balls: { id: number; x: number; y: number }[]; }
+export interface CheckedLayout { checked: true; size: TableSize; balls: { id: number; x: number; y: number }[]; }
 
 /** How well a player strikes, for the simulated error of every stroke (app/ai/playahead.js `ERRORS`). */
 export type SkillKey = 'beginner' | 'club' | 'strong' | 'pro';

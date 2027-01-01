@@ -2,6 +2,7 @@
 // out. Every score is worked out from what that step measured, never made up; what each means is in `MEANS`.
 
 import { certainty } from './ai/compare.js';
+import { PLAINLY_NINE } from './photosolve.js';
 
 /** @typedef {import('../contracts').PhotoMarks} PhotoMarks */
 /** @typedef {import('../contracts').PlayComparison} PlayComparison */
@@ -17,7 +18,7 @@ const MEANS = {
   numbers: ['Read the numbers', 'How sure Claude was with each ball enlarged'],
   sights: ['Line up the diamonds', 'How many of the diamonds in the photo lie where they should'],
   camera: ['Work out the angle', 'How closely those diamonds fit, against a ball’s width'],
-  size: ['Measure the table', 'How clearly the balls’ width tells a 9 ft table from a smaller one'],
+  size: ['Measure the table', 'How clearly the balls’ width shows a 9 ft table; you are asked when it does not'],
   places: ['Place the balls', 'How many balls could stay where the photo put them'],
   check: ['Check the balls', 'Done by you'],
   shots: ['Look for shots', 'Strokes tried'],
@@ -29,8 +30,8 @@ export const STEPS = /** @type {StepKey[]} */ (Object.keys(MEANS));
 const mean = (/** @type {number[]} */ a) => a.reduce((s, v) => s + v, 0)/Math.max(1, a.length);
 /** The longest side a photo is read at, px (src/input/photopicture.js). */
 const FULL = 1920;
-/** Ball widths against a 9 ft table's: where a smaller one begins, and how far off that a size is beyond doubt. */
-const EDGE = 1.12, PLAIN = 0.1;
+/** How far under the width that makes the page ask (`PLAINLY_NINE`, against a 9 ft table's) a size is beyond doubt. */
+const PLAIN = 0.1;
 
 /** The scores of the steps up to `places`, from what each gave. */
 export const scores = {
@@ -40,7 +41,7 @@ export const scores = {
   /** @param {import('./photo-worker.js').Fit} f @returns {Partial<Record<StepKey, Score>>} */
   solved: f => ({
     sights: Math.min(1, f.sights/Math.max(1, f.inside)), camera: f.rough ? 'Rough' : Math.max(0, 1 - f.error/f.ball),
-    size: f.ratio == null ? 'Assumed' : Math.min(1, Math.abs(f.ratio - EDGE)/PLAIN),
+    size: f.sized === 'said' ? 'You said' : f.sized === 'guessed' || f.ratio == null ? 'Unsure' : Math.min(1, (PLAINLY_NINE - f.ratio)/PLAIN),
   }),
   /** @param {import('./photolayout.js').LayoutModel} m as the check opens it */
   places: m => mean(m.balls.map(b => b.doubt === 'place' || b.doubt === 'overlap' ? 0 : 1)),

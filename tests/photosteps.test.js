@@ -27,12 +27,12 @@ test('photo steps: a reading given up puts the last one back, and with no photo 
 });
 
 test('photo steps: each score follows what its step measured', () => {
-  const m = photo(2.54, VIEWS['from a side']), fit = { rough: false, sights: 9, inside: 18, error: 4, ball: 40, ratio: 1, hidden: 0 };
+  const m = photo(2.54, VIEWS['from a side']), fit = { rough: false, sights: 9, inside: 18, error: 4, ball: 40, ratio: 0.9, sized: /** @type {const} */ ('measured'), hidden: 0 };
   assert.equal(scores.open({ w: 1920, h: 1080 }), 1); assert.equal(scores.open({ w: 540, h: 960 }), 0.5);
   assert.equal(scores.table(m), 1); assert.equal(scores.table({ ...m, pockets: m.pockets.slice(0, 3) }), 0.5); assert.ok(Math.abs(scores.sure(m) - 0.9) < 1e-9);
   assert.deepEqual(scores.solved(fit), { sights: 0.5, camera: 0.9, size: 1 });
-  assert.deepEqual(scores.solved({ ...fit, rough: true, ratio: null }), { sights: 0.5, camera: 'Rough', size: 'Assumed' });
-  const near = scores.solved({ ...fit, ratio: 1.13 }).size; assert.ok(typeof near === 'number' && near < 0.2, 'a width close to the limit tells little');
+  assert.deepEqual(scores.solved({ ...fit, rough: true, ratio: null, sized: 'said' }), { sights: 0.5, camera: 'Rough', size: 'You said' });
+  assert.equal(scores.solved({ ...fit, ratio: 1.13, sized: 'guessed' }).size, 'Unsure'); const near = scores.solved({ ...fit, ratio: 1.02 }).size; assert.ok(typeof near === 'number' && near < 0.2, 'a width close to the limit tells little');
   assert.equal(scores.places(/** @type {any} */ ({ balls: [{ doubt: null }, { doubt: 'place' }, { doubt: 'unsure' }, { doubt: 'overlap' }] })), 0.5);
 });
 
