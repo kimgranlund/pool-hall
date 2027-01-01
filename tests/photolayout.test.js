@@ -78,8 +78,12 @@ check('another size moves the balls with the bed and keeps their numbers; trying
   c.size('7ft'); const small = c.model(), mid = small.balls[0], rail = small.balls[1];
   const moved = small.size === '7ft' && Math.abs(mid.x - 1.9304/2) < 1e-9 && Math.abs(rail.x - (1.9304 - R)) < 1e-9 && small.balls[2].id === 7 && Math.abs(small.balls[3].x - small.balls[2].x - W) < 2e-4;
   c.size('8ft'); c.size('9ft'); const round = JSON.stringify(c.model().balls) === was;
-  c.undo(); const undone = c.model().size === '8ft' && c.bed.params.size === '8ft'; c.size('7ft'); c.reset(); const m = c.model();
+  c.undo(); const undone = c.model().size === '8ft' && c.bed.params.size === '8ft' && Math.abs(c.model().balls[0].x - 2.2352/2) < 1e-9; c.size('7ft'); c.reset(); const m = c.model();
   return [moved && round && undone && m.size === '9ft' && m.balls[2].id === 4, JSON.stringify([moved, round, undone, small.balls])];
+});
+check('a ball moved between two changes of size keeps its new place, in the bed\'s own measure', () => {
+  const c = open(ball(0, 1, 0.5), ball(3, 1.6, 0.4)); c.size('8ft'); c.select(1); c.begin(); c.move(2.2352/4, 0.3); c.size('7ft'); const b = c.model().balls[1];
+  return [Math.abs(b.x - 1.9304/4) < 1e-9 && Math.abs(b.y - 0.3*1.9304/2.2352) < 1e-9, JSON.stringify(b)];
 });
 /** Checked apart from the module: the engine leaves the ball on the table, and it is a radius clear of every cushion and jaw. @param {{ id: number, x: number, y: number }} b @param {import('../src/contracts').Params} [params] */
 const stays = (b, params = P) => {
@@ -92,7 +96,7 @@ for (const size of /** @type {const} */ (['7ft', '8ft', '9ft'])) check(`${size}:
   const rng = seeded(7); let done = 0;
   for (let n = 0; n < 200; n++) {
     const c = createLayoutCheck({ size, balls: Array.from({ length: 1 + Math.floor(rng()*15) }, () => ball(Math.floor(rng()*16), rng()*P.L*1.1 - 0.1, rng()*P.W*1.1 - 0.1, rng())) });
-    if (n % 2) { c.size(size === '9ft' ? '7ft' : '9ft'); if (n % 4 > 1) c.move(rng()*2, rng()); c.size(size); }
+    if (n % 2) { c.size(size === '9ft' ? '7ft' : '9ft'); if (n % 4 > 1) { c.select(0); c.begin(); c.move(rng()*2, rng()); c.size(size); } }
     for (let k = 0; k < 60; k++) {
       c.next(); const i = c.model().selected; if (i == null) break;
       const free = c.model().missing[0];
@@ -101,7 +105,7 @@ for (const size of /** @type {const} */ (['7ft', '8ft', '9ft'])) check(`${size}:
     }
     const out = c.confirm(); if (!out) continue;
     done++;
-    const ok = out.size === size && out.balls.every((b, i) => stays(b, c.bed.params) && out.balls.every((o, j) => j <= i || (o.id !== b.id && Math.hypot(o.x - b.x, o.y - b.y) >= W)));
+    const ok = out.size === c.bed.params.size && out.balls.every((b, i) => stays(b, c.bed.params) && out.balls.every((o, j) => j <= i || (o.id !== b.id && Math.hypot(o.x - b.x, o.y - b.y) >= W)));
     if (!ok) return [false, JSON.stringify(out)];
   }
   return [done > 150, `${done} of 200 confirmed`];

@@ -91,12 +91,14 @@ const steps = createSteps({ changed: () => view.steps.render(steps.model()) });
 // the layout read from a photo, checked by hand over the game; #photo opens an example, where a page cannot read one too
 const photo = bindLayout(view.layout, l => { steps.done({ check: 'Checked' }); plays.open(l); playsPage.open(); });
 const reader = claudeOn(/** @type {any} */ (window).claude);
+/** The size a photo was read at and its step's score: the player can say another on the check. @type {{ size: import('./contracts').TableSize, score: import('./app/photosteps.js').Score | null } | null} */ let sizeRead = null;
 const reading = createPhotoReading({
   claude: reader, open: openPicture, read: readPhoto, changed: () => { sendPhoto.draw(); photoPage.draw(); },
   solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
   steps, scores,
   done({ layout, pose, marks, picture: p }, more) {
     const check = createLayoutCheck(layout), { L } = check.bed.params; steps.done({ places: scores.places(check.model()) });
+    sizeRead = { size: layout.size, score: steps.model().find(s => s.key === 'size')?.score ?? null };
     if (more) check.add();
     openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => { const k = L/check.bed.params.L, q = placeIn(pose, p, { x: at.x*k, y: at.y*k }); return { ...q, d: q.d*k }; } });   // the pose is for the size first read
   },
@@ -116,7 +118,7 @@ const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), sea
 // the plays screen, over the photo check: a confirmed layout's plays compared on the same workers. A pool with no worker runs one lot here
 /** Strokes the comparison looks at first. */ let looked = 0;
 const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => { playsPage.draw(); photoPage.draw(); },
-  step(k, strokes) { if (k === 'shots') { steps.start('shots'); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
+  step(k, strokes) { if (k === 'shots') { steps.start('shots'); if (sizeRead && checking?.[1]) steps.done({ size: plays.model()?.layout.size === sizeRead.size ? sizeRead.score : 'You said' }); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
   answered: r => { if (carried) { const q = carried; carried = ''; setTimeout(() => void playChat.say(q)); } return steps.done({ check: 'Checked', shots: `${r.strokes} tried`, playouts: scores.playouts(r.comparison), best: scores.best(r.comparison) }); },
   stopped: () => steps.back('shots') });
 // the chat about them, on the viewer's own Claude account; hidden where the page cannot ask Claude

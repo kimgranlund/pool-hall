@@ -20,7 +20,7 @@ folder disagree.
 - `agent.js`: the coach’s chat: the ways in, asking, adding pictures by camera, file, paste or drop, and what a reply’s buttons press.
 - `photosend.js`: sending a photo of a real table: its button, choosing the file, progress, cancelling, and what each failure says.
 - `photopicture.js`: the chosen photo, upright and scaled: the pieces and numbered cells Claude is sent, and its grey bytes.
-- `photolayout.js`: the photo layout check's input: drag, nudge, relabel, add, remove, undo and confirm in its dialog.
+- `photolayout.js`: the photo layout check's input: drag, nudge, relabel, add, remove, undo, change of table size and confirm in its dialog.
 - `photoballs.js`: moving the balls read from a photo: a press picks one, a drag or an arrow key moves it.
 - `photopage.js`: the phone's photo page: what each press, drag and key on it does.
 - `plays.js`: the plays screen's input: the answers, compare and stop, which strategy is shown, back to the balls, the chat's box and buttons, and playing the shot: its bar over the table.

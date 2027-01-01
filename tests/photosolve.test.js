@@ -130,3 +130,15 @@ test('photo worker: an 8 ft table is not taken for a 9 ft one, and with the size
   }
   const nine = photo(2.54, VIEWS['from a corner']), r = handlePhoto({ marks: nine, gray: picture(nine).data, size: null }); assert.ok('fit' in r); assert.equal(r.fit.sized, 'measured', `${r.fit.ratio}`);
 });
+
+test('photosolve: balls moved with the bed to another size lie where the photo solved at that size puts them', () => {
+  const sizes = /** @type {const} */ ([['7ft', 0.055], ['8ft', 0.07], ['9ft', 0.09]]);
+  for (const [name, eye] of Object.entries(VIEWS)) for (const [real, off] of sizes) {
+    const L = TABLE_SIZES[real].L, marks = photo(L, eye.map(v => v*L/2.54), 0, off), right = solveCamera(marks, undefined, real); assert.ok(typeof right === 'object');
+    for (const [read] of sizes) {
+      const s = solveCamera(marks, undefined, read), k = L/TABLE_SIZES[read].L; assert.ok(typeof s === 'object', `${name}: ${real} as ${read}`);
+      const a = layoutOf(marks, s).balls, b = layoutOf(marks, right).balls, far = Math.max(...a.map((p, i) => Math.hypot(p.x*k - b[i].x, p.y*k - b[i].y)/(2*R)));
+      assert.ok(far < 0.2, `${name}: ${real} read as ${read} is ${far} of a ball's width off`);
+    }
+  }
+});

@@ -244,7 +244,7 @@
   uses it, and the types say so: the reader gives a `PhotoLayout`, advice takes the `CheckedLayout` that `confirm` returns. It holds its
   own balls and never touches the controller, and `main.js` runs no frame of the game while the check is open: rolling balls,
   the computer's turn and the saved game wait. The driver finishes a plan outside the frames, so opening the check also calls `ai.drop()`. `#photo` opens `EXAMPLE_LAYOUT`, for tests and the guide.
-- Corrections of up to `NEAR` (a quarter of a ball's width) are made on opening without asking: a ball read slightly
+- Corrections of up to `NEAR` (a quarter of a ball's width) are made on opening, and when the size is changed, without asking: a ball read slightly
   inside a cushion or its neighbour. That is above the reading's own error, 0.17 of a width at the 90th percentile on
   14 broadcast photos (truth worked out with the same camera model; phone photos were not tested). Anything further, a low confidence (`SURE`, chosen, not measured) or a number used twice is
   flagged, and `confirm` refuses until each is looked at. A ball that loses its number to another is flagged too.
@@ -272,8 +272,8 @@
 - The table's size comes from the balls' width in the picture. It tells 9 ft from smaller on all 20 solved pictures, but not 7 from 8 ft,
   and an 8 ft table comes near both. So only a width that is plainly a 9 ft table's (`PLAINLY_NINE`) goes on unasked; for any other the player
   says the size and the same marks are placed again. No limit is safe (an 8 ft table read a tenth low passes for 9 ft), so the check shows the
-  size too, and a press changes it: the balls move with the bed (`size` in `photolayout.js`), which keeps corrections and lies within 0.15 of a
-  ball's width of solving the photo again (made-up photos, all sizes and views). The limits in both files were set on those same pictures, so expect them to do somewhat
+  size too, and a press changes it: the balls move with the bed (`size` in `photolayout.js`), which keeps corrections and lies within 0.2 of a
+  ball's width of solving the photo again (`tests/photosolve.test.js`, on made-up photos). The limits in both files were set on those same pictures, so expect them to do somewhat
   worse on new ones. The pictures are not in the repo (Pool Hall project files, `photo-reading/`, with the scoring scripts).
 
 - Play-outs (`src/app/ai/playahead.js`, Kim's photo advisor goal, 2026-12-30) answer for a person at a real table, so

@@ -69,7 +69,7 @@ export function createPhotoFlow({ reading, plays, storage, changed, tryIt }) {
     changed();
   };
   /** The answers this layout leaves to give. @param {PlaysModel} p @returns {Field[]} */
-  const fields = p => !p.games.length ? [] : ['size', ...(p.games.length > 1 ? /** @type {const} */ (['game']) : []), ...(p.answers.game === 'eight' ? /** @type {const} */ (['group']) : []), 'skill',
+  const fields = p => !p.games.length ? ['size'] : ['size', ...(p.games.length > 1 ? /** @type {const} */ (['game']) : []), ...(p.answers.game === 'eight' ? /** @type {const} */ (['group']) : []), 'skill',
     ...(p.cueMissing ? [] : /** @type {const} */ (['hand'])), ...(p.answers.game === 'nine' ? /** @type {const} */ (['mine', 'theirs']) : [])];
 
   return {

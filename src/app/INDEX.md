@@ -20,7 +20,7 @@ folder disagree.
 - `daily.js`: the table of the day on this device (`poolhall.daily`): which day it is, each day's first result, a first try left part way, the text to share and the link that opens a day.
 - `shape.js`: checks for data read back from the device, one per field of the type they must match, so a new saved field without its check fails `npm run check`.
 - `savedgame.js`: the game in progress kept between visits (`poolhall.game`): the table at rest, the match, pockets, cloth and Player 2, checked whole before it is put back.
-- `photolayout.js`: the layout read from a photo while the player checks it: which balls need a look and why, moving, relabelling, adding and removing them, undo, and the confirmed `CheckedLayout`.
+- `photolayout.js`: the layout read from a photo while the player checks it: which balls need a look and why, moving, relabelling, adding and removing them, undo, another table size, and the confirmed `CheckedLayout`.
 - `photoread.js`: asks Claude about a photo in two or three looks (places, a closer look when the table is far off, names) and makes `PhotoMarks` of the answers.
 - `photoreading.js`: one photo's reading from the file to a layout to check: the step it is at, what it asks the player and why it failed.
 - `photoflow.js`: the phone's photo page as a state: which part of the way from a photo to its plays the player is on, the balls to choose from, and an action that waits for the plays.

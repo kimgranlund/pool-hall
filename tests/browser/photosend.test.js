@@ -52,6 +52,8 @@ test('photo sending: a table that measures smaller asks which size it is, and is
     const now = await ring(); assert.ok(Math.hypot(now[0] - at[0], now[1] - at[1]) < 1.5, `${at} to ${now}`);
     for (let i = 0; i < 9 && !await page.isVisible('#plays'); i++) { if (await page.isEnabled('#layoutok')) await page.click('#layoutok'); await page.click('#layoutconfirm'); }
     assert.ok(Math.abs(await drawn('#playstable') - share(1.9304)) < 1e-4, 'the plays are drawn on the same bed');
+    for (const name of ['playsskill', 'playsgame', 'playsgroup']) if (await page.isVisible('#' + name) && !await page.locator(`#${name} :checked`).count()) await page.locator(`#${name} label`).first().click();
+    await page.click('#playsgo'); await page.waitForFunction(() => window.__pool.steps.model().find(s => s.key === 'shots').state !== 'waiting'); assert.equal(await page.evaluate(() => window.__pool.steps.model().find(s => s.key === 'size').score), 'You said');
     assert.equal(await page.evaluate(() => window.__asked.length), 2, 'Claude is not asked again');
   } finally { await browser.close(); await srv.close(); }
 });
