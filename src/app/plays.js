@@ -6,6 +6,7 @@ import { comparePlays } from './ai/compare.js';
 import { playOut } from './ai/evaluate.js';
 import { stateFor } from './ai/situation.js';
 import { whatIf } from './ai/whatif.js';
+import { createLevel } from './level.js';
 import { createPlayWatch, placed, strokeSeen } from './playwatch.js';
 import { previewPaths } from './preview.js';
 
@@ -18,7 +19,7 @@ import { previewPaths } from './preview.js';
 /** @typedef {import('./ai/compare.js').Runner} Runner */
 /** @typedef {import('./ai/evaluate.js').AiState} AiState */
 /** @typedef {[number, number]} Spot */
-/** What the player has said so far; null where only they can say and have not. @typedef {{ game: 'eight' | 'nine' | null, group: 'solids' | 'stripes' | 'open' | null, inHand: boolean, fouls: [number, number], skill: SkillKey | null }} Answers */
+/** What the player has said so far; null where only they can say and have not. @typedef {{ game: 'eight' | 'nine' | null, group: 'solids' | 'stripes' | 'open' | null, inHand: boolean, fouls: [number, number], skill: SkillKey }} Answers */
 /**
  * A plan's first shot as drawn and said.
  * next: the player's shots after it in the same visit. ends: where the balls it moved stop, for a safety.
@@ -31,7 +32,7 @@ import { previewPaths } from './preview.js';
 /** strokes: how many the search looked at first; tried: the what-ifs so far; shown: a strategy, or one of those by its key. @typedef {{ comparison: PlayComparison, strokes: number, shots: Partial<Record<StrategyKey, ShownShot>>, tried: readonly Tried[], shown: string }} Ready */
 /**
  * What the page draws. games: those this layout can be; needs: what is still to be said. now: the plan on show, null for one that is not on. watch: the stroke of it being played, null while nothing is. played: strokes simulated so far.
- * @typedef {{ layout: CheckedLayout, games: ('eight' | 'nine')[], answers: Answers, needs: ('game' | 'group' | 'skill')[], cueMissing: boolean,
+ * @typedef {{ layout: CheckedLayout, games: ('eight' | 'nine')[], answers: Answers, needs: 'group'[], cueMissing: boolean,
  *   phase: 'asking' | 'working' | 'ready' | 'failed', played: number, ready: Ready | null, now: { plan: PlayPlan, shot: ShownShot } | null, watch: import('./playwatch.js').WatchModel | null }} PlaysModel
  */
 
@@ -40,6 +41,8 @@ const NEXT = 3;
 /** Strokes sent to the workers at a time, for each worker, and how many such lots at once: small enough to stop soon, two so no worker waits. */
 const LOT = 3, LOTS = 2;
 class Stopped extends Error {}
+
+const ballsOf = (/** @type {CheckedLayout} */ l) => l.balls.map(b => b.id).sort((a, b) => a - b).join();
 
 /** The games a layout can be: each needs its last ball on the table, and 9-ball has no ball over 9. @param {CheckedLayout} l */
 export const gamesOf = l => {
@@ -105,11 +108,11 @@ export function shownShot(s, plan) {
 }
 
 /**
- * @param {{ runner: Runner, size: () => number, changed?: () => void, step?: NonNullable<Parameters<typeof comparePlays>[3]>['step'], answered?: (r: Ready) => void, stopped?: () => void }} opts size: how many workers run a batch; changed: told when the model moves on by itself; step: what the comparison begins; answered: its answer is on the page; stopped: it was given up
+ * @param {{ runner: Runner, size: () => number, level?: import('./level.js').Level, changed?: () => void, step?: NonNullable<Parameters<typeof comparePlays>[3]>['step'], answered?: (r: Ready) => void, stopped?: () => void }} opts size: how many workers run a batch; level: the player's; changed: told when the model moves on by itself; step: what the comparison begins; answered: its answer is on the page; stopped: it was given up
  */
-export function createPlays({ runner, size, changed = () => {}, step = () => {}, answered = () => {}, stopped = () => {} }) {
+export function createPlays({ runner, size, level = createLevel(), changed = () => {}, step = () => {}, answered = () => {}, stopped = () => {} }) {
   /** @type {CheckedLayout | null} */ let layout = null;
-  /** Kept from one layout to the next. @type {Answers} */ let answers = { game: null, group: null, inHand: false, fouls: [0, 0], skill: null };
+  /** Kept from one layout to the next, but for the game, which the balls tell. @type {Omit<Answers, 'skill'>} */ let answers = { game: null, group: null, inHand: false, fouls: [0, 0] };
   /** @type {PlaysModel['phase']} */ let phase = 'asking';
   let played = 0;
   /** @type {Ready | null} */ let ready = null;
@@ -118,12 +121,12 @@ export function createPlays({ runner, size, changed = () => {}, step = () => {},
 
   const games = () => layout ? gamesOf(layout) : [];
   const cueMissing = () => !!layout && !layout.balls.some(b => b.id === 0);
-  /** The answers as they apply to this layout: a game only one of which fits needs no asking. @returns {Answers} */
-  const applied = () => { const g = games(), game = g.length === 1 ? g[0] : answers.game && g.includes(answers.game) ? answers.game : null; return { ...answers, game, inHand: answers.inHand || cueMissing() }; };
-  const needs = (a = applied()) => /** @type {PlaysModel['needs']} */ ([...(a.game ? [] : ['game']), ...(a.game === 'eight' && !a.group ? ['group'] : []), ...(a.skill ? [] : ['skill'])]);
+  /** The answers as they apply to this layout. With the 9 on and no ball over it, it is taken for 9-ball until the player says otherwise. @returns {Answers} */
+  const applied = () => { const g = games(), game = answers.game && g.includes(answers.game) ? answers.game : g.at(-1) ?? null; return { ...answers, skill: level.get(), game, inHand: answers.inHand || cueMissing() }; };
+  const needs = (a = applied()) => /** @type {PlaysModel['needs']} */ (a.game === 'eight' && !a.group ? ['group'] : []);
   /** @returns {PlaySituation | null} */
   const situation = () => {
-    const a = applied(); if (!a.game || !a.skill || needs(a).length) return null;
+    const a = applied(); if (!a.game || needs(a).length) return null;
     // three fouls in a row lose the rack in 9-ball alone, so 8-ball is not asked
     return { game: a.game, group: a.game === 'eight' && a.group !== 'open' ? a.group : null, inHand: a.inHand, fouls: a.game === 'nine' ? a.fouls : [0, 0], skill: a.skill, opponent: null };
   };
@@ -131,10 +134,10 @@ export function createPlays({ runner, size, changed = () => {}, step = () => {},
   const stop = () => { watch.stop(); if (run) { run.stop(); run = null; stopped(); } };
 
   return {
-    /** A layout to advise on. The answers already given stay. @param {CheckedLayout} l */
-    open(l) { stop(); layout = l; phase = 'asking'; },
+    /** A layout to advise on. The answers already given stay, but other balls may be another game. @param {CheckedLayout} l */
+    open(l) { stop(); if (ballsOf(l) !== (layout && ballsOf(layout))) answers = { ...answers, game: null }; layout = l; phase = 'asking'; },
     /** @param {Partial<Answers>} change */
-    answer(change) { stop(); answers = { ...answers, ...change }; phase = 'asking'; },
+    answer({ skill, ...change }) { stop(); answers = { ...answers, ...change }; phase = 'asking'; if (skill) level.set(skill); },
     /** Back to the questions, stopping a comparison that is running. */
     ask() { stop(); phase = 'asking'; },
     /** Compare the plays, or show the answer already found for the same question. False while something is still to be said. */

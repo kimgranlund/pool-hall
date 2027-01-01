@@ -17,11 +17,12 @@ import { createOnboarding, entry, recordExample } from './app/onboarding.js';
 import { GAMES, isDay } from './rules/index.js';
 import { createView } from './view/index.js';
 import { dayName } from './view/daily.js';
-import { bindAgent, canDo, bindInput, bindLayout, bindPhotoPage, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
+import { bindAgent, canDo, bindInput, bindLayout, bindLevel, bindPhotoPage, bindPhotoSend, bindPlays, bindSound, openPicture } from './input/index.js';
 import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, bedOf, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { agentLine, createAgentChat, tableWords } from './app/agent.js';
+import { createLevel } from './app/level.js';
 import { createPlays } from './app/plays.js';
 import { createSteps, scores } from './app/photosteps.js';
 import { createPhotoFlow } from './app/photoflow.js';
@@ -117,7 +118,10 @@ const pool = () => aiPool ??= createPool({
 const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), seat: 1 });
 // the plays screen, over the photo check: a confirmed layout's plays compared on the same workers. A pool with no worker runs one lot here
 /** Strokes the comparison looks at first. */ let looked = 0;
-const plays = createPlays({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => { playsPage.draw(); photoPage.draw(); },
+/** The player's own level, for the plays and the coach. */
+const level = createLevel({ storage, changed: l => { showLevel(l); plays.answer({}); } });
+const showLevel = bindLevel(level);
+const plays = createPlays({ level, runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => { playsPage.draw(); photoPage.draw(); },
   step(k, strokes) { if (k === 'shots') { steps.start('shots'); if (sizeRead && checking?.[1]) steps.done({ size: plays.model()?.layout.size === sizeRead.size ? sizeRead.score : 'You said' }); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
   answered: r => { if (carried) { const q = carried; carried = ''; setTimeout(() => void playChat.say(q)); } return steps.done({ check: 'Checked', shots: `${r.strokes} tried`, playouts: scores.playouts(r.comparison), best: scores.best(r.comparison) }); },
   stopped: () => steps.back('shots') });

@@ -18,7 +18,7 @@ import { SETS, el } from './scene.js';
 const count = (/** @type {number} */ n) => `${n} ball${n === 1 ? '' : 's'}`;
 const SAID = {
   game: { eight: '8-ball', nine: '9-ball' }, group: { solids: 'You have solids', stripes: 'You have stripes', open: 'Open table' },
-  skill: { beginner: 'Beginner', club: 'Club player', strong: 'Strong player', pro: 'Pro' },
+  skill: { beginner: 'Beginner', club: 'Club player', strong: 'A player', pro: 'Pro' },
 };
 const FOULS = ['no fouls', '1 foul in a row', '2 fouls in a row'];
 const DOUBT = { same: 'Two balls have this number', unsure: 'Which ball is this?', overlap: 'Is it in the right place?', place: 'Is it in the right place?' };

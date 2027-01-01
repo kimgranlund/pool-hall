@@ -49,7 +49,7 @@ test('plays: questions, stop, answer; every number on the page is counted from i
     await confirm(page, srv.url, layout);
     const match = () => page.evaluate(() => JSON.stringify([window.__pool.controller.snapshot(), localStorage.getItem('poolhall.game')])), before = await match();
     assert.ok(!await page.isVisible('#playsgame') && !await page.isVisible('#playsgroup'), 'no 8 on the table, so it is 9-ball and has no groups');
-    assert.ok(await page.isDisabled('#playsgo')); assert.match(await page.innerText('#playssay'), /Choose your level/);
+    assert.ok(await page.isEnabled('#playsgo'), 'the level is the app’s');
     await pick(page, 'playsskill', 'strong');
     await page.click('#playsgo'); await phase(page, 'working'); await page.waitForFunction(() => window.__pool.plays().played > 0);
     await page.click('#playsgo'); await phase(page, 'asking');

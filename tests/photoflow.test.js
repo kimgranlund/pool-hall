@@ -52,18 +52,18 @@ test('photo flow: the balls to choose from start with the one read and leave out
   const twin = read([5, 5, 0]).model().balls; assert.equal(twin[0].doubt, 'same');
 });
 
-test('photo flow: the answers are those of last time, a tap changes one, and bad ones saved are passed over', () => {
-  const s = session({ [ANSWERS_KEY]: JSON.stringify({ game: 'eight', group: 'stripes', skill: 'wizard' }) });
+test('photo flow: the group is that of last time, the balls tell the game, a tap changes an answer, and bad ones saved are passed over', () => {
+  const s = session({ [ANSWERS_KEY]: JSON.stringify({ game: 'eight', group: 'stripes', skill: 'club' }) });
   s.flow.open(read([0, 3, 8, 9])); let a = s.flow.model().plays?.answers;
-  assert.deepEqual([a?.game, a?.group, a?.skill, a?.inHand], ['eight', 'stripes', 'club', false]);
-  assert.deepEqual(s.flow.model().fields, ['size', 'game', 'group', 'skill', 'hand']);
-  s.flow.change('size'); assert.equal(s.flow.model().check?.size, '8ft'); assert.equal(s.flow.model().plays?.layout.size, '8ft', 'the plays take the new size'); assert.equal(s.flow.model().plays?.answers.group, 'stripes');
-  s.flow.change('skill'); s.flow.change('hand'); a = s.flow.model().plays?.answers; assert.deepEqual([a?.skill, a?.inHand], ['strong', true]);
-  assert.equal(JSON.parse(s.saved[ANSWERS_KEY]).skill, 'strong');
-  const next = session(s.saved); next.flow.open(read([0, 3, 9])); a = next.flow.model().plays?.answers;
-  assert.deepEqual([a?.game, a?.skill, a?.inHand], ['nine', 'strong', false], 'an 8-ball player’s 9-ball table, and the cue ball where it lies');
-  next.flow.act('watch'); assert.equal(JSON.parse(next.saved[ANSWERS_KEY]).game, 'eight', 'a table that rules a game out does not change the habit');
-  const broken = session({ [ANSWERS_KEY]: '{' }); broken.flow.open(read([0, 9])); assert.equal(broken.flow.model().plays?.answers.skill, 'club');
+  assert.deepEqual([a?.game, a?.group, a?.skill, a?.inHand], ['nine', 'stripes', 'strong', false], 'no ball over the 9, so 9-ball; and the level is the app’s');
+  assert.deepEqual(s.flow.model().fields, ['size', 'game', 'skill', 'hand', 'mine', 'theirs']);
+  s.flow.change('game'); assert.deepEqual(s.flow.model().fields, ['size', 'game', 'group', 'skill', 'hand']);
+  s.flow.change('size'); assert.equal(s.flow.model().check?.size, '8ft'); assert.equal(s.flow.model().plays?.layout.size, '8ft', 'the plays take the new size'); assert.equal(s.flow.model().plays?.answers.game, 'eight', 'the same balls are the same game');
+  s.flow.change('group'); s.flow.change('skill'); s.flow.change('hand'); a = s.flow.model().plays?.answers;
+  assert.deepEqual([a?.game, a?.group, a?.skill, a?.inHand], ['eight', 'open', 'pro', true]);
+  const next = session(s.saved); next.flow.open(read([0, 3, 8, 9])); a = next.flow.model().plays?.answers;
+  assert.deepEqual([a?.game, a?.group, a?.inHand], ['nine', 'open', false], 'another table, and the cue ball where it lies');
+  const broken = session({ [ANSWERS_KEY]: '{' }); broken.flow.open(read([0, 8, 12])); assert.equal(broken.flow.model().plays?.answers.group, 'open');
 });
 
 test('photo flow: an action asked for early opens by itself, and one called off does not', async () => {
