@@ -7,6 +7,7 @@ import { advance, aimQuery, anyMoving, cloneBall, createWorld, strike, toRest } 
 import { GAMES, buildCall, resolve, shotRecord } from '../../rules/index.js';
 import { seeded } from '../../rng.js';
 import { BREAK, breakBall, breakShot, freshRack, leave, moveLeave, problemBalls, target } from './geometry.js';
+import { runChance } from './runchance.js';
 import { TRI15, slots } from '../../rules/layout.js';
 
 /** @typedef {import('../../contracts').Params} Params */
@@ -19,10 +20,11 @@ import { TRI15, slots } from '../../rules/layout.js';
 /** The table as the shooter sees it before a stroke. @typedef {{ params: Params, table: Table, balls: BallState[], match: MatchState }} AiState */
 /**
  * One stroke to try. `refine` corrects `phi` first so ball `id` leaves along `dir` (throw, squirt
- * and swerve included). Each `noise` row [dphi rad, dV fraction, da, db] is one execution of it.
+ * and swerve included). Each `noise` row [dphi rad, dV fraction, da, db] is one execution of it. `run`: score it only by the
+ * chance to run out after it, 0 to 1, for a player who aims that much wider than `makeChance` assumes (runchance.js).
  * @typedef {{ place: [number, number] | null, phi: number, theta: number, a: number, b: number, V: number,
  *   picks: { ball: number | null, pocket: number | null }, refine: { id: number, dir: [number, number] } | null,
- *   noise: [number, number, number, number][], field?: number, ahead?: number }} Task
+ *   noise: [number, number, number, number][], field?: number, ahead?: number, run?: number }} Task
  */
 /** `after`: the table the exact (first) execution leaves, for a deeper look. */
 /** @typedef {{ phi: number, values: number[], mean: number, kept: number, after: { balls: BallState[], match: MatchState } | null }} TaskResult */
@@ -218,9 +220,11 @@ export function evaluate(s, t) {
   /** @type {TaskResult['after']} */ let after = null;
   for (const [dp, dv, da, db] of t.noise.length ? t.noise : [[0, 0, 0, 0]]) {
     const { st, balls: rest } = playOut(s, balls, { phi: phi + dp, theta: t.theta, a: t.a + da, b: t.b + db, V: Math.max(0.2, t.V*(1 + dv)) }, t.picks);
-    const raw = scoreOutcome(s, st, rest, t.field ?? 0, t.ahead), luck = lucky(s, st, rest, t.picks), v = luck ? passedValue(s, st, rest, raw, t.ahead) : raw;
+    const luck = lucky(s, st, rest, t.picks), keeps = !luck && (st.winner === me || (st.winner == null && st.turn === me && !st.choice));
     if (!after) after = { balls: rest, match: st };
-    values.push(v); if (!luck && (st.winner === me || (st.winner == null && st.turn === me && !st.choice))) kept++;
+    if (keeps) kept++;
+    if (t.run != null) { values.push(!keeps ? 0 : st.winner === me ? 1 : runChance(s.params, s.table, rest, leaveOpts(st, 1), t.run)); continue; }
+    const raw = scoreOutcome(s, st, rest, t.field ?? 0, t.ahead); values.push(luck ? passedValue(s, st, rest, raw, t.ahead) : raw);
   }
   return { phi, values, mean: values.reduce((a, b) => a + b, 0)/values.length, kept: kept/values.length, after };
 }
