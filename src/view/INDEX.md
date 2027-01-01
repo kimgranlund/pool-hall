@@ -18,6 +18,7 @@ folder disagree.
 - `onboarding.js`: the first-run onboarding's screens: the welcome or resume card, a lesson's spotlight (a veil with one lit circle that follows the balls), its callout and the lit key strip, and the setup shelf of games.
 - `photolayout.js`: the photo layout check: its table in the game's finish, the marks on balls that need a look, the number picker and what the panel says.
 - `pageglass.js`: liquid glass under the photo page's short bars: a lens for each, over a copy of the parts of the table beneath it.
+- `rundiagram.js`: a planned run drawn as a pool book does, from where the player stands, one shot at a time, with the list that changes the shot.
 - `agent.js`: the coach’s chat: the talk, the answer as it comes, the pro’s plays and the buttons under a reply, and the pictures waiting to be sent.
 - `photopage.js`: the phone's photo page: the live line, the panel at the foot, the balls to choose from beside the one in doubt, and the chat.
 - `practice.js`: guided practice on the full-bleed phone: the coach's line and its words, the buttons at the foot, the plan's tip on the ring's cue ball, and the signs that are set.

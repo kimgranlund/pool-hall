@@ -24,6 +24,7 @@ import { placeIn } from './app/photosolve.js';
 import { agentLine, createAgentChat, tableWords } from './app/agent.js';
 import { createLevel } from './app/level.js';
 import { createPlays } from './app/plays.js';
+import { createTableRun } from './app/tablerun.js';
 import { createSteps, scores } from './app/photosteps.js';
 import { createPhotoFlow } from './app/photoflow.js';
 import { createPhotoReading } from './app/photoreading.js';
@@ -93,17 +94,16 @@ const steps = createSteps({ changed: () => view.steps.render(steps.model()) });
 const photo = bindLayout(view.layout, l => { steps.done({ check: 'Checked' }); plays.open(l); playsPage.open(); });
 const reader = claudeOn(/** @type {any} */ (window).claude);
 /** The size a photo was read at and its step's score: the player can say another on the check. @type {{ size: import('./contracts').TableSize, score: import('./app/photosteps.js').Score | null } | null} */ let sizeRead = null;
-const reading = createPhotoReading({
-  claude: reader, open: openPicture, read: readPhoto, changed: () => { sendPhoto.draw(); photoPage.draw(); },
-  solve: job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null),
-  steps, scores,
-  done({ layout, pose, marks, picture: p }, more) {
-    const check = createLayoutCheck(layout), { L } = check.bed.params; steps.done({ places: scores.places(check.model()) });
-    sizeRead = { size: layout.size, score: steps.model().find(s => s.key === 'size')?.score ?? null };
-    if (more) check.add();
-    openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => { const k = L/check.bed.params.L, q = placeIn(pose, p, { x: at.x*k, y: at.y*k }); return { ...q, d: q.d*k }; } });   // the pose is for the size first read
-  },
-});
+/** @param {import('./app/photoread.js').PhotoJob} job */
+const solve = job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null);
+/** A photo that was read, on the screen where its balls are checked. @param {import('./app/photoreading.js').ReadPhoto} read @param {boolean} [more] the player has a ball to add */
+function openRead({ layout, pose, marks, picture: p }, more = false) {
+  const check = createLayoutCheck(layout), { L } = check.bed.params; steps.done({ places: scores.places(check.model()) });
+  sizeRead = { size: layout.size, score: steps.model().find(s => s.key === 'size')?.score ?? null };
+  if (more) check.add();
+  openPhoto(check, { canvas: p.canvas, w: p.w, h: p.h, crop: tableIn(marks), place: at => { const k = L/check.bed.params.L, q = placeIn(pose, p, { x: at.x*k, y: at.y*k }); return { ...q, d: q.d*k }; } });   // the pose is for the size first read
+}
+const reading = createPhotoReading({ claude: reader, open: openPicture, read: readPhoto, changed: () => { sendPhoto.draw(); photoPage.draw(); }, solve, steps, scores, done: openRead });
 const sendPhoto = bindPhotoSend(reading, { claude: reader, opening: () => ai.drop(), elsewhere: () => photoPage.wanted() });   // the frames stop, but a shot it is already working out would still be played
 document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
 
@@ -119,7 +119,7 @@ const ai = createDriver(game, { evalBatch: (s, t) => pool().evalBatch(s, t), sea
 // the plays screen, over the photo check: a confirmed layout's plays compared on the same workers. A pool with no worker runs one lot here
 /** Strokes the comparison looks at first. */ let looked = 0;
 /** The player's own level, for the plays and the coach. */
-const level = createLevel({ storage, changed: l => { showLevel(l); plays.answer({}); } });
+const level = createLevel({ storage, changed: l => { showLevel(l); plays.answer({}); coachPanel.draw(); } });
 const showLevel = bindLevel(level);
 const plays = createPlays({ level, runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), changed: () => { playsPage.draw(); photoPage.draw(); },
   step(k, strokes) { if (k === 'shots') { steps.start('shots'); if (sizeRead && checking?.[1]) steps.done({ size: plays.model()?.layout.size === sizeRead.size ? sizeRead.score : 'You said' }); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
@@ -173,11 +173,14 @@ const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), 
 
 // The coach: a chat about the match, pool and the player's pictures, on the viewer's own Claude account. The match stays as it is under it
 const line = agentLine(/** @type {any} */ (window).claude);
-const coach = createAgentChat({ line, changed: () => coachPanel.draw(), free: p => URL.revokeObjectURL(p.url), can: a => canDo(a, c.model().mode === 'run'),
+/** The player's own table, from a picture in the chat: a photo reader of its own, so the photo screens keep theirs. */
+const tableRun = createTableRun({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), level: level.get, storage, changed: () => coach.draw(),
+  reading: ports => createPhotoReading({ claude: reader, open: openPicture, read: readPhoto, solve, steps: createSteps(), scores, ...ports }) });
+const coach = createAgentChat({ line, real: tableRun, level: level.get, changed: () => coachPanel.draw(), free: p => URL.revokeObjectURL(p.url), can: a => canDo(a, c.model().mode === 'run'),
   table: () => { const m = c.model(); return tableWords(m, { game: GAMES[m.match.game], opponent: ai.level(), pocket: i => view.pocketName(m.table, i) }); },
   pro: async signal => view.proWords(await advisor.plays(signal), c.model().table) });
 /** What the player asked about a picture, asked again of its plays once they are worked out. */ let carried = '';
-const coachPanel = bindAgent(coach, view.agent, { line, show: role => advisor.show(role),
+const coachPanel = bindAgent(coach, view.agent, { line, level: level.get, fix() { const r = tableRun.photo(); if (r) openRead(r); }, show: role => advisor.show(role),
   read(file, question) { document.getElementById('photobtn')?.click(); carried = question; void reading.choose(/** @type {File} */ (file)); } });
 
 document.getElementById('photobtn')?.addEventListener('click', () => { carried = ''; });   // a photo opened without the chat asks nothing

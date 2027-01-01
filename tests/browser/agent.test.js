@@ -16,9 +16,8 @@ async function withCoach(page, reply = 'I would play the safety. It keeps the ta
       const q = turns.at(-1).content.split('The player says:\n')[1]; window.__turns.push({ now: turns.at(-1).content, images: opts.images?.map(b => b.type) ?? [] });
       const tool = n => opts.tools.find(t => t.name === n), wait = ms => new Promise((ok, no) => { setTimeout(ok, ms); opts.signal.addEventListener('abort', () => no(Object.assign(new Error(), { code: 'cancelled' }))); });
       if (/should I play/.test(q)) await tool('ask_pro').execute({}, { signal: opts.signal });
-      if (opts.images) tool('show_buttons').execute({ actions: ['photo', 'record'], replies: ['Which balls do you see?'] }, { signal: opts.signal });
       if (/wait/.test(q)) { opts.onText({ text: 'One moment. And' }); await wait(60000); }
-      opts.onText({ text: reply.slice(0, 30) }); await wait(30); return { text: reply, truncated: false };
+      opts.onText({ text: reply.slice(0, 30) }); await wait(30); return { text: reply, truncated: false, modelApplied: opts.model };
     };
     sample.limits = async () => ({ images: { maxCount: 4 }, tools: {} });
     window.claude = { use: async n => n === 'sample' ? sample : null };
@@ -45,7 +44,7 @@ test('coach: opened in the middle of a match from each way in, it leaves the mat
         await page.click('#menubtn'); await page.click('[data-menu=coach]'); assert.ok(!await page.isVisible('#gamemenu'));
       } else { if (phone) await page.click('#morebtn'); await page.click('#coachbtn'); }
       await page.waitForSelector('#agent', { state: 'visible' }); assert.ok(await inside(page, '#agent') && await inside(page, '#agentform'), at);
-      assert.equal(await page.isVisible('#agentstart [data-do="pictures:take"]'), phone, `${at}: a photo can be taken where there is a camera to hold`); assert.ok(await page.isVisible('#agentstart [data-do="pictures:choose"]'));
+      assert.equal(await page.isVisible('#agentstart [data-do="table:take"]'), phone, `${at}: a photo can be taken where there is a camera to hold`); assert.ok(await page.isVisible('#agentstart [data-do="table:choose"]'));
       await page.focus('#agentbox'); await page.keyboard.type('u r n 5 ? '); await page.keyboard.press('ArrowLeft');
       assert.equal(await table(page), before, `${at}: typing plays nothing`);
       await page.keyboard.press('Escape'); assert.ok(!await page.isVisible('#agent')); assert.equal(await table(page), before, at);
@@ -74,31 +73,36 @@ test('coach: the pro’s plays come with an answer and show on the table; an ans
   } finally { await browser.close(); await srv.close(); }
 });
 
-test('coach: a picture of a real table is asked about, and goes on to the photo reader with the question', async () => {
+test('coach: a picture of a real table becomes the run-out, drawn and listed, and its balls can be moved by hand', async () => {
   const srv = await serve(), browser = await chromium.launch(), m = marksOf();
   try {
     await Promise.all([{ width: 1300, height: 850 }, { width: 428, height: 926, bleed: true }].map(async size => {
       const { page, errors, phone, at } = await open(browser, srv.url, size), file = await fileOf(page, m), before = await table(page);
       await page.click(phone ? '#coachtop' : '#coachbtn');
-      await page.setInputFiles(phone ? '#agenttake' : '#agentchoose', file); await page.waitForSelector('#agentpics .agentpic');
+      await page.setInputFiles('#agentchoose', { name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('no') }); await page.waitForFunction(() => /cannot be opened/.test(document.querySelector('#agentnote').textContent));
+      await page.setInputFiles('#agentchoose', file); await page.waitForSelector('#agentpics .agentpic');
       await page.evaluate(([b64]) => {   // one more, dropped, and a file that is no picture
         const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), t = new DataTransfer(); t.items.add(new File([bin], 'two.png', { type: 'image/png' })); t.items.add(new File(['x'], 'x.txt', { type: 'text/plain' }));
         document.querySelector('#agent').dispatchEvent(new DragEvent('drop', { dataTransfer: t, bubbles: true, cancelable: true }));
       }, [file.buffer.toString('base64')]);
-      await page.waitForFunction(() => document.querySelectorAll('#agentpics .agentpic').length === 2); await page.click('[data-do="drop:1"]');
-      await page.setInputFiles('#agentchoose', { name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('no') }); await page.waitForFunction(() => /cannot be opened/.test(document.querySelector('#agentnote').textContent));
-      await page.fill('#agentbox', 'What should I do on this table?'); await page.keyboard.press('Enter'); await answered(page, 1);
-      assert.deepEqual(await page.evaluate(() => window.__turns[0].images), ['image/jpeg'], at); assert.ok(!await page.isVisible('#agentpics')); assert.ok(await page.isVisible('#agenttalk .agentpic'));
-      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${size.width}.png` });
-      await page.click('#agenttalk [data-do=photo]'); assert.ok(!await page.isVisible('#agent'));
-      await page.waitForFunction(() => window.__pool.photo()?.balls?.length === 5); assert.equal(await table(page), before, `${at}: the match is as it was`);
-      if (!phone) {   // the question is asked again of the plays, once they are worked out
-        for (const b of ['confirm', 'ok', 'confirm']) await page.click('#layout' + b);
-        for (const [id, value] of [['playsgame', 'eight'], ['playsgroup', 'solids'], ['playsskill', 'strong']]) if (await page.isVisible(`#${id}`)) await page.click(`#${id} label:has([value=${value}])`);
-        await page.click('#playsgo'); await page.waitForFunction(() => window.__turns.length === 2, null, { timeout: 90000 });
-        assert.match(await page.evaluate(() => window.__turns[1].now), /What should I do on this table\?/);
-      }
-      assert.deepEqual(errors, [], at);
+      await page.waitForFunction(() => document.querySelectorAll('#agentpics .agentpic').length === 2); await page.click('[data-do="drop:1"]'); await page.click('[data-do="drop:0"]');
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(`#agentstart [data-do="table:${phone ? 'take' : 'choose'}"]`)]); await chooser.setFiles(file);   // sent at once
+      await page.click('[data-do="tell:group:solids"]'); await page.waitForFunction(() => document.querySelectorAll('#agenttalk [data-who=claude]').length === 1 && document.querySelector('#agentgo').textContent === 'Ask', null, { timeout: 90000 });
+      const { now, images } = await page.evaluate(() => window.__turns[0]); assert.deepEqual(images, ['image/jpeg'], at); assert.match(now, /own table, from their picture:\nGame: 8-ball, the player has solids\. On the table: 1, 8, 9 and 15\.[^]*1\. 1 in the /);
+      const shots = page.locator('.runshots button'); assert.ok(await shots.count() >= 1, at); await shots.last().click(); assert.equal(await shots.last().getAttribute('aria-pressed'), 'true');
+      assert.match(await page.innerText('.runsay'), /^The \d+ in the /); assert.match(await page.getAttribute('.runfig svg', 'aria-label'), /^Shot \d/); assert.ok(await inside(page, '.runfig svg'), `${at}: the whole table is in sight`);
+      assert.ok(await page.evaluate(() => { const e = document.querySelector('#agentlog'); return e.scrollWidth <= e.clientWidth; }), `${at}: nothing runs off the side`);
+      await page.click('#agenttalk [data-do=fix]'); assert.ok(!await page.isVisible('#agent')); await page.waitForFunction(() => window.__pool.photo()?.balls?.length === 5);
+      assert.equal(await table(page), before, `${at}: the match is as it was`); assert.deepEqual(errors, [], at);
     }));
+  } finally { await browser.close(); await srv.close(); }
+});
+
+test('coach: the level on the start screen leads to its setting, and is the one the coach is told', async () => {
+  const srv = await serve(), browser = await chromium.launch();
+  try {
+    const { page } = await open(browser, srv.url, { width: 1300, height: 850 }); await page.click('#coachbtn'); assert.equal(await page.innerText('#agentlevel'), 'A player');
+    await page.click('#agentlevel'); assert.equal(await page.evaluate(() => document.activeElement.id), 'level'); await page.selectOption('#level', 'club'); await page.click('#closesettings');
+    await page.click('#coachbtn'); assert.equal(await page.innerText('#agentlevel'), 'Club player');
   } finally { await browser.close(); await srv.close(); }
 });

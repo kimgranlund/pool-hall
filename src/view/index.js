@@ -393,7 +393,7 @@ export function createView(els) {
     /** Whether this screen fits the full-bleed layout and may use it; the match also needs player mode. */
     canBleed,
     /** The phone's photo page, in place of both. */
-    agent: createAgentView(),
+    agent: createAgentView(() => SETS[opts.set]),
     photoPage: createPhotoPageView(() => opts),
     /** The steps from a photo to those plays: while it is read, while they are compared, and under the answer. */
     steps: createStepsView(['#photosteps', '#playssteps', '#playshow ol', '#pagehow ol'].map(s => /** @type {HTMLElement} */ (document.querySelector(s)))),
