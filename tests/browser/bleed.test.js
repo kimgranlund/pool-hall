@@ -461,6 +461,15 @@ test('full bleed: hidden controls take no presses and no focus, leaving Push out
     assert.equal(hit, 'table', 'the hidden toolbar is not hit');
     await page.locator('#undo').focus();
     assert.notEqual(await page.evaluate(() => document.activeElement?.id), 'undo', 'a hidden button takes no focus');
+    // nor while they fade out: read in the same turn as the hide, before any frame, so no fade can have ended
+    await page.keyboard.press('h'); await page.waitForTimeout(250);
+    const fading = await page.evaluate(() => {
+      const under = () => { const b = document.querySelector('#undo').getBoundingClientRect(); return document.elementFromPoint(b.left + b.width/2, b.top + b.height/2)?.closest('.toolbar') ? 'toolbar' : 'table'; };
+      const before = under();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', code: 'KeyH', bubbles: true }));
+      return { before, controls: document.querySelector('.game').dataset.controls, after: under(), seen: getComputedStyle(document.querySelector('.toolbar')).visibility };
+    });
+    assert.deepEqual(fading, { before: 'toolbar', controls: 'hidden', after: 'table', seen: 'visible' }, 'the toolbar takes no press while it fades out');
     // outside full bleed, H reaches the toolbar without showing a separate handle
     await page.keyboard.press('Backslash'); await page.waitForTimeout(200);
     await page.keyboard.press('h');

@@ -941,12 +941,14 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 .game[data-bleed] #tablewrap{position:absolute;inset:0}
 .game[data-bleed] :is(.left,#trays,#legend){display:none}
 /* the controls: hidden until a tap, H or the Game controls button shows them (src/input/controls.js); a fade and an 8 px
-   slide, visibility switching at the end so hidden controls take no presses and no focus */
+   slide, visibility switching at the end so hidden controls take no focus */
 /* Keep the score ID out of the right column selector. Its weight would
    hide the open spin face while the toolbar is tucked away. */
 .game[data-bleed] :is(.toolbar,#scoreline,#menubtn,#coachtop),.game[data-bleed] .right{position:fixed;z-index:3;opacity:0;visibility:hidden}
 .game[data-bleed][data-controls] :is(.toolbar,#scoreline,#menubtn,#coachtop),.game[data-bleed][data-controls] .right{transition:opacity .16s,transform .16s,visibility 0s .16s}   /* no fade before the first toggle: entering full bleed hides them at once */
 .game[data-bleed][data-controls=shown] :is(.toolbar,#scoreline,#menubtn,#coachtop),.game[data-bleed][data-controls=shown] .right{opacity:1;visibility:visible;transform:none;transition:opacity .16s,transform .16s,visibility 0s}
+/* visibility waits for the fade, so presses stop at once: a quick second tap reached Undo on its way out */
+.game[data-bleed]:not([data-controls=shown]) :is(.toolbar,#menubtn,#coachtop){pointer-events:none}
 /* Push out stays above the toolbar (and the replay row, when one shows) */
 .game[data-bleed][data-controls=shown] .info{bottom:calc(100% - var(--nose-bottom) + 72px)}
 .game[data-bleed][data-controls=shown]:has(#replay[data-active]) .info{bottom:calc(100% - var(--nose-bottom) + 72px + var(--replay-height,0px) + var(--caption-gap))}
