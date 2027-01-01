@@ -22,9 +22,9 @@ import { MAX_V, REAL, baseSpeed, noiseRows, placements } from './plan.js';
 /** @typedef {[number, number]} Spot */
 /**
  * One shot of a plan, struck exactly. from and to: where the cue ball is struck from and stops; cut: how far off straight, rad, and side: which way the ball is cut;
- * cue and way: the paths of the cue ball and of the ball it hits; rails: cushions the cue ball meets after it; rolls: how far it travels after it, m;
+ * cue and way: the paths of the cue ball and of the ball it hits; rails: cushions the cue ball meets after it; bumps: the other balls it moves; rolls: how far it travels after it, m;
  * made: tries that dropped it, of so many struck with the player's own error, none of which chose the stroke.
- * @typedef {{ stroke: PlayStroke & { ball: number, pocket: number }, kind: PotLine['kind'], from: Spot, to: Spot, cut: number, side: 'left' | 'right', cue: Spot[], way: Spot[], rails: number, rolls: number,
+ * @typedef {{ stroke: PlayStroke & { ball: number, pocket: number }, kind: PotLine['kind'], from: Spot, to: Spot, cut: number, side: 'left' | 'right', cue: Spot[], way: Spot[], rails: number, bumps: number[], rolls: number,
  *   balls: { id: number, x: number, y: number }[], made: { hits: number, of: number } }} RunShot
  */
 /** stops: the ball no pot was found for, when the plan ends before the rack does. @typedef {{ shots: RunShot[], done: boolean, stops: number | null }} RunPlan */
@@ -42,8 +42,12 @@ const FINAL = 8, TRIES = 12, LAST = 4, MORE = 24, FRESH = 40;
 const LONGEST = 16;
 /** Whose stroke each level's plan is made for. A strong player is shown a pro's pattern: one made for their own error plays safe with position and leaves longer shots. */
 const PLANS = /** @type {const} */ ({ beginner: 'strong', club: 'strong', strong: 'pro', pro: 'pro' });
-/** Of strokes that work about as often the plainest is played: a tip this far off centre (fractions of R) costs this share. */
-const plain = (/** @type {{ a: number, b: number }} */ { a, b }) => 1 - 0.08*Math.abs(a) - 0.03*Math.abs(b);
+/** Of strokes that work about as often the plainest is played: a tip this far off centre (fractions of R), or this much speed over an easy roll (m/s), costs this share. */
+const plain = (/** @type {{ a: number, b: number, V: number }} */ { a, b, V }) => 1 - 0.08*Math.abs(a) - 0.03*Math.abs(b) - 0.04*Math.max(0, V - 1.2);
+/** A stroke that moves another ball costs this share for each: players leave an open table alone, and where a bumped ball stops is the part of a stroke that repeats worst. */
+const BUMP = 0.25;
+/** The balls a stroke moves besides the cue ball and the one it pots. @param {AiState} s @param {readonly BallState[]} after @param {number} pot */
+const bumped = (s, after, pot) => s.balls.filter(b => b.on && b.id !== 0 && b.id !== pot).filter(b => { const o = after.find(x => x.id === b.id); return !o?.on || Math.hypot(o.x - b.x, o.y - b.y) > 1e-3; }).map(b => b.id);
 
 /** Pots on for the shooter, the likeliest first; banks and combinations only when no ball goes straight in. @param {AiState} s @param {Spot | null} place @param {RunWish} wish */
 function linesFor(s, place, wish) {
@@ -61,12 +65,12 @@ export async function bestStroke(s, skill, evalBatch, seed, wish = {}) {
   const sg = ERRORS[skill], run = sg[0]/REAL.aim, rng = seeded(seed);
   const places = s.match.inHand === 'none' ? [null] : placements(s, { places: PLACES });
   const all = places.flatMap(place => linesFor(s, place, wish).map(line => ({ place, line }))).sort((a, b) => b.line.p - a.line.p), lines = all.filter(l => l.line.p > all[0].line.p*WORTH).slice(0, LINES);
-  /** @type {{ t: Task, line: PotLine, q: number, r: TaskResult }[]} */ let on = [];
+  /** @type {{ t: Task, line: PotLine, q: number, r: TaskResult, clean: number }[]} */ let on = [];
   const strokes = lines.flatMap(({ place, line: l }) => SPEEDS.flatMap(k => SPINS.map(([a, b]) => ({ line: l, t: /** @type {Task} */ ({
     place, phi: l.phi, theta: 0, a, b, V: Math.min(MAX_V, baseSpeed(l.d, l.e, l.cut, l.kind === 'bank')*k), picks: { ball: l.pot, pocket: l.pocket }, refine: { id: l.obj, dir: l.dir }, noise: [], run }) }))));
   const exact = await evalBatch(s, strokes.map(x => x.t));
-  strokes.forEach(({ t, line }, i) => { const r = exact[i]; if (r.kept) on.push({ line, r, q: r.mean, t: { ...t, phi: r.phi, refine: null } }); });
-  const best = () => { on.sort((a, b) => b.q*plain(b.t) - a.q*plain(a.t)); };
+  strokes.forEach(({ t, line }, i) => { const r = exact[i]; if (r.kept) on.push({ line, r, clean: (1 - BUMP)**(r.after ? bumped(s, r.after.balls, line.pot).length : 0), q: r.mean, t: { ...t, phi: r.phi, refine: null } }); });
+  const best = () => { on.sort((a, b) => b.q*b.clean*plain(b.t) - a.q*a.clean*plain(a.t)); };
   // struck exactly they nearly all go in: a little off to either side tells the wide shots from the narrow ones
   const edge = await evalBatch(s, on.map(x => ({ ...x.t, noise: [[1.5*sg[0], sg[1], 0, 0], [-1.5*sg[0], -sg[1], 0, 0]] })));
   on.forEach((x, i) => { x.q = 0.4*x.q + 0.6*edge[i].mean; }); best(); on = on.slice(0, WINDOWS);
@@ -119,7 +123,7 @@ export async function planRunOut(s, skill, evalBatch, { seed = 1, wish = {}, ste
     const out = playOut(now, balls, input, t.picks), cue = /** @type {BallState} */ (balls.find(b => b.id === 0)), end = out.balls.find(b => b.id === 0), seen = paths(now, balls, input);
     const turn = Math.cos(line.phi)*line.dir[1] - Math.sin(line.phi)*line.dir[0];
     shots.push({ stroke: { place: t.place, ...input, ball: line.pot, pocket: line.pocket }, kind: line.kind, from: [cue.x, cue.y], to: [end?.x ?? cue.x, end?.y ?? cue.y], cut: line.cut, side: turn > 0 ? 'left' : 'right',
-      ...seen, balls: balls.filter(b => b.on).map(({ id, x, y }) => ({ id, x, y })), made: { hits: Math.round(fresh.kept*FRESH), of: FRESH } });
+      ...seen, bumps: bumped(now, out.balls, line.pot), balls: balls.filter(b => b.on).map(({ id, x, y }) => ({ id, x, y })), made: { hits: Math.round(fresh.kept*FRESH), of: FRESH } });
     step?.(shots);
     if (out.st.winner === me) return { shots, done: true, stops: null };
     if (out.st.winner != null || out.st.turn !== me) break;
