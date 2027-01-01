@@ -143,8 +143,10 @@ cancelled, twice or more, counts as red (a hung job). When the head is green it 
 
 ## The public page
 
-`.github/workflows/pages.yml` publishes the game and the write-up (`index.html`, `doc.html`, `icon.svg`, `social-preview.png`, `src/` and CSS in `styles/`) to
-GitHub Pages from `main`. Auto-merges fire no push, so it runs after each CI on main run and after CI's runs on `main`,
+`.github/workflows/pages.yml` publishes the game, the write-up and the design system (`index.html`, `doc.html`, `icon.svg`, `social-preview.png`, `tokens.json`,
+`src/`, CSS in `styles/`, and the pages in `design-system/` with the few docs, tools and tests they link to) to GitHub Pages from
+`main`. The guide is at `/design-system/` on the site (Kim, 2026-12-31); its Markdown notes stay out, except the one a page links
+to. `tests/site.test.js` runs the workflow's own assembly step and fails when a guide page needs a file the site lacks. Auto-merges fire no push, so it runs after each CI on main run and after CI's runs on `main`,
 and deploys `main`'s head only when CI has a green run on that commit, or the status above stands for one, and the page
 does not already show it. A merge reaches the page within about two hours at worst. Pages must be on, with Source set to GitHub Actions (Settings,
 Pages); a private repository can publish only on a paid GitHub plan.
