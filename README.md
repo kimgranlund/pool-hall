@@ -4,7 +4,8 @@ A pool table drawn with DOM and CSS, with one WebGL canvas for its shadows, on a
 
 **Play it:** https://kimgranlund.github.io/pool-hall/ (a mouse and keyboard or a phone; the first visit starts with
 short lessons). **How it works:** https://kimgranlund.github.io/pool-hall/doc.html, the write-up on the physics, the
-rules, the computer opponent and how sure we are of each claim. The page is published from `main` after CI passes
+rules, the computer opponent and how sure we are of each claim. **Design system:**
+https://kimgranlund.github.io/pool-hall/design-system/. The site is published from `main` after CI passes
 (`docs/merging.md`, The public page).
 
 The write-up is `doc.html` (a page of its own; under the table, `index.html` has a short page for players); the rest of this file says how to work on the code.
@@ -33,7 +34,7 @@ tests/               node --test suites; tests/browser/ needs Chromium (Playwrig
 tools/               the checks npm run verify runs, the merge gate, and the benches and profilers
 docs/                guides AGENTS.md routes to (adding a game, merging, the brand, the Thumb geometry, the phone layout)
 styles/              game.css for game layout and the write-up, shared.css for game and guide components
-design-system/       local brand and product reference, live table example and token inventory
+design-system/       published brand and product reference, live table example and token inventory
 .github/             CI, the PR gate, CI-on-main, Pages and stale workflows, the PR template, the ruleset for main
 .claude/             rules (css-motion.md, physics.md), skills (verify, profile-break) and the reviewer agent; CLAUDE.md loads AGENTS.md
 ```

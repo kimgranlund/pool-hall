@@ -77,6 +77,7 @@ The repo's own checks
 - `css-motion.test.js`: the checkable rules of `.claude/rules/css-motion.md`, each with a planted fault.
 - `tokens.test.js`: `tokens.json` against the `:root` rule and the chrome CSS.
 - `social-preview.test.js`: the link preview image the page names exists, is the declared size, and is published by the Pages workflow.
+- `site.test.js`: the Pages workflow's assembly step, run here, holds every file the design system pages name, with planted faults. Needs bash and tar.
 - `page.test.js`: old section links go on to `doc.html`, ids are unique, and the real-table numbers under How we know are the write-up's.
 - `charts.test.js`: plants a stale chart, an unknown chart and a broken series and checks `tools/charts.js` reports each; checks the measured ranges the charts draw against their sources, and that the figure check covers both pages.
 - `check-context.test.js`: plants route, index, README and retired-label drift and checks `tools/check-context.js` reports each.

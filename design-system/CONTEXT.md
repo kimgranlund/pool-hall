@@ -19,7 +19,7 @@ Read [brand](../docs/brand.md), [Thumb](../docs/geometry.md) and the [phone plan
 - Load the identity from the shared base layer. Serialising CSSOM rules to text can drop the wordmark’s font shorthand in Chromium. Compare the computed font with the welcome screen.
 - The table frame loads the real game DOM, stylesheet and entry point. Read the shared imports with `gameCss` before simulating pointer media and focus states. Shadow roots use `gameStyles` so they also get the shared box sizing. Its local storage is an in-memory map installed before game code runs. Opening a normal same-origin game frame would otherwise read and write the player's experience, lessons and preferences. A reload resets this example. Audio starts off.
 - Measure a rendered state where possible. On an upright touch phone the Spin button opens a face beside the cue ball. The normal pressed flag alone cannot tell whether that face is open. Read the visible control and the full-bleed state.
-- The write-up is a page of its own, `doc.html`, linked from the page below the game. The Pages workflow currently omits this directory and the token manifest. Publishing needs a separate decision and a deployment check.
+- The write-up is a page of its own, `doc.html`, linked from the page below the game. The Pages workflow publishes this guide at `/design-system/` beside the game. A page that loads or links to a file outside `design-system/`, `src/` and the CSS needs that file in the workflow’s assembly step, which `tests/site.test.js` checks. Keep paths relative, since the site sits under `/pool-hall/`.
 
 ## Live examples
 

@@ -1,6 +1,9 @@
-# Publishes the game and the write-up to GitHub Pages from main (docs/merging.md, "The public page").
-# The site is the page itself and nothing else: index.html, doc.html (the page fetches it for the write-up), icon.svg,
-# social-preview.png (the og:image in index.html), CSS under styles/ and modules under src/.
+# Publishes the game, the write-up and the design system to GitHub Pages from main (docs/merging.md, "The public page").
+# The site is those pages and what they load or link to, nothing else: index.html, doc.html (the page fetches it for the
+# write-up), icon.svg, social-preview.png (the og:image in index.html), CSS under styles/, modules under src/, and the
+# guide under design-system/ with tokens.json (it reads the tokens) and the few docs, tools and tests it links to.
+# The guide's Node-only checks (check.js and the like) go along with its other scripts; no page loads them.
+# tests/site.test.js runs the assembly step below and fails when a guide page needs a file the step leaves out.
 #
 # When it runs. A merge made by auto-merge fires no workflows, so a push trigger would miss almost every merge
 # (main-ci.yml says why). This workflow runs instead after each CI on main run (main-ci.yml: after green pull request
@@ -90,13 +93,20 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
-      - run: |
+      - name: Assemble the site
+        run: |
+          set -o pipefail
           mkdir _site
-          cp -R index.html doc.html icon.svg social-preview.png src _site/
-          find styles -name '*.css' -exec cp --parents {} _site/ \;
+          cp -R index.html doc.html icon.svg social-preview.png tokens.json src _site/
+          # tar keeps the folders, and unlike cp --parents it also works on a Mac, where the test runs this step too
+          find styles -name '*.css' | tar -cf - -T - | tar -xf - -C _site
+          find design-system \( -name '*.html' -o -name '*.css' -o -name '*.js' \) | tar -cf - -T - | tar -xf - -C _site
+          tar -cf - design-system/interaction-audit.md docs/brand.md docs/geometry.md tools/social-preview.js \
+            tests/css-architecture.test.js tests/browser/cue-rack.test.js | tar -xf - -C _site
           test -f _site/styles/shared.css
           test -f _site/styles/game.css
           test -f _site/src/main.js
+          test -f _site/design-system/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
