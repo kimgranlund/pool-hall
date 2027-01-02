@@ -2,10 +2,10 @@
 
 A pool table drawn with DOM and CSS, with one WebGL canvas for its shadows, on a physics engine and a rules engine for six games, plus practice drills and a table of the day that is the same for everyone.
 
-**Play it:** https://kimgranlund.github.io/pool-hall/ (a mouse and keyboard or a phone; the first visit starts with
-short lessons). **How it works:** https://kimgranlund.github.io/pool-hall/doc.html, the write-up on the physics, the
+**Play it:** https://pool-hall.xyz/ (a mouse and keyboard or a phone; the first visit starts with
+short lessons). **How it works:** https://pool-hall.xyz/doc.html, the write-up on the physics, the
 rules, the computer opponent and how sure we are of each claim. **Design system:**
-https://kimgranlund.github.io/pool-hall/design-system/. The site is published from `main` after CI passes
+https://pool-hall.xyz/design-system/. The site is published from `main` after CI passes
 (`docs/merging.md`, The public page).
 
 The write-up is `doc.html` (a page of its own; under the table, `index.html` has a short page for players); the rest of this file says how to work on the code.

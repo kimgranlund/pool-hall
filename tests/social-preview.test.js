@@ -7,7 +7,7 @@ import { readFileSync, statSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const read = (/** @type {string} */ p) => readFileSync(new URL(p, root), 'utf8');
-const SITE = 'https://kimgranlund.github.io/pool-hall/';
+const SITE = 'https://pool-hall.xyz/';
 
 test('og:image and twitter:image name one image on the site, sized as declared, and Pages publishes it', () => {
   const html = read('index.html');
