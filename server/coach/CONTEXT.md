@@ -27,7 +27,7 @@ A call is refused when this would pass a limit, so `VISITOR_DOLLARS_A_DAY` under
 
 Measured live on 2027-01-02, one of each: a short coach question cost $0.002 and took 2 s; a photo took two calls, $0.05 and 13 s, and every ball was named right (a picture of the game's own table with grain added, not a phone photo).
 
-**A photo is over Cloudflare's free plan.** Its two requests took 39 and 38 ms of CPU where the plan allows 10. Both went through, but Cloudflare may stop such a request, and the photo then fails for the player. The paid plan ($5 a month) allows far more. In the code, most of it is likely the check of each picture's characters in `ask.js`: 1.7 of about 2.5 ms on a Mac.
+**A photo is over Cloudflare's free plan.** Its two requests took 39 and 38 ms of CPU where the plan allows 10. Both went through, but Cloudflare may stop such a request, and the photo then fails for the player. The paid plan ($5 a month) allows far more. A faster check of the picture's characters would not fix it: a picture refused before any call took 7 ms to receive and read, and the check added 1 to 6 (live, two of each). The rest is spent sending it on and passing the answer back.
 
 ## Setting it up
 
