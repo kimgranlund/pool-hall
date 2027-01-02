@@ -69,7 +69,9 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
   its patch, and the cushions' shade is kept as a texture. Keep it that way: full-table passes were what cost time.
 - A ball set may set more than colours ([`BallSet`](scene.js)): `ends` past a stripe's band, a `ring` round the numbers,
   the cue ball's `spot`. Ask `endsOf(set)` for a stripe's ends, never `set.ivory`: Aramith Tournament Black's are black
-  (Kim picked the set, 2 Jan 2027). Its shades are read off the maker's photo by eye, not measured. A flat picture gets a
+  (Kim picked the set, 2 Jan 2027). Its shades are read off the maker's photo by eye, not measured. Brunswick
+  Centennial's `dart` also moves a stripe's numbers to its ends, so their tiles and blur rings sit on the stripe's axis
+  (body y) and a flat picture shows that ball from the end. A flat picture gets a
   hairline rim there, since black ends vanish on a dark panel. Reading photos of a real Black set is still to come:
   the coach is told that stripes have white ends.
 - Ball shadows stay off the cushions beside a ball at rest because the cushion top is higher than the ball's middle.
