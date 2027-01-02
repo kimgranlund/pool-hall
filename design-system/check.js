@@ -1,5 +1,6 @@
 // Run separately from the game suite. Each viewport gets a fresh browser context.
 import assert from 'node:assert/strict';
+import { cpus } from 'node:os';
 import { readFile } from 'node:fs/promises';
 import { components, componentIndex } from './component-library.js';
 import { soundCheck } from './sound-check.js';
@@ -1321,8 +1322,24 @@ async function iconCheck(page, states) {
   await page.uncheck('#icon-light');
 }
 
+// The type page starts 36 pairs of games in turn, so a slow machine needs longer while a broken page stops.
+// Wait as long as the count of measured roles keeps moving. One pair gives up after 15 s, so 30 s is a stall.
+async function typeReady(page) {
+  const start = Date.now();
+  const outcome = await page.waitForFunction(() => {
+    if (document.querySelector('#typeproof[data-ready]')) return 'ready';
+    const text = document.getElementById('type-status').textContent, now = performance.now();
+    const seen = window.typeProgress;
+    if (seen?.text !== text) window.typeProgress = { text, at: now };
+    else if (now - seen.at > 30000) return 'No progress for 30 s: ' + text;
+  }, null, { timeout: 240000, polling: 250 }).then(result => result.jsonValue());
+  assert.equal(outcome, 'ready');
+  console.log('Type page ready in ' + ((Date.now() - start) / 1000).toFixed(1) + ' s (' + cpus().length + ' × ' + cpus()[0].model + ')');
+}
+
 async function typographyCheck(page) {
-  await page.waitForSelector('#typeproof[data-ready]', { timeout: 60000 });
+  await typeReady(page);
+  await page.waitForSelector('#typeproof[data-ready]');
   assert.equal(await page.locator('iframe.type-source').count(), 0);
   assert.equal(await page.locator('#type-faces .face-study').count(), 3);
   assert.equal(await page.locator('#type-faces .face-chart').count(), 3);
