@@ -14,9 +14,9 @@ custom_domain = true
 # Origins with no path, split by commas.
 ALLOWED_ORIGINS = "https://pool-hall.xyz"
 # The most it may spend, in dollars such as "3" or "0.50", by UTC day and month. Kim sets these. While one is empty every question is refused.
-VISITOR_DOLLARS_A_DAY = ""
-DOLLARS_A_DAY = ""
-DOLLARS_A_MONTH = ""
+VISITOR_DOLLARS_A_DAY = "5"
+DOLLARS_A_DAY = "20"
+DOLLARS_A_MONTH = "100"
 
 [[durable_objects.bindings]]
 name = "USAGE"

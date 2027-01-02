@@ -1,6 +1,6 @@
 # server/coach: why it is so, and how to run it
 
-**Status (2027-01-02): built and tested against a stand-in, never deployed.** No limit is set, so it would refuse every question, and the page's `coach-server` line in `index.html` is empty, so the public page shows no coach.
+**Status (2027-01-02): built and tested against a stand-in, never deployed.** The limits are set. The page's `coach-server` line in `index.html` is empty, so the public page shows no coach.
 
 ## Decisions
 
@@ -29,7 +29,7 @@ A call is refused when this would pass a limit, so `VISITOR_DOLLARS_A_DAY` under
 
 1. A GitHub environment `cloudflare`, its deployment branch `main` alone and Kim as its required reviewer, with `CLOUDFLARE_ACCOUNT_ID`.
 2. Kim: an Anthropic key in a workspace of its own **with a monthly spend limit**, and a Cloudflare account token from the template "Edit Cloudflare Workers", for this account and the zone `pool-hall.xyz`. Each goes in with `gh secret set NAME --env cloudflare`, as `ANTHROPIC_API_KEY` and `CLOUDFLARE_API_TOKEN`.
-3. Kim picks the three limits in `wrangler.toml`.
+3. Kim picks the three limits in `wrangler.toml` (2027-01-02: $5 a visitor a day, $20 a day, $100 a month, so five full days use up a month).
 4. Run the workflow `Coach server` from `main`. Cloudflare makes `coach.pool-hall.xyz` and its certificate.
 5. Check: a GET with the page's origin says `"ready":true`, another origin gets 403, a made-up field gets 400, and one real question is answered. Look at the Worker's CPU time with a photo: the free plan allows 10 ms a request, and a photo is the heaviest.
 6. Put the address in the `coach-server` line of `index.html`.
