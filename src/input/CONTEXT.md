@@ -168,7 +168,7 @@
   what is open over the table before it closes the page. Trying a shot puts the page aside, not away, so Other plays comes back to the same plans.
 - A photo is sent from a dialog over the game (`photosend.js`, 2026-12-30). The page asks Claude through claude.ai's own `sample`, on
   the viewer's account and with no key, or on the public page through the coach's server (`server/coach/`), so the button is hidden wherever `claudeOn` gives null. Nothing is
-  asked before the player presses a button, and a failure is never retried by itself: each try uses the player's own allowance.
+  asked before the player presses a button, and a failure is never retried by itself: each try uses the player's own allowance (on the public page, the coach server's limits).
 - A photo whose table is not plainly 9 ft asks its size, 7, 8 or 9 ft, and solves the same marks again on that bed without asking Claude again.
   It never refuses a size (Kim, 2026-12-31: go on rather than refuse; and 7 and 8 ft tables).
 - `photopicture.js` cuts every picture under claude.ai's own size limit (about 1.2 MP), so the platform never rescales one and

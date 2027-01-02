@@ -5,7 +5,7 @@
 // counted before the call, and a limit, a key or a store that is missing or wrong refuses the request.
 
 import { bodyFor, faultIn } from './ask.js';
-import { ADDED_TOKENS, KINDS, MOST, PICTURE_TOKENS, PRICES } from './config.js';
+import { ADDED_TOKENS, KINDS, MALFORMED, MOST, PICTURE_TOKENS, PRICES } from './config.js';
 export { Usage } from './usage.js';
 
 export const UPSTREAM = 'https://api.anthropic.com/v1/messages';
@@ -100,9 +100,11 @@ export const worker = ({ fetch: up = (...a) => fetch(...a), now = Date.now } = {
     try {
       const res = await up(UPSTREAM, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json', 'x-api-key': set.key, 'anthropic-version': '2023-06-01' }, body });
       if (res.ok && res.body) return new Response(res.body.pipeThrough(metered(used => settle(costOf(model, used)))), { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', vary: 'origin', ...cors } });
-      console.error(`upstream ${res.status}`); await settle(0);
+      console.error(`upstream ${res.status}`);
       // the workspace's own monthly limit, the last one behind these
-      if ((res.status === 400 || res.status === 429) && /reached your specified .*usage limits|enforced_spend_limit_reached/.test(await res.text())) return no(429, 'limit_month', 'the coach has reached a limit');
+      const spent = (res.status === 400 || res.status === 429) && /reached your specified .*usage limits|enforced_spend_limit_reached/.test(await res.text());
+      await settle(res.status === 400 && !spent ? MALFORMED : 0);
+      if (spent) return no(429, 'limit_month', 'the coach has reached a limit');
       return res.status === 429 || res.status === 529 ? no(429, 'busy', 'Claude is busy') : no(502, 'upstream', 'Claude could not answer');
     } catch { console.error('upstream unreachable'); return no(502, 'upstream', 'Claude could not be reached'); }
   },

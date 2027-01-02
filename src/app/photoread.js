@@ -81,7 +81,7 @@ export async function readPhoto(photo, ask, step = () => {}) {
 /** claude.ai's `sample`: Claude on the viewer's own account, who is asked before the first use.
  * @typedef {((prompt: string, opts: { images: Blob[], modelTier: 'complex', cache: false, fast: false, signal: AbortSignal, look?: Look }) => Promise<Reply>) & { server?: boolean, limits(): Promise<{ images?: unknown } | null> }} Sample */
 
-/** How to ask Claude from this page, or null where a page cannot send it a picture. No key is involved.
+/** How to ask Claude from this page, or null where a page cannot send it a picture. The page holds no key: claude.ai asks on the player's account, the public page through the coach's server.
  * @param {{ use?: (name: string) => Promise<Sample | null> } | undefined} host  window.claude @returns {Promise<((signal: AbortSignal) => Ask<Blob>) | null>} */
 export async function claudeOn(host) {
   try {

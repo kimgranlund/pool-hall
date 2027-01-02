@@ -7,4 +7,6 @@ The why, the costs and the steps to set it up are in `CONTEXT.md` beside this fi
 - `usage.js`: what has been spent by day, month and visitor, in one Durable Object.
 - `config.js`: the models, lengths, sizes and prices.
 - `entry.js`: what Cloudflare loads: the Worker and its Durable Object, nothing else.
+- `package.json`: Wrangler alone, for the deploy.
+- `package-lock.json`: every package Wrangler brings, locked.
 - `wrangler.toml`: the name, the address, the allowed page and the three limits.

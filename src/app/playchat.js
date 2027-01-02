@@ -137,7 +137,7 @@ export function createPlayChat({ ask, known, simulate, changed = () => {} }) {
 /** @typedef {ReturnType<typeof createPlayChat>} PlayChat */
 
 /** claude.ai's `sample` for text. It takes turns that start and end with the user's, and reads two in a row by the same side as one (its runtime contract 0.2.114, read 2026-12-30). @typedef {((turns: Turn[], opts: { modelTier: 'complex', cache: false, signal: AbortSignal, known?: string }) => Promise<{ text: string }>) & { server?: boolean }} SampleText */
-/** How to talk with Claude from this page, or null where it cannot. No key is involved. @param {{ use?: (name: string) => Promise<any> } | undefined} host  window.claude @returns {Promise<AskText | null>} */
+/** How to talk with Claude from this page, or null where it cannot. The page holds no key. @param {{ use?: (name: string) => Promise<any> } | undefined} host  window.claude @returns {Promise<AskText | null>} */
 export async function claudeTalk(host) {
   try {
     /** @type {SampleText | null | undefined} */ const sample = await host?.use?.('sample');

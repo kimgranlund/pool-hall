@@ -24,7 +24,9 @@ The gate labels a pull request `needs Kim` and leaves auto-merge off when it tou
   `tests/pr-gate.test.js`);
 - dependencies and the type-check and lint settings (`package.json`, `package-lock.json`, `tsconfig.json`, `.oxlintrc.json`);
 - anything that moves where saved shot links' balls stop, and the tests that guard it (`tests/fixtures/`,
-  `tests/golden.test.js`, `tests/shotcode.test.js`, `tests/helpers.js`, `src/app/shotcode.js`).
+  `tests/golden.test.js`, `tests/shotcode.test.js`, `tests/helpers.js`, `src/app/shotcode.js`);
+- the coach's server and the test its deploy runs (`server/`, `tests/coachserver.test.js`): its limits are what strangers
+  can spend, and its deploy holds the keys.
 
 Anyone can add `needs Kim` by hand to hold a pull request. By convention only Kim removes it: the pull requests come
 from Kim's account, so GitHub cannot tell a thread from Kim, and the gate is a convention the threads keep, not a

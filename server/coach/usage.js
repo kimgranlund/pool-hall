@@ -23,7 +23,7 @@ export async function settle(storage, { by, ...who }) {
   if (Object.keys(next).length) await storage.put(next);
 }
 
-/** Forgets the days and months that are over. True while any visitor is still held. @param {Storage} storage @param {string} today */
+/** Forgets the days and months that are over. True while anything is still held, this month's count included. @param {Storage} storage @param {string} today */
 export async function tidy(storage, today) {
   const keys = [...(await storage.list()).keys()], old = keys.filter(k => k.startsWith('m:') ? k.slice(2) < today.slice(0, 7) : k.split(':')[1] < today);
   for (let i = 0; i < old.length; i += 128) await storage.delete(old.slice(i, i + 128));

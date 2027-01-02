@@ -28,11 +28,12 @@ import { pathToFileURL } from 'node:url';
  */
 
 // In the path lists, a pattern ending in `/` matches everything under that folder; any other matches one path.
-/** Paths only Kim merges: the gate and CI themselves, the agents' rules, dependencies, and what moves saved shots. */
+/** Paths only Kim merges: the gate and CI themselves, the agents' rules, dependencies, what moves saved shots, and the
+ * coach's server with the test its deploy runs: its limits are what a stranger can spend, and its deploy holds the keys. */
 export const KIM_PATHS = [
   '.github/', '.claude/', 'AGENTS.md', 'CLAUDE.md', 'package.json', 'package-lock.json', 'tools/pr-gate.js',
   'tests/fixtures/', 'tests/golden.test.js', 'tests/shotcode.test.js', 'tests/helpers.js', 'tests/pr-gate.test.js',
-  'src/app/shotcode.js', 'tsconfig.json', '.oxlintrc.json',
+  'src/app/shotcode.js', 'tsconfig.json', '.oxlintrc.json', 'server/', 'tests/coachserver.test.js',
 ];
 /** Paths that make a pull request deep: the engine, the referee, the shared types, and the checks CI runs. */
 export const DEEP_PATHS = [

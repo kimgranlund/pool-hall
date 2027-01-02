@@ -23,3 +23,6 @@ export const MOST = { body: 6*1024*1024, words: 64*1024, picture: 2*1024*1024 };
 export const PICTURE_TOKENS = 4784;
 /** Tokens the API adds by itself, for tools among others: above what it says it adds. */
 export const ADDED_TOKENS = 1000;
+/** What a call costs its visitor when Anthropic says it was malformed, in millionths of a dollar. Anthropic bills nothing for one, but it uses up the key's calls a minute: free, a script could
+ * keep every other visitor out for ever. The page itself makes none. */
+export const MALFORMED = 20000;
