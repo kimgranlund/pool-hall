@@ -1,7 +1,7 @@
 // The middle of the ring round a tap: it answers whatever the ring is used for. Pull to shoot at rest, the speed on a gauge while a
 // stroke loads or the speed sign is on, and after an aim arrow how far the aim has turned and how much of the ball it hits.
 
-import { SETS, colorOf } from './scene.js';
+import { SETS, colorOf, endsOf } from './scene.js';
 
 /** How much of the gauge's circle its arc covers, degrees. */
 const SWEEP = 270;
@@ -46,7 +46,7 @@ export function renderRingMiddle(btn, s, set) {
     put(note, h ? `${Math.round(h.share*100)}% of the ${h.id}` : 'No ball on this line');
     q('.ballhit').hidden = !h;
     if (!h) return;
-    const look = `translate:${(h.off*100).toFixed(1)}%;--dot:${colorOf(SETS[set], h.id)};--iv:${SETS[set].ivory}`;
+    const look = `translate:${(h.off*100).toFixed(1)}%;--dot:${colorOf(SETS[set], h.id)};--iv:${endsOf(SETS[set])}`;
     if (looked !== look) { looked = look; ball.style.cssText = look; }
     ball.toggleAttribute('data-stripe', h.id > 8);
     return;

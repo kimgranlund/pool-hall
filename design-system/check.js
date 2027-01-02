@@ -1473,7 +1473,7 @@ async function colourCheck(page) {
   for (const group of ['Cloth', 'Rails', 'Ball sets','Charts']) {
     await page.selectOption('#colour-group',group);
     assert.ok(await tiles.count() > 0);
-    if (group === 'Ball sets') assert.equal(await tiles.count(), 18);
+    if (group === 'Ball sets') assert.equal(await tiles.count(), 29);   // nine a set, and the Black set's stripe ends and cue ball dots
   }
   await page.click('#colour-clear');
   await page.fill('#colour-search','#f6b40e');

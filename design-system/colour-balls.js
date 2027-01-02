@@ -3,7 +3,7 @@ import { B, Mapping, SETS, colorOf, lamps } from '../src/view/scene.js';
 import { buildStatic } from '../src/view/table.js';
 import { makeBallView, renderBall } from '../src/view/balls.js';
 
-// Both sets occupy the same crop of the real table. Keep each number in the
+// Every set occupies the same crop of the real table. Keep each number in the
 // same position under the same light so only the ball finish changes.
 function draw(root, set, width, height, button) {
   const lights = lamps(P), table = buildTable(P);
@@ -13,7 +13,7 @@ function draw(root, set, width, height, button) {
   const map = new Mapping(P, radius / P.R);
   const left = width / 2 - map.X(P.L / 2), top = height / 2 - map.Y(P.W / 2);
   const scene = document.createElement('div');
-  scene.className = set === SETS.aramith ? 'table' : 'table nospots';
+  scene.className = set === SETS.traditional ? 'table nospots' : 'table';
   scene.dataset.plain = '';   // sixteen still balls don't need the light pass: they keep the plain shadows
   scene.style.cssText = `width:${(P.L + 2 * B) * map.k}px;height:${(P.W + 2 * B) * map.k}px;
     left:${left}px;top:${top}px;--r:${radius}px;--b:${B * map.k}px`;

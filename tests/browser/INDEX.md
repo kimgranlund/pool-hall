@@ -8,6 +8,7 @@ this folder too. `node tools/check-context.js` fails when this list and the fold
 - `serve.js`: the static server the suites and the profilers load the page from.
 - `ui.js`: shared steps: open settings, pick a game, stroke with a Ctrl-drag, wait for touch cancellation.
 - `table-cut.test.js`: probe the slate edge, pocket liner and both cushion surfaces at every mouth size.
+- `ballsets.test.js`: a ball set that draws more than colours: stripe ends, ringed numbers, cue ball dots, the score line's dots, after a reload.
 - `record.test.js`: Player 1's record page: empty, after a won rack and a reload, narrowed by opponent, on a 320 px phone.
 - `agent.test.js`: the coach’s chat: opened in the middle of a match from each way in with the match left alone, the pro’s plays under an answer, stopping, and a picture of a real table sent, asked about and handed to the photo reader.
 - `photosend.test.js`: sending a photo: read, placed and opened for checking with the match waiting, a smaller table, the twelve steps in the dialog, going on when part of the table is not shown, each failure, cancelling, the button only where the page can ask Claude, and the photo beside the table with its rings.

@@ -149,6 +149,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .ori{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 .t{position:absolute;backface-visibility:hidden}
 .num{border-radius:50%;background:#fbf8f0;color:#141414;display:grid;place-items:center;font:800 10px/1 Archivo,Inter,sans-serif;letter-spacing:-.04em}
+.num.ringed{background:radial-gradient(closest-side,#fbf8f0 76%,transparent 79% 89%,#fbf8f0 92%),conic-gradient(from 74deg,#fbf8f0 32deg,#141414 0 180deg,#fbf8f0 0 212deg,#141414 0)}   /* a black ring, open at either side of the number */
 .spot{border-radius:50%;background:#c4161c}
 .caps{position:absolute;inset:0}
 .caps .c{position:absolute;left:50%;top:50%}
@@ -588,7 +589,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #layoutsize,#layoutconfirm{grid-column:1/-1}
 .layoutpanel .ui-button{padding-inline:var(--bar-pad)}
 #layoutnumbers .ui-button{display:flex;align-items:center;justify-content:center;gap:var(--radius-xs)}
-#layoutnumbers .disc{flex:none;width:14px;height:14px;border-radius:50%}
+#layoutnumbers .disc{flex:none;width:14px;height:14px;border-radius:50%;outline:1px solid var(--fine-line)}
 #layoutnumbers [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
 .layoutmark{position:absolute;left:0;top:0;z-index:2;--ring:calc(var(--r)*2 + 10px);width:var(--ring);height:var(--ring);min-height:0;margin:calc(var(--ring)/-2) 0 0 calc(var(--ring)/-2);padding:0;border:0;border-radius:50%;background:none;pointer-events:none}
 .layoutmark:not([data-doubt=""]){border:2px dashed var(--danger-soft)}
@@ -721,6 +722,7 @@ html:has(#settings[open],#layoutcheck[open],#plays[open],#photopage[open]){overf
 #pagefoot[data-kind=bar] .pagethree{gap:var(--bar-pad)}
 #pagefoot[data-kind=bar] .pagethree .ui-button{border-radius:calc(var(--radius-l) - var(--bar-pad))}
 .ballpic{display:block;flex:none}
+.ballpic .rim{fill:none;stroke:var(--fine-line)}
 .ballpic text{font:700 var(--text-xs) var(--font-ui);fill:var(--bg)}
 #photopage .ui-button .ballpic{max-width:none;max-height:none}
 :is(.pagepicks,.pageballs) .ui-button{border-color:var(--edge)}

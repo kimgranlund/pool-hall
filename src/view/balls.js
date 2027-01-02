@@ -2,7 +2,7 @@
 // their exact projection, motion-blur rings and shading. light.js draws the shadows; a view draws a plain one only where
 // there is no light pass. Each view keeps its own dirty tracking: it redraws only when the ball's state differs from what it last drew.
 
-import { AMB, EYE, colorOf, el, keyLight, lampValue } from './scene.js';
+import { AMB, EYE, colorOf, el, endsOf, keyLight, lampValue } from './scene.js';
 
 /** @typedef {import('./scene.js').Mapping} Mapping */
 /** @typedef {import('./scene.js').Lamp} Lamp */
@@ -45,32 +45,34 @@ export function makeBallView(id, M, SET, casts) {
   const ball = el('ball'); ball.dataset.id = String(id);
   const glb = el('glb', ball), ori = el('ori', glb);
   const stripe = id > 8, solidish = id > 0;
-  // Stripe = coloured globe + two ivory polar caps drawn as their exact orthographic projection
+  // Stripe = coloured globe + two polar caps (ivory, or the set's own `ends`) drawn as their exact orthographic projection
   // (an ellipse plus a disc segment each, see renderStripe). Numbers and dots stay true 3D tiles.
   glb.style.background = id === 0 ? SET.ivory : colorOf(SET, id);
   /** @type {HTMLElement[] | null} */ let caps = null;
   /** @type {{ u: readonly number[], e: HTMLElement }[]} */ const tiles = [];
   if (stripe) {
     const cl = el('caps', glb);
-    caps = ['hB', 'eB', 'eA', 'hA'].map(n => { const e = el('c ' + n, cl); e.style.background = n === 'eB' ? colorOf(SET, id) : SET.ivory; return e; });
+    caps = ['hB', 'eB', 'eA', 'hA'].map(n => { const e = el('c ' + n, cl); e.style.background = n === 'eB' ? colorOf(SET, id) : endsOf(SET); return e; });
     glb.appendChild(ori);
   }
   if (solidish) for (const s of [1, -1]) {
-    const t = tile(ori, 'num', r*1.02, r*1.02, [0, 0, s], [s, 0, 0], r*1.006); tiles.push({ u: [0, 0, s], e: t });
-    t.textContent = String(id); t.style.fontSize = (r*0.6) + 'px';
+    const t = tile(ori, SET.ring ? 'num ringed' : 'num', r*1.02, r*1.02, [0, 0, s], [s, 0, 0], r*1.006); tiles.push({ u: [0, 0, s], e: t });
+    t.textContent = String(id); t.style.fontSize = r*(SET.ring ? 0.54 : 0.6) + 'px';
     if (id === 6 || id === 9) t.classList.add('und');   // WPA spec 16: 6 and 9 are underscored
   }
   if (id === 0) {
     const dots = el('dots', ori);
     for (const u of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]) {
       const e1 = Math.abs(u[0]) > 0.5 ? [0, 0, -u[0]] : [1, 0, 0];
-      tiles.push({ u, e: tile(dots, 'spot', r*0.26, r*0.26, u, e1, r*1.003) });
+      const e = tile(dots, 'spot', r*0.26, r*0.26, u, e1, r*1.003);
+      if (SET.spot) e.style.background = SET.spot;
+      tiles.push({ u, e });
     }
   }
   // motion-blur rings: when a ball turns too far per frame, each marking is drawn as the trail it sweeps
   const marks = id === 0 ? [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]] : [[0,0,1],[0,0,-1]];
   const bl = el('blur', glb);
-  const rings = marks.map(d => { const e = el('ring', bl); e.style.borderColor = id === 0 ? 'rgba(196,22,28,.55)' : 'rgba(250,247,238,.6)'; e.style.borderWidth = (id === 0 ? 0.22 : 0.5)*r + 'px'; return { d, e }; });
+  const rings = marks.map(d => { const e = el('ring', bl); e.style.borderColor = id === 0 ? SET.spot ? SET.spot + '8c' : 'rgba(196,22,28,.55)' : 'rgba(250,247,238,.6)'; e.style.borderWidth = (id === 0 ? 0.22 : 0.5)*r + 'px'; return { d, e }; });
   const shd = el('shd', ball), spc = el('spc', ball);
   const cast = casts && el('bshadow', casts);
   return { id, ball, ori, shd, spc, cast, caps, tiles, rings, bl, sunk: false, blurOn: false, drawn: '', shade: '', hi: '', capR: 0 };
