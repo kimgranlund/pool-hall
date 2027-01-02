@@ -14,7 +14,8 @@ export function ballPicture(id, set, px) {
   for (const [k, v] of Object.entries({ viewBox: '0 0 32 32', width: px, height: px, 'aria-hidden': 'true' })) svg.setAttribute(k, String(v));
   svg.classList.add('ballpic');
   add('circle', { cx: 16, cy: 16, r: 15, fill: id > 8 ? endsOf(set) : id ? colorOf(set, id) : set.ivory });
-  if (id > 8) { add('circle', { cx: 16, cy: 16, r: 15 }, add('clipPath', { id: clip })); add('rect', { x: 0, y: 8, width: 32, height: 16, fill: colorOf(set, id), 'clip-path': `url(#${clip})` }); }
+  if (id > 8 && set.dart) { add('circle', { cx: 16, cy: 16, r: 15, fill: colorOf(set, id) }); add('circle', { cx: 16, cy: 16, r: 12, fill: set.ivory }); }   // seen from the end, where its number is
+  else if (id > 8) { add('circle', { cx: 16, cy: 16, r: 15 }, add('clipPath', { id: clip })); add('rect', { x: 0, y: 8, width: 32, height: 16, fill: colorOf(set, id), 'clip-path': `url(#${clip})` }); }
   if (set.ends && id >= 8) add('circle', { class: 'rim', cx: 16, cy: 16, r: 15 });   // black at the edge: a hairline keeps its outline on a dark panel
   if (id) { add('circle', { cx: 16, cy: 16, r: 7.5, fill: set.ivory }); add('text', { x: 16, y: 20, 'text-anchor': 'middle' }).textContent = String(id); }
   return svg;

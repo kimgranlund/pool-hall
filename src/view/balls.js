@@ -44,7 +44,7 @@ export function makeBallView(id, M, SET, casts) {
   const r = M.r;
   const ball = el('ball'); ball.dataset.id = String(id);
   const glb = el('glb', ball), ori = el('ori', glb);
-  const stripe = id > 8, solidish = id > 0;
+  const stripe = id > 8, solidish = id > 0, onEnds = stripe && !!SET.dart;
   // Stripe = coloured globe + two polar caps (ivory, or the set's own `ends`) drawn as their exact orthographic projection
   // (an ellipse plus a disc segment each, see renderStripe). Numbers and dots stay true 3D tiles.
   glb.style.background = id === 0 ? SET.ivory : colorOf(SET, id);
@@ -56,8 +56,12 @@ export function makeBallView(id, M, SET, casts) {
     glb.appendChild(ori);
   }
   if (solidish) for (const s of [1, -1]) {
-    const t = tile(ori, SET.ring ? 'num ringed' : 'num', r*1.02, r*1.02, [0, 0, s], [s, 0, 0], r*1.006); tiles.push({ u: [0, 0, s], e: t });
-    t.textContent = String(id); t.style.fontSize = r*(SET.ring ? 0.54 : 0.6) + 'px';
+    const w = r*1.02, cls = SET.ring ? 'num ringed' : SET.dart ? 'num dart' : 'num';
+    // on a stripe's ends: the tile is placed in screen axes (y down), its normal is the body's (y up), so their y's are opposite
+    const t = onEnds ? tile(ori, cls, w, w, [0, -s, 0], [1, 0, 0], r*1.006) : tile(ori, cls, w, w, [0, 0, s], [s, 0, 0], r*1.006);
+    tiles.push({ u: onEnds ? [0, s, 0] : [0, 0, s], e: t });
+    if (SET.dart) t.style.setProperty('--disc', SET.ivory);
+    t.textContent = String(id); t.style.fontSize = r*(SET.ring ? 0.54 : SET.dart ? 0.46 : 0.6) + 'px';
     if (id === 6 || id === 9) t.classList.add('und');   // WPA spec 16: 6 and 9 are underscored
   }
   if (id === 0) {
@@ -70,7 +74,7 @@ export function makeBallView(id, M, SET, casts) {
     }
   }
   // motion-blur rings: when a ball turns too far per frame, each marking is drawn as the trail it sweeps
-  const marks = id === 0 ? [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]] : [[0,0,1],[0,0,-1]];
+  const marks = id === 0 ? [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]] : onEnds ? [[0,1,0],[0,-1,0]] : [[0,0,1],[0,0,-1]];
   const bl = el('blur', glb);
   const rings = marks.map(d => { const e = el('ring', bl); e.style.borderColor = id === 0 ? SET.spot ? SET.spot + '8c' : 'rgba(196,22,28,.55)' : 'rgba(250,247,238,.6)'; e.style.borderWidth = (id === 0 ? 0.22 : 0.5)*r + 'px'; return { d, e }; });
   const shd = el('shd', ball), spc = el('spc', ball);

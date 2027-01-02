@@ -28,17 +28,20 @@ export const keyLight = (P, turned = false) => turned ? { x: P.L + 0.4, y: P.W/2
 export function lampValue(lamp, d) { return lamp.I * Math.pow(lamp.H*lamp.H/(d*d + lamp.H*lamp.H), 1.5); }
 
 /**
- * The ball sets: Aramith Pro style (pink 4, teal 6, brown 7), traditional, and Aramith Tournament Black (light purple 5,
- * light green 6, black where other stripes are ivory), its shades read off the maker's photo by eye.
+ * The ball sets: Aramith Pro style (pink 4, teal 6, brown 7), traditional, Aramith Tournament Black (light purple 5,
+ * light green 6, black where other stripes are ivory) and Brunswick Centennial (the old colours on a warmer ivory). The
+ * last two sets' shades are read off product photos by eye.
  * `ends` is the colour past a stripe's band, ivory when a set gives none; `ring` draws a broken black ring round each
- * number; `spot` is the cue ball's dots, red when a set gives none. One line a set: tests/tokens.test.js reads them.
- * @typedef {{ colors: Record<number, string>, ivory: string, ends?: string, ring?: boolean, spot?: string }} BallSet
+ * number; `dart` draws a closed one with a wedge in from each side, and puts a stripe's numbers on its ivory ends, not
+ * its band; `spot` is the cue ball's dots, red when a set gives none. One line a set: tests/tokens.test.js reads them.
+ * @typedef {{ colors: Record<number, string>, ivory: string, ends?: string, ring?: boolean, dart?: boolean, spot?: string }} BallSet
  */
-/** @type {Record<'traditional' | 'aramith' | 'black', BallSet>} */
+/** @type {Record<'traditional' | 'aramith' | 'black' | 'centennial', BallSet>} */
 export const SETS = {
   traditional: { colors: { 1:'#f3bd18', 2:'#1d47b8', 3:'#d0261c', 4:'#4a2d8f', 5:'#ee6a17', 6:'#17764a', 7:'#8a1c24', 8:'#121212' }, ivory:'#f4f1ea' },
   aramith:     { colors: { 1:'#f6b40e', 2:'#1f3fae', 3:'#d9241f', 4:'#e8508a', 5:'#f2731c', 6:'#0f7a66', 7:'#8a5320', 8:'#141414' }, ivory:'#f1ead2' },
   black:       { colors: { 1:'#f5ae1e', 2:'#17429f', 3:'#d4151d', 4:'#ee6a8f', 5:'#6b45b0', 6:'#3fae80', 7:'#92591f', 8:'#111113' }, ivory:'#f2f0df', ends:'#111113', ring: true, spot:'#16161a' },
+  centennial:  { colors: { 1:'#f2a91c', 2:'#1b56b4', 3:'#dc241c', 4:'#3f227c', 5:'#f2651e', 6:'#17694a', 7:'#7d1521', 8:'#131211' }, ivory:'#eee4c6', dart: true, spot:'#1f5f8a' },
 };
 /** @param {BallSet} set @param {number} id */
 export const colorOf = (set, id) => set.colors[id > 8 ? id - 8 : id];

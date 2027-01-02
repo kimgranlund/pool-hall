@@ -150,6 +150,7 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
 .t{position:absolute;backface-visibility:hidden}
 .num{border-radius:50%;background:#fbf8f0;color:#141414;display:grid;place-items:center;font:800 10px/1 Archivo,Inter,sans-serif;letter-spacing:-.04em}
 .num.ringed{background:radial-gradient(closest-side,#fbf8f0 76%,transparent 79% 89%,#fbf8f0 92%),conic-gradient(from 74deg,#fbf8f0 32deg,#141414 0 180deg,#fbf8f0 0 212deg,#141414 0)}   /* a black ring, open at either side of the number */
+.num.dart{background:conic-gradient(from 236deg at 20% 50%,#141414 68deg,transparent 0),conic-gradient(from 56deg at 80% 50%,#141414 68deg,transparent 0),radial-gradient(closest-side,transparent 82%,#141414 85%),var(--disc)}   /* a black ring with a wedge in from each side; the disc is the ball's own ivory, so it has no edge on a stripe's end */
 .spot{border-radius:50%;background:#c4161c}
 .caps{position:absolute;inset:0}
 .caps .c{position:absolute;left:50%;top:50%}
