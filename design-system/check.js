@@ -31,7 +31,9 @@ if (!screens.length) throw Error('Choose --width 1280, 390 or 320');
 
 const manifest = JSON.parse(await readFile(new URL('../tokens.json', import.meta.url)));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const server = await serve();
+// The guide starts hundreds of games, each of about 170 files. Without the cache the published site has, a slow runner
+// spends its time sending the same files again.
+const server = await serve(undefined, { cache: true });
 const errors = [];
 try {
   for (const [width, height, touch] of screens) {

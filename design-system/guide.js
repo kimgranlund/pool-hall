@@ -248,7 +248,8 @@ function search(trigger, pagesAndSections, game, manifest) {
         entries = [...pagesAndSections,...items].map(item => ({
           ...item, name:normal(item.title), text:normal([item.title,item.group,item.keywords].join(' '))
         }));
-        if (dialog.open) update();
+        // The list of pages needs no index. Redrawing it would undo an arrow key pressed while this loaded.
+        if (dialog.open && normal(field.value)) update();
       }).catch(error => {
         loading = null;
         entries = pagesAndSections.map(item => ({...item,name:normal(item.title),text:normal(item.title)}));
