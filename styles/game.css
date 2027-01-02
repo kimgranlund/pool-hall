@@ -28,7 +28,8 @@ h3{font-size:var(--text-l);font-weight:700;margin-top:1.4em}
   repeating-linear-gradient(var(--grain),rgba(255,210,170,.025) 0 2px,transparent 2px 17px),
   repeating-radial-gradient(ellipse 380px 26px at 30% 50%,rgba(10,4,2,.05) 0 3px,transparent 3px 14px),
   linear-gradient(180deg,#56321f,#48291b 40%,#3b2116 75%,#311b11);
- box-shadow:inset 0 0 0 2px #1a0d07,inset 0 2px 1px rgba(255,220,190,.10),inset 0 -3px 6px rgba(0,0,0,.45)}
+ /* no outline: the end rails' wood below would cover it, leaving a dark line along the top and bottom alone */
+ box-shadow:inset 0 2px 1px rgba(255,220,190,.10),inset 0 -3px 6px rgba(0,0,0,.45)}
 .rail::before,.rail::after{content:"";position:absolute;top:0;bottom:0;width:var(--b);background:inherit;--grain:0deg;
  background:
   linear-gradient(90deg,rgba(255,226,190,.06),transparent 35%,transparent 70%,rgba(0,0,0,.18)),
