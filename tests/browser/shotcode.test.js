@@ -62,6 +62,7 @@ test('share: Copy link puts the shot link on the clipboard, and an opened link s
     const site = 'https://pool-hall.xyz/';
     assert.equal(clip, site + '#' + await page.evaluate(() => window.__pool.replay.code()));
     const other = await ctx.newPage();
+    await other.route('https://coach.pool-hall.xyz/**', r => r.abort());   // never the live server
     await other.route(site + '**', async route => {
       const response = await route.fetch({ url: srv.url + route.request().url().slice(site.length) });
       await route.fulfill({ response });
