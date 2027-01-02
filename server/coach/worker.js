@@ -101,8 +101,8 @@ export const worker = ({ fetch: up = (...a) => fetch(...a), now = Date.now } = {
       const res = await up(UPSTREAM, { method: 'POST', redirect: 'manual', headers: { 'content-type': 'application/json', 'x-api-key': set.key, 'anthropic-version': '2023-06-01' }, body });
       if (res.ok && res.body) return new Response(res.body.pipeThrough(metered(used => settle(costOf(model, used)))), { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store', vary: 'origin', ...cors } });
       console.error(`upstream ${res.status}`);
-      // the workspace's own monthly limit, the last one behind these
-      const spent = (res.status === 400 || res.status === 429) && /reached your specified .*usage limits|enforced_spend_limit_reached/.test(await res.text());
+      // the workspace's own monthly limit, the last one behind these, or no credit left: no fault of the visitor's
+      const spent = (res.status === 400 || res.status === 429) && /reached your specified .*usage limits|enforced_spend_limit_reached|credit balance is too low/.test(await res.text());
       await settle(res.status === 400 && !spent ? MALFORMED : 0);
       if (spent) return no(429, 'limit_month', 'the coach has reached a limit');
       return res.status === 429 || res.status === 529 ? no(429, 'busy', 'Claude is busy') : no(502, 'upstream', 'Claude could not answer');

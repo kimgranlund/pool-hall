@@ -95,7 +95,7 @@ test('coach server: an answer cut off, or stopped by the visitor, stays counted 
   const gone = setup([() => { throw new Error('network'); }]); assert.deepEqual(await typeOf(await gone.ask(ASK)), [502, 'upstream']); assert.ok(spent(gone.store)[0] > 60000, 'it may have been asked');
   const secret = 'the visitor said something private', error = console.error, logged = /** @type {unknown[]} */ ([]); console.error = (...a) => { logged.push(...a); };
   try {
-    for (const [status, body, type] of /** @type {const} */ ([[500, secret, 'upstream'], [401, secret, 'upstream'], [529, secret, 'busy'], [429, secret, 'busy'], [400, secret, 'upstream'], [400, 'You have reached your specified workspace API usage limits.', 'limit_month']])) {
+    for (const [status, body, type] of /** @type {const} */ ([[500, secret, 'upstream'], [401, secret, 'upstream'], [529, secret, 'busy'], [429, secret, 'busy'], [400, secret, 'upstream'], [400, 'You have reached your specified workspace API usage limits.', 'limit_month'], [400, 'Your credit balance is too low to access the Anthropic API.', 'limit_month']])) {
       const s = setup([new Response(body, { status })]), r = await s.ask(ASK), said = await r.text(); assert.equal(JSON.parse(said).error.type, type, `${status}`); assert.ok(!said.includes(secret)); const cost = body === secret && status === 400 ? MALFORMED : 0; assert.deepEqual(spent(s.store), [cost, cost], `${status}`);
     }
   } finally { console.error = error; }
