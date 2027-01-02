@@ -34,6 +34,8 @@ For one standalone control during iteration, see [focused checks](TESTING.md#foc
 
 Run `npm run verify` and `node design-system/check.js` from the repo root. The latter uses Playwright and the browser suite's server. Add `--all-components` to visit every live gallery example on desktop and both phone widths and check its rendered size. Use the locally available Chromium via CHROMIUM_PATH if the default executable is absent. Emulation covers layout and input. Keep the real-device questions on GitHub.
 
+- The check serves files with the published site's ten-minute cache (`serve(undefined, { cache: true })`). The type page alone starts 72 games of about 170 files each. Without the cache, three widths sharing a slow GitHub runner spent the type page's whole minute fetching the same files again. The wait on that page follows its count of measured roles, so a slow machine finishes and a stalled page fails within about 30 s. Each width logs how long the page took.
+
 ## UI components
 
 - The [standalone page](components.html) uses neutral content, live HTML controls and the guide’s shared fonts, identity, picker, switch and tokens. Keep its component names in sync with `componentIndex`. These specimens show reusable states in isolation. Each family has a shared stylesheet under [components](../styles/components/INDEX.md). The guide owns the specimen layout, labels and the controls that preview a state. The main gallery owns game-specific examples and viewport simulation. Never start a game in an isolated specimen.
