@@ -1459,7 +1459,7 @@ async function colourCheck(page) {
   const names = await tiles.locator('span:nth-child(2)').allTextContents();
   for (const t of manifest.tokens.filter(t => ['page','accent','chart','shadow','depiction'].includes(t.group)))
     assert.ok(names.includes(t.name), 'Missing paint ' + t.name);
-  assert.equal(await page.locator('#colour-balls .ball').count(),32);
+  assert.equal(await page.locator('#colour-balls .ball').count(),48);
   const light = page.locator('#colour-edge .lightmap');
   await page.uncheck('#colour-lamps');
   assert.equal(await light.isVisible(), false);
