@@ -37,7 +37,7 @@ import { createAudio } from './audio/index.js';
 /** @typedef {{ snapshot?(fn: () => unknown): void, ready?(fn: (data: unknown) => void): void, data?: unknown }} Hot */
 
 /** Where the game is published, for share links. */
-const LIVE = 'https://kimgranlund.github.io/pool-hall/';
+const LIVE = 'https://pool-hall.xyz/';
 const tableEl = /** @type {HTMLElement} */ (document.querySelector('#table'));
 const wrap = /** @type {HTMLElement} */ (document.querySelector('#tablewrap'));
 // physics runs ahead in a worker; if one cannot start (an old browser, file://), the port runs it here

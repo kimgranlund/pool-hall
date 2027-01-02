@@ -152,6 +152,11 @@ and deploys `main`'s head only when CI has a green run on that commit, or the st
 does not already show it. A merge reaches the page within about two hours at worst. Pages must be on, with Source set to GitHub Actions (Settings,
 Pages); a private repository can publish only on a paid GitHub plan.
 
+The site's address is https://pool-hall.xyz/ (Kim, 2027-01-02), set as the custom domain in Settings, Pages; a workflow
+deploy reads it there and needs no `CNAME` file. DNS is at Cloudflare, with the records set to DNS only so GitHub can
+issue and renew the certificate. The old `kimgranlund.github.io/pool-hall/` address redirects. Browsers keep saved games, records and
+settings per address, so moving the site again starts every player afresh.
+
 ## Pull requests
 
 - One concern each, under about 300 changed lines of code (tests, fixtures, docs and the lockfile do not count).

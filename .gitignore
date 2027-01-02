@@ -1,2 +1,7 @@
 node_modules/
 .look/
+
+# local API keys, never committed
+/.env
+/.env.*
+/.dev.vars*
