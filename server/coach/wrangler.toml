@@ -1,0 +1,31 @@
+# The coach's server, deployed by hand from main (.github/workflows/coach.yml). No secret belongs here.
+name = "pool-hall-coach"
+main = "entry.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+# Cloudflare makes the DNS record and the certificate for this name itself.
+[[routes]]
+pattern = "coach.pool-hall.xyz"
+custom_domain = true
+
+[vars]
+# Origins with no path, split by commas.
+ALLOWED_ORIGINS = "https://pool-hall.xyz"
+# The most it may spend, in dollars such as "3" or "0.50", by UTC day and month. Kim sets these. While one is empty every question is refused.
+VISITOR_DOLLARS_A_DAY = ""
+DOLLARS_A_DAY = ""
+DOLLARS_A_MONTH = ""
+
+[[durable_objects.bindings]]
+name = "USAGE"
+class_name = "Usage"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Usage"]
+
+# Its logs could hold what a visitor asked about; only what the code writes by itself, a status, is ever printed.
+[observability]
+enabled = false

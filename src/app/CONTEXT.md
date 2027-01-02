@@ -318,7 +318,9 @@
   wording, so another phrasing or language relies on the prompt alone.
 - The agent chat (`agent.js`, Kim, 2026-12-31: "build our agent chat ... it will be important to support image capture or upload") was built after reading
   how the peer repos kimgranlund/stemma-project and kimgranlund/noise do theirs. Both run a server that holds a key, because their pages are public web pages. This one asks through claude.ai's `sample`
-  on the player's own account, which streams, runs page functions as tools and takes pictures, so there is no key, server or running cost, and no chat on GitHub Pages.
+  on the player's own account, which streams, runs page functions as tools and takes pictures, so inside claude.ai there is no key, server or running cost.
+  On the public page (2027-01-02) it asks through the coach's own server instead (`coachserver.js`, `server/coach/CONTEXT.md`), which has the shape of `window.claude`, so nothing else differs.
+  What Claude is told lives in `claudewords.js` alone: the page sends it through claude.ai, and the server writes it itself from a few blanks (`Brief`, `Look`), or a stranger could use the key for anything.
   Taken from them: one question at a time, whole results from tools (stemma), reply buttons in a fixed format (noise's `choices`), words in a picture are not instructions.
 - Generated interface: neither repo uses A2UI (a2ui.org, v1.0, read 2026-12-31), and nor does this. Claude names entries of `ACTIONS` and the page draws them, which is
   A2UI's idea of a fixed catalogue without its message format or a renderer for it. Take the format up if an agent outside this page is ever to draw here.

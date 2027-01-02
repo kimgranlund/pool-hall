@@ -26,6 +26,7 @@ App
 - `onboarding.test.js`: the first-run onboarding: the saved record, where the page opens, skip and resume, and the controller's aim and cue angle pass tests, the hand-made call, lesson feedback, Show me examples and Undo after leaving lessons.
 - `level.test.js`: the player's own level: kept, bad values passed over, one level for Settings and the plays.
 - `tablerun.test.js`: a picture to a planned run: what is settled and what is asked, putting a ball right, pocket names from each rail, words by level.
+- `coachserver.test.js`: the coach’s server and the page’s way to it, against a stand-in for Anthropic: who is answered, what a page may ask, spending limits, rounds of tools.
 - `record.test.js`: Player 1's record: what a shot adds, by opponent, undo and redo, two tabs, unreadable saves.
 - `photolayout.test.js`: the layout read from a photo: what is flagged and why, corrections that keep every ball resting and apart, swapped numbers, undo, another table size, and no confirmed layout while a ball needs a look.
 - `photoflow.test.js`: the phone's photo page as a sequence: the scenes in order, the balls one in doubt may be, the answers kept from last time, an action asked for early.

@@ -114,7 +114,7 @@ export function createPhotoPageView(finish) {
         return;
       }
       switch (scene) {
-        case 'pick': { title('Read a table photo'); say(at, 'Get four pockets and every ball in the picture. 7, 8 and 9 ft tables all work.'); const b = row(at); button(b, 'photo:take', 'Take a photo', { variant: 'primary' }); button(b, 'photo:choose', 'Choose one'); say(at, 'Claude reads it on your own Claude account and may ask you first. Pool Hall does not keep the photo.', 'note'); break; }
+        case 'pick': { title('Read a table photo'); say(at, 'Get four pockets and every ball in the picture. 7, 8 and 9 ft tables all work.'); const b = row(at); button(b, 'photo:take', 'Take a photo', { variant: 'primary' }); button(b, 'photo:choose', 'Choose one'); say(at, 'The photo goes to Claude, made by Anthropic, to be read. In the Claude app that is your own account, which may ask you first. Pool Hall does not keep the photo.', 'note'); break; }
         case 'read': button(row(at), 'cancel', 'Cancel'); break;
         case 'ask': {
           say(at, r.text); const b = row(at);
