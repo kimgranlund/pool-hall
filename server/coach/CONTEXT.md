@@ -1,6 +1,6 @@
 # server/coach: why it is so, and how to run it
 
-**Status (2027-01-02): built and tested against a stand-in, never deployed.** The limits are set. The page's `coach-server` line in `index.html` is empty, so the public page shows no coach.
+**Status (2027-01-02): live at `coach.pool-hall.xyz`,** and the `coach-server` line in `index.html` names it, so the public page shows the coach.
 
 ## Decisions
 
@@ -23,17 +23,21 @@ Anthropic's prices read 2027-01-02 are in `config.js`. **The worst day is `DOLLA
 | Plays chat (Opus 5.6) | $0.45: 64 KB of words, 6,000 tokens of answer |
 | Photo (Opus 5.6) | $0.58 by the same rule; its prompt is under 5 KB, so about $0.28 |
 
-A call is refused when this would pass a limit, so `VISITOR_DOLLARS_A_DAY` under about 0.50 can turn a first photo or a long talk away. What a real question costs has not been measured.
+A call is refused when this would pass a limit, so `VISITOR_DOLLARS_A_DAY` under about 0.50 can turn a first photo or a long talk away.
+
+Measured live on 2027-01-02, one of each: a short coach question cost $0.002 and took 2 s; a photo took two calls, $0.05 and 13 s, and every ball was named right (a picture of the game's own table with grain added, not a phone photo).
+
+**A photo is over Cloudflare's free plan.** Its two requests took 39 and 38 ms of CPU where the plan allows 10. Both went through, but Cloudflare may stop such a request, and the photo then fails for the player. The paid plan ($5 a month) allows far more. In the code, most of it is likely the check of each picture's characters in `ask.js`: 1.7 of about 2.5 ms on a Mac.
 
 ## Setting it up
 
 1. A GitHub environment `cloudflare`, its deployment branch `main` alone and Kim as its required reviewer, with `CLOUDFLARE_ACCOUNT_ID`.
 2. Kim: an Anthropic key in a workspace of its own **with a monthly spend limit**, and a Cloudflare account token from the template "Edit Cloudflare Workers", for this account and the zone `pool-hall.xyz`. Each goes in with `gh secret set NAME --env cloudflare`, as `ANTHROPIC_API_KEY` and `CLOUDFLARE_API_TOKEN`.
 3. Kim picks the three limits in `wrangler.toml` (2027-01-02: $5 a visitor a day, $20 a day, $100 a month, so five full days use up a month).
-4. Run the workflow `Coach server` from `main`. Cloudflare makes `coach.pool-hall.xyz` and its certificate.
+4. Run the workflow `Coach server` from `main`. Cloudflare makes `coach.pool-hall.xyz` and its certificate. A first deploy can stop at "This Worker does not exist" (code 10007) though the Worker is there: run the failed job again.
 5. Check: a GET with the page's origin says `"ready":true`, another origin gets 403, a made-up field gets 400, and one real question is answered. Look at the Worker's CPU time with a photo: the free plan allows 10 ms a request, and a photo is the heaviest.
 6. Put the address in the `coach-server` line of `index.html`.
 
-To turn it off: empty a limit and deploy, or at once remove the custom domain in Cloudflare. If the key may have leaked, delete it at Anthropic.
+To turn it off: empty a limit and deploy, or at once remove the custom domain in Cloudflare. The page then shows no coach by itself. If the key may have leaked, delete it at Anthropic.
 
 `npm run check` reads these files through `tests/coachserver.test.js`. `npm run lint` does not cover this folder; `npx oxlint server` does.

@@ -22,8 +22,7 @@ async function open(browser, local, env = {}) {
     const q = route.request(), url = q.url();
     if (url === AT) { const r = await coach.fetch(new Request(url, { method: q.method(), headers: await q.allHeaders(), ...(q.method() === 'POST' ? { body: q.postDataBuffer() } : {}) }), settings); return route.fulfill({ status: r.status, headers: Object.fromEntries(r.headers), body: Buffer.from(await r.arrayBuffer()) }); }
     if (!url.startsWith(SITE)) return route.abort();
-    const r = await fetch(local + url.slice(SITE.length + 1)), type = r.headers.get('content-type') ?? ''; let body = Buffer.from(await r.arrayBuffer());
-    if (type === 'text/html') body = Buffer.from(body.toString().replace('<meta name="coach-server" content="">', `<meta name="coach-server" content="${AT}">`));
+    const r = await fetch(local + url.slice(SITE.length + 1)), type = r.headers.get('content-type') ?? '', body = Buffer.from(await r.arrayBuffer());
     return route.fulfill({ status: r.status, contentType: type, body });
   });
   await openTable(page, `${SITE}/`); return { page, errors, asked };
