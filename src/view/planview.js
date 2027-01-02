@@ -68,6 +68,8 @@ export const NO_ANSWER = {
   stopped: 'Stopped.', words: 'Claude’s answer did not match the simulations, so it is not shown. Try asking in another way.',
   not_granted: 'Claude was not allowed to answer. Reload the page to be asked again.', rate_limited: 'Your Claude account has reached its usage limit. Try again later.',
   session_expired: 'Your Claude sign-in has ended. Sign in again, then reload the page.', refused: 'Claude would not answer that. Ask something else about the table.',
+  limit_visitor: 'You have used up today’s questions for the coach. It is back at midnight UTC.', limit_day: 'The coach has reached its limit for today. It is back at midnight UTC.',
+  limit_month: 'The coach has reached its limit for this month. It is back on the 1st.', busy: 'Claude is busy just now. Try again in a minute.',
 };
 export const WAITS = { idle: '', thinking: 'Claude is thinking.', simulating: 'Playing that shot out many times. This can take a while on a phone.' };
 

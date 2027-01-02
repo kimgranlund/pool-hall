@@ -28,7 +28,7 @@
  * @property {() => void} changed
  */
 
-const START = 'Choose a photo of a 7, 8 or 9 ft table with the balls at rest. Get at least four pockets, the rails and all the balls in it. Claude reads it on your own Claude account, in about 40 seconds, and may ask you first. Pool Hall does not keep the photo.';
+const START = 'Choose a photo of a 7, 8 or 9 ft table with the balls at rest. Get at least four pockets, the rails and all the balls in it. The photo goes to Claude, made by Anthropic, which reads it in about 40 seconds. In the Claude app that is your own account, which may ask you first. Pool Hall does not keep the photo.';
 const STEPS = {
   open: 'Opening the photo.', places: 'Finding the table and the balls.',
   closer: 'The table is small in this photo. Looking closer.', names: 'Checking the number of each ball.', solve: 'Working out where the balls lie.',
@@ -49,10 +49,12 @@ const FAILED = {
   not_granted: 'Claude was not allowed to read the photo. Reload the page to be asked again.',
   rate_limited: 'Your Claude account has reached its usage limit. Try again later.',
   session_expired: 'Your Claude sign-in has ended. Sign in again, then reload the page.',
+  limit_visitor: 'You have used up today’s photos and questions. They are back at midnight UTC.', limit_day: 'Photo reading has reached its limit for today. It is back at midnight UTC.',
+  limit_month: 'Photo reading has reached its limit for this month. It is back on the 1st.', busy: 'Claude is busy just now. Try again in a minute.',
 };
 const OTHER = 'Claude could not read the photo just now. Try again.';
 /** Failures the same photo cannot get past. */
-const FINAL = ['file', 'table', 'balls', 'pockets', 'fit', 'not_granted', 'session_expired'];
+const FINAL = ['file', 'table', 'balls', 'pockets', 'fit', 'not_granted', 'session_expired', 'limit_visitor', 'limit_day', 'limit_month'];
 
 /** @param {ReadingPorts} ports */
 export function createPhotoReading({ claude: asked, open, read, solve, steps, scores, done, changed }) {

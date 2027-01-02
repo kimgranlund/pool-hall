@@ -27,6 +27,7 @@ src/app/             the controller (modes, shot lifecycle, undo/redo), the SimP
 src/view/            the DOM writer: table, balls, overlays, the score line, trays, the shot controls' display
 src/input/           pointer, keys, shot controls and settings turned into controller commands; the bindings table
 src/audio/           the table's sounds: synthesized voices scheduled on the Web Audio clock from the frame's sound events
+server/coach/        the coach's server for the public page: a Cloudflare Worker that holds the model key and the spending limits
 src/main.js          wiring and the frame loop
 src/writeup.js       the page script of doc.html
 src/rng.js           the seeded random source

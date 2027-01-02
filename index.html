@@ -25,6 +25,8 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
 <meta property="og:image:width" content="2048">
 <meta property="og:image:height" content="1024">
 <meta property="og:image:alt" content="Pool Hall: white and the eight ball colours as discs in a diagonal run, beside the words Church of the Good Hustle.">
+<!-- the coach's server for the public page (server/coach/); empty: no coach there. Once it is live: https://coach.pool-hall.xyz/v1/messages -->
+<meta name="coach-server" content="">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://pool-hall.xyz/social-preview.png">
 <meta name="claude:search" content="A playable top-down pool table drawn entirely with HTML and CSS, with a physics engine for sliding, rolling, spin, throw, squirt, cushion rebounds (Mathavan model), swerve and massé. Six games with a rules engine (8-ball, 9-ball, 10-ball, 14.1 straight pool, one-pocket, bank pool), a pro 9 ft table with regulation to pro-tight pocket presets and cloth presets, cross-checked against OpenBilliards reference data. Drag to turn the aim (Shift for one-tenth fine aim), Cmd+Shift-drag for english, V-drag for cue angle, Cmd-drag any direction to stroke; settings in a dialog, full-screen player mode, slow-motion replay. A computer opponent at three levels that plays the same physics, practice drills, first-run lessons, and a full-bleed phone layout (tap a ball then a pocket to aim, pull back on the cue to shoot).">
@@ -282,7 +284,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
    <div class="agentbuttons"><button type="button" class="ui-button touch-only" data-variant="primary" data-do="table:take">Take a photo</button><button type="button" class="ui-button" data-variant="secondary" data-do="table:choose">Choose a photo</button></div></div>
    <h3>Or ask about this match</h3>
    <div class="agentbuttons"><button type="button" class="ui-button" data-variant="secondary" data-do="say:What should I play?">What should I play?</button></div>
-   <p class="note">Claude answers on your own Claude account and may ask you first. Pool Hall does not keep your pictures.</p>
+   <p class="note">What you ask and show goes to Claude, made by Anthropic. In the Claude app that is your own account, which may ask you first. Pool Hall does not keep your pictures.</p>
    <p class="note">I talk to you as: <button type="button" id="agentlevel" class="ui-button" data-variant="quiet" data-do="level"></button></p>
   </div>
   <div id="agenttalk"></div>
@@ -533,7 +535,7 @@ if (/^#(overview|phys|params|render|protable|ai|tests|sound|arch|next|src|slowra
      <div id="playschatlog" role="log"></div>
      <div id="playschatstart"><button type="button" class="ui-button" data-variant="secondary">Why this play?</button><button type="button" class="ui-button" data-variant="secondary">What could go wrong?</button></div>
      <form id="playschatform"><input type="text" id="playschatbox" class="ui-input" maxlength="500" autocomplete="off" enterkeyhint="send" placeholder="What if I play safe?" aria-label="Your question" aria-describedby="playschatnote"><button id="playschatgo" class="ui-button" data-variant="secondary">Ask</button></form>
-     <p id="playschatnote" class="note">Claude answers on your own Claude account. The figures come from the simulations, and a play not yet tried is simulated first.</p>
+     <p id="playschatnote" class="note">What you ask goes to Claude, made by Anthropic. The figures come from the simulations, and a play not yet tried is simulated first.</p>
     </section>
    </div>
    <div class="layoutfoot">

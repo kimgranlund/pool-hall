@@ -1,5 +1,6 @@
 node_modules/
 .look/
+.wrangler/
 
 # local API keys, never committed
 /.env

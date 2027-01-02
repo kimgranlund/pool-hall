@@ -1,0 +1,7 @@
+{
+  "name": "pool-hall-coach",
+  "private": true,
+  "type": "module",
+  "description": "Wrangler alone, locked: the deploy runs it with the Cloudflare token. The Worker itself needs no package.",
+  "devDependencies": { "wrangler": "4.176.0" }
+}

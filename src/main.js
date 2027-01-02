@@ -22,6 +22,7 @@ import { claudeOn, readPhoto, solvePhoto, tableIn } from './app/photoread.js';
 import { EXAMPLE_LAYOUT, bedOf, createLayoutCheck } from './app/photolayout.js';
 import { placeIn } from './app/photosolve.js';
 import { agentLine, createAgentChat, tableWords } from './app/agent.js';
+import { coachAddress, coachServer } from './app/coachserver.js';
 import { createLevel } from './app/level.js';
 import { createPlays } from './app/plays.js';
 import { createTableRun } from './app/tablerun.js';
@@ -92,7 +93,9 @@ bindSound(audio);
 const steps = createSteps({ changed: () => view.steps.render(steps.model()) });
 // the layout read from a photo, checked by hand over the game; #photo opens an example, where a page cannot read one too
 const photo = bindLayout(view.layout, l => { steps.done({ check: 'Checked' }); plays.open(l); playsPage.open(); });
-const reader = claudeOn(/** @type {any} */ (window).claude);
+/** Claude: inside claude.ai on the viewer's own account, on the public site through the coach's server, elsewhere not at all. */
+const claude = /** @type {any} */ (window).claude ?? coachServer(coachAddress(/** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name=coach-server]'))?.content ?? '', location.hostname));
+const reader = claudeOn(claude);
 /** The size a photo was read at and its step's score: the player can say another on the check. @type {{ size: import('./contracts').TableSize, score: import('./app/photosteps.js').Score | null } | null} */ let sizeRead = null;
 /** @param {import('./app/photoread.js').PhotoJob} job */
 const solve = job => solvePhoto(job, () => typeof Worker === 'function' ? new Worker(new URL('./app/photo-worker.js', import.meta.url), { type: 'module' }) : null);
@@ -125,10 +128,10 @@ const plays = createPlays({ level, runner: { evalBatch: (s, t) => pool().evalBat
   step(k, strokes) { if (k === 'shots') { steps.start('shots'); if (sizeRead && checking?.[1]) steps.done({ size: plays.model()?.layout.size === sizeRead.size ? sizeRead.score : 'You said' }); steps.done({ check: 'Checked' }); looked = strokes ?? 0; } else if (k === 'playouts') { steps.done({ shots: `${looked} tried` }); steps.start('playouts'); } else steps.start('playouts', 'best'); },
   answered: r => { if (carried) { const q = carried; carried = ''; setTimeout(() => void playChat.say(q)); } return steps.done({ check: 'Checked', shots: `${r.strokes} tried`, playouts: scores.playouts(r.comparison), best: scores.best(r.comparison) }); },
   stopped: () => steps.back('shots') });
-// the chat about them, on the viewer's own Claude account; hidden where the page cannot ask Claude
-const talk = claudeTalk(/** @type {any} */ (window).claude);
+// the chat about them; hidden where the page cannot ask Claude
+const talk = claudeTalk(claude);
 const playChat = createPlayChat({ known: () => plays.known(photoPage.isOpen() ? view.photoPage.pocket : view.plays.pocket), simulate: plays.whatIf, changed: () => { playsPage.draw(); photoPage.draw(); },
-  ask: async (turns, signal) => { const ask = await talk; if (!ask) throw new Error('This page cannot ask Claude.'); return ask(turns, signal); } });
+  ask: async (turns, signal, known) => { const ask = await talk; if (!ask) throw new Error('This page cannot ask Claude.'); return ask(turns, signal, known); } });
 /** Put the plan shown on the photo's own table, to shoot it. */
 function tryPlan() {
   const p = plays.chosen(); if (!p) return;
@@ -171,8 +174,8 @@ function openPhoto(...opened) {
 // Ask a pro: the same search, on the same workers, for a seat a person plays
 const advisor = createAdvisor(c, { evalBatch: (s, t) => pool().evalBatch(s, t), person: seat => seat === 0 || ai.level() == null });
 
-// The coach: a chat about the match, pool and the player's pictures, on the viewer's own Claude account. The match stays as it is under it
-const line = agentLine(/** @type {any} */ (window).claude);
+// The coach: a chat about the match, pool and the player's pictures. The match stays as it is under it
+const line = agentLine(claude);
 /** The player's own table, from a picture in the chat: a photo reader of its own, so the photo screens keep theirs. */
 const tableRun = createTableRun({ runner: { evalBatch: (s, t) => pool().evalBatch(s, t), trialBatch: (s, j) => pool().trialBatch(s, j) }, size: () => pool().size(), level: level.get, storage, changed: () => coach.draw(),
   reading: ports => createPhotoReading({ claude: reader, open: openPicture, read: readPhoto, solve, steps: createSteps(), scores, ...ports }) });
