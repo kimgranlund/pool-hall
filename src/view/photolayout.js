@@ -1,7 +1,7 @@
 // The photo layout check: the balls read from a photo, drawn on a table of the game's own look inside a dialog, with
 // marks on the ball picked and on those that need a look. Drawn when something changes, never per frame.
 
-import { SETS, colorOf, el } from './scene.js';
+import { SETS, colorOf, el, endsOf } from './scene.js';
 import { createShot } from './photoshot.js';
 import { createStillTable } from './stilltable.js';
 
@@ -65,7 +65,7 @@ export function createLayoutView(finish) {
       }
       for (const n of /** @type {NodeListOf<HTMLButtonElement>} */ (numbers.querySelectorAll('button'))) {
         const id = Number(n.dataset.id), c = id ? colorOf(SET, id) : SET.ivory;
-        /** @type {HTMLElement} */ (n.firstElementChild).style.background = id > 8 ? `linear-gradient(${SET.ivory} 22%,${c} 22% 78%,${SET.ivory} 78%)` : c;
+        /** @type {HTMLElement} */ (n.firstElementChild).style.background = id > 8 ? `linear-gradient(${endsOf(SET)} 22%,${c} 22% 78%,${endsOf(SET)} 78%)` : c;
         n.disabled = !b; n.setAttribute('aria-pressed', String(b?.id === id));
       }
       $('.layoutpanel').toggleAttribute('data-picked', !!b);

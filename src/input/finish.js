@@ -22,7 +22,7 @@ export function readFinish(storage) {
 export function bindFinish(view, storage = (() => { try { return localStorage; } catch { return null; } })()) {
   const saved = readFinish(storage);
   /** @type {[string, (v: string) => void][]} */
-  const parts = [['railfin', view.setRail], ['metal', view.setMetal], ['set', v => view.setBallSet(/** @type {'aramith' | 'traditional'} */ (v))]];
+  const parts = [['railfin', view.setRail], ['metal', view.setMetal], ['set', v => view.setBallSet(/** @type {Parameters<typeof view.setBallSet>[0]} */ (v))]];
   const picks = parts.map(([id, set]) => ({ id, set, el: /** @type {HTMLSelectElement} */ (document.getElementById(id)) }));
   const save = () => { try { storage?.setItem(FINISH_KEY, JSON.stringify(Object.fromEntries(picks.map(p => [p.id, p.el.value])))); } catch { /* storage refused: this visit only */ } };
   for (const { id, set, el } of picks) {

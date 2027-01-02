@@ -1459,7 +1459,7 @@ async function colourCheck(page) {
   const names = await tiles.locator('span:nth-child(2)').allTextContents();
   for (const t of manifest.tokens.filter(t => ['page','accent','chart','shadow','depiction'].includes(t.group)))
     assert.ok(names.includes(t.name), 'Missing paint ' + t.name);
-  assert.equal(await page.locator('#colour-balls .ball').count(),32);
+  assert.equal(await page.locator('#colour-balls .ball').count(),48);
   const light = page.locator('#colour-edge .lightmap');
   await page.uncheck('#colour-lamps');
   assert.equal(await light.isVisible(), false);
@@ -1473,7 +1473,7 @@ async function colourCheck(page) {
   for (const group of ['Cloth', 'Rails', 'Ball sets','Charts']) {
     await page.selectOption('#colour-group',group);
     assert.ok(await tiles.count() > 0);
-    if (group === 'Ball sets') assert.equal(await tiles.count(), 18);
+    if (group === 'Ball sets') assert.equal(await tiles.count(), 29);   // nine a set, and the Black set's stripe ends and cue ball dots
   }
   await page.click('#colour-clear');
   await page.fill('#colour-search','#f6b40e');

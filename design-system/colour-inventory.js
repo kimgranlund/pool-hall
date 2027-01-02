@@ -194,10 +194,11 @@ function ballColours(game, add) {
     const setKey = option.value, set = SETS[setKey];
     const names = ['Ivory', 'Yellow', 'Blue', 'Red', 'Purple', 'Orange', 'Green', 'Maroon', 'Black'];
     if (setKey === 'aramith') Object.assign(names, { 4:'Pink', 6:'Teal', 7:'Brown' });
+    if (setKey === 'black') Object.assign(names, { 4:'Pink', 5:'Light purple', 6:'Light green', 7:'Brown' });
     for (const [ballId, value] of [set.ivory, ...Object.values(set.colors)].entries()) {
       const pair = ballId < 8 ? ' and the stripe of ball ' + (ballId + 8) : '';
       const usage = ballId ? 'Solid ball ' + ballId + pair + '. Also used for potted balls.' :
-        'The cue ball and both caps of each striped ball. Also used on the striped score dots.';
+        set.ends ? 'The cue ball.' : 'The cue ball and both caps of each striped ball. Also used on the striped score dots.';
       const key = ballId ? '.colors[' + ballId + ']' : '.ivory';
       const sources = ['src/view/scene.js · SETS.' + setKey + key,
         'src/view/balls.js · makeBallView', 'src/view/hud.js · ' + (ballId ? '--dot' : '--iv'),
@@ -205,6 +206,10 @@ function ballColours(game, add) {
       if (setKey === 'aramith') sources.push('tools/social-preview.js · discs');
       add('Ball sets', option.text + ' · ' + names[ballId], value, usage, sources, {setKey, ballId});
     }
+    if (set.ends) add('Ball sets', option.text + ' · Stripe ends', set.ends, 'Both caps of each striped ball, in place of ivory. Also used on the striped score dots.',
+      ['src/view/scene.js · SETS.' + setKey + '.ends', 'src/view/balls.js · makeBallView', 'src/view/hud.js · --iv'], {setKey, ballId:9});
+    if (set.spot) add('Ball sets', option.text + ' · Cue ball dots', set.spot, 'The six dots on the cue ball and the trails they sweep as it spins.',
+      ['src/view/scene.js · SETS.' + setKey + '.spot', 'src/view/balls.js · makeBallView'], {setKey, ballId:0});
   }
 }
 

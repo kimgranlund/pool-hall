@@ -3,7 +3,7 @@
 // dialog's pickers in step with the model (undo can change game, pockets and cloth). Writes text
 // and attributes only; input owns the handlers.
 
-import { colorOf, el } from './scene.js';
+import { colorOf, el, endsOf } from './scene.js';
 import { SIZE_NOTE, callLessonHint, lessonResult } from './onboarding.js';
 import { drawIcon, iconMask, icons } from './icons.js';
 import { dayLine, dayResult, renderDayRow } from './daily.js';
@@ -305,7 +305,7 @@ export function renderPotted(trays, set) {
     e.textContent = '';
     for (const id of ids) {
       const d = el(id > 8 ? 'dot stripe' : 'dot', e, 'i'); d.setAttribute('aria-hidden', 'true');
-      d.style.setProperty('--dot', colorOf(set, id)); d.style.setProperty('--iv', set.ivory);
+      d.style.setProperty('--dot', colorOf(set, id)); d.style.setProperty('--iv', endsOf(set));
     }
     if (ids.length) el('vh', e, 'span').textContent = `, potted ${ids.join(', ')}`;
   });

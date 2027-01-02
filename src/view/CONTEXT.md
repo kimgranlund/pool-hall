@@ -67,6 +67,11 @@ of the chrome come from `tokens.json` (AGENTS.md says how).
 - [The light pass](light.js) is the one canvas on the table, over the balls and under the cue. It uses a formula per
   caster, not samples: the 48-sample version of the variant page needs the whole table redrawn. Each caster draws only
   its patch, and the cushions' shade is kept as a texture. Keep it that way: full-table passes were what cost time.
+- A ball set may set more than colours ([`BallSet`](scene.js)): `ends` past a stripe's band, a `ring` round the numbers,
+  the cue ball's `spot`. Ask `endsOf(set)` for a stripe's ends, never `set.ivory`: Aramith Tournament Black's are black
+  (Kim picked the set, 2 Jan 2027). Its shades are read off the maker's photo by eye, not measured. A flat picture gets a
+  hairline rim there, since black ends vanish on a dark panel. Reading photos of a real Black set is still to come:
+  the coach is told that stripes have white ends.
 - Ball shadows stay off the cushions beside a ball at rest because the cushion top is higher than the ball's middle.
   Kim asked for that. A ball in the air and the raised cue do shade the cushions, at the cushions' height.
 - The canvas's `opacity` in `styles/game.css` is the strength of every shadow. Change that, not the shader.
